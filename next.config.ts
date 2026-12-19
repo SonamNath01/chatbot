@@ -6,11 +6,11 @@ const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline' https://*.razorpay.com${dev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://*.razorpay.com",
+  "img-src 'self' data: blob: https://*.razorpay.com https://image.tmdb.org",
   "font-src 'self' data:",
   "media-src 'self' blob: data:",
   `connect-src 'self' https://*.razorpay.com${dev ? " ws: wss:" : ""}`,
-  "frame-src https://*.razorpay.com",
+  "frame-src https://*.razorpay.com https://www.youtube-nocookie.com",
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",
@@ -39,6 +39,9 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  images: {
+    remotePatterns: [{ protocol: "https", hostname: "image.tmdb.org", pathname: "/t/p/**" }],
+  },
   turbopack: {
     rules: {
       "*.css": {

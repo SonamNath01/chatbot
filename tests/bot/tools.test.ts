@@ -4,8 +4,10 @@ import { db, schema } from "@/db";
 import { createBooking } from "@/lib/booking/checkout";
 import { fulfilPayment } from "@/lib/booking/fulfil";
 import { holdSeats } from "@/lib/booking/holds";
-import { callTool, TOOLS, toolDeclarations } from "@/lib/bot/tools";
+import { callTool, filmsInText, TOOLS, toolDeclarations } from "@/lib/bot/tools";
 import type { ToolContext } from "@/lib/bot/types";
+import snapshot from "../../scripts/films.snapshot.json";
+import type { SnapshotFilm } from "../../scripts/seed-types";
 import { setup, toolContext, type Fx } from "./helpers";
 
 let fx: Fx;
@@ -95,6 +97,41 @@ describe("catalogue tools", () => {
       expect((r.data.films as { title: string }[])[0]?.title, q).toBe("Test Film");
     }
     expect((await TOOLS.search_movies.run({ query: "zzzz qqqq" }, tc)).data.films).toEqual([]);
+  });
+
+  it("finds real films by Hindi and Gujarati script, aliases and typos", async () => {
+    const real = (snapshot as SnapshotFilm[]).filter((f) =>
+      ["Ramayana: Rise of a Legend", "Amba", "Dune: Part Three", "Avengers: Doomsday"].includes(
+        f.title,
+      ),
+    );
+    await db.insert(schema.films).values(real);
+    for (const [q, title] of [
+      ["रामायण", "Ramayana: Rise of a Legend"],
+      ["ramayan", "Ramayana: Rise of a Legend"],
+      ["અંબા", "Amba"],
+      ["ड्यून", "Dune: Part Three"],
+      ["dune part 3", "Dune: Part Three"],
+      ["avenjers doomsday", "Avengers: Doomsday"],
+      ["kang dynasty", "Avengers: Doomsday"],
+    ]) {
+      const r = await TOOLS.search_movies.run({ query: q }, tc);
+      expect((r.data.films as { title: string }[])[0]?.title, q).toBe(title);
+    }
+    const card = (await TOOLS.search_movies.run({ query: "amba" }, tc)).cards?.[0];
+    expect(card).toMatchObject({
+      kind: "films",
+      films: [{ posterUrl: expect.stringMatching(/^https:\/\/image\.tmdb\.org\/t\/p\/w780\//) }],
+    });
+    for (const [text, title] of [
+      ["Ramayana ke 2 ticket kal raat", "Ramayana: Rise of a Legend"],
+      ["અંબા ની 2 ટિકિટ જોઈએ", "Amba"],
+      ["2 tickets for dune tonight", "Dune: Part Three"],
+    ])
+      expect(
+        (await filmsInText(text)).map((f) => f.title),
+        text,
+      ).toEqual([title]);
   });
 
   it("get_movie_details returns the synopsis in the user's language", async () => {
