@@ -1,7 +1,7 @@
 import "server-only";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { getCinema, getFilm, getShow, listCities, toCardFilm } from "@/lib/catalog";
+import { getCinema, getFilm, getShow, listCities, listFaqs, toCardFilm } from "@/lib/catalog";
 import { createBooking, normalisePhone } from "@/lib/booking/checkout";
 import { isBookingError } from "@/lib/booking/errors";
 import { createPaymentLink } from "@/lib/booking/gateway";
@@ -912,6 +912,21 @@ export async function guided(s: TurnState, text: string): Promise<void> {
   if (ctx.flow === "confirm_pay" && isAffirmative(text)) return executePayment(s);
   if ((ctx.flow === "cancel_confirm" || ctx.flow === "confirm_pay") && isNegative(text)) {
     await action(s, "decline", {});
+    return;
+  }
+
+  const norm = (v: string) =>
+    v
+      .toLowerCase()
+      .replace(/[\s?.!।]+/g, " ")
+      .trim();
+  const asked = (await listFaqs()).find((f) =>
+    Object.values(f.question).some((q) => norm(q) === norm(text)),
+  );
+  if (asked) {
+    s.intent = "faq";
+    say(s, asked.answer[localeOf(s.tc.language)] ?? asked.answer.en);
+    s.replies = menuReplies(t);
     return;
   }
 

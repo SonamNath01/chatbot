@@ -155,6 +155,25 @@ describe("guided booking (no model)", () => {
     expect((await c.say("where are your cinemas?")).cards[0]).toMatchObject({ kind: "cinemas" });
     expect((await c.say("is there parking?")).text).toBe("Yes, free parking for 3 hours.");
   });
+
+  it("GU: a FAQ asked word for word from /help gets its answer, even when it sounds like a task", async () => {
+    await db.insert(schema.faqs).values({
+      topic: "cancellation",
+      keywords: ["refund policy"],
+      question: {
+        en: "Can I cancel my tickets?",
+        hi: "क्या टिकट कैंसल हो सकते हैं?",
+        gu: "શું ટિકિટ કેન્સલ થાય?",
+      },
+      answer: {
+        en: "Yes, up to 4 hours before.",
+        hi: "हाँ, 4 घंटे पहले तक।",
+        gu: "હા, 4 કલાક પહેલાં સુધી.",
+      },
+    });
+    expect((await chat().say("Can I cancel my tickets?")).text).toBe("Yes, up to 4 hours before.");
+    expect((await chat().say("શું ટિકિટ કેન્સલ થાય?")).text).toBe("હા, 4 કલાક પહેલાં સુધી.");
+  });
 });
 
 describe("look-up and cancellation", () => {
