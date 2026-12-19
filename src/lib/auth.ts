@@ -5,6 +5,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { emailOTP, phoneNumber } from "better-auth/plugins";
 import { Resend } from "resend";
+import { eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { rateLimit } from "@/lib/http";
 import { sendOtpOnWhatsApp } from "@/lib/whatsapp/otp";
@@ -42,6 +43,13 @@ const VERIFY = [
   "/phone-number/reset-password",
 ];
 
+/** Staff sign in with their password only: an emailed customer code must not open the admin. */
+const STAFF_PASSWORD_ONLY = [
+  "/sign-in/email-otp",
+  "/email-otp/verify-email",
+  "/email-otp/reset-password",
+];
+
 /** Per phone/email limits in Postgres: Better Auth's own limiter is per IP and per instance, so it can't stop OTP brute force on its own. */
 const throttleByIdentity = createAuthMiddleware(async (ctx) => {
   const id = ctx.body?.phoneNumber ?? ctx.body?.email;
@@ -60,6 +68,15 @@ const throttleByIdentity = createAuthMiddleware(async (ctx) => {
       throw e;
     },
   );
+  if (STAFF_PASSWORD_ONLY.includes(ctx.path) && typeof ctx.body?.email === "string") {
+    const [isStaff] = await db
+      .select({ id: schema.staff.userId })
+      .from(schema.staff)
+      .innerJoin(schema.user, eq(schema.user.id, schema.staff.userId))
+      .where(sql`lower(${schema.user.email}) = ${ctx.body.email.toLowerCase()}`)
+      .limit(1);
+    if (isStaff) throw new APIError("BAD_REQUEST", { message: "Invalid OTP", code: "INVALID_OTP" });
+  }
 });
 
 export const auth = betterAuth({
