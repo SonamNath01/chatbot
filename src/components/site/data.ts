@@ -13,6 +13,7 @@ import {
   listFilms,
 } from "@/lib/catalog";
 import { dayPart } from "@/lib/catalog/site-rules";
+import { sortOffers } from "@/lib/settings";
 import { istMinuteOfDay } from "@/lib/time";
 
 export async function cities() {
@@ -54,7 +55,7 @@ export async function offers() {
   "use cache";
   cacheLife("minutes");
   cacheTag("offers");
-  return listActiveOffers();
+  return sortOffers(await listActiveOffers());
 }
 
 export async function faqs() {
