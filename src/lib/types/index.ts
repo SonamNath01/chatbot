@@ -3,8 +3,7 @@ export type Language = "en" | "hi" | "gu" | "hinglish" | "gujlish";
 export type SeatCategory = "classic" | "prime" | "recliner" | "wheelchair" | "companion";
 export type FilmFormat = "2d" | "3d" | "vistara" | "rumble" | "laser";
 export type Certificate = "U" | "UA7+" | "UA13+" | "UA16+" | "A";
-export type BookingStatus =
-  "pending" | "paid" | "cancelled" | "refunded" | "checked_in" | "expired" | "failed";
+export type BookingStatus = "pending" | "paid" | "cancelled" | "refunded" | "checked_in" | "expired" | "failed";
 export type Channel = "web" | "whatsapp" | "box_office" | "admin";
 export type StaffRole = "super_admin" | "manager" | "box_office" | "analyst";
 export type L10n = Record<Locale, string>;
@@ -65,14 +64,7 @@ export interface SeatMapSeat {
 
 export interface SeatMapData {
   showId: string;
-  screen: {
-    id: string;
-    name: string;
-    number: number;
-    columns: number;
-    rowCount: number;
-    aisles: number[];
-  };
+  screen: { id: string; name: string; number: number; columns: number; rowCount: number; aisles: number[] };
   rows: { label: string; y: number }[];
   seats: SeatMapSeat[];
   categories: { category: SeatCategory; pricePaise: number; available: number; total: number }[];
@@ -190,65 +182,14 @@ export interface ChatToolCall {
  */
 export type ChatCard =
   | { kind: "films"; films: CardFilm[] }
-  | {
-      kind: "showtimes";
-      film: CardFilm | null;
-      groups: { cinema: CardCinema; date: string; shows: CardShow[]; film?: CardFilm }[];
-    }
+  | { kind: "showtimes"; film: CardFilm | null; groups: { cinema: CardCinema; date: string; shows: CardShow[]; film?: CardFilm }[] }
   | { kind: "cinemas"; cinemas: CardCinema[] }
-  | {
-      kind: "seat_map";
-      showId: string;
-      show: CardShow;
-      film: CardFilm;
-      suggested: string[];
-      count: number;
-    }
-  | {
-      kind: "order_summary";
-      bookingId: string;
-      film: CardFilm;
-      show: CardShow;
-      cinema: CardCinema;
-      seats: string[];
-      breakdown: PriceBreakdown;
-      holdExpiresAt: string | null;
-    }
-  | {
-      kind: "payment";
-      bookingId: string;
-      amountPaise: number;
-      orderId: string;
-      provider: "razorpay" | "test";
-      keyId?: string;
-      paymentLinkUrl?: string;
-    }
-  | {
-      kind: "ticket";
-      bookingId: string;
-      code: string;
-      serial: string;
-      film: CardFilm;
-      show: CardShow;
-      cinema: CardCinema;
-      seats: string[];
-      qrDataUrl: string;
-      totalPaise: number;
-      status: BookingStatus;
-    }
+  | { kind: "seat_map"; showId: string; show: CardShow; film: CardFilm; suggested: string[]; count: number }
+  | { kind: "order_summary"; bookingId: string; film: CardFilm; show: CardShow; cinema: CardCinema; seats: string[]; breakdown: PriceBreakdown; holdExpiresAt: string | null }
+  | { kind: "payment"; bookingId: string; amountPaise: number; orderId: string; provider: "razorpay" | "test"; keyId?: string; paymentLinkUrl?: string }
+  | { kind: "ticket"; bookingId: string; code: string; serial: string; film: CardFilm; show: CardShow; cinema: CardCinema; seats: string[]; qrDataUrl: string; totalPaise: number; status: BookingStatus }
   | { kind: "refund_quote"; bookingId: string; code: string; quote: CancellationQuote }
-  | {
-      kind: "booking";
-      bookingId: string;
-      code: string;
-      film: CardFilm;
-      show: CardShow;
-      cinema: CardCinema;
-      seats: string[];
-      status: BookingStatus;
-      totalPaise: number;
-      refund?: { amountPaise: number; status: string } | null;
-    }
+  | { kind: "booking"; bookingId: string; code: string; film: CardFilm; show: CardShow; cinema: CardCinema; seats: string[]; status: BookingStatus; totalPaise: number; refund?: { amountPaise: number; status: string } | null }
   | { kind: "offers"; offers: { code: string; title: string; description: string; kind: string }[] }
   | { kind: "handoff"; status: "waiting" | "joined" | "returned" | "callback"; staffName?: string }
   | { kind: "confirm"; action: "pay" | "cancel"; bookingId: string; prompt: string };
@@ -296,12 +237,7 @@ export interface QuickReply {
 
 /** Streaming protocol for POST /api/chat (newline-delimited JSON). */
 export type ChatStreamEvent =
-  | {
-      type: "meta";
-      conversationId: string;
-      language: Language;
-      status: "bot" | "waiting_human" | "human" | "closed";
-    }
+  | { type: "meta"; conversationId: string; language: Language; status: "bot" | "waiting_human" | "human" | "closed" }
   | { type: "thinking" }
   | { type: "token"; text: string }
   | { type: "card"; card: ChatCard }

@@ -53,10 +53,7 @@ export interface LLMTurn {
 export interface LLM {
   readonly name: string;
   generate(req: LLMRequest, onText?: (delta: string) => void): Promise<LLMTurn>;
-  transcribe?(
-    audio: { mimeType: string; data: string },
-    hint?: string,
-  ): Promise<{ text: string; language?: string; usage: LLMUsage }>;
+  transcribe?(audio: { mimeType: string; data: string }, hint?: string): Promise<{ text: string; language?: string; usage: LLMUsage }>;
 }
 
 export class LLMUnavailableError extends Error {
@@ -74,35 +71,15 @@ export class LLMUnavailableError extends Error {
 const DEFAULT_TIMEOUT_MS = 20_000;
 
 function toGeminiPart(p: LLMPart): Part {
-  if ("functionCall" in p)
-    return {
-      functionCall: { id: p.functionCall.id, name: p.functionCall.name, args: p.functionCall.args },
-      thoughtSignature: p.thoughtSignature,
-    };
-  if ("functionResponse" in p)
-    return {
-      functionResponse: {
-        id: p.functionResponse.id,
-        name: p.functionResponse.name,
-        response: p.functionResponse.response,
-      },
-    };
+  if ("functionCall" in p) return { functionCall: { id: p.functionCall.id, name: p.functionCall.name, args: p.functionCall.args }, thoughtSignature: p.thoughtSignature };
+  if ("functionResponse" in p) return { functionResponse: { id: p.functionResponse.id, name: p.functionResponse.name, response: p.functionResponse.response } };
   if ("inlineData" in p) return { inlineData: p.inlineData };
   return { text: p.text, thought: p.thought, thoughtSignature: p.thoughtSignature };
 }
 
 function fromGeminiPart(p: Part): LLMPart | null {
-  if (p.functionCall?.name)
-    return {
-      functionCall: {
-        id: p.functionCall.id,
-        name: p.functionCall.name,
-        args: (p.functionCall.args ?? {}) as Record<string, unknown>,
-      },
-      thoughtSignature: p.thoughtSignature,
-    };
-  if (typeof p.text === "string")
-    return { text: p.text, thought: p.thought, thoughtSignature: p.thoughtSignature };
+  if (p.functionCall?.name) return { functionCall: { id: p.functionCall.id, name: p.functionCall.name, args: (p.functionCall.args ?? {}) as Record<string, unknown> }, thoughtSignature: p.thoughtSignature };
+  if (typeof p.text === "string") return { text: p.text, thought: p.thought, thoughtSignature: p.thoughtSignature };
   return null;
 }
 
@@ -116,13 +93,7 @@ const usageOf = (r?: GenerateContentResponse): LLMUsage => {
 /** Merges streamed parts: consecutive text chunks are joined, everything else kept in order. */
 function pushPart(parts: LLMPart[], p: LLMPart) {
   const last = parts[parts.length - 1];
-  if (
-    last &&
-    "text" in last &&
-    "text" in p &&
-    !!last.thought === !!p.thought &&
-    !p.thoughtSignature
-  ) {
+  if (last && "text" in last && "text" in p && !!last.thought === !!p.thought && !p.thoughtSignature) {
     last.text += p.text;
     return;
   }
@@ -153,19 +124,11 @@ export class GeminiLLM implements LLM {
         "functionCall" in p
           ? { ...p, functionCall: { ...p.functionCall, args: pii.maskDeep(p.functionCall.args) } }
           : "functionResponse" in p
-            ? {
-                functionResponse: {
-                  ...p.functionResponse,
-                  response: pii.maskDeep(p.functionResponse.response),
-                },
-              }
+            ? { functionResponse: { ...p.functionResponse, response: pii.maskDeep(p.functionResponse.response) } }
             : "text" in p && !p.thought && !p.thoughtSignature
               ? { ...p, text: pii.mask(p.text) }
               : p;
-      const contents: Content[] = req.messages.map((m) => ({
-        role: m.role,
-        parts: m.parts.map((p) => toGeminiPart(maskPart(p))),
-      }));
+      const contents: Content[] = req.messages.map((m) => ({ role: m.role, parts: m.parts.map((p) => toGeminiPart(maskPart(p))) }));
       const stream = await this.client.models.generateContentStream({
         model: this.model,
         contents,
@@ -174,17 +137,7 @@ export class GeminiLLM implements LLM {
           systemInstruction: req.system,
           temperature: req.temperature ?? 0.4,
           maxOutputTokens: req.maxOutputTokens ?? 1024,
-          tools: req.tools?.length
-            ? [
-                {
-                  functionDeclarations: req.tools.map((t) => ({
-                    name: t.name,
-                    description: t.description,
-                    parametersJsonSchema: t.parameters,
-                  })),
-                },
-              ]
-            : undefined,
+          tools: req.tools?.length ? [{ functionDeclarations: req.tools.map((t) => ({ name: t.name, description: t.description, parametersJsonSchema: t.parameters })) }] : undefined,
         },
       });
       const parts: LLMPart[] = [];
@@ -202,21 +155,13 @@ export class GeminiLLM implements LLM {
           pushPart(parts, p);
         }
       }
-      const text = parts
-        .filter((p): p is { text: string } => "text" in p && !(p as { thought?: boolean }).thought)
-        .map((p) => p.text)
-        .join("");
-      const calls = parts
-        .filter((p): p is { functionCall: LLMFunctionCall } => "functionCall" in p)
-        .map((p) => p.functionCall);
+      const text = parts.filter((p): p is { text: string } => "text" in p && !(p as { thought?: boolean }).thought).map((p) => p.text).join("");
+      const calls = parts.filter((p): p is { functionCall: LLMFunctionCall } => "functionCall" in p).map((p) => p.functionCall);
       return { text, calls, parts, usage: usageOf(last) };
     } catch (e) {
       if (e instanceof LLMUnavailableError) throw e;
       if (ctrl.signal.aborted) throw new LLMUnavailableError("Gemini timed out", "timeout");
-      throw new LLMUnavailableError(
-        `Gemini request failed: ${e instanceof Error ? e.message.slice(0, 160) : "unknown"}`,
-        "error",
-      );
+      throw new LLMUnavailableError(`Gemini request failed: ${e instanceof Error ? e.message.slice(0, 160) : "unknown"}`, "error");
     } finally {
       clearTimeout(timer);
       req.signal?.removeEventListener("abort", onAbort);
@@ -244,12 +189,7 @@ export class GeminiLLM implements LLM {
         "You transcribe short voice notes sent to a cinema booking assistant in India. Speakers use Gujarati, Hindi, English or a mix. " +
         "Write exactly what was said in the script the speaker would type: Gujarati script for Gujarati, Devanagari for Hindi, Latin for English. " +
         'For mixed Hinglish or Gujlish speech, use Latin script. Reply ONLY with JSON: {"text": string, "language": "en"|"hi"|"gu"|"hinglish"|"gujlish"}.',
-      messages: [
-        {
-          role: "user",
-          parts: [{ inlineData: audio }, { text: hint ? `Context: ${hint}` : "Transcribe." }],
-        },
-      ],
+      messages: [{ role: "user", parts: [{ inlineData: audio }, { text: hint ? `Context: ${hint}` : "Transcribe." }] }],
       temperature: 0,
       maxOutputTokens: 512,
     });
@@ -265,10 +205,7 @@ export class GeminiLLM implements LLM {
 
 /* ---------- Registry (tests inject a fake) ---------- */
 
-const g = globalThis as unknown as {
-  __intervalLLM?: LLM | null;
-  __intervalLLMOverride?: LLM | null;
-};
+const g = globalThis as unknown as { __intervalLLM?: LLM | null; __intervalLLMOverride?: LLM | null };
 
 export function getLLM(): LLM | null {
   if (g.__intervalLLMOverride !== undefined) return g.__intervalLLMOverride;
