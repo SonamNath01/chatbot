@@ -59,6 +59,7 @@ const bot: BotMessages = {
   notPaying: "Kai vaandho nahi. Vichaar badlay to seats thodi minute hold raheshe.",
   offerApplied: "{code} laagi gayo. Navu total {total}.",
   offerFailed: "Aa code aa order par nahi chale. {reason}",
+  offerSaved: "{code} save kari lidho. Checkout vakhte lagavi daish.",
   foodAdded: "{item} umeri didhu. Navu total {total}.",
   needSeatsFirst: "Pehla seats pasand kari laiye, pachhi payment par jaiye.",
   tooManyLookups: "Aa chat ma ghani vaar try thai gayu. Box office tamari booking shodhi aapshe.",

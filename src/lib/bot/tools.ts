@@ -777,7 +777,7 @@ export const TOOLS = {
       "Bring in box-office staff. Use when the user asks for a person, disputes a refund, or you cannot help.",
     schema: z.object({
       reason: z.string().trim().min(2).max(200),
-      kind: z.enum(["user_request", "refund_dispute", "unsure"]).optional(),
+      kind: z.enum(["user_request", "refund_dispute", "unsure", "payment_failed"]).optional(),
     }),
     async run({ reason, kind }, tc) {
       const r = await requestHandoff(tc.conv.id, {
@@ -831,7 +831,8 @@ export type ToolName = keyof typeof TOOLS;
 
 export const toolDeclarations = () =>
   Object.entries(TOOLS).map(([name, t]) => {
-    const { $schema: _s, ...parameters } = z.toJSONSchema(t.schema) as Record<string, unknown>;
+    const parameters = z.toJSONSchema(t.schema) as Record<string, unknown>;
+    delete parameters.$schema;
     return { name, description: t.description, parameters };
   });
 
