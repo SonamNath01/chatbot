@@ -99,7 +99,7 @@ async function List() {
                 </div>
               </div>
             </div>
-            <ul className="border-house bg-house-3 mt-4 grid grid-cols-2 gap-px border sm:grid-cols-3 xl:grid-cols-6">
+            <ul className="border-house-3 bg-house mt-4 grid grid-cols-2 border-t border-l sm:grid-cols-3 xl:grid-cols-6">
               {hall.map((s) => (
                 <li key={s.id} className="border-house-3 border-r border-b">
                   <Link
