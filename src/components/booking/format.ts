@@ -1,3 +1,4 @@
+import { formatINR } from "@/lib/money";
 import { INTL_LOCALE, type Locale } from "@/lib/i18n";
 
 export const showDate = (iso: string, locale: Locale) =>
@@ -17,6 +18,14 @@ export const showTime = (iso: string) =>
   })
     .format(new Date(iso))
     .toUpperCase();
+
+const inr2 = new Intl.NumberFormat("en-IN", {
+  style: "currency",
+  currency: "INR",
+  minimumFractionDigits: 2,
+});
+/** Whole rupees stay whole; anything with paise always shows two decimals. */
+export const inr = (paise: number) => (paise % 100 ? inr2.format(paise / 100) : formatINR(paise));
 
 export const mmss = (ms: number) => {
   const s = Math.max(0, Math.ceil(ms / 1000));

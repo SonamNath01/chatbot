@@ -169,7 +169,7 @@ export function SeatPicker({
         backHref={`/${locale}/movies/${show.film.slug}`}
       />
 
-      <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_340px] xl:gap-16">
+      <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1fr)_340px] xl:gap-16">
         <section aria-label={t.seats.title}>
           <div className="mb-4 flex min-h-12 items-center justify-between gap-4 lg:hidden">
             <h2 className="micro text-[var(--fg-3)]">{t.seats.title}</h2>
