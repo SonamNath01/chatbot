@@ -13,6 +13,11 @@ export interface UiMessage {
   status: "streaming" | "done" | "error";
   createdAt: string;
   fallback?: boolean;
+  unsure?: boolean;
+  mood?: "upset";
+  source?: string;
+  asOf?: string;
+  queued?: boolean;
 }
 
 export interface ChatPage {
@@ -32,6 +37,9 @@ export interface ChatConfig {
   voiceEnabled: boolean;
   handoffEnabled: boolean;
   open: boolean;
+  ai: boolean;
+  boxOffice: { name: string; phone: string }[];
+  opensAt: string;
 }
 
 export interface SendInput {

@@ -7,6 +7,7 @@ import type { CardFilm, CardShow, SeatCategory, SeatMapData, SeatMapSeat } from 
 import { useChatCtx } from "../context";
 import { fill, inr, time12 } from "../format";
 import { ArrowIcon } from "../icons";
+import { buzz } from "./primitives";
 
 const FILL: Record<SeatCategory, string> = {
   classic: "rgba(244,241,234,0.2)",
@@ -129,6 +130,7 @@ export function SeatMapCard({
 
   const toggle = (s: SeatMapSeat) => {
     if (!live || !selectable(s)) return;
+    buzz();
     setSelected((sel) =>
       sel.includes(s.id) ? sel.filter((x) => x !== s.id) : sel.length >= 10 ? sel : [...sel, s.id],
     );

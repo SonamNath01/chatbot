@@ -2,24 +2,32 @@
 
 import { AnimatePresence, motion, useDragControls, useReducedMotion } from "motion/react";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Locale } from "@/lib/i18n/config";
 import type { Language } from "@/lib/types";
-import { player } from "@/lib/voice/client";
-import type { ChatMessages } from "@/messages/chat";
+import { player } from "@/lib/voice/player";
+import { getChatMessages, type ChatMessages } from "@/messages/chat";
 import { Composer, type ComposerHandle } from "./composer";
 import { ChatCtx, type ChatCtxValue } from "./context";
 import { AskBar, isBookingPath } from "./ask-bar";
-import { CloseIcon, PersonIcon, RestartIcon, SpeakerIcon } from "./icons";
+import { fill } from "./format";
+import { bookingStep, mascotMood, searchMessages, smartReplies } from "./flow";
+import { AboutMaxi, ChatBar, ChatHeader, ChatMenu, type Panel } from "./header";
+import { CloseIcon } from "./icons";
+import { Maxi } from "./mascot";
 import { MessageList } from "./messages";
-import { defaultReplies, pageReply, QuickReplies } from "./quick-replies";
+import { AgentPicker, Banner, OfflineBanner, Progress, SearchBar, TranscriptForm } from "./panels";
+import { setPrefs, speaks, speechRate, usePrefs, zoomOf } from "./prefs";
+import { pageReply, QuickReplies } from "./quick-replies";
 import type { ChatConfig, ChatPage, ConvStatus, UiMessage } from "./types";
 import { useChat } from "./use-chat";
 import "./chat.css";
 
 const GREETED = "ivl:chat:greeted";
-const AUTOSPEAK = "ivl:chat:autospeak";
 const OPEN = "ivl:chat:open";
+const HELLO = "ivl:chat:hello";
+const RESUMED = "ivl:chat:resumed";
+const LITE_ASKED = "ivl:chat:lite-asked";
 
 export function parsePage(pathname: string): ChatPage {
   const seg = pathname.split("/").filter(Boolean);
@@ -51,6 +59,28 @@ function useIsMobile() {
   return m;
 }
 
+function useOnline() {
+  return useSyncExternalStore(
+    (l) => {
+      addEventListener("online", l);
+      addEventListener("offline", l);
+      return () => {
+        removeEventListener("online", l);
+        removeEventListener("offline", l);
+      };
+    },
+    () => navigator.onLine,
+    () => true,
+  );
+}
+
+function slowNetwork() {
+  const c = (
+    navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }
+  ).connection;
+  return !!c && (!!c.saveData || c.effectiveType === "2g" || c.effectiveType === "slow-2g");
+}
+
 function inHours(open = "09:00", close = "23:00") {
   const now = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
   const m = now.getHours() * 60 + now.getMinutes();
@@ -61,14 +91,16 @@ function inHours(open = "09:00", close = "23:00") {
 
 export default function ChatApp({
   locale,
-  t,
+  t: pageT,
   startOpen,
   pendingAsk,
+  embed = false,
 }: {
   locale: Locale;
   t: ChatMessages;
   startOpen: boolean;
   pendingAsk: string | null;
+  embed?: boolean;
 }) {
   const reducedPref = useReducedMotion();
   const [reducedSite] = useState(() => document.documentElement.dataset.motion === "reduced");
@@ -87,13 +119,29 @@ export default function ChatApp({
     voiceEnabled: true,
     handoffEnabled: true,
     open: inHours(),
+    ai: true,
+    boxOffice: [],
+    opensAt: "09:00",
   });
-  const [autoSpeak, setAutoSpeak] = useState(() => localStorage.getItem(AUTOSPEAK) === "1");
-  const lastVoiceLang = useRef<Language | null>(null);
-  const autoSpeakRef = useRef(autoSpeak);
+  const prefs = usePrefs();
+  const prefsRef = useRef(prefs);
   useEffect(() => {
-    autoSpeakRef.current = autoSpeak;
-  }, [autoSpeak]);
+    prefsRef.current = prefs;
+    player.rate = speechRate(prefs);
+    if (!speaks(prefs)) player.stop();
+  }, [prefs]);
+  const [lang, setLang] = useState<Locale>(locale);
+  const [langT, setLangT] = useState<ChatMessages | null>(null);
+  const t = lang === locale || !langT ? pageT : langT;
+  const [panel, setPanel] = useState<Panel>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [waving, setWaving] = useState(false);
+  const [hello, setHello] = useState(false);
+  const [q, setQ] = useState("");
+  const [ended, setEnded] = useState(false);
+  const online = useOnline();
+  const playing = useSyncExternalStore(player.subscribe, player.get, player.get);
+  const lastVoiceLang = useRef<Language | null>(null);
   const launcherRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const composer = useRef<ComposerHandle>(null);
@@ -102,7 +150,7 @@ export default function ChatApp({
 
   const onAssistantDone = useCallback((m: UiMessage) => {
     const spoke = lastVoiceLang.current;
-    if (!m.text || (!autoSpeakRef.current && !spoke)) return;
+    if (!m.text || (!speaks(prefsRef.current) && !spoke)) return;
     lastVoiceLang.current = null;
     player.play(m.id, m.text, m.language ?? spoke ?? "en");
   }, []);
@@ -124,6 +172,9 @@ export default function ChatApp({
             greeting: { ...p.greeting, ...(c.greeting ?? {}) },
             voiceEnabled: c.voiceEnabled ?? p.voiceEnabled,
             handoffEnabled: c.handoffEnabled ?? p.handoffEnabled,
+            ai: c.ai ?? p.ai,
+            boxOffice: c.boxOffice ?? p.boxOffice,
+            opensAt: c.workingHours?.open ?? p.opensAt,
             open:
               c.open ??
               (c.workingHours ? inHours(c.workingHours.open, c.workingHours.close) : p.open),
@@ -134,23 +185,42 @@ export default function ChatApp({
   }, []);
 
   useEffect(() => {
-    if (open || localStorage.getItem(GREETED) || isBookingPath(pathname)) return;
+    if (embed || open || localStorage.getItem(GREETED) || isBookingPath(pathname)) return;
     const id = setTimeout(() => setGreet(true), 4000);
     return () => clearTimeout(id);
-  }, [open, pathname]);
+  }, [embed, open, pathname]);
 
   const openPanel = useCallback(() => {
     restoreFocus.current = document.activeElement as HTMLElement | null;
     setGreet(false);
     localStorage.setItem(GREETED, "1");
+    setHello(false);
     setOpen(true);
+    setWaving(true);
     sessionStorage.setItem(OPEN, "1");
     track("chat_open", { path: pathRef.current });
   }, []);
 
+  useEffect(() => {
+    if (!waving) return;
+    const id = setTimeout(() => setWaving(false), 2800);
+    return () => clearTimeout(id);
+  }, [waving]);
+
+  useEffect(() => {
+    if (embed || open || !isBookingPath(pathname) || sessionStorage.getItem(HELLO)) return;
+    const id = setTimeout(() => {
+      sessionStorage.setItem(HELLO, "1");
+      setHello(true);
+      track("chat_hello", { path: pathRef.current });
+    }, 20_000);
+    return () => clearTimeout(id);
+  }, [embed, open, pathname]);
+
   const closePanel = useCallback(() => {
     setOpen(false);
     setConfirmReset(false);
+    setPanel(null);
     sessionStorage.removeItem(OPEN);
     player.stop();
     requestAnimationFrame(() =>
@@ -258,6 +328,7 @@ export default function ChatApp({
       if (e.key === "Escape") {
         e.preventDefault();
         if (confirmReset) setConfirmReset(false);
+        else if (panel) setPanel(null);
         else closePanel();
         return;
       }
@@ -286,7 +357,7 @@ export default function ChatApp({
       cancelAnimationFrame(id);
       document.removeEventListener("keydown", onKey);
     };
-  }, [open, confirmReset, closePanel]);
+  }, [open, confirmReset, closePanel, panel]);
 
   useEffect(() => {
     if (!open || !mobile) return;
@@ -297,6 +368,60 @@ export default function ChatApp({
     };
   }, [open, mobile]);
 
+  useEffect(() => {
+    if (embed) parent.postMessage({ maxi: open ? "open" : "close" }, "*");
+  }, [embed, open]);
+
+  const pickPanel = (p: Panel) => {
+    if (p !== "reset") return setPanel(p);
+    setConfirmReset(true);
+    setPanel(null);
+  };
+
+  const changeLang = useCallback(
+    async (l: Locale) => {
+      setLang(l);
+      chat.setLanguage(l);
+      if (l !== locale) setLangT(await getChatMessages(l));
+    },
+    [chat, locale],
+  );
+
+  const [resume, setResume] = useState(() => {
+    const last = chat.messages[chat.messages.length - 1];
+    return (
+      !!last &&
+      !sessionStorage.getItem(RESUMED) &&
+      Date.now() - new Date(last.createdAt).getTime() > 10 * 60_000
+    );
+  });
+  const dismissResume = () => {
+    sessionStorage.setItem(RESUMED, "1");
+    setResume(false);
+  };
+  const [liteAsk, setLiteAsk] = useState(
+    () => !prefs.lite && !localStorage.getItem(LITE_ASKED) && slowNetwork(),
+  );
+  const answerLite = (on: boolean) => {
+    localStorage.setItem(LITE_ASKED, "1");
+    setLiteAsk(false);
+    if (on) setPrefs({ lite: true });
+  };
+
+  const celebrated = useRef(
+    new Set(chat.messages.filter((m) => m.cards.some((c) => c.kind === "ticket")).map((m) => m.id)),
+  );
+  const lastMsg = chat.messages[chat.messages.length - 1];
+  useEffect(() => {
+    if (!lastMsg || lastMsg.status !== "done" || celebrated.current.has(lastMsg.id)) return;
+    if (!lastMsg.cards.some((c) => c.kind === "ticket" && c.status === "paid")) return;
+    celebrated.current.add(lastMsg.id);
+    const p = prefsRef.current;
+    if (reduced || p.lite || !panelRef.current) return;
+    const host = panelRef.current;
+    import("./celebrate").then((m) => m.celebrate(host, !p.muted));
+  }, [lastMsg, reduced]);
+
   const [nudgedOn, setNudgedOn] = useState<string | null>(null);
   const lastRole = chat.messages[chat.messages.length - 1]?.role;
   useEffect(() => {
@@ -304,17 +429,55 @@ export default function ChatApp({
   }, [lastRole, chat.messages.length]);
 
   const ctx: ChatCtxValue = useMemo(
-    () => ({ t, locale, chat, reduced, live: true }),
-    [t, locale, chat, reduced],
+    () => ({ t, locale: lang, chat, reduced: reduced || prefs.lite, live: true }),
+    [t, lang, chat, reduced, prefs.lite],
   );
-  const greeting = config.greeting[locale] || t.greetingFallback;
+  const greeting = config.greeting[lang] || t.greetingFallback;
+  const step = bookingStep(chat.messages);
+  const hits = useMemo(
+    () => (panel === "search" ? searchMessages(chat.messages, q) : []),
+    [panel, q, chat.messages],
+  );
+  const mood = waving
+    ? "wave"
+    : mascotMood({
+        thinking: chat.thinking,
+        streaming: lastMsg?.status === "streaming",
+        error: !!chat.error,
+        last: lastMsg,
+      });
+  const askAgent = () => {
+    if (chat.status === "bot") setPanel(panel === "agent" ? null : "agent");
+  };
+  const closedNote = !config.open ? (
+    <div className="c-closed">
+      <p>{fill(t.mx.closedNow, { open: config.opensAt.replace(/^0/, "") })}</p>
+      {config.boxOffice.length ? (
+        <ul aria-label={t.mx.boxOffice}>
+          {config.boxOffice.map((b) => (
+            <li key={b.phone}>
+              <span>{b.name}</span>
+              <a href={`tel:${b.phone.replace(/\s/g, "")}`}>{b.phone}</a>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  ) : null;
   const here =
     chat.status === "bot" && nudgedOn !== pathname ? pageReply(t, parsePage(pathname)) : null;
   const base = chat.quickReplies.length
     ? chat.quickReplies
     : !chat.messages.length
-      ? defaultReplies(t)
-      : [];
+      ? []
+      : chat.busy || chat.status !== "bot" || step
+        ? []
+        : smartReplies(lastMsg, {
+            seeSeats: t.mx.seeSeats,
+            another: t.mx.another,
+            offers: t.mx.actions.offers,
+            bookings: t.mx.actions.bookings,
+          });
   const replies = here ? [here, ...base.filter((r) => r.value !== "/page")] : base;
   const showCallback =
     !config.open &&
@@ -325,63 +488,10 @@ export default function ChatApp({
     );
   const ease = [0.16, 1, 0.3, 1] as const;
   const off = mobile ? { y: "105%" } : { x: "calc(100% + 24px)" };
-  const tools = [
-    config.voiceEnabled ? (
-      <button
-        key="speak"
-        type="button"
-        className="c-ib"
-        onClick={() => {
-          const v = !autoSpeak;
-          setAutoSpeak(v);
-          localStorage.setItem(AUTOSPEAK, v ? "1" : "0");
-          if (!v) player.stop();
-        }}
-        aria-pressed={autoSpeak}
-        aria-label={t.autoSpeak}
-        title={t.autoSpeak}
-      >
-        <SpeakerIcon on={autoSpeak} />
-      </button>
-    ) : null,
-    config.handoffEnabled && chat.status === "bot" ? (
-      <button
-        key="human"
-        type="button"
-        className="c-ib"
-        onClick={() => chat.requestHandoff("Customer asked for a person")}
-        aria-label={t.talkToHuman}
-        title={t.talkToHuman}
-        disabled={chat.busy}
-      >
-        <PersonIcon />
-      </button>
-    ) : null,
-    <button
-      key="reset"
-      type="button"
-      className="c-ib"
-      onClick={() => setConfirmReset(true)}
-      aria-label={t.startOver}
-      title={t.startOver}
-    >
-      <RestartIcon />
-    </button>,
-    <button
-      key="close"
-      type="button"
-      className="c-ib"
-      onClick={closePanel}
-      aria-label={mobile ? t.minimise : t.close}
-    >
-      <CloseIcon />
-    </button>,
-  ];
-
   return (
     <ChatCtx.Provider value={ctx}>
       <AnimatePresence>
-        {greet && !open ? (
+        {(greet || hello) && !open ? (
           <motion.div
             key="greet"
             className="ivl-greet"
@@ -393,14 +503,18 @@ export default function ChatApp({
             transition={{ duration: reduced ? 0.12 : 0.5, ease }}
           >
             <button type="button" onClick={openPanel}>
-              <b>{t.ask}</b>
-              {greeting}
+              {prefs.lite ? null : <Maxi mood="wave" size={44} />}
+              <span>
+                <b>{t.ask}</b>
+                {hello ? t.mx.hello : greeting}
+              </span>
             </button>
             <button
               type="button"
               className="c-ib x"
               onClick={() => {
                 setGreet(false);
+                setHello(false);
                 localStorage.setItem(GREETED, "1");
               }}
               aria-label={t.dismiss}
@@ -413,12 +527,13 @@ export default function ChatApp({
       <AskBar
         ref={launcherRef}
         t={t}
-        corner={isBookingPath(pathname)}
+        corner={embed || isBookingPath(pathname)}
         hidden={open}
+        wiggle={hello && !reduced}
         onOpen={openPanel}
       />
       <AnimatePresence>
-        {open ? (
+        {open && !embed ? (
           <motion.div
             key="scrim"
             className="ivl-scrim"
@@ -451,32 +566,137 @@ export default function ChatApp({
               if (info.offset.y > 140 || info.velocity.y > 700) closePanel();
             }}
             data-chat-panel
+            data-embed={embed ? "" : undefined}
+            data-expanded={expanded && !mobile ? "" : undefined}
+            data-senior={prefs.senior ? "" : undefined}
+            data-easy={prefs.easy ? "" : undefined}
+            data-contrast={prefs.contrast ? "" : undefined}
+            data-lite={prefs.lite ? "" : undefined}
+            style={{ ["--c-zoom" as string]: zoomOf(prefs) }}
+            lang={lang}
           >
-            <header
-              className="c-head"
-              onPointerDown={(e) => {
-                if (mobile && !(e.target as HTMLElement).closest("button")) drag.start(e);
+            <ChatHeader
+              t={t}
+              lang={lang}
+              onLang={changeLang}
+              mood={mood}
+              status={chat.status}
+              staffName={chat.messages.findLast((m) => m.role === "staff")?.staffName}
+              mobile={mobile}
+              expanded={expanded}
+              onExpand={() => setExpanded((v) => !v)}
+              onMinimise={closePanel}
+              onAgent={askAgent}
+              agentEnabled={config.handoffEnabled}
+              panel={panel}
+              setPanel={setPanel}
+              onDragStart={(e) => {
+                if (mobile && !(e.target as HTMLElement).closest("button, select, label"))
+                  drag.start(e);
               }}
-            >
-              <span className="c-grab" aria-hidden title={t.dragToMinimise} />
-              <span className="c-avatar" aria-hidden>
-                <i />
-              </span>
-              <div className="c-id">
-                <b>
-                  Maxi
-                  <i data-tone={chat.status === "waiting_human" ? "wait" : undefined} />
-                </b>
-                <small>
-                  {chat.status === "human"
-                    ? t.staff
-                    : chat.status === "waiting_human"
-                      ? t.handoffWaiting
-                      : t.tagline}
-                </small>
+            />
+            <ChatBar
+              t={t}
+              voiceEnabled={config.voiceEnabled}
+              speaking={playing.status === "playing" || playing.status === "loading"}
+              onStop={() => player.stop()}
+              quickHelp={!config.ai}
+            />
+            {panel === "menu" ? (
+              <ChatMenu t={t} hasChat={chat.messages.length > 0} onPick={pickPanel} />
+            ) : null}
+            {panel === "about" ? (
+              <div className="c-drop">
+                <AboutMaxi t={t} locale={lang} />
+                {!config.ai ? <p className="c-note">{t.mx.quickHelpNote}</p> : null}
               </div>
-              <div className="c-tools">{tools}</div>
-            </header>
+            ) : null}
+            {panel === "agent" ? (
+              <div className="c-drop">
+                <AgentPicker onDone={() => setPanel(null)} closed={closedNote} />
+              </div>
+            ) : null}
+            {panel === "transcript" ? (
+              <div className="c-drop">
+                <TranscriptForm onDone={() => setPanel(null)} />
+              </div>
+            ) : null}
+            {panel === "search" ? (
+              <SearchBar
+                q={q}
+                setQ={setQ}
+                count={hits.length}
+                onClose={() => {
+                  setPanel(null);
+                  setQ("");
+                }}
+              />
+            ) : null}
+            {panel === "end" ? (
+              <div className="c-confirm" role="alertdialog" aria-label={t.mx.endConfirm}>
+                <div>
+                  <p>{t.mx.endConfirm}</p>
+                  <button type="button" className="c-ghost" onClick={() => setPanel("transcript")}>
+                    {t.mx.transcript}
+                  </button>
+                  <button
+                    type="button"
+                    className="c-mini"
+                    autoFocus
+                    onClick={async () => {
+                      setPanel(null);
+                      player.stop();
+                      track("chat_end", {});
+                      await chat.reset();
+                      setEnded(true);
+                    }}
+                  >
+                    {t.mx.endChat}
+                  </button>
+                </div>
+              </div>
+            ) : null}
+            {step ? <Progress step={step.step} holdExpiresAt={step.holdExpiresAt} /> : null}
+            {!online ? <OfflineBanner queued={chat.queued} /> : null}
+            {liteAsk ? (
+              <Banner
+                actions={
+                  <>
+                    <button type="button" className="c-ghost" onClick={() => answerLite(false)}>
+                      {t.mx.notNow}
+                    </button>
+                    <button type="button" className="c-mini" onClick={() => answerLite(true)}>
+                      {t.mx.liteOn}
+                    </button>
+                  </>
+                }
+              >
+                {t.mx.liteSuggest}
+              </Banner>
+            ) : null}
+            {resume && chat.messages.length ? (
+              <Banner
+                actions={
+                  <>
+                    <button
+                      type="button"
+                      className="c-ghost"
+                      onClick={async () => {
+                        dismissResume();
+                        await chat.reset();
+                      }}
+                    >
+                      {t.mx.fresh}
+                    </button>
+                    <button type="button" className="c-mini" onClick={dismissResume}>
+                      {t.mx.resume}
+                    </button>
+                  </>
+                }
+              >
+                {t.mx.resumeTitle}
+              </Banner>
+            ) : null}
             <AnimatePresence>
               {confirmReset ? (
                 <motion.div
@@ -517,9 +737,25 @@ export default function ChatApp({
             <MessageList
               voice={config.voiceEnabled}
               showCallback={showCallback}
-              greeting={greeting}
+              greeting={ended ? t.mx.ended : greeting}
+              hits={hits}
+              onAgent={askAgent}
+              onFaq={async () => {
+                const r = await fetch(`/api/chat/faqs?lang=${lang}`).catch(() => null);
+                const j = r?.ok
+                  ? ((await r.json()) as { items: { q: string; a: string }[] })
+                  : null;
+                chat.addLocal({
+                  role: "assistant",
+                  text: j?.items.length ? t.mx.faqTitle : t.mx.faqEmpty,
+                  cards: j?.items.length ? [{ kind: "faq", items: j.items }] : [],
+                });
+              }}
             />
-            <QuickReplies replies={replies} prompt={here?.prompt} />
+            <QuickReplies
+              replies={prefs.senior || prefs.easy ? replies.slice(0, 3) : replies}
+              prompt={here?.prompt}
+            />
             <Composer
               ref={composer}
               voiceEnabled={config.voiceEnabled}

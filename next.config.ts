@@ -51,7 +51,21 @@ const nextConfig: NextConfig = {
     },
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    const embed = [
+      {
+        key: "Content-Security-Policy",
+        value: csp.replace("frame-ancestors 'none'", "frame-ancestors *"),
+      },
+      ...securityHeaders.filter(
+        (h) => h.key !== "X-Frame-Options" && h.key !== "Content-Security-Policy",
+      ),
+    ];
+    return [
+      { source: "/", headers: securityHeaders },
+      { source: "/:path((?!embed(?:/|$)).*)", headers: securityHeaders },
+      { source: "/embed/:path*", headers: embed },
+      { source: "/maxi.js", headers: [{ key: "Cache-Control", value: "public, max-age=3600" }] },
+    ];
   },
 };
 
