@@ -1,5 +1,6 @@
 import { HouseLights } from "@/components/booking/house-lights";
 import { Toaster } from "@/components/ui/toast";
+import "@/components/booking/booking.css";
 
 export default function BookLayout({ children }: { children: React.ReactNode }) {
   return (
