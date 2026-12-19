@@ -60,7 +60,10 @@ async function finishBooking(
   const book = panel.getByRole("button", { name: bookThese, exact: true }).last();
   const count = panel.getByRole("button", { name: /^2 / });
   const cat = panel.getByRole("button", { name: category }).last();
-  const grid = panel.getByRole("grid").last();
+  const grid = panel
+    .getByRole("grid")
+    .or(panel.getByRole("button", { name: t.mx.seeMap }))
+    .last();
   const chip = panel.getByRole("button", { name: TIME }).and(panel.locator(":enabled"));
   for (let i = 0; i < 5 && !(await book.isVisible()); i++) {
     await later.click(WAIT);
@@ -158,7 +161,8 @@ test("looks up a booking and cancels it", async ({ page }) => {
   await expect(booked).toBeVisible(WAIT);
   const code = (await booked.innerText()).match(/IV[A-Z0-9]{6}/)![0];
 
-  await page.getByRole("button", { name: en.startOver }).click();
+  await panel.getByRole("button", { name: en.mx.menu }).click();
+  await panel.getByRole("button", { name: en.startOver }).click();
   await page.getByRole("button", { name: en.yes }).click();
   await say(panel, "Find my booking");
   await expect(panel.getByText("What's your booking ID? It starts with IV.").first()).toBeVisible(
@@ -180,7 +184,9 @@ test("asks for a person", async ({ page }) => {
   const panel = await openChat(page);
   await say(panel, "hi");
   await expect(panel.getByRole("button", { name: "Find my booking" })).toBeVisible(WAIT);
-  await panel.getByRole("banner").getByRole("button", { name: en.talkToHuman }).click();
+  await panel.getByRole("banner").getByRole("button", { name: en.mx.agent }).click();
+  await panel.getByRole("radio", { name: en.mx.handoffReasons[1] }).click();
+  await panel.getByRole("button", { name: en.mx.handoffSend }).click();
   await expect(
     panel.getByText(new RegExp(`${en.handoffWaiting}|${en.callbackTitle}`)).first(),
   ).toBeVisible(WAIT);
@@ -214,7 +220,9 @@ test("hand-off round trip: staff joins, replies live and hands back", async ({
   const panel = await openChat(page);
   await say(panel, "hi");
   await expect(panel.getByRole("button", { name: "Find my booking" })).toBeVisible(WAIT);
-  await panel.getByRole("banner").getByRole("button", { name: en.talkToHuman }).click();
+  await panel.getByRole("banner").getByRole("button", { name: en.mx.agent }).click();
+  await panel.getByRole("radio", { name: en.mx.handoffReasons[1] }).click();
+  await panel.getByRole("button", { name: en.mx.handoffSend }).click();
   await expect(
     panel.getByText(new RegExp(`${en.handoffWaiting}|${en.callbackTitle}`)).first(),
   ).toBeVisible(WAIT);
