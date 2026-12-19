@@ -4,6 +4,21 @@ const SESSION_COOKIE = "ivl_sid";
 const SESSION_HEADER = "x-ivl-sid";
 const CSRF_EXEMPT = ["/api/webhooks/", "/api/whatsapp/webhook", "/api/auth/", "/api/cron/"];
 const UNSAFE = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+const LOCALES = ["en", "gu", "hi"];
+const LOCALE_COOKIE = "ivl_lang";
+const UNLOCALISED = ["/api", "/admin", "/_next", "/.well-known"];
+
+function preferredLocale(req: NextRequest) {
+  const c = req.cookies.get(LOCALE_COOKIE)?.value;
+  if (c && LOCALES.includes(c)) return c;
+  const al = (req.headers.get("accept-language") ?? "").toLowerCase();
+  for (const part of al.split(",")) {
+    const tag = part.trim().slice(0, 2);
+    if (tag === "gu" || tag === "hi") return tag;
+    if (tag === "en") return "en";
+  }
+  return "en";
+}
 
 function newId() {
   const b = new Uint8Array(16);
@@ -22,12 +37,21 @@ export function proxy(req: NextRequest) {
     }
   }
 
+  const first = pathname.split("/")[1] ?? "";
+  if (!UNLOCALISED.some((p) => pathname === p || pathname.startsWith(`${p}/`)) && !LOCALES.includes(first)) {
+    const url = req.nextUrl.clone();
+    url.pathname = `/${preferredLocale(req)}${pathname === "/" ? "" : pathname}`;
+    return NextResponse.redirect(url, 307);
+  }
+
   let sid = req.cookies.get(SESSION_COOKIE)?.value;
   const isNew = !sid || !/^[a-f0-9]{32}$/.test(sid);
   if (isNew) sid = newId();
   const requestHeaders = new Headers(req.headers);
   requestHeaders.set(SESSION_HEADER, sid!);
   const res = NextResponse.next({ request: { headers: requestHeaders } });
+  if (LOCALES.includes(first) && req.cookies.get(LOCALE_COOKIE)?.value !== first)
+    res.cookies.set(LOCALE_COOKIE, first, { sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 365 });
   if (isNew) res.cookies.set(SESSION_COOKIE, sid!, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 60 * 60 * 24 * 365 });
   return res;
 }
