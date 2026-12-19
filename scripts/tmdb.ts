@@ -9,7 +9,7 @@ import type { SnapshotFilm } from "./seed-types";
 const KEY = process.env.TMDB_API_KEY?.trim();
 if (!KEY) throw new Error("TMDB_API_KEY is not set. See README → Real film data.");
 const BEARER = KEY.length > 40;
-const API = "https://api.themoviedb.org/3";
+const API = process.env.TMDB_API_BASE?.replace(/\/$/, "") || "https://api.tmdb.org/3";
 const IMG = "https://image.tmdb.org/t/p";
 const OUT = path.join(process.cwd(), "scripts/films.snapshot.json");
 const NOW_SHOWING = 16;
@@ -392,13 +392,14 @@ async function main() {
   const usable = details
     .filter(
       (d): d is Details =>
-        !!d &&
-        !!d.poster_path &&
-        !!d.overview &&
-        d.genres.length > 0 &&
-        !d.genres.some((g) => g.name === "Documentary"),
+        !!d && !!d.poster_path && !!d.overview && !d.genres.some((g) => g.name === "Documentary"),
     )
-    .map((d) => ({ ...d, inDate: indiaRelease(d).date }))
+    .map((d) => ({
+      ...d,
+      title: d.title.replace(/\s+/g, " ").trim(),
+      genres: d.genres.length ? d.genres : [{ name: "Drama" }],
+      inDate: indiaRelease(d).date,
+    }))
     .filter((d) => !!d.inDate);
 
   const now = usable.filter(
@@ -444,7 +445,11 @@ async function main() {
       title,
       titleLocal,
       aliases: aliases({ ...d, title }),
-      tagline: d.tagline || (firstSentence.length <= 120 ? firstSentence : ""),
+      tagline:
+        d.tagline ||
+        (firstSentence.length <= 120
+          ? firstSentence
+          : firstSentence.slice(0, 100).replace(/\s+\S*$/, "") + "…"),
       synopsis: { en: d.overview, hi: hi.overview || d.overview, gu: gu.overview || d.overview },
       genres: d.genres.map((g) => g.name),
       originalLanguage: LANGUAGES[d.original_language] ?? d.original_language,
