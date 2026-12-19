@@ -5,7 +5,7 @@ import type { BookingStatus, CardCinema, CardFilm, CardShow } from "@/lib/types"
 import { useChatCtx } from "../context";
 import { dayLabel, fill, inr, time12 } from "../format";
 import { ArrowIcon } from "../icons";
-import { Art } from "./primitives";
+import { Art, Copy } from "./primitives";
 
 export function TicketCard(p: {
   bookingId: string;
@@ -70,7 +70,9 @@ export function TicketCard(p: {
         </div>
         <div className="min-w-0 flex-1">
           <p className="c-sub mt-0">Booking</p>
-          <p className="c-code">{p.code}</p>
+          <p className="c-code">
+            <Copy value={p.code} label={fill(t.mx.copyWhat, { what: t.mx.bookingId })} />
+          </p>
           <p className="c-sub mt-2">{t.serial}</p>
           <p className="truncate text-[12.5px] text-[var(--c-fg-2)]">{p.serial}</p>
           <p className="mt-1.5 text-[15px] font-semibold tabular-nums">{inr(p.totalPaise)}</p>

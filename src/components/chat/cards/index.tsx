@@ -1,5 +1,6 @@
 "use client";
 
+import { lazy, Suspense } from "react";
 import type { ChatCard } from "@/lib/types";
 import { BookingCard } from "./booking";
 import { CinemasCard } from "./cinemas";
@@ -8,11 +9,13 @@ import { FilmsCard } from "./films";
 import { HandoffCard } from "./handoff";
 import { OffersCard } from "./offers";
 import { OrderSummaryCard } from "./order";
-import { PaymentCard } from "./payment";
+
 import { RefundQuoteCard } from "./refund";
-import { SeatMapCard } from "./seat-map";
+import { SeatPreviewCard } from "./seat-preview";
 import { ShowtimesCard } from "./showtimes";
 import { TicketCard } from "./ticket";
+
+const PaymentCard = lazy(() => import("./payment").then((m) => ({ default: m.PaymentCard })));
 
 export function CardView({ card }: { card: ChatCard }) {
   switch (card.kind) {
@@ -24,7 +27,7 @@ export function CardView({ card }: { card: ChatCard }) {
       return <CinemasCard cinemas={card.cinemas} />;
     case "seat_map":
       return (
-        <SeatMapCard
+        <SeatPreviewCard
           showId={card.showId}
           show={card.show}
           film={card.film}
@@ -35,7 +38,11 @@ export function CardView({ card }: { card: ChatCard }) {
     case "order_summary":
       return <OrderSummaryCard {...card} />;
     case "payment":
-      return <PaymentCard {...card} />;
+      return (
+        <Suspense fallback={<div className="c-card c-skel h-40" />}>
+          <PaymentCard {...card} />
+        </Suspense>
+      );
     case "ticket":
       return <TicketCard {...card} />;
     case "refund_quote":
