@@ -3,7 +3,7 @@
 Read this first in every new session. Then read `DESIGN.md` and `ARCHITECTURE.md`. The full product
 spec is `../leads/interval-cinema-chatbot-PROMPT.md`.
 
-## Status (19 Dec 2026)
+## Status (20 Dec 2026)
 
 The first 80 commits (by Sonam) built:
 
@@ -14,52 +14,70 @@ The first 80 commits (by Sonam) built:
 - the bot language and parse helpers, the hand-off library;
 - the admin shell, analytics queries and staff sign-in.
 
-The public pages, bot brain, WhatsApp and admin screens were missing.
+All feature work is merged into `main` (333 commits, 310 non-merge). Typecheck passes, lint has 0
+errors, 358 unit tests pass and the full e2e passes.
 
-Merged into `main`, with typecheck passing and 314 tests passing:
+| Branch           | Scope                                                                                            |
+| ---------------- | ------------------------------------------------------------------------------------------------ |
+| `feat/bot`       | Gemini brain, tools, guided fallback, `/api/chat/*`, live widget, 64 scripted conversation tests |
+| `feat/whatsapp`  | Cloud API adapter, signed webhook, templates, `/admin/whatsapp` simulator, ticket PNG            |
+| `feat/site`      | shell, opening sequence, home, movies, film, cinemas, offers, help                               |
+| `feat/booking`   | seat selection (house lights), checkout, e-ticket, look-up, cancel                               |
+| `feat/admin`     | all admin screens, inbox, layout editor, scheduler, check-in, analytics                          |
+| `feat/security`  | pentest of the public, chat and WhatsApp surfaces: 16 findings fixed, see `SECURITY.md`          |
+| `feat/secadmin`  | pentest of admin and staff auth: 9 findings fixed                                                |
+| `feat/audit`     | spec audit against the prompt, see `AUDIT.md` (73 done / 4 partial / 1 missing = deploy)         |
+| `feat/tmdb`      | 22 real TMDB films (16 now showing, 6 coming soon) from `scripts/films.snapshot.json`            |
+| `feat/deploy`    | production build, env check, smoke script (42/42), `DEPLOY.md`                                   |
+| `feat/concepts*` | three redesign prototypes in `design/concepts/` (gallery `index.html`)                           |
 
-| Branch          | Scope                                                                                            | State                       |
-| --------------- | ------------------------------------------------------------------------------------------------ | --------------------------- |
-| `feat/bot`      | Gemini brain, tools, guided fallback, `/api/chat/*`, live widget, 64 scripted conversation tests | merged                      |
-| `feat/whatsapp` | Cloud API adapter, signed webhook, templates, `/admin/whatsapp` simulator                        | merged                      |
-| `feat/site`     | shell, opening sequence, home, movies, film, cinemas, offers, help                               | merged                      |
-| `feat/booking`  | seat selection (house lights), checkout, e-ticket, look-up, cancel                               | merged                      |
-| `feat/security` | pentest of the public, chat and WhatsApp surfaces: 16 findings fixed, see `SECURITY.md`          | merged                      |
-| `feat/admin`    | all admin screens, inbox, layout editor, scheduler, check-in, analytics                          | **in progress** (port 3105) |
+The worktrees live under `../interval-cinema-wt/`. The agent rules are in
+`../interval-cinema-wt/TEAM-BRIEF.md` and `REDESIGN-BRIEF.md`.
 
-The worktrees live under `../interval-cinema-wt/`. The rules agents follow are in
-`../interval-cinema-wt/TEAM-BRIEF.md`.
+TMDB: `api.themoviedb.org` is blocked on this network, so use `TMDB_API_BASE=https://api.tmdb.org/3`.
+`pnpm films:sync` refreshes the snapshot.
 
-Lead fixes on `main` after merging:
+## Redesign (20 Dec 2026)
 
-- Suspense around the pathname-aware chrome (the `/book` prerender error);
-- a single toaster on booking routes;
-- the Indic `.micro` labels;
-- the WhatsApp hand-off outbound hook now loads on demand;
-- the `/pay/test/[ref]` page for test payment links;
-- no opening animation or chat greeting on the booking and payment pages.
+The user rejected the v1 UI as "AI-ish" and liked **A (Palette)** and **B (Dark cinematic,
+"Nightshow")** from the concepts. Both are being built fully so the user can choose one.
 
-## Redesign in progress (19 Dec 2026, evening)
+| Design           | Parts (worktree, branch)                                               | Integration           | State                                  |
+| ---------------- | ---------------------------------------------------------------------- | --------------------- | -------------------------------------- |
+| B Dark cinematic | `db-site`, `db-book`, `db-chat` (branches `design-b-{site,book,chat}`) | `design-b` (worktree) | **done**, 45 commits, merged           |
+| A Palette        | `da-site`, `da-book`, `da-chat` (branches `design-a-{site,book,chat}`) | `design-a`            | **paused** about 60% (Mac was lagging) |
 
-The user rejected the v1 UI as "AI-ish". Real TMDB films are merged. The three concept prototypes
-are in `design/concepts/` (gallery: `index.html`). The user liked **A (Palette)** and **B (Dark
-cinematic)** and wants both built fully, to choose one later.
+**Design B** (`../interval-cinema-wt/design-b`, runs on port 3302):
 
-Six agents run in parallel. Their shared rules are in `../interval-cinema-wt/REDESIGN-BRIEF.md`.
+- site, booking flow, chat and admin are all restyled, with Mona Sans and Anek fonts;
+- typecheck passes, 358/358 unit tests pass, and every e2e spec passes run one file at a time;
+- screenshots are in `db-site/.shots/` and `db-book/.shots/`.
 
-| Design           | Worktrees / branches (ports)                                                          | Integration branch |
-| ---------------- | ------------------------------------------------------------------------------------- | ------------------ |
-| A Palette        | `da-site` 3201, `da-book` 3202, `da-chat` 3203 (branches `design-a-{site,book,chat}`) | `design-a`         |
-| B Dark cinematic | `db-site` 3204, `db-book` 3205, `db-chat` 3206 (branches `design-b-{site,book,chat}`) | `design-b`         |
+Known nits in B:
 
-When they finish:
+- the hall-plan dots render large on small screens;
+- on mobile film pages the "Ask Interval" bar sits close under Book and Trailer until you scroll;
+- guided mode never shows the cinemas card;
+- STT unavailable shows a misleading "Microphone access is blocked" message.
 
-1. Merge each design's three parts into `design-a` / `design-b`.
-2. Run both side by side for the user.
-3. Merge the chosen design into `main`.
-4. Rerun the full gates, e2e, Lighthouse and security headers.
+**Design A** was stopped mid-work: `da-site` (11 commits), `da-book` (22), `da-chat` (17). `da-chat`
+and `da-site` have uncommitted files; commit or check them before resuming.
 
-**Push is still blocked.** `UdayPandey01` has no write access to `SonamNath01/chatbot`.
+Next:
+
+1. The user picks A or B. If B, merge `design-b` into `main` and fix the nits above.
+2. Rerun the full gates, e2e, Lighthouse and security headers.
+3. Delete the unused design's branches only when the user says so.
+
+The machine is weak: run e2e one spec file at a time and keep three agents at most.
+
+## Blocked on the user
+
+- **Push:** `UdayPandey01` has no write access to `SonamNath01/chatbot`. Sonam must add the
+  collaborator, or push to a fork.
+- **Deploy** (see `DEPLOY.md`): Vercel and Neon; Razorpay test keys and webhook; Meta WhatsApp
+  Cloud API (token, phone number id, app secret, verify token) with template approval and a public
+  URL; Resend. Vercel Hobby needs the daily cron `0 3 * * *`.
 
 ## Run locally
 
