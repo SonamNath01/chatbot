@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { fontVariables } from "@/app/fonts";
+import { Suspense } from "react";
+import { SiteExtras } from "@/components/admin/site-extras";
 import { ChatWidget } from "@/components/chat/widget";
 import { SiteShell } from "@/components/site/shell";
 import { isLocale, LOCALES } from "@/lib/i18n";
@@ -28,6 +30,9 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
   return (
     <html lang={locale} className={fontVariables} data-house="up" suppressHydrationWarning>
       <body>
+        <Suspense>
+          <SiteExtras locale={locale} />
+        </Suspense>
         <SiteShell locale={locale}>{children}</SiteShell>
         <ChatWidget locale={locale} />
       </body>
