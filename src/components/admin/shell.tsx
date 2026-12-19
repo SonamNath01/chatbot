@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { Toaster } from "@/components/ui/toast";
+import { toast, Toaster } from "@/components/ui/toast";
+import { chime, desktopNotify } from "./alerts";
 import { authClient } from "@/lib/auth-client";
 import { ROLE_LABEL, type NavItem } from "@/lib/admin/nav";
 import { cx } from "./ui";
@@ -20,8 +21,10 @@ export function AdminShell({ nav, staff, children }: Props) {
   const setOpen = (fn: (v: boolean) => boolean) => setOpenAt(fn(open) ? pathname : null);
   const [waiting, setWaiting] = useState(0);
 
+  const router = useRouter();
+  const hasInbox = nav.some((g) => g.items.some((i) => i.key === "inbox"));
   useEffect(() => {
-    if (!nav.some((g) => g.items.some((i) => i.key === "inbox"))) return;
+    if (!hasInbox) return;
     let alive = true;
     const load = () =>
       fetch("/api/admin/inbox/count")
@@ -29,12 +32,32 @@ export function AdminShell({ nav, staff, children }: Props) {
         .then((d) => alive && d && setWaiting(d.waiting ?? 0))
         .catch(() => {});
     load();
-    const t = setInterval(load, 15000);
+    const t = setInterval(load, 60000);
+    const es = new EventSource("/api/admin/inbox/stream");
+    es.onmessage = (m) => {
+      const e = JSON.parse(m.data) as { type: string; action?: string; conversationId?: string };
+      if (e.type !== "inbox") return;
+      load();
+      if (e.action !== "new") return;
+      chime();
+      toast({
+        title: "A customer is waiting",
+        body: "Someone asked for the box office.",
+        tone: "live",
+        action: { label: "Open", onClick: () => router.push(`/admin/inbox?c=${e.conversationId}`) },
+      });
+      desktopNotify(
+        "A customer is waiting",
+        "Someone asked for the box office in the Interval Assistant.",
+        () => router.push(`/admin/inbox?c=${e.conversationId}`),
+      );
+    };
     return () => {
       alive = false;
       clearInterval(t);
+      es.close();
     };
-  }, [nav]);
+  }, [hasInbox, router]);
 
   const isActive = (href: string) =>
     href === "/admin"
