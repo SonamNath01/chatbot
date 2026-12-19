@@ -1362,6 +1362,246 @@
   }
 }
 
+/* Ticket and account pages */
+
+.bk-wrap {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: clamp(28px, 4vw, 64px) var(--gutter) 120px;
+}
+
+.bk-kicker {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 20px;
+  font-size: 14px;
+  font-weight: 560;
+  color: var(--fg-3);
+}
+
+.bk-display {
+  margin: 14px 0 0;
+  max-width: 16ch;
+  font-size: clamp(38px, 5.4vw, 84px);
+  font-weight: 800;
+  font-stretch: 125%;
+  letter-spacing: -0.04em;
+  line-height: 0.95;
+  text-wrap: balance;
+}
+
+:lang(gu) .bk-display,
+:lang(hi) .bk-display {
+  font-weight: 700;
+  font-stretch: 110%;
+  letter-spacing: 0;
+  line-height: 1.15;
+}
+
+.bk-lede {
+  margin: 16px 0 0;
+  max-width: 52ch;
+  font-size: clamp(16px, 1.2vw, 19px);
+  color: var(--fg-2);
+}
+
+.bk-ticket-stage {
+  margin-top: clamp(32px, 4vw, 56px);
+  perspective: 1200px;
+  transform-origin: 50% 0;
+}
+
+.bk-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 28px;
+}
+
+.bk-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 18px 6px 16px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  line-height: 1.2;
+  background: rgba(244, 241, 234, 0.08);
+  box-shadow: inset 0 0 0 1px var(--line);
+  transition:
+    background-color 0.2s,
+    transform 0.3s var(--bk-ease);
+}
+
+.bk-action:hover {
+  background: rgba(244, 241, 234, 0.15);
+}
+
+.bk-action:active {
+  transform: scale(0.96);
+}
+
+.bk-action svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  color: var(--tungsten);
+}
+
+.bk-after {
+  display: grid;
+  gap: 16px;
+  margin-top: clamp(40px, 5vw, 72px);
+}
+
+.bk-card-panel {
+  padding: clamp(20px, 2vw, 28px);
+  border-radius: 22px;
+  background: var(--bg-1);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.bk-h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 680;
+  font-stretch: 110%;
+  letter-spacing: -0.015em;
+}
+
+.bk-windows {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bk-windows li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 12px 12px;
+  border-radius: 14px;
+  background: rgba(244, 241, 234, 0.04);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--fg-3);
+}
+
+.bk-windows b {
+  font-size: 16px;
+  font-weight: 680;
+}
+
+.bk-windows li[data-on] {
+  background: rgba(243, 182, 91, 0.1);
+  box-shadow: inset 0 0 0 1.5px var(--tungsten);
+  color: var(--fg);
+}
+
+.bk-now {
+  position: absolute;
+  top: -10px;
+  left: 10px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--tungsten);
+  color: var(--tungsten-ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.bk-timeline {
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bk-timeline li {
+  position: relative;
+  display: flex;
+  gap: 14px;
+  padding-bottom: 22px;
+  color: var(--fg-3);
+}
+
+.bk-timeline li:last-child {
+  padding-bottom: 0;
+}
+
+.bk-timeline li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 18px;
+  bottom: 2px;
+  left: 6px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--line-2);
+}
+
+.bk-timeline li[data-line]::before {
+  background: var(--sage);
+}
+
+.bk-timeline i {
+  position: relative;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 4px;
+  border-radius: 99px;
+  box-shadow: inset 0 0 0 2px var(--line-2);
+}
+
+.bk-timeline li[data-done] {
+  color: var(--fg);
+}
+
+.bk-timeline li[data-done] i {
+  background: var(--sage);
+  box-shadow: 0 0 0 4px rgba(166, 211, 160, 0.16);
+}
+
+.bk-timeline li[data-failed] i {
+  background: var(--coral);
+  box-shadow: 0 0 0 4px rgba(255, 143, 110, 0.16);
+}
+
+.bk-pill.bk-danger {
+  color: var(--coral);
+}
+
+.bk-pill.bk-danger:hover {
+  background: rgba(255, 143, 110, 0.12);
+}
+
+@media (max-width: 767px) {
+  .bk-action {
+    justify-content: flex-start;
+    border-radius: 18px;
+    font-size: 14px;
+  }
+}
+
+@media (min-width: 768px) {
+  .bk-actions {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .bk-after {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 /* Hold timer */
 
 .bk-timer {

@@ -12,8 +12,6 @@ import {
   cn,
   Dialog,
   EmptyState,
-  FrameCounter,
-  Skeleton,
   toast,
   useStillCut,
   type ButtonState,
@@ -28,29 +26,28 @@ interface Data {
 
 export function TicketSkeleton() {
   return (
-    <main aria-busy="true" className="mx-auto max-w-[1200px] px-5 py-10 md:px-16 md:py-14">
-      <Skeleton className="h-3 w-40" />
-      <Skeleton className="mt-6 h-16 w-full max-w-xl" />
-      <Skeleton className="mt-3 h-5 w-72" />
-      <div className="mt-10 flex flex-col md:flex-row">
-        <Skeleton className="h-80 flex-1" />
-        <Skeleton className="h-64 md:ml-0.5 md:h-80 md:w-60" />
-      </div>
-      <div className="mt-6 flex gap-2">
-        {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-11 w-36" />
-        ))}
-      </div>
-    </main>
+    <div className="bk-page">
+      <main aria-busy="true" className="bk-wrap">
+        <span className="bk-bone h-4! w-40!" />
+        <span className="bk-bone mt-6 h-14! max-w-xl" />
+        <span className="bk-bone mt-3 h-5! w-72!" />
+        <span className="bk-bone mt-10 h-[420px]! rounded-[22px]! md:h-[380px]!" />
+        <div className="mt-6 flex gap-2">
+          {[0, 1, 2].map((i) => (
+            <span key={i} className="bk-bone h-11! w-36! rounded-full!" />
+          ))}
+        </div>
+      </main>
+    </div>
   );
 }
 
 const ICON: Record<string, string> = {
-  pdf: "M4 2h6l3 3v9H4zM10 2v3h3M6.5 9.5L8.5 11.5 10.5 9.5M8.5 7v4.5",
-  calendar: "M2.5 4h11v9.5h-11zM2.5 7h11M5.5 2.5v3M10.5 2.5v3",
+  pdf: "M7 3h7l4 4v14H7zM14 3v4h4M12.5 11v6m-2.5-2.5 2.5 2.5 2.5-2.5",
+  calendar: "M4 6h16v14H4zM4 10h16M8 3.5v4M16 3.5v4",
   whatsapp:
-    "M3 13l.8-2.6A5.5 5.5 0 1 1 6 12.4zM6.2 6.2c.2 1.6 1.9 3.3 3.6 3.6l.8-.9-1.1-.6-.5.4c-.6-.3-1.2-.9-1.5-1.5l.4-.5-.6-1.1z",
-  resend: "M2 4.5h12v8H2zM2 4.5l6 4.5 6-4.5",
+    "M4 20l1.2-3.8A8 8 0 1 1 8 19zM9 8.8c.3 2.3 2.7 4.8 5.2 5.2l1.2-1.3-1.6-.9-.8.6c-.9-.4-1.7-1.3-2.2-2.2l.6-.7-.9-1.6z",
+  resend: "M3.5 6.5h17v11h-17zM3.5 6.5l8.5 6.5 8.5-6.5",
 };
 
 function Action({
@@ -68,22 +65,18 @@ function Action({
   download?: boolean;
   state?: ButtonState;
 }) {
-  const cls =
-    "group inline-flex min-h-11 items-center gap-2.5 rounded-xs text-left leading-tight border border-rule px-4 text-[15px] transition-[border-color,background-color,transform] duration-200 hover:border-ink active:scale-[0.97] disabled:opacity-50";
   const body = (
     <>
       <svg
-        viewBox="0 0 16 16"
-        className="text-ink-3 group-hover:text-exit size-4 transition-colors"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
         aria-hidden
       >
-        <path
-          d={ICON[icon]}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.3"
-          strokeLinejoin="round"
-        />
+        <path d={ICON[icon]} />
       </svg>
       {children}
     </>
@@ -92,7 +85,7 @@ function Action({
     return (
       <a
         href={href}
-        className={cls}
+        className="bk-action"
         download={download || undefined}
         target={download ? undefined : "_blank"}
         rel="noreferrer"
@@ -103,7 +96,7 @@ function Action({
   return (
     <button
       type="button"
-      className={cls}
+      className="bk-action"
       onClick={onClick}
       disabled={state === "loading"}
       aria-busy={state === "loading" || undefined}
@@ -147,32 +140,18 @@ function PolicyWindows({
   ];
   return (
     <div>
-      <p className="micro text-ink-3">{t.policyTitle}</p>
-      <ol className="border-rule mt-4 grid grid-cols-3 border-y">
+      <h2 className="bk-h3">{t.policyTitle}</h2>
+      <ol className="bk-windows">
         {windows.map((w, i) => (
-          <li
-            key={i}
-            className={cn(
-              "relative flex flex-col gap-1 px-3 py-4 text-sm first:pl-0",
-              i > 0 && "border-rule border-l",
-              !w.active && "text-ink-3",
-            )}
-          >
-            {w.active && (
-              <span
-                className="micro bg-exit absolute -top-[9px] left-3 px-1.5 text-white"
-                aria-label={t.youAreHere}
-              >
-                {t.youAreHere}
-              </span>
-            )}
-            <span className="micro">{w.label}</span>
-            <span className={cn("font-mono text-base", w.active && "text-ink")}>{w.value}</span>
-            {w.fee && <span className="text-xs">{w.fee}</span>}
+          <li key={i} data-on={w.active || undefined}>
+            {w.active && <span className="bk-now">{t.youAreHere}</span>}
+            <span className="text-fg-3 text-[13px] font-[560]">{w.label}</span>
+            <b>{w.value}</b>
+            {w.fee && <span className="text-fg-3 text-xs">{w.fee}</span>}
           </li>
         ))}
       </ol>
-      <p className="text-ink-3 mt-3 text-sm">{t.feeNote}</p>
+      <p className="text-fg-3 mt-3 text-sm">{t.feeNote}</p>
     </div>
   );
 }
@@ -200,43 +179,29 @@ function RefundTimeline({
   return (
     <div>
       <div className="flex items-baseline justify-between gap-4">
-        <p className="micro text-ink-3">{t.refundTitle}</p>
-        <p className="tabular font-mono text-xl">{inr(refund.amountPaise)}</p>
+        <h2 className="bk-h3">{t.refundTitle}</h2>
+        <b className="text-[22px] font-[740]">{inr(refund.amountPaise)}</b>
       </div>
-      <ol className="mt-5">
+      <ol className="bk-timeline">
         {steps.map((s, i) => {
           const done = !!at(s);
           return (
-            <li key={s} className="relative flex gap-4 pb-6 last:pb-0">
-              {i < steps.length - 1 && (
-                <span
-                  aria-hidden
-                  className={cn(
-                    "absolute top-4 bottom-0 left-[5px] w-px",
-                    done && at(steps[i + 1]) ? "bg-go" : "bg-rule-strong",
-                  )}
-                />
-              )}
-              <span
-                aria-hidden
-                className={cn(
-                  "relative mt-1 size-[11px] shrink-0 rounded-full border-[1.5px]",
-                  done
-                    ? s === "failed"
-                      ? "border-caution bg-caution"
-                      : "border-go bg-go"
-                    : "border-rule-strong bg-paper",
-                )}
-              />
-              <div className={cn(!done && "text-ink-3")}>
-                <p className="font-medium">{t.refundStatus[s]}</p>
-                {done && <p className="text-ink-3 tabular font-mono text-xs">{when(at(s)!)}</p>}
+            <li
+              key={s}
+              data-done={done || undefined}
+              data-failed={(done && s === "failed") || undefined}
+              data-line={(done && !!at(steps[i + 1])) || undefined}
+            >
+              <i aria-hidden />
+              <div>
+                <p className="font-[620]">{t.refundStatus[s]}</p>
+                {done && <p className="text-fg-3 text-[13px]">{when(at(s)!)}</p>}
               </div>
             </li>
           );
         })}
       </ol>
-      {refund.status !== "processed" && <p className="text-ink-3 mt-4 text-sm">{t.refundEta}</p>}
+      {refund.status !== "processed" && <p className="text-fg-3 mt-4 text-sm">{t.refundEta}</p>}
     </div>
   );
 }
@@ -352,28 +317,26 @@ export function TicketView({
   if (state === "loading") return <TicketSkeleton />;
   if (state === "missing" || state === "error" || !data)
     return (
-      <main className="mx-auto max-w-[1200px] px-5 md:px-16">
-        <EmptyState
-          art="ticket"
-          className="py-28"
-          title={state === "missing" ? k.notFoundTitle : k.loadError}
-          body={state === "missing" ? k.notFoundBody : undefined}
-          action={
-            state === "missing" ? (
-              <Link
-                href={`/${locale}/bookings/lookup`}
-                className="bg-ink text-paper hover:bg-ink-2 inline-flex h-11 items-center rounded-xs px-5 font-medium"
-              >
-                {k.findBooking}
-              </Link>
-            ) : (
-              <Button variant="outline" onClick={() => setReload((n) => n + 1)}>
-                {k.retry}
-              </Button>
-            )
-          }
-        />
-      </main>
+      <div className="bk-page">
+        <main id="main" className="bk-wrap bk-solo">
+          <EmptyState
+            art="ticket"
+            title={state === "missing" ? k.notFoundTitle : k.loadError}
+            body={state === "missing" ? k.notFoundBody : undefined}
+            action={
+              state === "missing" ? (
+                <Link href={`/${locale}/bookings/lookup`} className="bk-cta w-auto">
+                  {k.findBooking}
+                </Link>
+              ) : (
+                <button type="button" className="bk-pill" onClick={() => setReload((n) => n + 1)}>
+                  {k.retry}
+                </button>
+              )
+            }
+          />
+        </main>
+      </div>
     );
 
   const { booking: b, qrDataUrl, cancellation } = data;
@@ -421,151 +384,154 @@ export function TicketView({
       : {
           initial: { opacity: 0, y: 14 },
           animate: { opacity: 1, y: 0 },
-          transition: { duration: 0.56, delay: 0.1 + i * 0.08, ease: [0.2, 0.7, 0.1, 1] as const },
+          transition: { duration: 0.7, delay: 0.08 + i * 0.08, ease: [0.16, 1, 0.3, 1] as const },
         };
 
   return (
-    <main id="main" className="mx-auto max-w-[1200px] px-5 py-10 md:px-16 md:py-14">
-      <motion.div {...rise(0)} className="flex flex-wrap items-center justify-between gap-4">
-        {live || pending ? (
-          <FrameCounter step={4} total={4} labels={t.steps} />
+    <div className="bk-page">
+      <main id="main" className="bk-wrap">
+        <motion.div {...rise(0)} className="bk-kicker">
+          <span>{b.cinema.name}</span>
+          <span>{b.code}</span>
+        </motion.div>
+        <motion.h1 {...rise(1)} className={cn("bk-display", voided && "text-fg-2")}>
+          {title}
+        </motion.h1>
+        <motion.p {...rise(2)} className="bk-lede">
+          {body}
+        </motion.p>
+
+        {dead ? (
+          <div className="mt-10">
+            <Link href={`/${locale}/movies/${b.film.slug}`} className="bk-cta w-auto">
+              {k.bookAgain}
+            </Link>
+          </div>
         ) : (
-          <span className="micro text-ink-3">{b.cinema.name}</span>
+          <motion.div
+            className="bk-ticket-stage"
+            initial={still ? { opacity: 0 } : { opacity: 0, y: 40, rotateX: 18 }}
+            animate={{ opacity: 1, y: 0, rotateX: 0 }}
+            transition={
+              still
+                ? { duration: 0.12 }
+                : { type: "spring", stiffness: 120, damping: 18, delay: 0.3 }
+            }
+          >
+            <TicketStub
+              title={b.film.title}
+              cinema={`${b.cinema.name}, ${b.cinema.city}`}
+              screen={b.show.screenName}
+              startsAt={b.show.startsAt}
+              format={b.show.format}
+              language={b.show.language}
+              seats={seats}
+              code={b.code}
+              serial={b.serial}
+              totalPaise={b.totalPaise}
+              qrDataUrl={qrDataUrl}
+              image={b.film.backdropUrl}
+              status={b.status}
+              refundPaise={b.refund?.amountPaise ?? null}
+              torn={torn}
+              locale={locale}
+              labels={k.stub}
+            />
+          </motion.div>
         )}
-        <span className="micro text-ink-3 tabular">{b.code}</span>
-      </motion.div>
-      <motion.h1
-        {...rise(1)}
-        className={cn("font-display text-display-l mt-6 max-w-4xl", voided && "text-ink-2")}
-      >
-        {title}
-      </motion.h1>
-      <motion.p {...rise(2)} className="text-body-l text-ink-2 mt-4 max-w-xl">
-        {body}
-      </motion.p>
 
-      {dead ? (
-        <div className="mt-10">
-          <Link
-            href={`/${locale}/movies/${b.film.slug}`}
-            className="bg-ink text-paper hover:bg-ink-2 inline-flex h-11 items-center rounded-xs px-5 font-medium"
-          >
-            {k.bookAgain}
-          </Link>
-        </div>
-      ) : (
-        <motion.div
-          {...rise(3)}
-          className="bg-paper-2 -mx-5 mt-10 px-5 py-10 md:-mx-16 md:mt-14 md:px-16 md:py-16"
-        >
-          <TicketStub
-            title={b.film.title}
-            cinema={`${b.cinema.name}, ${b.cinema.city}`}
-            screen={b.show.screenName}
-            startsAt={b.show.startsAt}
-            format={b.show.format}
-            language={b.show.language}
-            seats={seats}
-            code={b.code}
-            serial={b.serial}
-            totalPaise={b.totalPaise}
-            qrDataUrl={qrDataUrl}
-            status={b.status}
-            refundPaise={b.refund?.amountPaise ?? null}
-            torn={torn}
-            locale={locale}
-            labels={k.stub}
-          />
-        </motion.div>
-      )}
-
-      {live && (
-        <motion.div
-          {...rise(4)}
-          className="mt-10 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap md:mt-16"
-        >
-          <Action icon="pdf" href={`/api/tickets/${b.id}/pdf${q}`} download>
-            {k.pdf}
-          </Action>
-          <Action icon="calendar" href={`/api/tickets/${b.id}/ics${q}`} download>
-            {k.calendar}
-          </Action>
-          <Action icon="whatsapp" href={`https://wa.me/?text=${encodeURIComponent(share)}`}>
-            {k.whatsapp}
-          </Action>
-          {(b.contact.email || b.contact.phone) && (
-            <Action icon="resend" onClick={doResend} state={resend}>
-              {resend === "loading" ? "…" : k.resend}
+        {live && (
+          <motion.div {...rise(5)} className="bk-actions">
+            <Action icon="pdf" href={`/api/tickets/${b.id}/pdf${q}`} download>
+              {k.pdf}
             </Action>
-          )}
-        </motion.div>
-      )}
-
-      {!dead || b.refund ? (
-        <motion.div
-          {...rise(5)}
-          className="border-rule mt-14 grid gap-12 border-t pt-10 md:grid-cols-2 md:gap-16"
-        >
-          <section aria-label={k.receipt}>
-            <p className="micro text-ink-3">{k.receipt}</p>
-            <dl className="mt-4 flex flex-col gap-2 text-sm">
-              {[
-                [`${t.checkout.tickets} × ${bd.seats.length}`, bd.ticketsPaise],
-                ...bd.fnb.map((f) => [`${f.label} × ${f.qty}`, f.totalPaise] as const),
-                ...(bd.discountPaise
-                  ? [
-                      [
-                        `${t.checkout.discount} · ${bd.offer?.code ?? ""}`,
-                        -bd.discountPaise,
-                      ] as const,
-                    ]
-                  : []),
-                [t.checkout.convenience, bd.convenienceFeePaise],
-                [t.checkout.gstOnFee, bd.convenienceGstPaise],
-              ].map(([label, paise]) => (
-                <div key={label} className="flex justify-between gap-4">
-                  <dt className="text-ink-2">{label}</dt>
-                  <dd className={cn("tabular font-mono", Number(paise) < 0 && "text-go")}>
-                    {Number(paise) < 0 ? `−${inr(-paise)}` : inr(Number(paise))}
-                  </dd>
-                </div>
-              ))}
-              <div className="border-rule mt-2 flex justify-between gap-4 border-t pt-3 text-base">
-                <dt>{t.checkout.total}</dt>
-                <dd className="tabular font-mono font-medium">{inr(b.totalPaise)}</dd>
-              </div>
-            </dl>
-            <p className="text-ink-3 mt-4 text-xs">
-              {fmt(k.bookedOn, { date: showDate(b.createdAt, locale) })}
-              {b.payment?.method &&
-                ` · ${fmt(k.paidVia, { method: b.payment.method === "test" ? t.checkout.testTitle : b.payment.method.toUpperCase() })}`}
-            </p>
-          </section>
-
-          <section
-            aria-label={b.refund ? k.refundTitle : k.policyTitle}
-            className="flex flex-col gap-8"
-          >
-            {b.refund && <RefundTimeline refund={b.refund} locale={locale} t={k} />}
-            {live && (
-              <>
-                <PolicyWindows tiers={tiers} quote={cancellation} t={k} />
-                {cancellation.allowed ? (
-                  <div>
-                    <Button variant="outline" onClick={() => setConfirming(true)}>
-                      {k.cancel}
-                    </Button>
-                  </div>
+            <Action icon="calendar" href={`/api/tickets/${b.id}/ics${q}`} download>
+              {k.calendar}
+            </Action>
+            <Action icon="whatsapp" href={`https://wa.me/?text=${encodeURIComponent(share)}`}>
+              {k.whatsapp}
+            </Action>
+            {(b.contact.email || b.contact.phone) && (
+              <Action icon="resend" onClick={doResend} state={resend}>
+                {resend === "loading" ? (
+                  <span className="bk-dots" aria-hidden>
+                    <i />
+                    <i />
+                    <i />
+                  </span>
                 ) : (
-                  <p className="border-caution text-ink-2 border-l-2 pl-3 text-sm">
-                    {k.cancelReasons[cancellation.reason ?? "too_late"]}
-                  </p>
+                  k.resend
                 )}
-              </>
+              </Action>
             )}
-          </section>
-        </motion.div>
-      ) : null}
+          </motion.div>
+        )}
+
+        {!dead || b.refund ? (
+          <motion.div {...rise(6)} className="bk-after">
+            <section aria-label={k.receipt} className="bk-card-panel">
+              <h2 className="bk-h3">{k.receipt}</h2>
+              <dl className="bk-lines">
+                {[
+                  [`${t.checkout.tickets} × ${bd.seats.length}`, bd.ticketsPaise],
+                  ...bd.fnb.map((f) => [`${f.label} × ${f.qty}`, f.totalPaise] as const),
+                  ...(bd.discountPaise
+                    ? [
+                        [
+                          `${t.checkout.discount} · ${bd.offer?.code ?? ""}`,
+                          -bd.discountPaise,
+                        ] as const,
+                      ]
+                    : []),
+                  [t.checkout.convenience, bd.convenienceFeePaise],
+                  [t.checkout.gstOnFee, bd.convenienceGstPaise],
+                ].map(([label, paise]) => (
+                  <div key={label} className={cn("bk-line", Number(paise) < 0 && "bk-save")}>
+                    <dt>{label}</dt>
+                    <dd>{Number(paise) < 0 ? `−${inr(-paise)}` : inr(Number(paise))}</dd>
+                  </div>
+                ))}
+              </dl>
+              <div className="bk-total">
+                <span>{t.checkout.total}</span>
+                <b className="text-[24px]!">{inr(b.totalPaise)}</b>
+              </div>
+              <p className="text-fg-3 text-[13px]">
+                {fmt(k.bookedOn, { date: showDate(b.createdAt, locale) })}
+                {b.payment?.method &&
+                  ` · ${fmt(k.paidVia, { method: b.payment.method === "test" ? t.checkout.testTitle : b.payment.method.toUpperCase() })}`}
+              </p>
+            </section>
+
+            <section
+              aria-label={b.refund ? k.refundTitle : k.policyTitle}
+              className="bk-card-panel flex flex-col gap-8"
+            >
+              {b.refund && <RefundTimeline refund={b.refund} locale={locale} t={k} />}
+              {live && (
+                <>
+                  <PolicyWindows tiers={tiers} quote={cancellation} t={k} />
+                  {cancellation.allowed ? (
+                    <div>
+                      <button
+                        type="button"
+                        className="bk-pill bk-danger"
+                        onClick={() => setConfirming(true)}
+                      >
+                        {k.cancel}
+                      </button>
+                    </div>
+                  ) : (
+                    <p className="bk-warn mt-0!">
+                      {k.cancelReasons[cancellation.reason ?? "too_late"]}
+                    </p>
+                  )}
+                </>
+              )}
+            </section>
+          </motion.div>
+        ) : null}
+      </main>
 
       <Dialog
         open={confirming}
@@ -573,41 +539,44 @@ export function TicketView({
         title={k.cancelTitle}
         description={k.cancelBody}
       >
-        <dl className="flex flex-col gap-2 text-sm">
-          <div className="flex justify-between gap-4">
-            <dt className="text-ink-2">{k.youPaid}</dt>
-            <dd className="tabular font-mono">{inr(cancellation.paidPaise)}</dd>
+        <dl className="bk-lines pt-0!">
+          <div className="bk-line">
+            <dt>{k.youPaid}</dt>
+            <dd>{inr(cancellation.paidPaise)}</dd>
           </div>
           {nonRefundable > 0 && (
-            <div className="flex justify-between gap-4">
-              <dt className="text-ink-2">{k.nonRefundable}</dt>
-              <dd className="text-ink-3 tabular font-mono">−{inr(nonRefundable)}</dd>
+            <div className="bk-line">
+              <dt>{k.nonRefundable}</dt>
+              <dd className="text-fg-3!">−{inr(nonRefundable)}</dd>
             </div>
           )}
           {cancellation.feePaise > 0 && (
-            <div className="flex justify-between gap-4">
-              <dt className="text-ink-2">{k.cancelFee}</dt>
-              <dd className="text-ink-3 tabular font-mono">−{inr(cancellation.feePaise)}</dd>
+            <div className="bk-line">
+              <dt>{k.cancelFee}</dt>
+              <dd className="text-fg-3!">−{inr(cancellation.feePaise)}</dd>
             </div>
           )}
-          <div className="border-rule-strong mt-2 flex items-end justify-between gap-4 border-t border-dashed pt-4">
-            <dt>
-              {k.youGet}
-              <span className="micro text-ink-3 mt-1 block">
-                {fmt(k.refundAt, { pct: cancellation.percent })}
-              </span>
-            </dt>
-            <dd className="tabular font-mono text-3xl font-medium tracking-tight">
-              {inr(cancellation.refundPaise)}
-            </dd>
-          </div>
         </dl>
-        <div className="mt-7 flex flex-col gap-2">
-          <Button variant="accent" size="lg" state={cancelState} onClick={doCancel}>
+        <div className="bk-total items-end! border-dashed!">
+          <span>
+            {k.youGet}
+            <small className="text-fg-3 mt-1 block text-[13px] font-[500]">
+              {fmt(k.refundAt, { pct: cancellation.percent })}
+            </small>
+          </span>
+          <b>{inr(cancellation.refundPaise)}</b>
+        </div>
+        <div className="flex flex-col gap-2">
+          <Button
+            size="lg"
+            className="bg-coral! text-[#1d0a05]!"
+            state={cancelState}
+            onClick={doCancel}
+          >
             {fmt(k.confirmCancel, { amount: inr(cancellation.refundPaise) })}
           </Button>
           <Button
-            variant="outline"
+            variant="ghost"
             disabled={cancelState !== "idle"}
             onClick={() => setConfirming(false)}
           >
@@ -615,6 +584,6 @@ export function TicketView({
           </Button>
         </div>
       </Dialog>
-    </main>
+    </div>
   );
 }
