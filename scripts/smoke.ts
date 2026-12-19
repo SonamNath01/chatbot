@@ -61,8 +61,9 @@ async function firstSse(c: Client, path: string, until: (data: string) => boolea
     if (res.status !== 200 || !res.body) return `status ${res.status}`;
     const dec = new TextDecoder();
     let buf = "";
-    for await (const chunk of res.body) {
-      buf += dec.decode(chunk as Uint8Array, { stream: true });
+    const reader = res.body.getReader();
+    for (let r = await reader.read(); !r.done; r = await reader.read()) {
+      buf += dec.decode(r.value, { stream: true });
       for (const line of buf.split("\n"))
         if (line.startsWith("data: ") && until(line.slice(6))) return null;
     }
