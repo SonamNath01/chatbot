@@ -473,7 +473,7 @@ export default function ChatApp({
                 ) : null}
                 <header className="border-rule flex items-center gap-3 border-b px-4 py-3">
                   <span
-                    className="bg-ink text-paper grid h-9 w-9 shrink-0 place-items-center rounded-full"
+                    className="bg-ink text-paper hidden h-9 w-9 shrink-0 place-items-center rounded-full min-[400px]:grid"
                     aria-hidden
                   >
                     <StubIcon width={20} height={20} />
