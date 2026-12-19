@@ -125,7 +125,7 @@ export function PricingManager({
                       {scope(r, cinemas).map((s) => (
                         <span
                           key={s}
-                          className="border-rule text-ink-2 rounded-xs border px-1.5 py-0.5 font-mono text-[11px] uppercase"
+                          className="border-rule text-ink-2 rounded-xs border px-1.5 py-0.5 text-[12.5px] font-medium"
                         >
                           {s}
                         </span>
@@ -356,7 +356,7 @@ export function DayPicker({
               onChange(single ? [d] : on ? value.filter((x) => x !== d) : [...value, d])
             }
             className={cx(
-              "h-9 min-w-0 flex-1 rounded-xs border font-mono text-[11px] uppercase transition-[background-color,border-color,transform] duration-150 active:scale-95 disabled:opacity-45",
+              "h-9 min-w-0 flex-1 rounded-xs border text-[12.5px] font-medium transition-[background-color,border-color,transform] duration-150 active:scale-95 disabled:opacity-45",
               on
                 ? "border-ink bg-ink text-paper"
                 : "border-rule-strong text-ink-2 hover:border-ink",

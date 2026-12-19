@@ -2,6 +2,17 @@ import type { ChatMessages } from "./en";
 const chat: ChatMessages = {
   launcher: "Interval Assistant से पूछिए",
   launcherShort: "पूछिए",
+  ask: "Interval से पूछें",
+  askLines: [
+    "कल शाम की कोई फ़ैमिली फ़िल्म",
+    "2 seats tonight, after 8",
+    "आज रात कोई थ्रिलर?",
+    "આજે રાત્રે કોઈ થ્રિલર?",
+  ],
+  tagline: "English, ગુજરાતી और हिन्दी में बुकिंग. WhatsApp पर भी.",
+  voice: "आवाज़",
+  payWith: "{method} से {amount} चुकाएँ",
+  methods: { upi: "UPI", card: "कार्ड", netbanking: "नेटबैंकिंग" },
   greetingFallback: "नमस्ते! मैं Interval Assistant हूँ। टिकट, शो टाइम, सीटें या रिफंड — कुछ भी पूछिए।",
   dismiss: "हटाएँ",
   title: "Interval Assistant",

@@ -201,6 +201,8 @@ export interface CardFilm {
   runtimeMin: number;
   languages: string[];
   genres: string[];
+  backdropUrl?: string;
+  rating?: number | null;
 }
 
 export interface CardCinema {

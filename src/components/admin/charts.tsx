@@ -3,12 +3,13 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { numShort, rupeesShort } from "@/lib/admin/format";
 import { cx } from "./ui";
 
-const INK = "#111110";
-const INK3 = "#6E6C67";
-const RULE = "#E4E2DC";
-const RULE_STRONG = "#CFCCC4";
-const EXIT = "#C8231B";
-const PAPER3 = "#EFEDE8";
+const INK = "#D9D5CC";
+const INK3 = "#8A8884";
+const RULE = "rgba(244,241,234,0.09)";
+const RULE_STRONG = "rgba(244,241,234,0.22)";
+const EXIT = "#F3B65B";
+const HOT = "#FF8F6E";
+const PAPER3 = "#1C1B19";
 
 function useWidth<T extends HTMLElement>(fallback = 640) {
   const ref = useRef<T>(null);
@@ -295,7 +296,7 @@ export interface HeatCell {
   shows: number;
 }
 
-const STEPS = [PAPER3, "#D9D6CF", "#B3AFA6", "#85817A", "#4F4D49", INK];
+const STEPS = [PAPER3, "#2F2B26", "#4A4237", "#6F5F47", "#A7834F", EXIT];
 const stepOf = (r: number) => Math.min(STEPS.length - 1, Math.floor(r * STEPS.length));
 
 export function Heatmap({ cells, caption }: { cells: HeatCell[]; caption: string }) {
@@ -336,7 +337,7 @@ export function Heatmap({ cells, caption }: { cells: HeatCell[]; caption: string
               x={0}
               y={padT + r * ch + ch / 2}
               dy="0.32em"
-              className="fill-ink-3 font-mono text-[10px] uppercase"
+              className="fill-ink-3 text-[11.5px] font-medium"
             >
               {dayLabel[d]}
             </text>
@@ -366,17 +367,17 @@ export function Heatmap({ cells, caption }: { cells: HeatCell[]; caption: string
                     width={cw - gap}
                     height={ch - gap}
                     fill={STEPS[stepOf(c.rate / max)]}
-                    stroke={active ? EXIT : "none"}
+                    stroke={active ? INK : "none"}
                     strokeWidth={2}
                   />
-                  {c.rate >= 0.8 && <circle cx={x + cw - 7} cy={y + 7} r={2.5} fill={EXIT} />}
+                  {c.rate >= 0.8 && <circle cx={x + cw - 7} cy={y + 7} r={2.5} fill={HOT} />}
                 </g>
               );
             })}
           </g>
         ))}
       </svg>
-      <div className="text-ink-3 mt-3 flex items-center gap-3 font-mono text-[10px] uppercase">
+      <div className="text-ink-3 mt-3 flex items-center gap-3 text-[11.5px] font-medium">
         <span>Emptier</span>
         <span className="flex">
           {STEPS.map((s) => (
@@ -385,7 +386,7 @@ export function Heatmap({ cells, caption }: { cells: HeatCell[]; caption: string
         </span>
         <span>Fuller</span>
         <span className="ml-auto flex items-center gap-1.5">
-          <span className="bg-exit size-1.5 rounded-full" /> 80%+ sold
+          <span className="bg-coral size-1.5 rounded-full" /> 80%+ sold
         </span>
       </div>
       {hover && (
@@ -503,8 +504,8 @@ export function Funnel({
 
 /* ---------- Split bar: parts of a whole with direct labels ---------- */
 
-const SPLIT_FILLS = [INK, "#4F4D49", "#85817A", "#B3AFA6", "#D9D6CF"];
-const HATCH = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6'%3E%3Cpath d='M-1 7L7-1' stroke='%23111110' stroke-opacity='.25'/%3E%3C/svg%3E")`;
+const SPLIT_FILLS = [INK, "#A8A398", "#7A766E", "#55524C", "#3A3834"];
+const HATCH = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6'%3E%3Cpath d='M-1 7L7-1' stroke='%23F4F1EA' stroke-opacity='.25'/%3E%3C/svg%3E")`;
 
 export function SplitBar({
   parts,

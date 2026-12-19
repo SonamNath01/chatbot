@@ -1,6 +1,17 @@
 const chat = {
   launcher: "Ask the Interval Assistant",
   launcherShort: "Ask",
+  ask: "Ask Interval",
+  askLines: [
+    "2 seats tonight, after 8",
+    "આજે રાત્રે કોઈ થ્રિલર?",
+    "Recliners this Sunday",
+    "कल शाम की कोई फ़ैमिली फ़िल्म",
+  ],
+  tagline: "Books in English, ગુજરાતી and हिन्दी. Also on WhatsApp.",
+  voice: "Voice",
+  payWith: "Pay {amount} with {method}",
+  methods: { upi: "UPI", card: "Card", netbanking: "Netbanking" },
   greetingFallback: "Hi, I'm the Interval Assistant. Tickets, showtimes, seats, refunds: ask away.",
   dismiss: "Dismiss",
   title: "Interval Assistant",

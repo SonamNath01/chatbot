@@ -5,7 +5,7 @@ import { pricesForShow } from "@/lib/booking/holds";
 import { addDaysKey, fromIST, istDateKey, istMinuteOfDay } from "@/lib/time";
 import type { CardCinema, CardFilm, CardShow, FilmFormat, Locale } from "@/lib/types";
 import { filmScore, SEARCH_THRESHOLD } from "./search";
-import { posterUrl } from "./urls";
+import { backdropUrl, posterUrl } from "./urls";
 
 export type Film = typeof schema.films.$inferSelect & { languages: string[]; formats: FilmFormat[] };
 export type Cinema = typeof schema.cinemas.$inferSelect & { city: typeof schema.cities.$inferSelect; screens: (typeof schema.screens.$inferSelect)[] };
@@ -215,6 +215,8 @@ export const toCardFilm = (f: Film): CardFilm => ({
   runtimeMin: f.runtimeMin,
   languages: f.languages,
   genres: f.genres,
+  backdropUrl: backdropUrl(f),
+  rating: f.rating,
 });
 
 export const toCardCinema = (c: Cinema, locale: Locale = "en"): CardCinema => ({

@@ -212,7 +212,7 @@ export function Inbox({
               onClick={toggleAlerts}
               aria-pressed={alerts}
               className={cx(
-                "inline-flex min-h-9 items-center gap-2 rounded-xs border px-2.5 font-mono text-[11px] tracking-[0.06em] uppercase transition-colors",
+                "inline-flex min-h-9 items-center gap-2 rounded-xs border px-2.5 text-[12.5px] font-medium transition-colors",
                 alerts ? "border-ink text-ink" : "border-rule-strong text-ink-3 hover:border-ink-3",
               )}
             >
@@ -817,7 +817,7 @@ function Thread({
 function Bubble({ m }: { m: TranscriptMessage }) {
   if (m.role === "system")
     return (
-      <p className="text-ink-3 my-1 flex items-center gap-3 text-center font-mono text-[11px] tracking-[0.06em] uppercase">
+      <p className="text-ink-3 my-1 flex items-center gap-3 text-center text-[12.5px] font-medium">
         <span className="bg-rule h-px flex-1" />
         <span className="max-w-[80%]">{m.content}</span>
         <span className="bg-rule h-px flex-1" />
