@@ -5,8 +5,8 @@ Paused mid-build on 20 Dec 2026. Code typechecks except for the language files s
 
 ## Chat and languages
 
-- Ten more Indian languages (mr ta te kn ml bn pa or ur as): **partial**. Chat UI + bot strings + language pack
-  (glossary, 20 test-question templates, intent keywords) + romanised pack committed for all except **ml** (Malayalam).
+- Ten more Indian languages (mr ta te kn ml bn pa or ur as): **done** (drafts). Chat UI + bot strings + language pack
+  (glossary, 20 test-question templates, intent keywords) + romanised pack committed for all ten.
 - All 22 official languages (brx doi ks kok mai mni ne sa sat sd): **partial**. Done: ks kok mai ne sa sd.
   Missing: **brx doi mni sat**.
 - Ten international languages (ar fr de es pt ru ja zh ko si): **done** (drafts).
@@ -81,7 +81,7 @@ of the tool's data. Guardrail checks are recorded as pseudo-calls: `check:ground
 
 ## Resume here
 
-1. Finish missing language files: **ml, brx, doi, mni, sat** (chat/X.ts, bot/X.ts, bot/X-latn.ts), using
+1. Finish missing language files: **brx, doi, mni, sat** (chat/X.ts, bot/X.ts, bot/X-latn.ts), using
    the brief at `../FEATURES-BRIEF.md` + the translation brief rules (keys must match en, incl. chat `mx`/`friends`
    and the new bot keys). Until they exist `src/messages/bot/index.ts` and `src/messages/chat/languages.ts`
    fail to import them: either write them or temporarily drop those entries.
