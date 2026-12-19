@@ -35,7 +35,10 @@ export async function clearStaffUsers() {
 
 /** Creates a staff user and signs them in; server actions then run as them through the mocks below. */
 export async function signInAs(role: StaffRole | null, cinemaId: string | null = null) {
-  if (!role) return (state.staffCookie = "");
+  if (!role) {
+    state.staffCookie = "";
+    return null;
+  }
   const id = crypto.randomUUID();
   const email = `${role}-${id.slice(0, 8)}@staff.test`;
   await db

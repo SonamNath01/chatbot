@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getStaff } from "@/lib/staff";
 import { resetFixtures } from "../helpers/fixtures";
 import { authCall, clearStaffUsers, cookieOf, signInAs } from "./admin-session";
 
@@ -29,5 +30,17 @@ describe("staff sign-in", () => {
     const otp = await emailOtp("customer@staff.test");
     const res = await authCall("/sign-in/email-otp", { email: "customer@staff.test", otp });
     expect(res.status).toBe(200);
+  });
+});
+
+describe("staff session", () => {
+  it("ends admin access as soon as the staff member signs out", async () => {
+    await resetFixtures();
+    await clearStaffUsers();
+    const s = await signInAs("super_admin");
+    const h = new Headers({ cookie: s!.cookie });
+    expect(await getStaff(h)).not.toBeNull();
+    await authCall("/sign-out", {}, s!.cookie);
+    expect(await getStaff(h)).toBeNull();
   });
 });

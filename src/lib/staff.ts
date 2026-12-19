@@ -37,7 +37,10 @@ export const can = (role: StaffRole, p: Permission) =>
   (PERMISSIONS[p] as readonly StaffRole[]).includes(role);
 
 export async function getStaff(h?: Headers): Promise<StaffContext | null> {
-  const session = await auth.api.getSession({ headers: h ?? (await headers()) });
+  const session = await auth.api.getSession({
+    headers: h ?? (await headers()),
+    query: { disableCookieCache: true },
+  });
   if (!session) return null;
   const s = await db.query.staff.findFirst({ where: eq(schema.staff.userId, session.user.id) });
   if (!s || !s.active) return null;
