@@ -4,14 +4,10 @@ import { cacheLife, cacheTag } from "next/cache";
 import { db, schema } from "@/db";
 import { getShowtimes, listCinemas } from "@/lib/catalog";
 import { FESTIVALS, filmTags, health, type Health, type ShowLoad } from "@/lib/catalog/site-rules";
+import { getSetting } from "@/lib/settings";
 import { istDateKey } from "@/lib/time";
 
 type L10n = { en: string; hi: string; gu: string };
-
-async function readSetting<T extends object>(key: string, fallback: T): Promise<T> {
-  const row = await db.query.settings.findFirst({ where: eq(schema.settings.key, key) });
-  return row ? { ...fallback, ...(row.value as Partial<T>) } : fallback;
-}
 
 export async function filmFlags() {
   "use cache";
@@ -100,13 +96,13 @@ export async function trustSettings() {
   cacheLife("minutes");
   cacheTag("settings");
   const [officer, official] = await Promise.all([
-    readSetting<Officer>("grievance.officer", OFFICER_PLACEHOLDER),
-    readSetting<Official>("site.official", OFFICIAL),
+    getSetting<Officer>("grievance.officer", OFFICER_PLACEHOLDER),
+    getSetting<Official>("site.official", OFFICIAL),
   ]);
   return { officer, official };
 }
 
-export const getIncident = () => readSetting<Incident>("site.incident", NO_INCIDENT);
+export const getIncident = () => getSetting<Incident>("site.incident", NO_INCIDENT);
 
 export interface ServiceStatus {
   parts: Record<"booking" | "payments" | "maxi", Health>;
