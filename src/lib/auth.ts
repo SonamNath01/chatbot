@@ -1,10 +1,12 @@
 import "server-only";
 import { betterAuth } from "better-auth";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { emailOTP, phoneNumber } from "better-auth/plugins";
 import { Resend } from "resend";
 import { db, schema } from "@/db";
+import { rateLimit } from "@/lib/http";
 import { sendOtpOnWhatsApp } from "@/lib/whatsapp/otp";
 
 async function deliverOtp(kind: "phone" | "email", to: string, code: string) {
@@ -21,6 +23,20 @@ async function deliverOtp(kind: "phone" | "email", to: string, code: string) {
   if (process.env.NODE_ENV !== "production") console.info(`[dev otp] ${kind} ${to.slice(0, 4)}… → ${code}`);
 }
 
+const SEND = ["/phone-number/send-otp", "/email-otp/send-verification-otp", "/phone-number/request-password-reset", "/email-otp/request-password-reset", "/email-otp/request-email-change"];
+const VERIFY = ["/phone-number/verify", "/sign-in/phone-number", "/sign-in/email-otp", "/sign-in/email", "/email-otp/verify-email", "/email-otp/check-verification-otp", "/email-otp/reset-password", "/phone-number/reset-password"];
+
+/** Per phone/email limits in Postgres: Better Auth's own limiter is per IP and per instance, so it can't stop OTP brute force on its own. */
+const throttleByIdentity = createAuthMiddleware(async (ctx) => {
+  const id = ctx.body?.phoneNumber ?? ctx.body?.email;
+  const [bucket, limit] = SEND.includes(ctx.path) ? ["auth-send", 5] : VERIFY.includes(ctx.path) ? ["auth-verify", 10] : [];
+  if (!bucket || typeof id !== "string") return;
+  await rateLimit(bucket, limit!, 900, id.toLowerCase().replace(/[^a-z0-9@.+_-]/g, "")).catch((e: { status?: number }) => {
+    if (e?.status === 429) throw new APIError("TOO_MANY_REQUESTS", { message: "Too many attempts. Try again in 15 minutes." });
+    throw e;
+  });
+});
+
 export const auth = betterAuth({
   baseURL: process.env.BETTER_AUTH_URL ?? process.env.NEXT_PUBLIC_APP_URL,
   secret: process.env.BETTER_AUTH_SECRET,
@@ -36,6 +52,7 @@ export const auth = betterAuth({
     },
   },
   session: { expiresIn: 60 * 60 * 24 * 30, updateAge: 60 * 60 * 24, cookieCache: { enabled: true, maxAge: 300 } },
+  hooks: { before: throttleByIdentity },
   rateLimit: { enabled: true, window: 60, max: 30, customRules: { "/phone-number/send-otp": { window: 60, max: 3 }, "/email-otp/send-verification-otp": { window: 60, max: 3 }, "/sign-in/email": { window: 60, max: 5 } } },
   plugins: [
     phoneNumber({
