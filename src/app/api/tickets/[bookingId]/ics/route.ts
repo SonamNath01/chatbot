@@ -10,7 +10,7 @@ const esc = (s: string) =>
   s
     .replace(/\\/g, "\\\\")
     .replace(/([,;])/g, "\\$1")
-    .replace(/\n/g, "\\n");
+    .replace(/\r?\n|\r/g, "\\n");
 
 export const GET = route(
   async (req: Request, ctx: RouteContext<"/api/tickets/[bookingId]/ics">) => {
