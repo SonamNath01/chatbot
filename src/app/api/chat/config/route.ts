@@ -18,7 +18,7 @@ export const GET = route(async () => {
       handoffEnabled: s.handoffEnabled,
       open: hours.open,
       workingHours: s.workingHours,
-      ai: !!getLLM(),
+      ai: !!getLLM() && s.aiEnabled !== false,
       boxOffice: cinemas.filter((c) => c.phone).map((c) => ({ name: c.name, phone: c.phone })),
     },
     { headers: { "cache-control": "no-store" } },
