@@ -154,7 +154,7 @@ const booking = {
     pdf: "Download PDF",
     calendar: "Add to calendar",
     whatsapp: "Share on WhatsApp",
-    shareText: "{film} at {cinema}, {date} {time}. Seats {seats}. Booking {code}. Ticket: {url}",
+    shareText: "{film} at {cinema}, {date} {time}. Seats {seats}. Booking {code}.",
     resend: "Resend ticket",
     resendEmail: "Email",
     resendWhatsapp: "WhatsApp",
