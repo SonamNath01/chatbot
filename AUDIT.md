@@ -39,6 +39,9 @@ Fixed in this pass, in order of client impact:
 5. **DEMO.md** (11.11): the client demo script, in order of the key moments.
 6. **Started shows**: picking a show that started more than 15 minutes ago silently restarted the
    flow at "Which city?". The assistant now says the show has started (in all five language modes).
+7. **Panel lost on reload**: if the chat was opened before the widget bundle loaded (an early tap
+   on the launcher, or "Ask the assistant" on /help), a reload closed it. Opening is now remembered
+   on every path. The hand-off e2e caught this.
 
 ## §2 Client requirements
 
@@ -95,7 +98,7 @@ Fixed in this pass, in order of client impact:
 | 7.4  | Rich cards: film, showtimes, cinema + map, seat map, order stub, payment, e-ticket QR, refund, look-up, offers carousel | done               | `chat/cards/*`; chat booking and cancel e2e                                                                                                                          |
 | 7.5  | Quick replies change with context                                                                                       | done               | Per-step replies from `engine.ts` `contextReplies`; page chip from `quick-replies.tsx` `pageReply`                                                                   |
 | 7.6  | Mic with live waveform; editable transcript; per-message play/pause; auto-speak; reply in the spoken language           | done               | `composer.tsx` (canvas waveform), `messages.tsx` `PlayButton`, `chat-app.tsx` `onAssistantDone`; auto-speak probed live                                              |
-| 7.7  | Conversation persists across navigation and reloads                                                                     | done               | Probed: same conversation id and transcript after navigation and reload; the panel reopens                                                                           |
+| 7.7  | Conversation persists across navigation and reloads                                                                     | done               | Probed: same conversation id and transcript after navigation and reload; the panel reopens (fixed for early opens); hand-off e2e reloads mid-chat                    |
 | 7.8  | "Start over" always available                                                                                           | done               | Header button + confirm; chat cancel e2e uses it                                                                                                                     |
 | 7.9  | Knows the page ("Want seats for this show?")                                                                            | done (was partial) | Before: a chip only on an empty chat, with no prompt. Now `pageReply` + prompt on every page change; e2e "knows the page"; AI path resolved "this one" from the page |
 | 7.10 | Keyboard and screen-reader friendly; Escape closes                                                                      | done               | Focus trap, `role="log"`, polite live region; probed: Escape closes and focus returns to the opener                                                                  |
