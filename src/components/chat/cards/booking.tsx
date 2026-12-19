@@ -2,8 +2,8 @@
 
 import type { BookingStatus, CardCinema, CardFilm, CardShow } from "@/lib/types";
 import { useChatCtx } from "../context";
-import { dayLabel, inr, time12 } from "../format";
-import { Art } from "./primitives";
+import { dayLabel, fill, inr, time12 } from "../format";
+import { Art, Copy } from "./primitives";
 import { VoidStamp } from "./ticket";
 
 const TONE: Partial<Record<BookingStatus, string>> = {
@@ -40,7 +40,9 @@ export function BookingCard(p: {
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[13px] font-bold tracking-wide">{p.code}</span>
+            <span className="text-[13px] font-bold tracking-wide">
+              <Copy value={p.code} label={fill(t.mx.copyWhat, { what: t.mx.bookingId })} />
+            </span>
             <span className="c-pill" data-tone={TONE[p.status]}>
               {t.bookingStatus[p.status]}
             </span>
