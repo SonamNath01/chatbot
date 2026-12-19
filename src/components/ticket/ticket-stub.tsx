@@ -105,10 +105,13 @@ export function TicketStub(p: TicketStubProps) {
       >
         <section className="bg-paper shadow-lift ring-rule relative flex-1 p-6 ring-1 [mask:radial-gradient(circle_11px_at_0_100%,#0000_10.5px,#000_11px)_bottom_left/51%_100%_no-repeat,radial-gradient(circle_11px_at_100%_100%,#0000_10.5px,#000_11px)_bottom_right/51%_100%_no-repeat] @[560px]:p-8 @[560px]:[mask:radial-gradient(circle_11px_at_100%_0,#0000_10.5px,#000_11px)_top_right/100%_51%_no-repeat,radial-gradient(circle_11px_at_100%_100%,#0000_10.5px,#000_11px)_bottom_right/100%_51%_no-repeat]">
           <div className="flex items-start justify-between gap-4">
-            <p className="micro text-exit" style={p.accent ? { color: p.accent } : undefined}>
+            <p
+              className="micro text-exit shrink-0 whitespace-nowrap"
+              style={p.accent ? { color: p.accent } : undefined}
+            >
               Interval · {L.admit} {p.seats.length}
             </p>
-            <p className="micro text-ink-3 tabular">{p.serial}</p>
+            <p className="micro text-ink-3 tabular min-w-0 truncate">{p.serial}</p>
           </div>
           <h3
             className={cn(
