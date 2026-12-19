@@ -181,10 +181,12 @@ export async function buildDailyReport(dayKey = addDaysKey(istDateKey(), -1)) {
   const top = d.films[0];
   const lines = [
     `Max Cinema · ${fmtIST(fromIST(dayKey, "12:00"), "EEE d MMM")}`,
-    `Takings ${formatINR(s.grossPaise)}${change(s.grossPaise, p.grossPaise)} · ${s.tickets} tickets · ${s.orders} orders`,
-    `Refunds ${formatINR(s.refundsPaise)} · ${d.cancellations.cancelled} cancelled`,
+    `Takings ${formatINR(s.grossPaise, { whole: true })}${change(s.grossPaise, p.grossPaise)} · ${s.tickets} tickets · ${s.orders} orders`,
+    `Refunds ${formatINR(s.refundsPaise, { whole: true })} · ${d.cancellations.cancelled} cancelled`,
     `Maxi: ${d.bot.conversations} chats, ${pct(d.bot.conversion)} booked, ${d.bot.handoffs.count} hand-offs`,
-    top ? `Top film: ${top.title} (${formatINR(top.grossPaise)})` : "No film sales",
+    top
+      ? `Top film: ${top.title} (${formatINR(top.grossPaise, { whole: true })})`
+      : "No film sales",
     `Payment failures: ${failures.n}`,
   ];
   return { dayKey, title: `Daily report ${dayKey}`, text: lines.join("\n") };

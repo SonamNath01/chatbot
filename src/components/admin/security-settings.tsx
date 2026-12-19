@@ -189,8 +189,8 @@ export function ContactsPanel({ rows, canWrite }: { rows: ContactRow[]; canWrite
   const { run, pending } = useAction();
   return (
     <Panel
-      title="On-call and report contacts"
-      meta="Stored encrypted"
+      title="Who gets alerts"
+      meta="Encrypted"
       actions={
         canWrite && (
           <>
