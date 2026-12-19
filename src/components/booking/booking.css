@@ -1839,8 +1839,12 @@
     padding-bottom: 150px;
   }
 
-  .bk-shell > .bk-summary {
+  .bk-shell > .bk-summary:not(.bk-order) {
     display: none;
+  }
+
+  .bk-shell > .bk-order {
+    position: static;
   }
 
   .bk-bar .bk-timer {
