@@ -1,11 +1,12 @@
 # Admin stream report
 
-Branch `mc/admin`. Tables in `src/db/tables/admin.ts`, migration `drizzle/0003_romantic_shard.sql`.
+Branch `mc/admin`. Tables in `src/db/tables/admin.ts`, migration `drizzle/0004_robust_anita_blake.sql`.
 
 ## Admin panel and analytics
 
 - Staff login and roles: **done**. Password, then a TOTP code (native RFC 6238, the better-auth plugin needs a column in `schema.ts`). Roles show as Admin, Manager, Staff (plus read-only Analyst). `/admin/two-step`; required in production by setting `staff_security.requireTwoStep`; admins reset it per person on `/admin/staff`.
 - Bookings view with Excel export: **done**. Real `.xlsx` written by `src/lib/admin/xlsx.ts` (no library was installed, so it is our own zip writer). `GET /api/admin/bookings/export?format=xlsx`.
+- Pay at counter: **done**. "Mark paid at counter" on `/admin/bookings/[id]` for pending counter bookings, calling `POST /api/payments/counter/settle` (booking stream's route, audited).
 - FAQ editor, three languages: **done** (existing, plus preview and reorder below).
 - Coupon manager / Offer manager: **done** (existing, plus preview and reorder).
 - Cancellation policy editor, versioned: **done**. Every publish is a row in `policy_versions`; `cancellation_policy` setting holds the live one with its `version`; "Make live" restores an old one. The booking engine already reads `cancellation_policy`, so no booking hook was needed.
@@ -76,4 +77,4 @@ Branch `mc/admin`. Tables in `src/db/tables/admin.ts`, migration `drizzle/0003_r
 - Chat: tag the Maxi SVG with `data-maxi-mascot` so the brand editor's mascot switch can hide it.
 - Site: sort public offers with `sortOffers()` from `src/lib/settings.ts` (setting `offer_order`); feature the offer from `GET /api/experiments` when one is returned.
 - Care: replace the inferred consent in `src/lib/admin/customer.ts` with consent records.
-- Booking: the engine should read `booking.limits` (set on `/admin/security`).
+- Booking: the fraud-limit form writes `booking.maxSeatsPerBooking` and `booking.limits`, the keys the engine reads; the policy editor writes `cancellation_policy`, read by `src/lib/booking/refunds.ts`.
