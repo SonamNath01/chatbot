@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Dialog } from "@/components/ui/dialog";
 import { deleteFaq, reorderFaqs, saveFaq, setFaqActive } from "@/app/admin/(panel)/bot/actions";
 import { ReorderList, TriPreview } from "./reorder";
@@ -27,7 +27,11 @@ const LANGS = [
 
 export function FaqManager({ faqs: saved, canWrite }: { faqs: FaqRow[]; canWrite: boolean }) {
   const [faqs, setFaqs] = useState(saved);
-  useEffect(() => setFaqs(saved), [saved]);
+  const [prev, setPrev] = useState(saved);
+  if (prev !== saved) {
+    setPrev(saved);
+    setFaqs(saved);
+  }
   const reorder = useAction();
   const [q, setQ] = useState("");
   const [topic, setTopic] = useState<string | null>(null);

@@ -1,5 +1,5 @@
 import "server-only";
-import { desc, eq, sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 
 const last10 = (p: string | null | undefined) => (p ? p.replace(/\D/g, "").slice(-10) : "");

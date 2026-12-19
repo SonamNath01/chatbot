@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Dialog } from "@/components/ui/dialog";
 import { reorderOffers, saveOffer, setOfferActive } from "@/app/admin/(panel)/offers/actions";
 import { ReorderList, TriPreview } from "./reorder";
@@ -123,7 +123,11 @@ export function OfferManager(props: {
   const { run, pending } = useAction();
   const reorder = useAction();
   const [list, setList] = useState(offers);
-  useEffect(() => setList(offers), [offers]);
+  const [prev, setPrev] = useState(offers);
+  if (prev !== offers) {
+    setPrev(offers);
+    setList(offers);
+  }
   const owns = (o: OfferRow) =>
     canWrite &&
     (!scopeCinemaId ||

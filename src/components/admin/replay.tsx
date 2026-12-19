@@ -32,11 +32,10 @@ export function Replay({ data }: { data: ReplayData }) {
 
   useEffect(() => {
     if (!playing) return;
-    if (at >= total - 1) {
-      setPlaying(false);
-      return;
-    }
-    const t = setTimeout(() => setAt((i) => i + 1), 1100);
+    const t = setTimeout(() => {
+      if (at >= total - 1) setPlaying(false);
+      else setAt(at + 1);
+    }, 1100);
     return () => clearTimeout(t);
   }, [playing, at, total]);
 
