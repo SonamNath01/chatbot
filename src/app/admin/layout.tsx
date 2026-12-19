@@ -4,7 +4,7 @@ import "../globals.css";
 import "./admin.css";
 
 export const metadata: Metadata = {
-  title: { default: "Interval Admin", template: "%s · Interval Admin" },
+  title: { default: "Max Cinema Admin", template: "%s · Max Cinema Admin" },
   robots: { index: false },
 };
 

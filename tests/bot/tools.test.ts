@@ -86,8 +86,8 @@ describe("catalogue tools", () => {
   });
 
   it("get_cinema_details resolves a fuzzy name", async () => {
-    const r = await TOOLS.get_cinema_details.run({ cinema: "interval tst" }, tc);
-    expect(r.data).toMatchObject({ name: "Interval Test", phone: "+910000000000" });
+    const r = await TOOLS.get_cinema_details.run({ cinema: "max cinema tst" }, tc);
+    expect(r.data).toMatchObject({ name: "Max Cinema Test", phone: "+910000000000" });
     expect(tc.ctx.cinemaId).toBe(fx.cinema.id);
   });
 

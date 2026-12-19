@@ -47,7 +47,7 @@ export function AdminShell({ nav, staff, children }: Props) {
       });
       desktopNotify(
         "A customer is waiting",
-        "Someone asked for the box office in the Interval Assistant.",
+        "Someone asked Maxi for the box office.",
         () => router.push(`/admin/inbox?c=${e.conversationId}`),
       );
     };
@@ -163,8 +163,8 @@ export function AdminShell({ nav, staff, children }: Props) {
 
 function Wordmark() {
   return (
-    <Link href="/admin" className="flex items-baseline gap-2" aria-label="Interval admin home">
-      <span className="font-display text-[24px] leading-none font-bold tracking-[-0.03em]">Interval</span>
+    <Link href="/admin" className="flex items-baseline gap-2" aria-label="Max Cinema admin home">
+      <span className="font-display text-[24px] leading-none font-bold tracking-[-0.03em]">Max Cinema</span>
       <span className="micro text-exit">Admin</span>
     </Link>
   );

@@ -1,7 +1,7 @@
 "use client";
 import { cn } from "./cn";
 
-/** Full-bleed loading state: the Interval mark breathing over a slow amber sweep. */
+/** Full-bleed loading state: the pause mark breathing over a slow amber sweep. */
 export function IntervalCard({
   className,
   label,

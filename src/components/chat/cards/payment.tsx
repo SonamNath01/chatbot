@@ -75,7 +75,7 @@ export function PaymentCard(p: {
         order_id: p.orderId,
         amount: p.amountPaise,
         currency: "INR",
-        name: "Interval",
+        name: "Max Cinema",
         description: "Movie tickets",
         theme: { color: "#131311" },
         prefill: { method },

@@ -73,7 +73,7 @@ export function PaymentSheet(p: Props) {
           order_id: rzp.payment.orderId,
           amount: rzp.amountPaise,
           currency: "INR",
-          name: "Interval",
+          name: "Max Cinema",
           description: rzp.code,
           theme: { color: "#F3B65B" },
           handler: async (r: Record<string, string>) => {
@@ -135,7 +135,7 @@ function TestGateway({ pending, t, onPaid, onFailed }: Props & { pending: Pendin
   return (
     <div className="bk-gw">
       <div className="flex items-baseline justify-between gap-4">
-        <p className="text-fg-2 text-[14px] font-[600]">Interval · {c.testTitle}</p>
+        <p className="text-fg-2 text-[14px] font-[600]">Max Cinema · {c.testTitle}</p>
         <p className="text-fg-3 text-[13px] font-[560]">{pending.code}</p>
       </div>
       <p className="text-fg-3 mt-6 text-[14px] font-[560]">{c.testAmount}</p>

@@ -105,7 +105,7 @@ export function TicketStub(p: TicketStubProps) {
           )}
           <div className="tk-head">
             <p>
-              <b>Interval</b> · {L.admit} {p.seats.length}
+              <b>Max Cinema</b> · {L.admit} {p.seats.length}
             </p>
             <p className="tk-serial">{p.serial}</p>
           </div>

@@ -1,4 +1,4 @@
-# Deploying Interval (Vercel + Neon)
+# Deploying Max Cinema (Vercel + Neon)
 
 The app is one Next.js project on Vercel, with Postgres on Neon. Payments, AI, WhatsApp and email
 are optional add-ons: with none of them, the site still books tickets through the built-in test
@@ -137,7 +137,7 @@ the route's 60 s budget. Meta's retries are de-duplicated by message id.
 ## 7. Resend
 
 Add and verify your sending domain (SPF and DKIM records), create an API key (`RESEND_API_KEY`),
-and set `EMAIL_FROM`, e.g. `Interval Cinemas <tickets@your-domain>`. Without a key, e-tickets show
+and set `EMAIL_FROM`, e.g. `Max Cinema <tickets@maxcinema.in>`. Without a key, e-tickets show
 on screen only and email sign-in codes are not sent. With neither Resend nor WhatsApp, customers
 can't sign in to "My bookings", but look-up by booking ID and phone still works.
 

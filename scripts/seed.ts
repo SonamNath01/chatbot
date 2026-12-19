@@ -204,9 +204,9 @@ async function main() {
       key: "bot",
       value: {
         greeting: {
-          en: "Hi, I'm the Interval Assistant. Tickets, showtimes, seats, refunds: ask away.",
-          hi: "नमस्ते! मैं Interval Assistant हूँ। टिकट, शो टाइम, सीटें या रिफंड — कुछ भी पूछिए।",
-          gu: "નમસ્તે! હું Interval Assistant છું. ટિકિટ, શો ટાઇમ, સીટ કે રિફંડ — કંઈ પણ પૂછો.",
+          en: "Hi, I'm Maxi, Max Cinema's AI assistant. Tickets, showtimes, seats, refunds: ask away.",
+          hi: "नमस्ते! मैं मैक्सी हूँ, मैक्स सिनेमा का AI असिस्टेंट। टिकट, शो टाइम, सीटें या रिफंड — कुछ भी पूछिए।",
+          gu: "નમસ્તે! હું મેક્સી છું, મેક્સ સિનેમાનો AI આસિસ્ટન્ટ. ટિકિટ, શો ટાઇમ, સીટ કે રિફંડ — કંઈ પણ પૂછો.",
         },
         workingHours: { open: "09:00", close: "23:00", days: [0, 1, 2, 3, 4, 5, 6] },
         voiceEnabled: true,

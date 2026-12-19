@@ -66,7 +66,7 @@ export function Header({
         <Link
           href={`/${locale}`}
           className="-mx-1.5 rounded-[10px] px-1.5 py-1.5 transition-transform active:scale-95"
-          aria-label="Interval, home"
+          aria-label="Max Cinema, home"
         >
           <Wordmark className="text-[19px] lg:text-[21px]" />
         </Link>

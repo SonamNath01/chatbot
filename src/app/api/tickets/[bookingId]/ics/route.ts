@@ -20,7 +20,7 @@ export const GET = route(
     const body = [
       "BEGIN:VCALENDAR",
       "VERSION:2.0",
-      "PRODID:-//Interval Cinemas//Tickets//EN",
+      "PRODID:-//Max Cinema//Tickets//EN",
       "CALSCALE:GREGORIAN",
       "METHOD:PUBLISH",
       "BEGIN:VEVENT",
@@ -28,7 +28,7 @@ export const GET = route(
       `DTSTAMP:${stamp(new Date().toISOString())}`,
       `DTSTART:${stamp(b.show.startsAt)}`,
       `DTEND:${stamp(b.show.endsAt)}`,
-      `SUMMARY:${esc(`${b.film.title} · Interval`)}`,
+      `SUMMARY:${esc(`${b.film.title} · Max Cinema`)}`,
       `LOCATION:${esc(`${b.cinema.name}, ${b.cinema.address}`)}`,
       `GEO:${b.cinema.lat};${b.cinema.lng}`,
       `DESCRIPTION:${esc(`${b.show.screenName} · ${b.show.format.toUpperCase()} · ${b.show.language}\nSeats ${seats}\nBooking ${b.code}\nShow the QR on your e-ticket at the door.`)}`,
@@ -43,7 +43,7 @@ export const GET = route(
     return new Response(body, {
       headers: {
         "content-type": "text/calendar; charset=utf-8",
-        "content-disposition": `attachment; filename="interval-${b.code}.ics"`,
+        "content-disposition": `attachment; filename="maxcinema-${b.code}.ics"`,
         "cache-control": "private, no-store",
       },
     });

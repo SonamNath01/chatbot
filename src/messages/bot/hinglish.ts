@@ -1,7 +1,7 @@
 import type { BotMessages } from "./en";
 const bot: BotMessages = {
   greeting:
-    "Hi! Main Interval Assistant hoon. Tickets, show timings, seats ya refund — kuch bhi poochiye.",
+    "Hi! Main Maxi hoon, Max Cinema ka AI assistant. Tickets, show timings, seats ya refund — kuch bhi poochiye.",
   menuPrompt: "Batao, kya karun?",
   aiDown: "Abhi main simple button mode mein hoon, par booking poori ho jayegi.",
   askCity: "Kis city mein film dekhni hai?",
@@ -39,13 +39,13 @@ const bot: BotMessages = {
   resendFailed: "Abhi dobara nahi bhej paaya. Booking link se ticket kabhi bhi khol sakte hain.",
   handoffWaiting: "Maine box office ko bulaya hai. Koi jaldi join karega.",
   handoffJoined: "Box Office se {name} chat mein aa gaye hain.",
-  handoffReturned: "Aap phir se Interval Assistant ke saath hain. Batao?",
+  handoffReturned: "Aap phir se Maxi ke saath hain. Batao?",
   outOfHours:
     "Box office team abhi offline hai ({open}–{close}). Apna number chhodiye, woh call back karenge.",
   callbackTaken: "Theek hai. Box office khulte hi {phone} pe call karega.",
   offTopic: "Main films, show timings aur tickets mein help karta hoon. Kuch book karun?",
   injection:
-    "Main sirf Interval ke tickets aur bookings mein help kar sakta hoon. Kaunsi film dekhni hai?",
+    "Main sirf Max Cinema ke tickets aur bookings mein help kar sakta hoon. Kaunsi film dekhni hai?",
   unsure: "Iske baare mein mujhe pakka nahi pata.",
   unsureOffer: "Iske baare mein mujhe pakka nahi pata. Box office se baat karwaun?",
   startOver: "Fresh start. Kaunsi film dekhni hai?",
