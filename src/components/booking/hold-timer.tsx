@@ -9,11 +9,14 @@ export function HoldTimer({
   expiresAt,
   onExpire,
   aria,
+  label,
   className,
 }: {
   expiresAt: string | null;
   onExpire?: () => void;
   aria: string;
+  /** Visible text around the time, e.g. "Seats held for {time}". */
+  label?: string;
   className?: string;
 }) {
   const [now, setNow] = useState(() => Date.now());
@@ -43,7 +46,9 @@ export function HoldTimer({
         <circle cx="11" cy="11" r="8" />
       </svg>
       <span>
-        {Math.floor(s / 60)}:{String(s % 60).padStart(2, "0")}
+        {fmt(label ?? "{time}", {
+          time: `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`,
+        })}
       </span>
     </span>
   );

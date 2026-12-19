@@ -6,7 +6,7 @@ import { motion, useReducedMotion } from "motion/react";
 export function ReelIndicator({ label }: { label: string }) {
   const reduced = useReducedMotion();
   return (
-    <div className="flex items-center gap-3 py-2 text-ink-3" role="status" aria-label={label}>
+    <div className="text-ink-3 flex items-center gap-3 py-2" role="status" aria-label={label}>
       <motion.svg
         width="22"
         height="22"
@@ -19,7 +19,15 @@ export function ReelIndicator({ label }: { label: string }) {
         <circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" strokeWidth="1.4" />
         <circle cx="12" cy="12" r="1.6" fill="currentColor" />
         {[0, 60, 120, 180, 240, 300].map((a) => (
-          <circle key={a} cx={12 + 5.6 * Math.cos((a * Math.PI) / 180)} cy={12 + 5.6 * Math.sin((a * Math.PI) / 180)} r="2" fill="none" stroke="currentColor" strokeWidth="1.3" />
+          <circle
+            key={a}
+            cx={12 + 5.6 * Math.cos((a * Math.PI) / 180)}
+            cy={12 + 5.6 * Math.sin((a * Math.PI) / 180)}
+            r="2"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.3"
+          />
         ))}
       </motion.svg>
       <span className="micro">{label}</span>
@@ -35,7 +43,11 @@ function FrameDots({ reduced }: { reduced: boolean }) {
         <motion.span
           key={i}
           className="block h-[7px] w-[5px] border border-current"
-          animate={reduced ? undefined : { backgroundColor: ["rgba(17,17,16,0)", "rgba(17,17,16,0.8)", "rgba(17,17,16,0)"] }}
+          animate={
+            reduced
+              ? undefined
+              : { backgroundColor: ["rgba(17,17,16,0)", "rgba(17,17,16,0.8)", "rgba(17,17,16,0)"] }
+          }
           transition={{ repeat: Infinity, duration: 1.2, delay: i * 0.15, ease: "easeInOut" }}
         />
       ))}

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { cacheLife } from "next/cache";
 import { Checkout, type FnbItem, type OfferChip } from "@/components/booking/checkout";
+import { otpDeliverable } from "@/lib/booking/otp";
+import { getBookingSettings } from "@/lib/booking/settings";
 import { listActiveOffers, listFnb } from "@/lib/catalog";
 import type { Locale } from "@/lib/i18n";
 import { getBookingMessages } from "@/messages/booking";
@@ -27,11 +29,27 @@ async function menu(locale: Locale): Promise<{ fnb: FnbItem[]; offers: OfferChip
   };
 }
 
+async function payOptions() {
+  "use cache";
+  cacheLife("minutes");
+  const s = await getBookingSettings();
+  return {
+    otp: s.otpRequired && otpDeliverable(),
+    preShowMinutes: s.preShowMinutes,
+    counter: { enabled: s.payAtCounter.enabled, holdMinutes: s.payAtCounter.holdMinutes },
+    split: { enabled: s.split.enabled, maxShares: s.split.maxShares },
+  };
+}
+
 export default async function CheckoutPage({
   params,
 }: PageProps<"/[locale]/book/[showId]/checkout">) {
   const { locale: l, showId } = await params;
   const { locale, show } = await loadShow(l, showId);
-  const [t, { fnb, offers }] = await Promise.all([getBookingMessages(locale), menu(locale)]);
-  return <Checkout show={show} locale={locale} t={t} fnb={fnb} offers={offers} />;
+  const [t, { fnb, offers }, options] = await Promise.all([
+    getBookingMessages(locale),
+    menu(locale),
+    payOptions(),
+  ]);
+  return <Checkout show={show} locale={locale} t={t} fnb={fnb} offers={offers} options={options} />;
 }

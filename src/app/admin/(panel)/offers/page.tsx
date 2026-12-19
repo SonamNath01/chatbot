@@ -5,6 +5,7 @@ import { db, schema } from "@/db";
 import { OfferManager } from "@/components/admin/offer-manager";
 import { Denied, PageHeader, Skeleton } from "@/components/admin/ui";
 import { pageStaffWith } from "@/lib/admin/guard";
+import { sortOffers } from "@/lib/settings";
 import { can } from "@/lib/staff";
 
 export const metadata: Metadata = { title: "Offers & coupons" };
@@ -47,9 +48,10 @@ async function Content() {
     }),
   ]);
   const used = new Map(redemptions.map((r) => [r.offerId, r.n]));
+  const ordered = await sortOffers(offers);
   return (
     <OfferManager
-      offers={offers.map((o) => ({ ...o, redemptions: used.get(o.id) ?? 0 }))}
+      offers={ordered.map((o) => ({ ...o, redemptions: used.get(o.id) ?? 0 }))}
       fnb={fnb.map((f) => ({ slug: f.slug, name: f.name.en, pricePaise: f.pricePaise }))}
       cinemas={cinemas}
       canWrite={can(staff.role, "offers.write")}

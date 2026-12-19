@@ -1,7 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { CheckIcon, CopyIcon } from "../icons";
 
 export function CardShell({
   label,
@@ -53,5 +54,43 @@ export function Art({ src, sizes, alt = "" }: { src: string; sizes: string; alt?
       sizes={sizes}
       unoptimized={!src.startsWith("https://image.tmdb.org/")}
     />
+  );
+}
+
+export const buzz = () => {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  navigator.vibrate?.(8);
+};
+
+/** Tap to copy: the value itself is the button, with a short "Copied" confirmation. */
+export function Copy({
+  value,
+  label,
+  children,
+}: {
+  value: string;
+  label: string;
+  children?: ReactNode;
+}) {
+  const [done, setDone] = useState(false);
+  return (
+    <button
+      type="button"
+      className="c-copy"
+      aria-label={label}
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(value);
+          buzz();
+          setDone(true);
+          setTimeout(() => setDone(false), 1600);
+        } catch {}
+      }}
+    >
+      {children === undefined ? value : children}
+      <span className="c-copy-i" aria-live="polite">
+        {done ? <CheckIcon /> : <CopyIcon />}
+      </span>
+    </button>
   );
 }

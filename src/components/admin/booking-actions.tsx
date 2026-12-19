@@ -40,9 +40,11 @@ export function BookingActions(p: Props) {
     return (
       <Panel title="Actions">
         <p className="text-ink-3 text-[14px]">
-          {p.canManage
-            ? "This booking is closed. Nothing left to resend, cancel or refund."
-            : "Your role can read bookings but not change them."}
+          {p.canManage && p.status === "pending"
+            ? "Not paid yet. Resend, cancel and refund open once it's paid."
+            : p.canManage
+              ? "This booking is closed. Nothing left to resend, cancel or refund."
+              : "Your role can read bookings but not change them."}
         </p>
       </Panel>
     );

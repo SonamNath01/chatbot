@@ -1,13 +1,21 @@
-import { sql } from "drizzle-orm";
-import { db } from "@/db";
 import { adminRoute } from "@/lib/admin/guard";
+import { routedTo } from "@/lib/admin/routing";
+import { listInbox } from "@/lib/bot/handoff";
+import { getAgentLanguages } from "@/lib/settings";
 
-export const GET = adminRoute("inbox", async () => {
-  const [row] = (await db.execute(
-    sql`select count(*)::int as waiting from conversations where status = 'waiting_human'`,
-  )) as unknown as { waiting: number }[];
+/** Waiting count for the badge, plus which waiting chats are routed to this agent by language. */
+export const GET = adminRoute("inbox", async (staff) => {
+  const [waiting, languages] = await Promise.all([
+    listInbox({ status: "waiting" }),
+    getAgentLanguages(),
+  ]);
   return Response.json(
-    { waiting: Number(row?.waiting ?? 0) },
+    {
+      waiting: waiting.length,
+      forYou: waiting
+        .filter((w) => routedTo(w, staff.userId, languages))
+        .map((w) => w.conversationId),
+    },
     { headers: { "cache-control": "no-store" } },
   );
 });

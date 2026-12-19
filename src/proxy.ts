@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { humanCheck } from "@/lib/pow";
 
 const SESSION_COOKIE = "ivl_sid";
 const SESSION_HEADER = "x-ivl-sid";
@@ -6,7 +7,7 @@ const CSRF_EXEMPT = ["/api/webhooks", "/api/whatsapp/webhook", "/api/auth", "/ap
 const UNSAFE = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 const LOCALES = ["en", "gu", "hi"];
 const LOCALE_COOKIE = "ivl_lang";
-const UNLOCALISED = ["/api", "/admin", "/_next", "/.well-known"];
+const UNLOCALISED = ["/api", "/admin", "/_next", "/.well-known", "/embed", "/maxi.js"];
 
 function preferredLocale(req: NextRequest) {
   const c = req.cookies.get(LOCALE_COOKIE)?.value;
@@ -34,7 +35,7 @@ function sameOrigin(req: Request) {
   return new URL(origin).host === host;
 }
 
-export function proxy(req: NextRequest) {
+export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
   if (
@@ -47,6 +48,12 @@ export function proxy(req: NextRequest) {
       { error: { code: "CSRF", message: "Cross-site request blocked." } },
       { status: 403 },
     );
+  }
+
+  if (req.method === "POST" && pathname.startsWith("/api/")) {
+    const ip = (process.env.VERCEL && req.headers.get("x-real-ip")) || "local";
+    const challenge = await humanCheck(pathname, ip, req.headers.get("x-human-proof"));
+    if (challenge) return NextResponse.json(challenge, { status: 428 });
   }
 
   const first = pathname.split("/")[1] ?? "";
@@ -72,7 +79,16 @@ export function proxy(req: NextRequest) {
       path: "/",
       maxAge: 60 * 60 * 24 * 365,
     });
-  if (isNew)
+  if (isNew && pathname.startsWith("/embed/"))
+    res.cookies.set(SESSION_COOKIE, sid!, {
+      httpOnly: true,
+      sameSite: "none",
+      secure: true,
+      partitioned: true,
+      path: "/",
+      maxAge: 60 * 60 * 24 * 365,
+    });
+  else if (isNew)
     res.cookies.set(SESSION_COOKIE, sid!, {
       httpOnly: true,
       sameSite: "lax",

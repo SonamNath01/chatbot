@@ -1,7 +1,8 @@
 "use client";
 import { useState } from "react";
 import { Dialog } from "@/components/ui/dialog";
-import { saveOffer, setOfferActive } from "@/app/admin/(panel)/offers/actions";
+import { reorderOffers, saveOffer, setOfferActive } from "@/app/admin/(panel)/offers/actions";
+import { ReorderList, TriPreview } from "./reorder";
 import { DOW } from "@/lib/admin/format";
 import { fmtIST } from "@/lib/time";
 import type { OfferBenefit, OfferEligibility, SeatCategory } from "@/lib/types";
@@ -120,6 +121,13 @@ export function OfferManager(props: {
   const now = new Date(props.now);
   const [editing, setEditing] = useState<OfferRow | "new" | null>(null);
   const { run, pending } = useAction();
+  const reorder = useAction();
+  const [list, setList] = useState(offers);
+  const [prev, setPrev] = useState(offers);
+  if (prev !== offers) {
+    setPrev(offers);
+    setList(offers);
+  }
   const owns = (o: OfferRow) =>
     canWrite &&
     (!scopeCinemaId ||
@@ -140,13 +148,21 @@ export function OfferManager(props: {
         )}
       </div>
       {offers.length ? (
-        <ul>
-          {offers.map((o) => {
+        <ReorderList
+          items={list}
+          keyOf={(o) => o.id}
+          labelOf={(o) => o.code}
+          disabled={!canWrite || !!scopeCinemaId || reorder.pending}
+          onReorder={(next) => {
+            setList(next);
+            reorder.run(() => reorderOffers(next.map((o) => o.id)), { success: "Order saved." });
+          }}
+        >
+          {(o) => {
             const st = status(o, now);
             const ratio = o.usageLimit ? Math.min(1, o.usedCount / o.usageLimit) : null;
             return (
-              <li
-                key={o.id}
+              <div
                 className={cx(
                   "group border-rule grid gap-x-6 gap-y-3 border-b py-5 md:grid-cols-[170px_minmax(0,1fr)] lg:grid-cols-[180px_minmax(0,1fr)_220px_auto]",
                   !o.active && "text-ink-3",
@@ -233,10 +249,10 @@ export function OfferManager(props: {
                     </Btn>
                   )}
                 </div>
-              </li>
+              </div>
             );
-          })}
-        </ul>
+          }}
+        </ReorderList>
       ) : (
         <EmptyState
           art="stub"
@@ -354,6 +370,7 @@ function OfferForm({
   const b = offer?.benefit as Partial<Record<string, unknown>> | undefined;
   const bv = (k: string) => (b && b[k] != null ? b[k] : undefined) as number | string | undefined;
   const err = (k: string) => fields[k];
+  const [preview, setPreview] = useState<Parameters<typeof saveOffer>[0] | null>(null);
 
   return (
     <form
@@ -381,444 +398,481 @@ function OfferForm({
                 : type === "seat_price"
                   ? { type, pricePaise: rp("b.price") ?? 0, category: cat }
                   : { type, itemSlug: s("b.item"), pricePaise: rp("b.price") ?? 0 };
-        run(
-          () =>
-            saveOffer({
-              id: offer?.id,
-              code: s("code"),
-              kind: s("kind") as OfferRow["kind"],
-              title: l10n("title"),
-              description: l10n("description"),
-              benefit,
-              eligibility: {
-                minTickets: num("minTickets"),
-                maxTickets: num("maxTickets"),
-                daysOfWeek: days.length && days.length < 7 ? days : undefined,
-                startMinute: toMin(s("start")),
-                endMinute: toMin(s("end")),
-                categories: cats,
-                formats,
-                cinemaIds,
-                cardBins: s("bins")
-                  .split(/[\s,]+/)
-                  .filter(Boolean),
-                requiresId: (s("requiresId") || undefined) as "student" | undefined,
-                minSubtotalPaise: rp("minSubtotal"),
-                channels,
-                newCustomersOnly: fd.get("newCustomersOnly") === "on",
-              },
-              validFrom: s("validFrom"),
-              validTo: s("validTo"),
-              usageLimit: num("usageLimit") ?? null,
-              perUserLimit: num("perUserLimit") ?? null,
-              autoApply: fd.get("autoApply") === "on",
-              active: fd.get("active") === "on",
-            }),
-          { success: offer ? "Offer saved." : "Offer created.", onOk: onDone },
-        );
+        setPreview({
+          id: offer?.id,
+          code: s("code"),
+          kind: s("kind") as OfferRow["kind"],
+          title: l10n("title"),
+          description: l10n("description"),
+          benefit,
+          eligibility: {
+            minTickets: num("minTickets"),
+            maxTickets: num("maxTickets"),
+            daysOfWeek: days.length && days.length < 7 ? days : undefined,
+            startMinute: toMin(s("start")),
+            endMinute: toMin(s("end")),
+            categories: cats,
+            formats,
+            cinemaIds,
+            cardBins: s("bins")
+              .split(/[\s,]+/)
+              .filter(Boolean),
+            requiresId: (s("requiresId") || undefined) as "student" | undefined,
+            minSubtotalPaise: rp("minSubtotal"),
+            channels,
+            newCustomersOnly: fd.get("newCustomersOnly") === "on",
+          },
+          validFrom: s("validFrom"),
+          validTo: s("validTo"),
+          usageLimit: num("usageLimit") ?? null,
+          perUserLimit: num("perUserLimit") ?? null,
+          autoApply: fd.get("autoApply") === "on",
+          active: fd.get("active") === "on",
+        });
       }}
     >
-      <Section n="01" title="The offer">
-        <div className="grid gap-4 sm:grid-cols-[1fr_180px]">
-          <Field
-            label="Code"
-            htmlFor="of-code"
-            error={err("code")}
-            hint="What guests type. Letters and digits."
-          >
-            <Input
-              id="of-code"
-              name="code"
-              defaultValue={offer?.code}
-              required
-              maxLength={20}
-              className="font-mono uppercase"
-              autoComplete="off"
-              placeholder="MONSOON20"
-            />
-          </Field>
-          <Field label="Kind" htmlFor="of-kind">
-            <Select id="of-kind" name="kind" defaultValue={offer?.kind ?? "promo"}>
-              {Object.entries(KINDS).map(([v, l]) => (
-                <option key={v} value={v}>
-                  {l}
-                </option>
-              ))}
+      {preview && (
+        <div className="flex flex-col gap-3">
+          <p className="text-ink-2 text-[14px]">
+            How guests see it on the offers page and in chat. Check all three, then save.
+          </p>
+          <TriPreview
+            title={preview.title as L}
+            body={preview.description as L}
+            extra={
+              <p className="mt-auto flex flex-wrap items-center gap-2 pt-2 text-[12.5px]">
+                <span className="text-amber font-mono tracking-[0.06em]">
+                  {preview.code.toUpperCase()}
+                </span>
+                <span className="text-ink-3">
+                  {preview.validFrom && fmtIST(new Date(preview.validFrom), "d MMM")} →{" "}
+                  {preview.validTo && fmtIST(new Date(preview.validTo), "d MMM")}
+                </span>
+              </p>
+            }
+          />
+          <p className="text-ink-2 text-[13.5px]">
+            {benefitText(preview.benefit as OfferBenefit, fnb)}
+          </p>
+        </div>
+      )}
+      <div hidden={!!preview} className="flex flex-col gap-6">
+        <Section n="01" title="The offer">
+          <div className="grid gap-4 sm:grid-cols-[1fr_180px]">
+            <Field
+              label="Code"
+              htmlFor="of-code"
+              error={err("code")}
+              hint="What guests type. Letters and digits."
+            >
+              <Input
+                id="of-code"
+                name="code"
+                defaultValue={offer?.code}
+                required
+                maxLength={20}
+                className="font-mono uppercase"
+                autoComplete="off"
+                placeholder="MONSOON20"
+              />
+            </Field>
+            <Field label="Kind" htmlFor="of-kind">
+              <Select id="of-kind" name="kind" defaultValue={offer?.kind ?? "promo"}>
+                {Object.entries(KINDS).map(([v, l]) => (
+                  <option key={v} value={v}>
+                    {l}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          </div>
+          <div role="tablist" aria-label="Language" className="border-rule flex gap-4 border-b">
+            {LANGS.map((l) => (
+              <button
+                key={l.id}
+                type="button"
+                role="tab"
+                aria-selected={lang === l.id}
+                onClick={() => setLang(l.id)}
+                className={cx(
+                  "-mb-px border-b-2 pb-2 text-[14px] transition-colors",
+                  lang === l.id
+                    ? "border-exit text-ink"
+                    : "text-ink-3 hover:text-ink border-transparent",
+                )}
+              >
+                {l.label}
+                {l.id === "en" && <span className="text-exit"> *</span>}
+              </button>
+            ))}
+          </div>
+          {LANGS.map((l) => (
+            <div key={l.id} hidden={lang !== l.id} lang={l.id} className="flex flex-col gap-4">
+              <Field label="Title" htmlFor={`of-title-${l.id}`} error={err(`title.${l.id}`)}>
+                <Input
+                  id={`of-title-${l.id}`}
+                  name={`title.${l.id}`}
+                  defaultValue={offer?.title[l.id]}
+                  required={l.id === "en"}
+                />
+              </Field>
+              <Field
+                label="Description"
+                htmlFor={`of-desc-${l.id}`}
+                error={err(`description.${l.id}`)}
+              >
+                <Textarea
+                  id={`of-desc-${l.id}`}
+                  name={`description.${l.id}`}
+                  defaultValue={offer?.description[l.id]}
+                  required={l.id === "en"}
+                  className="min-h-20"
+                />
+              </Field>
+            </div>
+          ))}
+        </Section>
+
+        <Section n="02" title="What the guest gets">
+          <Field label="Benefit" htmlFor="of-type">
+            <Select
+              id="of-type"
+              value={type}
+              onChange={(e) => setType(e.target.value as OfferBenefit["type"])}
+            >
+              <option value="percent">Percent off</option>
+              <option value="flat">Flat amount off</option>
+              <option value="bogo">Buy one, get one</option>
+              <option value="seat_price">Fixed seat price</option>
+              <option value="fnb_combo">Combo price</option>
             </Select>
           </Field>
-        </div>
-        <div role="tablist" aria-label="Language" className="border-rule flex gap-4 border-b">
-          {LANGS.map((l) => (
-            <button
-              key={l.id}
-              type="button"
-              role="tab"
-              aria-selected={lang === l.id}
-              onClick={() => setLang(l.id)}
-              className={cx(
-                "-mb-px border-b-2 pb-2 text-[14px] transition-colors",
-                lang === l.id
-                  ? "border-exit text-ink"
-                  : "text-ink-3 hover:text-ink border-transparent",
-              )}
-            >
-              {l.label}
-              {l.id === "en" && <span className="text-exit"> *</span>}
-            </button>
-          ))}
-        </div>
-        {LANGS.map((l) => (
-          <div key={l.id} hidden={lang !== l.id} lang={l.id} className="flex flex-col gap-4">
-            <Field label="Title" htmlFor={`of-title-${l.id}`} error={err(`title.${l.id}`)}>
-              <Input
-                id={`of-title-${l.id}`}
-                name={`title.${l.id}`}
-                defaultValue={offer?.title[l.id]}
-                required={l.id === "en"}
-              />
-            </Field>
-            <Field
-              label="Description"
-              htmlFor={`of-desc-${l.id}`}
-              error={err(`description.${l.id}`)}
-            >
-              <Textarea
-                id={`of-desc-${l.id}`}
-                name={`description.${l.id}`}
-                defaultValue={offer?.description[l.id]}
-                required={l.id === "en"}
-                className="min-h-20"
-              />
-            </Field>
-          </div>
-        ))}
-      </Section>
-
-      <Section n="02" title="What the guest gets">
-        <Field label="Benefit" htmlFor="of-type">
-          <Select
-            id="of-type"
-            value={type}
-            onChange={(e) => setType(e.target.value as OfferBenefit["type"])}
-          >
-            <option value="percent">Percent off</option>
-            <option value="flat">Flat amount off</option>
-            <option value="bogo">Buy one, get one</option>
-            <option value="seat_price">Fixed seat price</option>
-            <option value="fnb_combo">Combo price</option>
-          </Select>
-        </Field>
-        <div className="grid gap-4 sm:grid-cols-3">
-          {type === "percent" && (
-            <>
-              <Field label="Percent" htmlFor="of-pct" error={err("benefit.percent")}>
+          <div className="grid gap-4 sm:grid-cols-3">
+            {type === "percent" && (
+              <>
+                <Field label="Percent" htmlFor="of-pct" error={err("benefit.percent")}>
+                  <Input
+                    id="of-pct"
+                    name="b.percent"
+                    type="number"
+                    min={1}
+                    max={100}
+                    required
+                    defaultValue={bv("percent")}
+                    className="font-mono"
+                  />
+                </Field>
+                <Field label="Cap (₹)" htmlFor="of-max" hint="Blank for no cap.">
+                  <Input
+                    id="of-max"
+                    name="b.max"
+                    type="number"
+                    min={0}
+                    defaultValue={bv("maxPaise") != null ? Number(bv("maxPaise")) / 100 : ""}
+                    className="font-mono"
+                  />
+                </Field>
+              </>
+            )}
+            {type === "flat" && (
+              <Field label="Amount (₹)" htmlFor="of-amt" error={err("benefit.amountPaise")}>
                 <Input
-                  id="of-pct"
-                  name="b.percent"
+                  id="of-amt"
+                  name="b.amount"
                   type="number"
                   min={1}
-                  max={100}
                   required
-                  defaultValue={bv("percent")}
+                  defaultValue={bv("amountPaise") != null ? Number(bv("amountPaise")) / 100 : ""}
                   className="font-mono"
                 />
               </Field>
-              <Field label="Cap (₹)" htmlFor="of-max" hint="Blank for no cap.">
+            )}
+            {(type === "percent" || type === "flat") && (
+              <Field label="Off" htmlFor="of-applies">
+                <Select
+                  id="of-applies"
+                  name="b.appliesTo"
+                  defaultValue={(bv("appliesTo") as string) ?? "tickets"}
+                >
+                  <option value="tickets">Tickets</option>
+                  <option value="fnb">Food & drink</option>
+                  <option value="total">Whole order</option>
+                </Select>
+              </Field>
+            )}
+            {(type === "seat_price" || type === "fnb_combo") && (
+              <Field label="Price (₹)" htmlFor="of-price" error={err("benefit.pricePaise")}>
                 <Input
-                  id="of-max"
-                  name="b.max"
+                  id="of-price"
+                  name="b.price"
                   type="number"
                   min={0}
-                  defaultValue={bv("maxPaise") != null ? Number(bv("maxPaise")) / 100 : ""}
+                  required
+                  defaultValue={bv("pricePaise") != null ? Number(bv("pricePaise")) / 100 : ""}
                   className="font-mono"
                 />
               </Field>
-            </>
-          )}
-          {type === "flat" && (
-            <Field label="Amount (₹)" htmlFor="of-amt" error={err("benefit.amountPaise")}>
+            )}
+            {(type === "bogo" || type === "seat_price") && (
+              <Field label="Seats" htmlFor="of-bcat">
+                <Select
+                  id="of-bcat"
+                  name="b.category"
+                  defaultValue={(bv("category") as string) ?? ""}
+                >
+                  <option value="">Any</option>
+                  {CATS.slice(0, 3).map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.label}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            )}
+            {type === "fnb_combo" && (
+              <Field
+                label="Item"
+                htmlFor="of-item"
+                error={err("benefit.itemSlug")}
+                className="sm:col-span-2"
+              >
+                <Select
+                  id="of-item"
+                  name="b.item"
+                  defaultValue={(bv("itemSlug") as string) ?? ""}
+                  required
+                >
+                  <option value="">Choose</option>
+                  {fnb.map((f) => (
+                    <option key={f.slug} value={f.slug}>
+                      {f.name} · {rupee(f.pricePaise)}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            )}
+          </div>
+        </Section>
+
+        <Section n="03" title="Who and when">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <Field label="Min tickets" htmlFor="of-min">
               <Input
-                id="of-amt"
-                name="b.amount"
+                id="of-min"
+                name="minTickets"
                 type="number"
                 min={1}
-                required
-                defaultValue={bv("amountPaise") != null ? Number(bv("amountPaise")) / 100 : ""}
+                max={10}
+                defaultValue={e0.minTickets}
                 className="font-mono"
               />
             </Field>
-          )}
-          {(type === "percent" || type === "flat") && (
-            <Field label="Off" htmlFor="of-applies">
-              <Select
-                id="of-applies"
-                name="b.appliesTo"
-                defaultValue={(bv("appliesTo") as string) ?? "tickets"}
-              >
-                <option value="tickets">Tickets</option>
-                <option value="fnb">Food & drink</option>
-                <option value="total">Whole order</option>
-              </Select>
-            </Field>
-          )}
-          {(type === "seat_price" || type === "fnb_combo") && (
-            <Field label="Price (₹)" htmlFor="of-price" error={err("benefit.pricePaise")}>
+            <Field label="Max tickets" htmlFor="of-maxt" error={err("eligibility.maxTickets")}>
               <Input
-                id="of-price"
-                name="b.price"
+                id="of-maxt"
+                name="maxTickets"
                 type="number"
-                min={0}
-                required
-                defaultValue={bv("pricePaise") != null ? Number(bv("pricePaise")) / 100 : ""}
+                min={1}
+                max={10}
+                defaultValue={e0.maxTickets}
                 className="font-mono"
               />
             </Field>
-          )}
-          {(type === "bogo" || type === "seat_price") && (
-            <Field label="Seats" htmlFor="of-bcat">
-              <Select
-                id="of-bcat"
-                name="b.category"
-                defaultValue={(bv("category") as string) ?? ""}
-              >
-                <option value="">Any</option>
-                {CATS.slice(0, 3).map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.label}
-                  </option>
-                ))}
-              </Select>
+            <Field label="Shows from" htmlFor="of-start">
+              <Input
+                id="of-start"
+                name="start"
+                type="time"
+                defaultValue={e0.startMinute != null ? hhmm(e0.startMinute) : ""}
+                className="font-mono"
+              />
             </Field>
-          )}
-          {type === "fnb_combo" && (
-            <Field
-              label="Item"
-              htmlFor="of-item"
-              error={err("benefit.itemSlug")}
-              className="sm:col-span-2"
-            >
-              <Select
-                id="of-item"
-                name="b.item"
-                defaultValue={(bv("itemSlug") as string) ?? ""}
-                required
-              >
-                <option value="">Choose</option>
-                {fnb.map((f) => (
-                  <option key={f.slug} value={f.slug}>
-                    {f.name} · {rupee(f.pricePaise)}
-                  </option>
-                ))}
-              </Select>
+            <Field label="Shows before" htmlFor="of-end" error={err("eligibility.endMinute")}>
+              <Input
+                id="of-end"
+                name="end"
+                type="time"
+                defaultValue={e0.endMinute != null ? hhmm(e0.endMinute) : ""}
+                className="font-mono"
+              />
             </Field>
-          )}
-        </div>
-      </Section>
-
-      <Section n="03" title="Who and when">
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <Field label="Min tickets" htmlFor="of-min">
-            <Input
-              id="of-min"
-              name="minTickets"
-              type="number"
-              min={1}
-              max={10}
-              defaultValue={e0.minTickets}
-              className="font-mono"
-            />
-          </Field>
-          <Field label="Max tickets" htmlFor="of-maxt" error={err("eligibility.maxTickets")}>
-            <Input
-              id="of-maxt"
-              name="maxTickets"
-              type="number"
-              min={1}
-              max={10}
-              defaultValue={e0.maxTickets}
-              className="font-mono"
-            />
-          </Field>
-          <Field label="Shows from" htmlFor="of-start">
-            <Input
-              id="of-start"
-              name="start"
-              type="time"
-              defaultValue={e0.startMinute != null ? hhmm(e0.startMinute) : ""}
-              className="font-mono"
-            />
-          </Field>
-          <Field label="Shows before" htmlFor="of-end" error={err("eligibility.endMinute")}>
-            <Input
-              id="of-end"
-              name="end"
-              type="time"
-              defaultValue={e0.endMinute != null ? hhmm(e0.endMinute) : ""}
-              className="font-mono"
-            />
-          </Field>
-        </div>
-        <div>
-          <p className="micro text-ink-2 mb-1.5">
-            Show days{" "}
-            {days.length === 0 && <span className="text-ink-3 normal-case">(every day)</span>}
-          </p>
-          <DayPicker value={days} onChange={setDays} />
-        </div>
-        <div className="grid gap-4 md:grid-cols-2">
-          <div>
-            <p className="micro text-ink-2 mb-1.5">Seats</p>
-            <Chips options={CATS} value={cats} onChange={setCats} />
-          </div>
-          <div>
-            <p className="micro text-ink-2 mb-1.5">Formats</p>
-            <Chips options={FORMATS} value={formats} onChange={setFormats} />
           </div>
           <div>
             <p className="micro text-ink-2 mb-1.5">
-              Cinemas{" "}
-              {scopeCinemaId && <span className="text-ink-3 normal-case">(yours only)</span>}
+              Show days{" "}
+              {days.length === 0 && <span className="text-ink-3 normal-case">(every day)</span>}
             </p>
-            <Chips
-              options={cinemas.map((c) => ({ id: c.id, label: c.shortCode }))}
-              value={cinemaIds}
-              onChange={setCinemaIds}
-              disabled={!!scopeCinemaId}
-            />
+            <DayPicker value={days} onChange={setDays} />
           </div>
-          <div>
-            <p className="micro text-ink-2 mb-1.5">Channels</p>
-            <Chips options={CHANNELS} value={channels} onChange={setChannels} />
+          <div className="grid gap-4 md:grid-cols-2">
+            <div>
+              <p className="micro text-ink-2 mb-1.5">Seats</p>
+              <Chips options={CATS} value={cats} onChange={setCats} />
+            </div>
+            <div>
+              <p className="micro text-ink-2 mb-1.5">Formats</p>
+              <Chips options={FORMATS} value={formats} onChange={setFormats} />
+            </div>
+            <div>
+              <p className="micro text-ink-2 mb-1.5">
+                Cinemas{" "}
+                {scopeCinemaId && <span className="text-ink-3 normal-case">(yours only)</span>}
+              </p>
+              <Chips
+                options={cinemas.map((c) => ({ id: c.id, label: c.shortCode }))}
+                value={cinemaIds}
+                onChange={setCinemaIds}
+                disabled={!!scopeCinemaId}
+              />
+            </div>
+            <div>
+              <p className="micro text-ink-2 mb-1.5">Channels</p>
+              <Chips options={CHANNELS} value={channels} onChange={setChannels} />
+            </div>
           </div>
-        </div>
-        <p className="text-ink-3 -mt-1 text-[12px]">
-          Nothing selected means every option qualifies.
-        </p>
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Field
-            label="Card BINs"
-            htmlFor="of-bins"
-            error={err("eligibility.cardBins.0")}
-            hint="First digits, comma separated."
-          >
-            <Input
-              id="of-bins"
-              name="bins"
-              defaultValue={e0.cardBins?.join(", ")}
-              className="font-mono"
-              inputMode="numeric"
-              placeholder="411111, 524242"
+          <p className="text-ink-3 -mt-1 text-[12px]">
+            Nothing selected means every option qualifies.
+          </p>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Field
+              label="Card BINs"
+              htmlFor="of-bins"
+              error={err("eligibility.cardBins.0")}
+              hint="First digits, comma separated."
+            >
+              <Input
+                id="of-bins"
+                name="bins"
+                defaultValue={e0.cardBins?.join(", ")}
+                className="font-mono"
+                inputMode="numeric"
+                placeholder="411111, 524242"
+              />
+            </Field>
+            <Field label="ID at entry" htmlFor="of-id">
+              <Select id="of-id" name="requiresId" defaultValue={e0.requiresId ?? ""}>
+                <option value="">Not needed</option>
+                <option value="student">Student ID</option>
+                <option value="senior">Senior ID</option>
+              </Select>
+            </Field>
+            <Field label="Min order (₹)" htmlFor="of-minsub">
+              <Input
+                id="of-minsub"
+                name="minSubtotal"
+                type="number"
+                min={0}
+                defaultValue={e0.minSubtotalPaise != null ? e0.minSubtotalPaise / 100 : ""}
+                className="font-mono"
+              />
+            </Field>
+          </div>
+          <label className="inline-flex min-h-8 cursor-pointer items-center gap-2 text-[14px]">
+            <input
+              type="checkbox"
+              name="newCustomersOnly"
+              defaultChecked={!!e0.newCustomersOnly}
+              className="accent-ink size-4"
             />
-          </Field>
-          <Field label="ID at entry" htmlFor="of-id">
-            <Select id="of-id" name="requiresId" defaultValue={e0.requiresId ?? ""}>
-              <option value="">Not needed</option>
-              <option value="student">Student ID</option>
-              <option value="senior">Senior ID</option>
-            </Select>
-          </Field>
-          <Field label="Min order (₹)" htmlFor="of-minsub">
-            <Input
-              id="of-minsub"
-              name="minSubtotal"
-              type="number"
-              min={0}
-              defaultValue={e0.minSubtotalPaise != null ? e0.minSubtotalPaise / 100 : ""}
-              className="font-mono"
-            />
-          </Field>
-        </div>
-        <label className="inline-flex min-h-8 cursor-pointer items-center gap-2 text-[14px]">
-          <input
-            type="checkbox"
-            name="newCustomersOnly"
-            defaultChecked={!!e0.newCustomersOnly}
-            className="accent-ink size-4"
-          />
-          First booking only
-        </label>
-      </Section>
+            First booking only
+          </label>
+        </Section>
 
-      <Section n="04" title="Validity and limits">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Starts (IST)" htmlFor="of-from">
-            <Input
-              id="of-from"
-              name="validFrom"
-              type="datetime-local"
-              required
-              defaultValue={local(offer?.validFrom ?? now)}
-              className="font-mono"
-            />
-          </Field>
-          <Field label="Ends (IST)" htmlFor="of-to" error={err("validTo")}>
-            <Input
-              id="of-to"
-              name="validTo"
-              type="datetime-local"
-              required
-              defaultValue={local(offer?.validTo ?? new Date(now.getTime() + 30 * 86400000))}
-              className="font-mono"
-            />
-          </Field>
-          <Field
-            label="Total uses"
-            htmlFor="of-limit"
-            hint={
-              offer
-                ? `${offer.usedCount} used so far. Blank for unlimited.`
-                : "Blank for unlimited."
+        <Section n="04" title="Validity and limits">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Starts (IST)" htmlFor="of-from">
+              <Input
+                id="of-from"
+                name="validFrom"
+                type="datetime-local"
+                required
+                defaultValue={local(offer?.validFrom ?? now)}
+                className="font-mono"
+              />
+            </Field>
+            <Field label="Ends (IST)" htmlFor="of-to" error={err("validTo")}>
+              <Input
+                id="of-to"
+                name="validTo"
+                type="datetime-local"
+                required
+                defaultValue={local(offer?.validTo ?? new Date(now.getTime() + 30 * 86400000))}
+                className="font-mono"
+              />
+            </Field>
+            <Field
+              label="Total uses"
+              htmlFor="of-limit"
+              hint={
+                offer
+                  ? `${offer.usedCount} used so far. Blank for unlimited.`
+                  : "Blank for unlimited."
+              }
+            >
+              <Input
+                id="of-limit"
+                name="usageLimit"
+                type="number"
+                min={1}
+                defaultValue={offer?.usageLimit ?? ""}
+                className="font-mono"
+              />
+            </Field>
+            <Field label="Uses per guest" htmlFor="of-peruser" hint="Matched by phone or email.">
+              <Input
+                id="of-peruser"
+                name="perUserLimit"
+                type="number"
+                min={1}
+                defaultValue={offer?.perUserLimit ?? ""}
+                className="font-mono"
+              />
+            </Field>
+          </div>
+          <div className="flex flex-wrap gap-x-6">
+            <label className="inline-flex min-h-8 cursor-pointer items-center gap-2 text-[14px]">
+              <input
+                type="checkbox"
+                name="autoApply"
+                defaultChecked={offer?.autoApply ?? false}
+                className="accent-ink size-4"
+              />
+              Apply automatically when eligible
+            </label>
+            <label className="inline-flex min-h-8 cursor-pointer items-center gap-2 text-[14px]">
+              <input
+                type="checkbox"
+                name="active"
+                defaultChecked={offer?.active ?? true}
+                className="accent-ink size-4"
+              />
+              Offer is on
+            </label>
+          </div>
+        </Section>
+      </div>
+      <div className="border-rule bg-paper sticky -bottom-6 -mx-6 -mb-6 flex justify-end gap-2 border-t px-6 py-4">
+        <Btn variant="ghost" onClick={() => (preview ? setPreview(null) : onDone())}>
+          {preview ? "Keep editing" : "Cancel"}
+        </Btn>
+        {preview ? (
+          <Btn
+            variant="primary"
+            disabled={pending}
+            onClick={() =>
+              run(() => saveOffer(preview), {
+                success: offer ? "Offer saved." : "Offer created.",
+                onOk: onDone,
+              })
             }
           >
-            <Input
-              id="of-limit"
-              name="usageLimit"
-              type="number"
-              min={1}
-              defaultValue={offer?.usageLimit ?? ""}
-              className="font-mono"
-            />
-          </Field>
-          <Field label="Uses per guest" htmlFor="of-peruser" hint="Matched by phone or email.">
-            <Input
-              id="of-peruser"
-              name="perUserLimit"
-              type="number"
-              min={1}
-              defaultValue={offer?.perUserLimit ?? ""}
-              className="font-mono"
-            />
-          </Field>
-        </div>
-        <div className="flex flex-wrap gap-x-6">
-          <label className="inline-flex min-h-8 cursor-pointer items-center gap-2 text-[14px]">
-            <input
-              type="checkbox"
-              name="autoApply"
-              defaultChecked={offer?.autoApply ?? false}
-              className="accent-ink size-4"
-            />
-            Apply automatically when eligible
-          </label>
-          <label className="inline-flex min-h-8 cursor-pointer items-center gap-2 text-[14px]">
-            <input
-              type="checkbox"
-              name="active"
-              defaultChecked={offer?.active ?? true}
-              className="accent-ink size-4"
-            />
-            Offer is on
-          </label>
-        </div>
-      </Section>
-
-      <div className="border-rule bg-paper sticky -bottom-6 -mx-6 -mb-6 flex justify-end gap-2 border-t px-6 py-4">
-        <Btn variant="ghost" onClick={onDone}>
-          Cancel
-        </Btn>
-        <Btn type="submit" variant="primary" disabled={pending}>
-          {pending ? "Saving…" : offer ? "Save offer" : "Create offer"}
-        </Btn>
+            {pending ? "Saving…" : offer ? "Save offer" : "Create offer"}
+          </Btn>
+        ) : (
+          <Btn type="submit" variant="primary">
+            Preview
+          </Btn>
+        )}
       </div>
     </form>
   );

@@ -14,17 +14,6 @@ export function pageReply(
   return { label: t.quick[`this${kind}`], value: "/page", prompt: t.quick[`prompt${kind}`] };
 }
 
-export function defaultReplies(t: ReturnType<typeof useChatCtx>["t"]): QuickReply[] {
-  return [
-    { label: t.quick.tonight, value: t.quick.tonight },
-    { label: t.quick.cheapest, value: t.quick.cheapest },
-    { label: t.quick.recliners, value: t.quick.recliners },
-    { label: t.quick.offers, value: t.quick.offers },
-    { label: t.quick.find, value: t.quick.find },
-    { label: t.quick.cancel, value: t.quick.cancel },
-  ];
-}
-
 export function QuickReplies({ replies, prompt }: { replies: QuickReply[]; prompt?: string }) {
   const { chat, reduced } = useChatCtx();
   if (!replies.length) return null;

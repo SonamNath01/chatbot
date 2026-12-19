@@ -20,3 +20,18 @@ export function register() {
       `Max Cinema cannot start. Fix these environment variables (see DEPLOY.md):\n- ${problems.join("\n- ")}`,
     );
 }
+
+export async function onRequestError(
+  err: unknown,
+  request: { method: string },
+  context: { routeType: string; routePath: string },
+) {
+  if (process.env.NEXT_RUNTIME !== "nodejs") return;
+  const { logError } = await import("@/lib/http");
+  await logError(
+    `next-${context.routeType}`,
+    err,
+    `${request.method} ${context.routePath}`,
+    (err as { digest?: string })?.digest,
+  );
+}

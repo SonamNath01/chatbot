@@ -106,3 +106,63 @@ export const CheckIcon = (p: P) => (
     <path d="m5 12.5 4.5 4.5L19 7.5" />
   </svg>
 );
+export const DotsIcon = (p: P) => (
+  <svg {...base} {...p}>
+    <circle cx="5.5" cy="12" r="1.2" fill="currentColor" />
+    <circle cx="12" cy="12" r="1.2" fill="currentColor" />
+    <circle cx="18.5" cy="12" r="1.2" fill="currentColor" />
+  </svg>
+);
+export const ExpandIcon = ({ open, ...p }: P & { open: boolean }) => (
+  <svg {...base} {...p}>
+    {open ? (
+      <path d="M10 4v6H4M14 20v-6h6M10 10 4 4M14 14l6 6" />
+    ) : (
+      <path d="M14 4h6v6M10 20H4v-6M20 4l-6 6M4 20l6-6" />
+    )}
+  </svg>
+);
+export const MinIcon = (p: P) => (
+  <svg {...base} {...p}>
+    <path d="m6 10 6 6 6-6" />
+  </svg>
+);
+export const InfoIcon = (p: P) => (
+  <svg {...base} {...p}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M12 11v5M12 8h.01" />
+  </svg>
+);
+export const ThumbIcon = ({ down, ...p }: P & { down?: boolean }) => (
+  <svg {...base} {...p} style={down ? { transform: "rotate(180deg)" } : undefined}>
+    <path d="M7.5 10.5v9h-3v-9h3Zm0 0 3.6-6.2a1.6 1.6 0 0 1 2.9 1.1l-.6 3.6h4.9a2 2 0 0 1 2 2.4l-1.3 6.4a2 2 0 0 1-2 1.7H7.5" />
+  </svg>
+);
+export const CopyIcon = (p: P) => (
+  <svg {...base} {...p}>
+    <rect x="8.5" y="8.5" width="11" height="11" rx="2.5" />
+    <path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5" />
+  </svg>
+);
+export const SearchIcon = (p: P) => (
+  <svg {...base} {...p}>
+    <circle cx="11" cy="11" r="6.5" />
+    <path d="m16 16 4 4" />
+  </svg>
+);
+export const ShareIcon = (p: P) => (
+  <svg {...base} {...p}>
+    <path d="M12 15V4M8 8l4-4 4 4M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13" />
+  </svg>
+);
+export const BadgeIcon = (p: P) => (
+  <svg {...base} {...p}>
+    <path d="m12 3 2.2 1.6 2.7-.1.8 2.6 2.2 1.6-.9 2.6.9 2.6-2.2 1.6-.8 2.6-2.7-.1L12 21l-2.2-1.6-2.7.1-.8-2.6-2.2-1.6.9-2.6-.9-2.6 2.2-1.6.8-2.6 2.7.1Z" />
+    <path d="m9 12 2 2 4-4" />
+  </svg>
+);
+export const WifiOffIcon = (p: P) => (
+  <svg {...base} {...p}>
+    <path d="M4 4l16 16M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 4.3-2.6M19 13a10 10 0 0 0-2.4-1.7M2 9.5A15 15 0 0 1 7 6.6M22 9.5a15 15 0 0 0-11-4.3M12 20h.01" />
+  </svg>
+);

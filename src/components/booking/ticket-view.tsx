@@ -16,7 +16,9 @@ import {
   useStillCut,
   type ButtonState,
 } from "@/components/ui";
+import type { FnbItem } from "./checkout";
 import { inr, showDate, showTime } from "./format";
+import { ChangesList, DoorMode, SnacksPanel, SplitPanel } from "./ticket-extras";
 
 interface Data {
   booking: BookingView;
@@ -48,6 +50,10 @@ const ICON: Record<string, string> = {
   whatsapp:
     "M4 20l1.2-3.8A8 8 0 1 1 8 19zM9 8.8c.3 2.3 2.7 4.8 5.2 5.2l1.2-1.3-1.6-.9-.8.6c-.9-.4-1.7-1.3-2.2-2.2l.6-.7-.9-1.6z",
   resend: "M3.5 6.5h17v11h-17zM3.5 6.5l8.5 6.5 8.5-6.5",
+  qr: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2",
+  share: "M12 15V3.5M7.5 8 12 3.5 16.5 8M5 12v8h14v-8",
+  map: "M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
+  invoice: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3",
 };
 
 function Action({
@@ -202,6 +208,11 @@ function RefundTimeline({
         })}
       </ol>
       {refund.status !== "processed" && <p className="text-fg-3 mt-4 text-sm">{t.refundEta}</p>}
+      {refund.reference && (
+        <p className="text-fg-3 bk-num mt-2 text-[13px]">
+          {fmt(t.reference, { ref: refund.reference })}
+        </p>
+      )}
     </div>
   );
 }
@@ -213,6 +224,8 @@ export function TicketView({
   locale,
   t,
   tiers,
+  menu,
+  opts,
 }: {
   bookingId: string;
   token: string | null;
@@ -220,6 +233,8 @@ export function TicketView({
   locale: Locale;
   t: BookingMessages;
   tiers: CancellationTier[];
+  menu: FnbItem[];
+  opts: { preShowMinutes: number; cutoffMinutes: number };
 }) {
   const k = t.ticket;
   const still = useStillCut();
@@ -230,7 +245,11 @@ export function TicketView({
   const [cancelState, setCancelState] = useState<ButtonState>("idle");
   const [resend, setResend] = useState<ButtonState>("idle");
   const [reload, setReload] = useState(0);
+  const [door, setDoor] = useState(false);
+  const [pick, setPick] = useState<string[] | null>(null);
+  const [partial, setPartial] = useState<{ key: string; quote: CancellationQuote } | null>(null);
   const q = token ? `?t=${encodeURIComponent(token)}` : "";
+  const closeDoor = useCallback(() => setDoor(false), []);
 
   useEffect(() => {
     let alive = true;
@@ -258,6 +277,24 @@ export function TicketView({
   }, [fresh, state, still]);
 
   const pending = data?.booking.status === "pending";
+  const allSeats = data?.booking.seats.map((s) => s.seatId) ?? [];
+  const isPartial = !!pick && pick.length > 0 && pick.length < allSeats.length;
+  const pickKey = isPartial ? pick.join(",") : "";
+  useEffect(() => {
+    if (!pickKey) return;
+    let alive = true;
+    fetch(`/api/bookings/${bookingId}/cancel/quote`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ token: token ?? undefined, seatIds: pickKey.split(",") }),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => alive && j && setPartial({ key: pickKey, quote: j }))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [pickKey, bookingId, token]);
   useEffect(() => {
     if (!pending) return;
     const timer = setInterval(() => setReload((n) => n + 1), 4000);
@@ -269,7 +306,11 @@ export function TicketView({
     const r = await fetch(`/api/bookings/${bookingId}/cancel`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ confirm: true, token: token ?? undefined }),
+      body: JSON.stringify({
+        confirm: true,
+        token: token ?? undefined,
+        seatIds: isPartial ? pick : undefined,
+      }),
     }).catch(() => null);
     const j = await r?.json().catch(() => ({}));
     if (!r?.ok) {
@@ -284,7 +325,7 @@ export function TicketView({
       setReload((n) => n + 1);
       toast({ title: fmt(k.cancelled, { amount: inr(j.refundPaise ?? 0) }), tone: "success" });
     }, 600);
-  }, [bookingId, token, k]);
+  }, [bookingId, token, k, isPartial, pick]);
 
   const doResend = async () => {
     if (!data) return;
@@ -339,7 +380,8 @@ export function TicketView({
       </div>
     );
 
-  const { booking: b, qrDataUrl, cancellation } = data;
+  const { booking: b, qrDataUrl } = data;
+  const cancellation = (partial?.key === pickKey && pickKey && partial.quote) || data.cancellation;
   const live = b.status === "paid" || b.status === "checked_in";
   const voided = b.status === "cancelled" || b.status === "refunded";
   const dead = b.status === "expired" || b.status === "failed";
@@ -354,7 +396,12 @@ export function TicketView({
     checked_in: k.checkedInTitle,
     cancelled: k.cancelledTitle,
     refunded: k.cancelledTitle,
-    pending: k.pendingTitle,
+    pending:
+      b.extras.payMode === "counter"
+        ? k.reservedTitle
+        : b.extras.payMode === "split"
+          ? k.splitTitle
+          : k.pendingTitle,
     expired: k.expiredTitle,
     failed: k.expiredTitle,
   }[b.status];
@@ -363,10 +410,28 @@ export function TicketView({
       ? fmt(k.paidBody, { contact })
       : k.paidBodyNoContact
     : voided
-      ? k.cancelledBody
-      : pending
-        ? k.pendingBody
-        : k.expiredBody;
+      ? b.show.status === "cancelled"
+        ? k.cinemaCancelled
+        : k.cancelledBody
+      : pending && b.extras.payMode === "counter"
+        ? fmt(k.reservedBody, {
+            amount: inr(b.totalPaise),
+            time: b.expiresAt ? showTime(b.expiresAt) : "",
+            code: b.code,
+          })
+        : pending && b.extras.payMode === "split"
+          ? k.splitBody
+          : pending
+            ? k.pendingBody
+            : k.expiredBody;
+  const maps = `https://www.google.com/maps/dir/?api=1&destination=${b.cinema.lat},${b.cinema.lng}`;
+  const nativeShare = async () => {
+    const url = `${window.location.origin}/${locale}/bookings/${b.id}${q}`;
+    if (navigator.share)
+      return navigator.share({ title: b.film.title, text: share, url }).catch(() => {});
+    await navigator.clipboard?.writeText(url).catch(() => {});
+    toast({ title: k.shared, tone: "success" });
+  };
   const seats = b.seats.map((s) => s.label);
   const share = fmt(k.shareText, {
     film: b.film.title,
@@ -391,7 +456,14 @@ export function TicketView({
     <div className="bk-page">
       <main id="main" className="bk-wrap">
         <motion.div {...rise(0)} className="bk-kicker">
-          <span>{b.cinema.name}</span>
+          <span>
+            {b.cinema.name}
+            {b.show.event && (
+              <span className="bk-badge ml-3">
+                {t.extra.eventKinds[b.show.event] ?? t.extra.live}
+              </span>
+            )}
+          </span>
           <span>{b.code}</span>
         </motion.div>
         <motion.h1 {...rise(1)} className={cn("bk-display", voided && "text-fg-2")}>
@@ -440,8 +512,29 @@ export function TicketView({
           </motion.div>
         )}
 
+        {live && b.express && b.status === "paid" && (
+          <motion.p {...rise(4)} className="bk-express">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+              <path d="M13 3 5 14h6l-1 7 8-11h-6l1-7Z" strokeLinejoin="round" />
+            </svg>
+            <b>{k.express}</b>
+            <span>{k.expressBody}</span>
+          </motion.p>
+        )}
+
+        {pending && b.extras.payMode === "split" && (
+          <motion.div {...rise(5)} className="mt-8">
+            <SplitPanel b={b} token={token} locale={locale} t={t} />
+          </motion.div>
+        )}
+
         {live && (
           <motion.div {...rise(5)} className="bk-actions">
+            {qrDataUrl && b.status === "paid" && (
+              <Action icon="qr" onClick={() => setDoor(true)}>
+                {k.showAtDoor}
+              </Action>
+            )}
             <Action icon="pdf" href={`/api/tickets/${b.id}/pdf${q}`} download>
               {k.pdf}
             </Action>
@@ -450,6 +543,15 @@ export function TicketView({
             </Action>
             <Action icon="whatsapp" href={`https://wa.me/?text=${encodeURIComponent(share)}`}>
               {k.whatsapp}
+            </Action>
+            <Action icon="share" onClick={nativeShare}>
+              {k.share}
+            </Action>
+            <Action icon="map" href={maps}>
+              {k.directions}
+            </Action>
+            <Action icon="invoice" href={`/${locale}/bookings/${b.id}/invoice${q}`}>
+              {k.invoice}
             </Action>
             {(b.contact.email || b.contact.phone) && (
               <Action icon="resend" onClick={doResend} state={resend}>
@@ -508,18 +610,44 @@ export function TicketView({
               className="bk-card-panel flex flex-col gap-8"
             >
               {b.refund && <RefundTimeline refund={b.refund} locale={locale} t={k} />}
+              <ChangesList b={b} t={k} />
               {live && (
                 <>
                   <PolicyWindows tiers={tiers} quote={cancellation} t={k} />
                   {cancellation.allowed ? (
-                    <div>
-                      <button
-                        type="button"
-                        className="bk-pill bk-danger"
-                        onClick={() => setConfirming(true)}
-                      >
-                        {k.cancel}
-                      </button>
+                    <div className="flex flex-col gap-5">
+                      {b.status === "paid" && (
+                        <div>
+                          <h3 className="font-[650]">{k.changeTitle}</h3>
+                          <p className="text-fg-3 mt-1 text-sm">
+                            {fmt(k.changeBody, {
+                              fee: inr(
+                                Math.round(
+                                  data.cancellation.feePaise / Math.max(1, b.seats.length),
+                                ),
+                              ),
+                            })}
+                          </p>
+                          <Link
+                            href={`/${locale}/book/${b.show.id}?change=${b.id}${token ? `&t=${encodeURIComponent(token)}` : ""}`}
+                            className="bk-pill mt-3"
+                          >
+                            {k.changeGo}
+                          </Link>
+                        </div>
+                      )}
+                      <div>
+                        <button
+                          type="button"
+                          className="bk-pill bk-danger"
+                          onClick={() => {
+                            setPick(allSeats);
+                            setConfirming(true);
+                          }}
+                        >
+                          {k.cancel}
+                        </button>
+                      </div>
                     </div>
                   ) : (
                     <p className="bk-warn mt-0!">
@@ -529,9 +657,23 @@ export function TicketView({
                 </>
               )}
             </section>
+
+            {b.status === "paid" && menu.length > 0 && (
+              <SnacksPanel
+                b={b}
+                token={token}
+                menu={menu}
+                preShowMinutes={opts.preShowMinutes}
+                cutoffMinutes={opts.cutoffMinutes}
+                t={t}
+                onDone={() => setReload((n) => n + 1)}
+              />
+            )}
           </motion.div>
         ) : null}
       </main>
+
+      {qrDataUrl && <DoorMode open={door} onClose={closeDoor} qr={qrDataUrl} b={b} t={t} />}
 
       <Dialog
         open={confirming}
@@ -539,6 +681,45 @@ export function TicketView({
         title={k.cancelTitle}
         description={k.cancelBody}
       >
+        {b.seats.length > 1 && (
+          <fieldset className="bk-pick-seats">
+            <legend>{k.chooseSeats}</legend>
+            <div className="bk-best-cats flex-wrap">
+              {b.seats.map((s) => {
+                const on = pick?.includes(s.seatId) ?? true;
+                return (
+                  <button
+                    key={s.seatId}
+                    type="button"
+                    className="bk-pill bk-sm bk-num"
+                    aria-pressed={on}
+                    disabled={cancelState !== "idle"}
+                    onClick={() =>
+                      setPick((p) => {
+                        const cur = p ?? allSeats;
+                        const next = on ? cur.filter((x) => x !== s.seatId) : [...cur, s.seatId];
+                        return next.length ? next : cur;
+                      })
+                    }
+                  >
+                    {s.label}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-fg-3 mt-2 text-[13px]">{isPartial ? k.partialNote : k.allSeats}</p>
+          </fieldset>
+        )}
+        {cancellation.windowEndsInMinutes != null && cancellation.windowEndsInMinutes > 0 && (
+          <p className="bk-note mt-0! mb-2 text-left!">
+            {fmt(k.windowLeft, {
+              time:
+                cancellation.windowEndsInMinutes >= 120
+                  ? `${Math.floor(cancellation.windowEndsInMinutes / 60)} h`
+                  : `${cancellation.windowEndsInMinutes} min`,
+            })}
+          </p>
+        )}
         <dl className="bk-lines pt-0!">
           <div className="bk-line">
             <dt>{k.youPaid}</dt>
