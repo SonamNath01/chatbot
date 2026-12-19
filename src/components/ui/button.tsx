@@ -17,7 +17,8 @@ const variants: Record<Variant, string> = {
   primary: "bg-[var(--fg)] text-[var(--bg)] hover:bg-ink-2 house:hover:bg-house-ink/85",
   accent: "bg-exit text-white hover:bg-exit-ink",
   ghost: "bg-transparent text-[var(--fg)] hover:bg-paper-3 house:hover:bg-house-2",
-  outline: "border border-[var(--fg)]/80 bg-transparent text-[var(--fg)] hover:bg-[var(--fg)] hover:text-[var(--bg)]",
+  outline:
+    "border border-[var(--fg)]/80 bg-transparent text-[var(--fg)] hover:bg-[var(--fg)] hover:text-[var(--bg)]",
   link: "bg-transparent px-0! text-[var(--fg)] underline decoration-1 underline-offset-4 hover:decoration-exit",
 };
 const sizes: Record<Size, string> = {
@@ -41,12 +42,27 @@ function Inner({ state = "idle", children }: { state?: ButtonState; children: Re
   return (
     <AnimatePresence mode="popLayout" initial={false}>
       {state === "idle" && (
-        <motion.span key="label" className="inline-flex items-center gap-2" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={t}>
+        <motion.span
+          key="label"
+          className="inline-flex items-center gap-2"
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={t}
+        >
           {children}
         </motion.span>
       )}
       {state === "loading" && (
-        <motion.span key="loading" aria-hidden className="inline-flex items-center gap-1.5" initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.6 }} transition={t}>
+        <motion.span
+          key="loading"
+          aria-hidden
+          className="inline-flex items-center gap-1.5"
+          initial={{ opacity: 0, scale: 0.6 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0, scale: 0.6 }}
+          transition={t}
+        >
           {[0, 1, 2].map((i) => (
             <motion.span
               key={i}
@@ -58,8 +74,25 @@ function Inner({ state = "idle", children }: { state?: ButtonState; children: Re
         </motion.span>
       )}
       {state === "success" && (
-        <motion.svg key="tick" aria-hidden viewBox="0 0 24 24" className="size-5" initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} transition={t}>
-          <motion.path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="square" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: still ? 0 : 0.35, delay: 0.05 }} />
+        <motion.svg
+          key="tick"
+          aria-hidden
+          viewBox="0 0 24 24"
+          className="size-5"
+          initial={{ opacity: 0, scale: 0.6 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={t}
+        >
+          <motion.path
+            d="M5 12.5l4.2 4.2L19 7"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2.2}
+            strokeLinecap="square"
+            initial={{ pathLength: 0 }}
+            animate={{ pathLength: 1 }}
+            transition={{ duration: still ? 0 : 0.35, delay: 0.05 }}
+          />
         </motion.svg>
       )}
     </AnimatePresence>
@@ -69,16 +102,37 @@ function Inner({ state = "idle", children }: { state?: ButtonState; children: Re
 export type ButtonProps = Common & Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "children">;
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { variant = "primary", size = "md", state = "idle", magnetic, className, children, disabled, onPointerMove, onPointerLeave, ...rest },
-  _ref,
+  {
+    variant = "primary",
+    size = "md",
+    state = "idle",
+    magnetic,
+    className,
+    children,
+    disabled,
+    onPointerMove,
+    onPointerLeave,
+    ...rest
+  },
+  forwarded,
 ) {
-  const m = useMagnetic<HTMLButtonElement>(magnetic ? 6 : 0);
+  const {
+    ref,
+    x,
+    y,
+    onPointerMove: pull,
+    onPointerLeave: release,
+  } = useMagnetic<HTMLButtonElement>(magnetic ? 6 : 0);
   const still = useStillCut();
   const busy = state !== "idle";
   return (
     <motion.button
-      ref={m.ref}
-      style={magnetic ? { x: m.x, y: m.y } : undefined}
+      ref={(el: HTMLButtonElement | null) => {
+        ref.current = el;
+        if (typeof forwarded === "function") forwarded(el);
+        else if (forwarded) forwarded.current = el;
+      }}
+      style={magnetic ? { x, y } : undefined}
       whileTap={disabled || busy || still ? undefined : { scale: 0.965 }}
       transition={spring.press}
       className={cn(base, variants[variant], sizes[size], className)}
@@ -86,11 +140,11 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       aria-busy={state === "loading" || undefined}
       aria-disabled={busy || undefined}
       onPointerMove={(e) => {
-        m.onPointerMove(e);
+        pull(e);
         onPointerMove?.(e);
       }}
       onPointerLeave={(e) => {
-        m.onPointerLeave();
+        release();
         onPointerLeave?.(e);
       }}
       {...(rest as React.ComponentProps<typeof motion.button>)}
@@ -101,11 +155,34 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   );
 });
 
-export function ButtonLink({ href, variant = "primary", size = "md", magnetic, className, children, ...rest }: Common & { href: string } & Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, "href" | "children">) {
-  const m = useMagnetic<HTMLSpanElement>(magnetic ? 6 : 0);
+export function ButtonLink({
+  href,
+  variant = "primary",
+  size = "md",
+  magnetic,
+  className,
+  children,
+  ...rest
+}: Common & { href: string } & Omit<
+    React.AnchorHTMLAttributes<HTMLAnchorElement>,
+    "href" | "children"
+  >) {
+  const { ref, x, y, onPointerMove, onPointerLeave } = useMagnetic<HTMLSpanElement>(
+    magnetic ? 6 : 0,
+  );
   return (
-    <Link href={href} className={cn("group inline-flex", className)} onPointerMove={(e) => m.onPointerMove(e as never)} onPointerLeave={m.onPointerLeave} {...rest}>
-      <motion.span ref={m.ref} style={magnetic ? { x: m.x, y: m.y } : undefined} className={cn(base, variants[variant], sizes[size], "w-full")}>
+    <Link
+      href={href}
+      className={cn("group inline-flex", className)}
+      onPointerMove={(e) => onPointerMove(e as never)}
+      onPointerLeave={onPointerLeave}
+      {...rest}
+    >
+      <motion.span
+        ref={ref}
+        style={magnetic ? { x, y } : undefined}
+        className={cn(base, variants[variant], sizes[size], "w-full")}
+      >
         {children}
       </motion.span>
     </Link>

@@ -90,3 +90,16 @@ export function matchScore(query: string, names: string[]) {
   }
   return best;
 }
+
+export const SEARCH_THRESHOLD = 0.55;
+
+type Searchable = { title: string; slug: string; titleLocal?: Record<string, string | undefined> | null; aliases?: string[] | null; genres: string[]; cast: { name: string }[] };
+
+export function filmNames(f: Pick<Searchable, "title" | "titleLocal" | "aliases" | "slug">) {
+  return [f.title, f.slug.replace(/-/g, " "), ...Object.values(f.titleLocal ?? {}), ...(f.aliases ?? [])].filter(Boolean) as string[];
+}
+
+/** The score `searchFilms` ranks by; client-safe so the films page can search instantly. */
+export function filmScore(q: string, f: Searchable) {
+  return Math.max(matchScore(q, filmNames(f)), matchScore(q, f.genres) * 0.6, matchScore(q, f.cast.map((c) => c.name)) * 0.7);
+}

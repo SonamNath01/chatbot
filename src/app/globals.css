@@ -110,3 +110,9 @@
   mask-size: 16px 100%;
   mask-composite: intersect;
 }
+
+:lang(gu) .micro,
+:lang(hi) .micro {
+  font-family: var(--font-sans);
+  letter-spacing: 0;
+}
