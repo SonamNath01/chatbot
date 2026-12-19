@@ -1,0 +1,46 @@
+"use client";
+
+import type { ChatCard } from "@/lib/types";
+import { BookingCard } from "./booking";
+import { CinemasCard } from "./cinemas";
+import { ConfirmCard } from "./confirm";
+import { FilmsCard } from "./films";
+import { HandoffCard } from "./handoff";
+import { OffersCard } from "./offers";
+import { OrderSummaryCard } from "./order";
+import { PaymentCard } from "./payment";
+import { RefundQuoteCard } from "./refund";
+import { SeatMapCard } from "./seat-map";
+import { ShowtimesCard } from "./showtimes";
+import { TicketCard } from "./ticket";
+
+export function CardView({ card }: { card: ChatCard }) {
+  switch (card.kind) {
+    case "films":
+      return <FilmsCard films={card.films} />;
+    case "showtimes":
+      return <ShowtimesCard film={card.film} groups={card.groups} />;
+    case "cinemas":
+      return <CinemasCard cinemas={card.cinemas} />;
+    case "seat_map":
+      return <SeatMapCard showId={card.showId} show={card.show} film={card.film} suggested={card.suggested} count={card.count} />;
+    case "order_summary":
+      return <OrderSummaryCard {...card} />;
+    case "payment":
+      return <PaymentCard {...card} />;
+    case "ticket":
+      return <TicketCard {...card} />;
+    case "refund_quote":
+      return <RefundQuoteCard bookingId={card.bookingId} code={card.code} quote={card.quote} />;
+    case "booking":
+      return <BookingCard {...card} />;
+    case "offers":
+      return <OffersCard offers={card.offers} />;
+    case "handoff":
+      return <HandoffCard status={card.status} staffName={card.staffName} />;
+    case "confirm":
+      return <ConfirmCard action={card.action} bookingId={card.bookingId} prompt={card.prompt} />;
+    default:
+      return null;
+  }
+}
