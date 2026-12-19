@@ -39,27 +39,27 @@ Lead fixes on `main` after merging:
 - the `/pay/test/[ref]` page for test payment links;
 - no opening animation or chat greeting on the booking and payment pages.
 
-## Paused 19 Dec 2026 (resume around 8–8:30 pm)
+## Redesign in progress (19 Dec 2026, evening)
 
-Everything above is merged into `main`. Typecheck passes, lint has 0 errors, and 323 unit tests
-pass. The e2e run on desktop and mobile: 34 passed, 10 skipped, 2 failed. The 2 failures are the
-staff sign-in limiter tripping during the full run; both pass when run alone.
+The user rejected the v1 UI as "AI-ish". Real TMDB films are merged. The three concept prototypes
+are in `design/concepts/` (gallery: `index.html`). The user liked **A (Palette)** and **B (Dark
+cinematic)** and wants both built fully, to choose one later.
 
-Two agents were stopped mid-task. Their worktrees and branches are kept, so resume them:
+Six agents run in parallel. Their shared rules are in `../interval-cinema-wt/REDESIGN-BRIEF.md`.
 
-| Branch / worktree                                  | Port | State when paused                                                                                                                                                                         |
-| -------------------------------------------------- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `feat/secadmin` (`../interval-cinema-wt/secadmin`) | 3107 | Admin security pentest: 1 commit, 2 uncommitted files (it was writing the auth-matrix and IDOR test). It must also make the staff sign-in limiter honour `RATE_LIMIT_DISABLED=1` for e2e. |
-| `feat/audit` (`../interval-cinema-wt/audit`)       | 3108 | Spec audit (`AUDIT.md`), Lighthouse on a prod build, 4-width screenshots, chat widget polish: had just started, no commits yet.                                                           |
+| Design           | Worktrees / branches (ports)                                                          | Integration branch |
+| ---------------- | ------------------------------------------------------------------------------------- | ------------------ |
+| A Palette        | `da-site` 3201, `da-book` 3202, `da-chat` 3203 (branches `design-a-{site,book,chat}`) | `design-a`         |
+| B Dark cinematic | `db-site` 3204, `db-book` 3205, `db-chat` 3206 (branches `design-b-{site,book,chat}`) | `design-b`         |
 
-Then:
+When they finish:
 
-1. Merge both branches.
-2. Rerun the full e2e with the dev server started with `GEMINI_API_KEY= RATE_LIMIT_DISABLED=1`.
-3. Update this file.
+1. Merge each design's three parts into `design-a` / `design-b`.
+2. Run both side by side for the user.
+3. Merge the chosen design into `main`.
+4. Rerun the full gates, e2e, Lighthouse and security headers.
 
-**Push is blocked.** GitHub user `UdayPandey01` has no write access to `SonamNath01/chatbot`:
-either add them as a collaborator, or we push to a fork.
+**Push is still blocked.** `UdayPandey01` has no write access to `SonamNath01/chatbot`.
 
 ## Run locally
 
