@@ -204,6 +204,14 @@ describe("cinema scoping (IDOR)", () => {
     expect(after?.status).toBe("scheduled");
   });
 
+  it("keeps a manager from archiving or editing a film that plays at other cinemas", async () => {
+    await signInAs("manager", fx.cinema.id);
+    expect((await films.removeFilm(fx.film.id)).error).toMatch(/other cinemas/);
+    expect((await films.saveFilm({ id: fx.film.id })).ok).toBe(false);
+    const film = await db.query.films.findFirst({ where: (f, { eq }) => eq(f.id, fx.film.id) });
+    expect(film?.status).toBe("now_showing");
+  });
+
   it("stops a manager from creating or promoting staff", async () => {
     const me = await signInAs("manager", fx.cinema.id);
     const r = await staff.updateStaff({
