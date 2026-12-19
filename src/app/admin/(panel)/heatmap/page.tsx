@@ -103,9 +103,9 @@ async function Content({
           {[...byScreen].map(([screen, list]) => (
             <section
               key={screen}
-              className="grid gap-2 md:grid-cols-[200px_minmax(0,1fr)] md:items-center"
+              className="grid gap-2 md:grid-cols-[200px_minmax(0,1fr)] md:items-start"
             >
-              <h2 className="text-ink-2 truncate text-[13.5px]">{screen}</h2>
+              <h2 className="text-ink-2 truncate text-[13.5px] md:pt-3">{screen}</h2>
               <ul className="flex flex-wrap gap-2">
                 {list.map((s) => {
                   const rate = s.capacity ? (s.sold + s.held) / s.capacity : 0;
