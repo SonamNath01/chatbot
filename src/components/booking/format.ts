@@ -32,14 +32,6 @@ export const mmss = (ms: number) => {
   return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 };
 
-export const PAPER_VARS = {
-  "--bg": "var(--color-paper)",
-  "--fg": "var(--color-ink)",
-  "--fg-2": "var(--color-ink-2)",
-  "--fg-3": "var(--color-ink-3)",
-  "--line": "var(--color-rule)",
-} as React.CSSProperties;
-
 /** A film's accent as the dim colour its light spills into the room. */
 export function spillOf(hex: string) {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
