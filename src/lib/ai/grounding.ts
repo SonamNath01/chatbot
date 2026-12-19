@@ -90,7 +90,7 @@ export interface GroundingResult {
  */
 export function checkGrounding(reply: string, facts: Facts, fallback: string): GroundingResult {
   const unsupported: string[] = [];
-  const sentences = reply.match(/[^.!?।。！？]+[.!?।。！？]*\s*/g) ?? [reply];
+  const sentences = reply.split(/(?<=[.!?।。！？])\s+/);
   const kept = sentences.filter((s) => {
     const bad = [
       ...timesIn(s)
@@ -104,7 +104,7 @@ export function checkGrounding(reply: string, facts: Facts, fallback: string): G
     return bad.length === 0;
   });
   if (!unsupported.length) return { ok: true, text: reply, unsupported, action: "pass" };
-  const text = kept.join("").trim();
+  const text = kept.join(" ").trim();
   if (text.replace(/[^\p{L}]/gu, "").length >= 12)
     return { ok: false, text, unsupported, action: "repaired" };
   return { ok: false, text: fallback, unsupported, action: "blocked" };
