@@ -63,12 +63,16 @@ export function fail(e: unknown) {
       },
       { status: 422 },
     );
-  console.error("[api]", e instanceof Error ? e.message : e);
+  console.error("[api]", errorMessage(e));
   return NextResponse.json(
     { error: { code: "INTERNAL", message: "Something went wrong on our side. Please try again." } },
     { status: 500 },
   );
 }
+
+/** Error text safe for logs: drops the bound parameters (phones, emails, codes) Drizzle appends to failed queries. */
+export const errorMessage = (e: unknown) =>
+  String(e instanceof Error ? e.message : e).split("\nparams:")[0];
 
 export async function parseJson<T>(req: Request, schema: ZodType<T>): Promise<T> {
   let body: unknown;
