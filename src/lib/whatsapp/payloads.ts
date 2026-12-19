@@ -185,6 +185,7 @@ const COPY = {
     confirmCancel: "Cancel this booking?",
     paid: "Payment received. Here is your e-ticket.",
     voiceFailed: "I couldn't catch that voice note. Could you type it instead?",
+    failed: "That didn't go through on our side. Please try again in a moment.",
     unsupported: "I can read text, taps and voice notes. Tell me what you'd like to watch.",
   },
   hi: {
@@ -225,6 +226,7 @@ const COPY = {
     confirmCancel: "यह बुकिंग रद्द करें?",
     paid: "भुगतान मिल गया। यह रहा आपका ई-टिकट।",
     voiceFailed: "वॉइस नोट ठीक से सुनाई नहीं दिया। क्या आप लिखकर भेज सकते हैं?",
+    failed: "हमारी तरफ़ से कुछ गड़बड़ हुई। कृपया थोड़ी देर में फिर कोशिश करें।",
     unsupported: "मैं टेक्स्ट, बटन और वॉइस नोट समझता हूँ। बताइए, कौन-सी फ़िल्म देखनी है?",
   },
   gu: {
@@ -265,6 +267,7 @@ const COPY = {
     confirmCancel: "આ બુકિંગ રદ કરવું છે?",
     paid: "ચુકવણી મળી ગઈ. આ રહી તમારી ઈ-ટિકિટ.",
     voiceFailed: "વૉઇસ નોટ બરાબર સંભળાઈ નહીં. લખીને મોકલશો?",
+    failed: "અમારી બાજુથી કંઈક ખોટું થયું. થોડી વારમાં ફરી પ્રયાસ કરો.",
     unsupported: "હું ટેક્સ્ટ, બટન અને વૉઇસ નોટ સમજું છું. કઈ ફિલ્મ જોવી છે?",
   },
 } satisfies Record<Locale, Record<string, string>>;
