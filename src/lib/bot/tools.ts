@@ -38,6 +38,8 @@ import type { ToolContext, ToolResult } from "./types";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CATEGORIES = ["classic", "prime", "recliner", "wheelchair", "companion"] as const;
 const FORMATS = ["2d", "3d", "vistara", "rumble", "laser"] as const;
+const labelsOf = (seats: { label: string }[]) =>
+  seats.map((s) => s.label).sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
 const rupees = (paise: number) => `₹${Math.round(paise / 100).toLocaleString("en-IN")}`;
 
 export class ToolError extends Error {}
@@ -454,12 +456,7 @@ export const TOOLS = {
       const count = tc.ctx.count ?? 2;
       const best = suggestBestSeats(map, count, { category: tc.ctx.category });
       tc.ctx.suggestedSeatIds = best.map((s) => s.id);
-      const card = await seatMapCard(
-        tc,
-        show_id,
-        best.map((s) => s.label),
-        count,
-      );
+      const card = await seatMapCard(tc, show_id, labelsOf(best), count);
       return {
         data: {
           screen: map.screen.name,
@@ -469,7 +466,7 @@ export const TOOLS = {
             free: c.available,
           })),
           held_by_you: map.seats.filter((s) => s.mine).map((s) => s.label),
-          suggested: best.map((s) => s.label),
+          suggested: labelsOf(best),
         },
         cards: card ? [card] : [],
       };
@@ -493,16 +490,11 @@ export const TOOLS = {
         category,
         suggestedSeatIds: best.map((s) => s.id),
       });
-      const card = await seatMapCard(
-        tc,
-        show_id,
-        best.map((s) => s.label),
-        count,
-      );
+      const card = await seatMapCard(tc, show_id, labelsOf(best), count);
       return {
         data: best.length
           ? {
-              seats: best.map((s) => s.label),
+              seats: labelsOf(best),
               category: best[0].category,
               price_each: rupees(best[0].pricePaise),
               total: rupees(best.reduce((n, s) => n + s.pricePaise, 0)),
@@ -538,18 +530,13 @@ export const TOOLS = {
         const fresh = await getSeatMap(show_id, tc.sessionId);
         const best = suggestBestSeats(fresh, ids.length, { category: picked[0]!.category });
         tc.ctx.suggestedSeatIds = best.map((s) => s.id);
-        const card = await seatMapCard(
-          tc,
-          show_id,
-          best.map((s) => s.label),
-          ids.length,
-        );
+        const card = await seatMapCard(tc, show_id, labelsOf(best), ids.length);
         return {
           data: {
             ok: false,
             error: r.code,
             unavailable: r.unavailable,
-            alternative: best.map((s) => s.label),
+            alternative: labelsOf(best),
           },
           cards: card ? [card] : [],
         };
