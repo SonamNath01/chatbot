@@ -68,6 +68,18 @@ const bot = {
   heldAskContact: "Held {seats} for {minutes} minutes. Your phone number for the ticket?",
   orderReady: "Here's your order. Total {total}. Shall I take you to payment?",
   seatsLeft: "{category}: {count} left",
+  refundReview:
+    "This one needs a quick check by the box office before the refund. I've passed it on and they'll reply here.",
+  upsetSorry:
+    "I'm sorry this has been frustrating. I can bring in someone from the box office right away.",
+  groundingFallback: "Here's exactly what's available right now.",
+  chooseAsk: "Tell me a mood, a genre or a language and I'll pick films for you.",
+  chooseHere: "These fit what you asked for:",
+  planHere: "Here's a plan: {film} at {time}, {cinema}. Seats {seats}, about {total} with a combo.",
+  planNone: "I couldn't find a show that fits. Try another day or time?",
+  personalAsk: "Shall I use your past bookings to suggest offers you'd like? You can say no.",
+  personalHere: "Picked for you from your past visits:",
+  personalNone: "Nothing personal yet, but these are running for everyone:",
   cats: {
     classic: "Classic",
     prime: "Prime",
@@ -105,6 +117,9 @@ const bot = {
     applyOffer: "Apply an offer",
     noThanks: "No, thanks",
     more: "More films",
+    helpChoose: "Help me choose",
+    planEvening: "Plan my evening",
+    yesSuggest: "Yes, suggest offers",
   },
 };
 export default bot;
@@ -202,7 +217,7 @@ export const pack = {
       "movies",
       "cheapest",
     ],
-    cancel: ["cancel", "cancellation"],
+    cancel: ["cancel", "cancellation", "cancel my booking", "cancel booking", "cancel ticket"],
     lookup: ["my booking", "my ticket", "resend", "booking id", "where is my"],
     offers: ["offer", "offers", "discount", "discounts", "coupon", "promo", "deal"],
     cinemas: ["cinema", "cinemas", "theatre", "address", "location", "directions"],
