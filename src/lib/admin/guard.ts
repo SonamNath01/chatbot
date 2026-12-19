@@ -7,7 +7,7 @@ import { fail } from "@/lib/http";
 import {
   AuthzError,
   can,
-  getStaff,
+  getStaffGate,
   requireStaff,
   type Permission,
   type StaffContext,
@@ -15,9 +15,10 @@ import {
 
 /** For pages: the signed-in staff member, or a redirect to sign-in. */
 export async function pageStaff(): Promise<StaffContext> {
-  const staff = await getStaff();
-  if (!staff) redirect("/admin/sign-in");
-  return staff;
+  const gate = await getStaffGate();
+  if (!gate) redirect("/admin/sign-in");
+  if (gate.step !== "ok") redirect("/admin/two-step");
+  return gate.staff;
 }
 
 export async function pageStaffWith(

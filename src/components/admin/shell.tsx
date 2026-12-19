@@ -45,10 +45,8 @@ export function AdminShell({ nav, staff, children }: Props) {
         tone: "live",
         action: { label: "Open", onClick: () => router.push(`/admin/inbox?c=${e.conversationId}`) },
       });
-      desktopNotify(
-        "A customer is waiting",
-        "Someone asked Maxi for the box office.",
-        () => router.push(`/admin/inbox?c=${e.conversationId}`),
+      desktopNotify("A customer is waiting", "Someone asked Maxi for the box office.", () =>
+        router.push(`/admin/inbox?c=${e.conversationId}`),
       );
     };
     return () => {
@@ -164,7 +162,9 @@ export function AdminShell({ nav, staff, children }: Props) {
 function Wordmark() {
   return (
     <Link href="/admin" className="flex items-baseline gap-2" aria-label="Max Cinema admin home">
-      <span className="font-display text-[24px] leading-none font-bold tracking-[-0.03em]">Max Cinema</span>
+      <span className="font-display text-[24px] leading-none font-bold tracking-[-0.03em]">
+        Max Cinema
+      </span>
       <span className="micro text-exit">Admin</span>
     </Link>
   );
@@ -180,6 +180,12 @@ function Account({ staff }: { staff: Props["staff"] }) {
         {ROLE_LABEL[staff.role] ?? staff.role}
         {staff.cinema ? ` · ${staff.cinema}` : ""}
       </p>
+      <Link
+        href="/admin/two-step"
+        className="text-ink-2 decoration-rule-strong hover:text-ink hover:decoration-ink mt-3 mr-4 inline-block text-[13px] underline underline-offset-4"
+      >
+        Two-step sign-in
+      </Link>
       <button
         type="button"
         disabled={busy}
