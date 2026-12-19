@@ -30,6 +30,11 @@ export const PERMISSIONS = {
   "bot.write": ["super_admin"],
   "staff.write": ["super_admin"],
   "audit.read": ["super_admin"],
+  "security.write": ["super_admin"],
+  "ops.read": ["super_admin", "manager"],
+  "brand.write": ["super_admin"],
+  "experiments.write": ["super_admin", "manager"],
+  "conversations.read": ["super_admin", "manager", "analyst"],
 } as const satisfies Record<string, StaffRole[]>;
 
 export type Permission = keyof typeof PERMISSIONS;

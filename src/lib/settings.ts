@@ -54,6 +54,45 @@ export const getStaffSecurity = () =>
 export const getAgentLanguages = () =>
   getSetting<Record<string, ("en" | "hi" | "gu")[]>>("agent_languages", {});
 
+/** Abuse limits the booking engine reads from the `booking` settings row. */
+export interface FraudLimits {
+  maxSeatsPerBooking: number;
+  limits: {
+    holdsPerHourPerIp: number;
+    holdsPerHourPerSession: number;
+    bookingsPerHourPerMobile: number;
+    couponUsesPerMobilePer30Days: number;
+  };
+}
+
+export const DEFAULT_FRAUD_LIMITS: FraudLimits = {
+  maxSeatsPerBooking: 10,
+  limits: {
+    holdsPerHourPerIp: 300,
+    holdsPerHourPerSession: 120,
+    bookingsPerHourPerMobile: 6,
+    couponUsesPerMobilePer30Days: 6,
+  },
+};
+
+const bookingRow = async () =>
+  ((await db.query.settings.findFirst({ where: eq(schema.settings.key, "booking") }))?.value ??
+    {}) as Partial<FraudLimits> & Record<string, unknown>;
+
+export async function getFraudLimits(): Promise<FraudLimits> {
+  const v = await bookingRow();
+  return {
+    maxSeatsPerBooking: v.maxSeatsPerBooking ?? DEFAULT_FRAUD_LIMITS.maxSeatsPerBooking,
+    limits: { ...DEFAULT_FRAUD_LIMITS.limits, ...v.limits },
+  };
+}
+
+/** Writes only the limit fields, keeping every other booking setting as stored. */
+export async function putFraudLimits(f: FraudLimits, updatedBy?: string) {
+  const v = await bookingRow();
+  await putSetting("booking", { ...v, ...f, limits: { ...v.limits, ...f.limits } }, updatedBy);
+}
+
 export async function putSetting(key: string, value: object, updatedBy?: string) {
   await db
     .insert(schema.settings)
