@@ -649,7 +649,7 @@ export function SeatMap({
                 y={g.C * 1.25 + (compact ? 14 : 20)}
                 textAnchor="middle"
                 fontSize={compact ? 8.5 : 10}
-                letterSpacing="0.18em"
+                letterSpacing={/^[\x20-\x7e]*$/.test(labels.screen) ? "0.18em" : 0}
                 fill="var(--sm-label)"
                 fontFamily="var(--font-mono)"
               >
