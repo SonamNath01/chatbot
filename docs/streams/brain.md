@@ -88,7 +88,7 @@ of the tool's data. Guardrail checks are recorded as pseudo-calls: `check:ground
 2. `pnpm typecheck && pnpm test:bot` and fix regressions from the engine changes (buffered LLM text, refund rules
    in `executeCancel`, language gating, mood).
 3. Tests: detector (native + romanised, using every pack's testQuestions plus hand-written sentences), intent,
-   grounding, refund rules, forecast, clustering, mood, guard (leak, sanitise, limits), MCP route, chat-pack
+   grounding, refund rules, forecast, clustering (watch shared romanised words such as "illa" in ta/kn/ml-Latn, and check `holdEndsIn` reads as a countdown in Tamil), mood, guard (leak, sanitise, limits), MCP route, chat-pack
    completeness (every en key present in each chat/X.ts).
 4. `tests/bot/attacks.test.ts` + `attacks` corpus and `"test:attacks": "vitest run tests/bot/attacks.test.ts"`.
 5. Admin pages under `src/app/admin/(panel)/`: languages (+ISL), faq-learning, quality, insights, assist,
