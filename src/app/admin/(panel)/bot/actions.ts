@@ -111,3 +111,15 @@ export async function deleteFaq(id: string) {
     catalogChanged();
   });
 }
+
+export async function reorderFaqs(ids: string[]) {
+  return runAction("bot.write", async (actor) => {
+    const order = z.array(z.uuid()).max(500).parse(ids);
+    await db.transaction(async (tx) => {
+      for (const [i, id] of order.entries())
+        await tx.update(schema.faqs).set({ sort: i }).where(eq(schema.faqs.id, id));
+    });
+    await audit(actor, "faq.reorder", "faq", null, null, { order });
+    catalogChanged();
+  });
+}

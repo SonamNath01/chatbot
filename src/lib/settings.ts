@@ -93,6 +93,13 @@ export async function putFraudLimits(f: FraudLimits, updatedBy?: string) {
   await putSetting("booking", { ...v, ...f, limits: { ...v.limits, ...f.limits } }, updatedBy);
 }
 
+/** Offer ids in the order admins dragged them; unlisted offers follow in their own order. */
+export async function sortOffers<T extends { id: string }>(offers: T[]) {
+  const { ids } = await getSetting<{ ids: string[] }>("offer_order", { ids: [] });
+  const rank = new Map(ids.map((id, i) => [id, i]));
+  return [...offers].sort((a, b) => (rank.get(a.id) ?? 1e9) - (rank.get(b.id) ?? 1e9));
+}
+
 export async function putSetting(key: string, value: object, updatedBy?: string) {
   await db
     .insert(schema.settings)
