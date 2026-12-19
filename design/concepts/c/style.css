@@ -340,6 +340,7 @@ p {
   font-size: 14.5px;
 }
 
+.btn[aria-disabled="true"],
 .btn[disabled] {
   opacity: 0.35;
   pointer-events: none;
@@ -1366,9 +1367,31 @@ p {
 
 .film-top {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto 1fr auto;
   gap: clamp(24px, 3.4vw, 56px);
   align-items: end;
+}
+
+.quick {
+  padding-bottom: 6px;
+  animation: sheet-up 1.2s var(--settle) 0.35s both;
+}
+
+.quick p {
+  font-size: 14.5px;
+  color: var(--ink-2);
+  margin-bottom: 10px;
+}
+
+.quick .times {
+  display: flex;
+  padding-top: 0;
+}
+
+.quick .time {
+  box-shadow:
+    var(--s1),
+    inset 0 0 0 1px var(--line);
 }
 
 .film-poster {
@@ -1418,6 +1441,12 @@ p {
   height: 3px;
   border-radius: 50%;
   background: var(--ink-3);
+}
+
+.film-genres {
+  margin-top: 6px;
+  font-size: clamp(15px, 1.1vw, 17px);
+  color: var(--ink-2);
 }
 
 .rating {
@@ -1487,9 +1516,9 @@ p {
   overflow-x: auto;
   scrollbar-width: none;
   padding-bottom: 6px;
-  margin-inline: calc(-1 * var(--gut));
-  padding-inline: var(--gut);
   scroll-snap-type: x mandatory;
+  -webkit-mask-image: linear-gradient(to right, #000 85%, transparent);
+  mask-image: linear-gradient(to right, #000 85%, transparent);
 }
 
 .cast::-webkit-scrollbar {
@@ -1536,6 +1565,7 @@ p {
 
 /* booking panel */
 .book {
+  scroll-margin-top: 80px;
   position: sticky;
   top: 84px;
   border-radius: var(--r-lg);
@@ -1543,7 +1573,8 @@ p {
   box-shadow:
     var(--s2),
     inset 0 0 0 1px var(--line);
-  padding: clamp(20px, 2vw, 28px);
+  --bp: clamp(20px, 2vw, 28px);
+  padding: var(--bp);
 }
 
 .book h2 {
@@ -1559,8 +1590,9 @@ p {
 .dates {
   display: flex;
   gap: 8px;
-  margin: 20px calc(-1 * clamp(20px, 2vw, 28px)) 0;
-  padding: 4px clamp(20px, 2vw, 28px) 8px;
+  margin: 20px calc(-1 * var(--bp)) -10px;
+  padding: 4px var(--bp) 20px;
+  scroll-padding-inline: var(--bp);
   overflow-x: auto;
   scrollbar-width: none;
   scroll-snap-type: x mandatory;
@@ -1694,8 +1726,8 @@ p {
 }
 
 .times {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(86px, 1fr));
   gap: 8px;
   padding-top: 14px;
 }
@@ -1845,11 +1877,27 @@ p {
 
 @media (max-width: 1023px) {
   .film-body {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cast {
+    margin-inline: calc(-1 * var(--gut));
+    padding-inline: var(--gut);
+    scroll-padding-inline: var(--gut);
+    -webkit-mask-image: none;
+    mask-image: none;
   }
 
   .book {
     position: static;
+  }
+
+  .quick {
+    display: none;
+  }
+
+  .film-top {
+    grid-template-columns: auto 1fr;
   }
 
   .cinemas {
@@ -1971,6 +2019,28 @@ p {
     gap: 0;
   }
 
+  .quick {
+    padding-bottom: 6px;
+    animation: sheet-up 1.2s var(--settle) 0.35s both;
+  }
+
+  .quick p {
+    font-size: 14.5px;
+    color: var(--ink-2);
+    margin-bottom: 10px;
+  }
+
+  .quick .times {
+    display: flex;
+    padding-top: 0;
+  }
+
+  .quick .time {
+    box-shadow:
+      var(--s1),
+      inset 0 0 0 1px var(--line);
+  }
+
   .film-poster {
     width: 132px;
     margin-top: -96px;
@@ -1990,6 +2060,25 @@ p {
 
   .dock {
     display: flex;
+    translate: 0 calc(100% + 24px);
+    transition: translate 0.6s var(--sheet);
+  }
+
+  .dock.on {
+    translate: 0 0;
+  }
+
+  .book {
+    --bp: var(--gut);
+    padding: 0;
+    box-shadow: none;
+    border-radius: 0;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+  }
+
+  .film-meta {
+    gap: 6px 10px;
   }
 
   .has-dock .foot {
