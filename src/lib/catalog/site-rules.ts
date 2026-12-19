@@ -214,3 +214,7 @@ export function caseRef(prefix: string, rnd: () => number = Math.random) {
 
 export const RTL_LOCALES = new Set(["ur", "ar", "fa", "he", "sd", "ks"]);
 export const dirOf = (locale: string) => (RTL_LOCALES.has(locale) ? "rtl" : "ltr");
+
+/** In-cinema help is open from 30 minutes before the show until it ends. */
+export const helpWindowOpen = (startsAt: Date, endsAt: Date, now = Date.now()) =>
+  now >= startsAt.getTime() - 30 * 60_000 && now <= endsAt.getTime();
