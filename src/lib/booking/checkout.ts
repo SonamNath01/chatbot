@@ -6,6 +6,7 @@ import { istDayOfWeek, istMinuteOfDay } from "@/lib/time";
 import type { Channel, Language, PriceBreakdown, PriceLine } from "@/lib/types";
 import { BookingError } from "./errors";
 import { assertPaymentsAvailable, createOrder, gatewayName } from "./gateway";
+import { reserveCredits } from "@/lib/account/ledger";
 import { creditsFor, type Redeem } from "./credits";
 import { dealPricesForShow, getSessionHolds, getShowContext, isUniqueViolation } from "./holds";
 import { evaluateOffer, type OfferLike } from "./offers";
@@ -340,6 +341,12 @@ export async function createBooking(
   const booking = await insertBooking().catch((e) =>
     isUniqueViolation(e) ? insertBooking() : Promise.reject(e),
   );
+  await reserveCredits({
+    bookingId: booking.id,
+    phone,
+    giftCard: input.redeem?.giftCard,
+    lines: quote.breakdown.credits,
+  });
 
   const order =
     payMode === "counter"
