@@ -1,6 +1,5 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import { forwardRef, useEffect, useRef, useState } from "react";
 import type { ChatMessages } from "@/messages/chat";
 import { AskIcon, MicIcon } from "./icons";
@@ -13,9 +12,14 @@ export const isBookingPath = (p: string) => /^\/[a-z]{2}\/(book|bookings|pay)(\/
 /** The floating "Ask Interval" bar. Shrinks to a disc while scrolling down; tucks into the corner on booking screens. */
 export const AskBar = forwardRef<
   HTMLButtonElement,
-  { t: ChatMessages; hidden?: boolean; onOpen: () => void; onIntent?: () => void }
->(function AskBar({ t, hidden = false, onOpen, onIntent }, ref) {
-  const corner = isBookingPath(usePathname());
+  {
+    t: ChatMessages;
+    corner: boolean;
+    hidden?: boolean;
+    onOpen: () => void;
+    onIntent?: () => void;
+  }
+>(function AskBar({ t, corner, hidden = false, onOpen, onIntent }, ref) {
   const [mini, setMini] = useState(false);
   const [i, setI] = useState(0);
   const line = useRef<HTMLSpanElement>(null);

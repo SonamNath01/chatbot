@@ -1,10 +1,19 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ComponentType } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ComponentType,
+} from "react";
 import type { Locale } from "@/lib/i18n/config";
 import type { ChatMessages } from "@/messages/chat";
-import { AskBar } from "./ask-bar";
+import { AskBar, isBookingPath } from "./ask-bar";
 import "./chat.css";
+
+const noop = () => () => {};
 
 type AppProps = { locale: Locale; t: ChatMessages; startOpen: boolean; pendingAsk: string | null };
 
@@ -18,6 +27,11 @@ export function ChatLoader({ locale, t }: { locale: Locale; t: ChatMessages }) {
   const [pendingAsk, setPendingAsk] = useState<string | null>(null);
   const loading = useRef(false);
   const wantOpen = useRef(false);
+  const corner = useSyncExternalStore(
+    noop,
+    () => isBookingPath(location.pathname),
+    () => false,
+  );
 
   const load = useCallback(() => {
     if (loading.current) return;
@@ -60,6 +74,7 @@ export function ChatLoader({ locale, t }: { locale: Locale; t: ChatMessages }) {
   return (
     <AskBar
       t={t}
+      corner={corner}
       onIntent={load}
       onOpen={() => {
         wantOpen.current = true;

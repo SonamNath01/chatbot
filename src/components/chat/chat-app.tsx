@@ -410,7 +410,13 @@ export default function ChatApp({
           </motion.div>
         ) : null}
       </AnimatePresence>
-      <AskBar ref={launcherRef} t={t} hidden={open} onOpen={openPanel} />
+      <AskBar
+        ref={launcherRef}
+        t={t}
+        corner={isBookingPath(pathname)}
+        hidden={open}
+        onOpen={openPanel}
+      />
       <AnimatePresence>
         {open ? (
           <motion.div
