@@ -1,218 +1,188 @@
-# Interval — Design System
+# Interval — Design System ("Nightshow")
 
-Interval is a premium cinema chain built around one idea from Indian cinema: **the interval**.
-The pause in the middle of the film, when the lights come up, people stretch, the samosa queue forms.
-Every design decision comes from the physical cinema: paper stubs, projector light, the house lights,
-the countdown leader, the splice in a reel. We never borrow from tech trends.
+The whole site is the auditorium after the lights go down. **The film is the light source**: every
+page is a warm near-black canvas lit by real film stills, and the film page takes its tint from the
+film's own backdrop. Chrome stays quiet so the pictures can be loud.
 
-> If a screen could belong to any other product, it is not finished.
+Prototype (source of truth for anything not written here): `design/concepts/b/`.
+
+> If a screen could belong to any other product, it is not finished. If it reads as a template, it
+> is not finished either.
 
 ---
 
 ## 1. Principles
 
-1. **Paper by day, auditorium by night.** The site is bright white paper. Only seat selection goes dark,
-   because that is where you are "inside the hall". The contrast is the story.
-2. **One accent, used with intent.** Exit-sign red marks the single most important thing on a screen:
-   the primary action, a selected seat, a live state. Never decoration.
-3. **Hairlines, not boxes.** Structure comes from 1px rules and whitespace. Cards are rare; when used
-   they are flat paper with a hairline, lifted by shadow only on interaction.
-4. **Type does the work.** Big serif display headlines, quiet sans body, mono for anything printed on a
-   ticket (codes, times, seats, money in summaries).
-5. **Motion explains, then gets out of the way.** Every animation answers "where did this come from"
-   or "what just changed". Nothing loops for attention except "fast filling" and the launcher idle.
+1. **Pictures first.** Full-bleed backdrops, big posters, real TMDB art. UI sits on top in small,
+   calm pieces. No decorative illustration where a still can do the job.
+2. **One accent.** Amber `#F3B65B` (tungsten light) is the only colour that is not the film's own.
+   It marks ratings, "filling fast", your selected city, focus of attention. Never decoration.
+3. **Material only where things float.** Translucent blur is for the top bar once scrolled, sheets,
+   popovers, chips over images and the trailer close button. Content surfaces are solid.
+4. **Wide, heavy titles; quiet text.** Mona Sans at 125% width and 800 weight for titles. Everything
+   else is normal width, 430–620 weight.
+5. **Motion is light moving.** Stills push in slowly and crossfade, posters lean toward the pointer,
+   things rise into place. Nothing bounces for attention.
 
-**Banned:** gradients, glows, glassmorphism, blurred blobs, neon, emoji as UI, stock 3D, purple,
-generic spinners on their own, centred-everything hero layouts, rounded-2xl pill cards everywhere.
+**Banned (AI tells):** serif italic display, tiny letter-spaced UPPERCASE mono eyebrows, hairline
+editorial grids, film-pun chrome ("REEL 01", "FR 02 / 04", splice cards, countdown leaders),
+Instrument Serif, Inter, Geist, JetBrains Mono, purple, emoji as UI, generic spinners.
 
 ---
 
 ## 2. Colour
 
-All tokens live in `src/app/globals.css` (`@theme`). Use the token names, never raw hex.
+Tokens live in `src/app/globals.css` (`@theme`). Use token utilities (`bg-bg-1`, `text-fg-2`,
+`text-amber`), never raw hex in components.
 
-| Token | Value | Use |
-| --- | --- | --- |
-| `paper` | `#FFFFFF` | Main surface |
-| `paper-2` | `#F7F6F3` | Off-white bands, inputs, skeletons |
-| `paper-3` | `#EFEDE8` | Pressed, hover fill |
-| `ink` | `#111110` | Primary text, icons |
-| `ink-2` | `#3D3C39` | Secondary text |
-| `ink-3` | `#6E6C67` | Tertiary text, captions (AA on paper) |
-| `rule` | `#E4E2DC` | Hairlines |
-| `rule-strong` | `#CFCCC4` | Input borders, perforations |
-| `exit` | `#C8231B` | The accent: exit-sign red (5.6:1 on white) |
-| `exit-ink` | `#A51C15` | Accent text on paper-2, pressed accent |
-| `exit-wash` | `#FBEAE8` | Accent tint for selected backgrounds only |
-| `go` | `#1E7A46` | Success, available, refunds completed |
-| `caution` | `#A86200` | Fast filling, warnings |
-| `house` | `#0E0D0C` | Auditorium (lights down) background |
-| `house-2` | `#1A1917` | Auditorium raised surfaces |
-| `house-ink` | `#F2EFE9` | Text on house |
-| `house-ink-3` | `#9C988F` | Secondary text on house |
-| `screen-light` | `#FFF7E6` | The projection screen, warm white |
+| Token             | Value                                        | Use                                                       |
+| ----------------- | -------------------------------------------- | --------------------------------------------------------- |
+| `bg`              | `#0A0A09`                                    | Page canvas                                               |
+| `bg-1`            | `#131311`                                    | Cards (cinema, offers, info tiles)                        |
+| `bg-2`            | `#1C1B19`                                    | Hover on cards, image placeholders                        |
+| `bg-3`            | `#282724`                                    | Raised controls on cards                                  |
+| `fg`              | `#F4F1EA`                                    | Warm white text, primary button fill                      |
+| `fg-2`            | `fg` at 70%                                  | Secondary text                                            |
+| `fg-3`            | `fg` at 52%                                  | Captions, labels (AA on `bg`)                             |
+| `line` / `line-2` | `fg` at 9% / 17%                             | Rims and separators (as inset box-shadows)                |
+| `amber`           | `#F3B65B`                                    | The accent; text on it is `amber-ink` `#1D1407`           |
+| `sage`            | `#A6D3A0`                                    | Available, success, auto-applied                          |
+| `coral`           | `#FF8F6E`                                    | Almost full, errors                                       |
+| `--spill`         | sampled                                      | Film page tint, from the backdrop (`site/film/spill.tsx`) |
+| `--material`      | `rgb(22 21 19 / .64)` + blur 28 saturate 1.5 | `material` utility                                        |
 
-Seat states (on `house`):
+Legacy names (`paper*`, `ink*`, `rule*`, `exit*`, `go`, `caution`, `house*`) are mapped onto the
+Nightshow palette so older screens render dark. New code uses the names above.
 
-| State | Fill | Stroke | Pattern |
-| --- | --- | --- | --- |
-| Available | `house-2` | category colour, 1.5px | — |
-| Selected | `exit` | `exit` | seat number in white mono |
-| Held by others | `house-2` | `house-ink-3` dashed | — |
-| Booked | `#2A2926` | none | small × |
-| Blocked | none | `#2A2926` | diagonal hatch |
-| Wheelchair | available style | `go` | ♿ glyph (SVG) |
-| Companion | available style | `go` dashed | — |
+Seat categories (seat map): Classic `#8A8884`, Prime amber, Recliner coral, wheelchair/companion
+sage. Colour is never the only signal.
 
-Category strokes: Classic `#9C988F`, Prime `#E2B65C`, Recliner `#D88A7E`, Wheelchair `go`.
-Colour is never the only signal: every state also differs by shape or pattern, plus the aria-label.
+**Lights dim further:** `html[data-house="down"]` (seat selection) drops the canvas to `#060605`
+over 1.2s. Everything else is already dark.
 
 ---
 
 ## 3. Typography
 
-| Role | Latin | Gujarati | Devanagari |
-| --- | --- | --- | --- |
-| Display | Instrument Serif 400 / italic | Noto Serif Gujarati 500 | Noto Serif Devanagari 500 |
-| Text | Instrument Sans 400–600 | Hind Vadodara 400–600 | Hind 400–600 |
-| Mono | JetBrains Mono 400–600 | (Latin codes only) | (Latin codes only) |
+| Role       | Latin                               | Gujarati               | Devanagari               |
+| ---------- | ----------------------------------- | ---------------------- | ------------------------ |
+| Everything | Mona Sans (variable, `wdth` 75–125) | Anek Gujarati (`wdth`) | Anek Devanagari (`wdth`) |
 
-CSS variables: `--font-display`, `--font-sans`, `--font-mono`. The `html[lang]` attribute swaps the
-Indic families into the same variables so components never branch on language.
-Indic line-height is +0.15 relative to Latin (`:lang(gu)`, `:lang(hi)` rules in globals.css).
+Loaded with `next/font/google` in `src/app/fonts.ts`; one stack, `--font-sans`, falls through to the
+right script. `--font-display` and `--font-mono` point at the same stack (`font-mono` only adds
+tabular numerals).
 
-Scale (fluid, `clamp`): `display-xl` 64→144px / 0.92, `display-l` 44→88 / 0.95, `display-m` 32→56 / 1,
-`title` 22→28 / 1.15, `body-l` 18 / 1.5, `body` 16 / 1.55, `small` 14 / 1.45, `micro` 12 / 1.3
-uppercase mono, letter-spacing 0.08em, for labels like `SCREEN 3 · RECLINER`.
+| Style                                      | Spec                                                                              |
+| ------------------------------------------ | --------------------------------------------------------------------------------- |
+| Hero / film title                          | 800, `font-stretch:125%`, `-0.04em`, line-height .92, `clamp(40px, 5.6vw, 104px)` |
+| Page title (`font-display text-display-l`) | 800, 125%, `-0.035em`, `clamp(38px, 4.8vw, 88px)`                                 |
+| Section title (`.h2`)                      | 680, 112%, `-0.02em`, `clamp(21px, 1.7vw, 30px)`                                  |
+| Card title                                 | 600–760, 108–118%                                                                 |
+| Body                                       | 430, 16px / 1.5                                                                   |
+| Labels                                     | 13–14.5px, 560–620, sentence case                                                 |
 
-Rules: display is always serif, mostly sentence case, with the occasional *italic* word for voice.
-Numbers in tickets, prices in summaries, times and seat codes are mono with `tabular-nums`.
+Gujarati and Hindi: headings drop to 700 / 112% width with no negative tracking and line-height
+1.2. Body line-height 1.65. Film titles stay Latin.
 
 ---
 
-## 4. Space, grid, shape
+## 4. Space, shape, layout
 
-- 4px base. Spacing steps: 4, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192.
-- 12-column grid, 24px gutters on desktop, 16px on mobile, max content width 1440px, 64px side
-  margins on desktop and 20px on mobile.
-- Radius: `0` for layout and stubs, `2px` (`rounded-xs`) for inputs and chips, `999px` only for the
-  chat launcher and avatar dots.
-- Shadows only on interaction or floating layers:
-  `--shadow-lift: 0 1px 0 rgba(17,17,16,.04), 0 12px 32px -12px rgba(17,17,16,.18)`;
-  `--shadow-float: 0 24px 64px -24px rgba(17,17,16,.35)` (chat panel, popovers).
+- Gutter `--gutter: clamp(20px, 4.6vw, 88px)` (`gutter` utility). Content runs edge to edge on wide
+  screens; rails bleed off the right edge on purpose.
+- Section rhythm: `pt-[clamp(40px,5vw,72px)]`, heading block then content.
+- Radii: controls are pills (`rounded-full`); posters and stills `14px`; cards and sheets `22px`;
+  inputs `14px`; date tiles `18px`.
+- Rims, not borders: `rim` = `inset 0 0 0 1px var(--line)`.
+- Top bar: fixed, 60px (mobile) / 68px, transparent with a top fade over heroes, `material` once
+  scrolled. On booking routes it is sticky and always solid. Non-hero pages pad by the bar height
+  (`<Page>`); hero pages use `<Page bleed>`.
 
 ---
 
 ## 5. Motion
 
-Library: **Motion** (`motion/react`) for component motion and layout or shared-element transitions,
-**GSAP + ScrollTrigger** for pinned scroll scenes only, and **Lenis** for smooth scroll (home and
-marketing pages only, never inside the seat map, chat or admin).
+Presets in `src/lib/motion.ts` and CSS vars.
 
-### Curves and durations (`src/lib/motion.ts`)
+| Name                      | Value                          | Use                             |
+| ------------------------- | ------------------------------ | ------------------------------- |
+| `--ease-out` / `ease.out` | `cubic-bezier(.16,1,.3,1)`     | Nearly everything               |
+| `--ease-spring`           | `cubic-bezier(.34,1.56,.64,1)` | Small confirmations (bell ring) |
+| `spring.press`            | stiffness 600, damping 30      | Press feedback                  |
+| `spring.panel`            | stiffness 380, damping 34      | Sheets                          |
 
-| Name | Value | Use |
-| --- | --- | --- |
-| `ease.out` | `cubic-bezier(.2,.7,.1,1)` | Entrances |
-| `ease.inOut` | `cubic-bezier(.65,0,.35,1)` | Page-level moves, house lights |
-| `ease.reel` | `cubic-bezier(.7,0,.2,1)` | Splice / interval transitions |
-| `spring.press` | `{ stiffness: 600, damping: 30 }` | Buttons, steppers |
-| `spring.seat` | `{ stiffness: 500, damping: 18 }` | Seat hover pop |
-| `spring.panel` | `{ stiffness: 380, damping: 34 }` | Chat panel, sheets |
-| `dur.xs/s/m/l/xl` | 120 / 200 / 320 / 560 / 900 ms | |
-
-Rules: animate only `transform` and `opacity` (and `clip-path` for reveals). Never animate layout
-properties in loops. Stagger lists at 40ms, max 8 items, after which they appear together.
-
-### Reduced motion
-`prefers-reduced-motion: reduce` (or the in-site toggle) switches to the **still cut**: every
-transition becomes a 120ms opacity cross-fade. The opening sequence becomes a static title card,
-house lights change instantly, the stub tear becomes a clean split, and the odometer swaps numbers
-directly. Every reduced-motion state must still look composed, not "broken animation".
+- **Press:** buttons scale to .96, icon buttons .9, cards .985.
+- **Lift** (`poster/lift.tsx` + `.lift` in `site.css`): ±3.5° tilt toward a mouse, scale 1.035 and a
+  deeper shadow on hover. Touch and reduced motion get no tilt.
+- **Hero:** active still pushes in from 1.09 over 12s; stills crossfade 1.4s; copy steps out in
+  .25s and back in with 60ms stagger; pager bar fills over 8s and pauses on hover. Swipe on touch.
+- **Film page:** backdrop settles from 1.06 over 2.4s; `--spill` transitions 1.4s; venue rows rise
+  with a 60ms stagger and each time's availability bar grows in.
+- **Page change:** React `<ViewTransition>` "page" class: old fades 180ms, new fades and rises 10px
+  over 520ms. Posters morph between rail and film page (`poster-<slug>`).
+- `prefers-reduced-motion` or the footer "Still" toggle (`html[data-motion=reduced]`): no autoplay,
+  no tilt, all transitions cut to 120ms.
 
 ---
 
-## 6. Signature moments
+## 6. Signature pieces
 
-### 6.1 The opening (first visit per session, ≤2.8s, skippable with any key or click)
-1. 0–600ms: black frame, projector flicker (2 opacity dips), sprocket noise texture (SVG, not video).
-2. 600–1800ms: countdown leader: circle sweep 3 → 2 → 1 in Instrument Serif, crosshair hairlines.
-3. 1800–2800ms: the white screen "opens" (clip-path from a horizontal slit to full), and the wordmark
-   *Interval* sets in, letter by letter, with `ease.out`.
-Stored in `sessionStorage['interval:opened']`. Never blocks LCP: the page renders beneath the overlay.
-
-### 6.2 House lights (`<HouseLights>` provider)
-Entering seat selection sets `data-house="down"` on `<html>`. Background tweens paper → house over
-900ms with `ease.inOut`, text colours follow, and the screen arc at the top of the seat map fades up
-with a soft warm projection (a flat `screen-light` arc with a trapezoid "beam" at 6% opacity:
-flat colour, no gradient). Payment success sets `data-house="up"`: lights rise over 1200ms.
-The header keeps its layout; only colour changes, so there's no shift.
-
-### 6.3 The ticket stub (`<TicketStub>`)
-- Two parts, *main* and *counterfoil*, divided by a perforation (a row of 6px circles cut with an
-  SVG mask) and notches on both edges.
-- Mono serial `IVL·AMD·2412·004217`, seat codes, screen, time, and the QR on the counterfoil.
-- **Tear:** on confirmation the counterfoil rotates 4° and drops 12px along the perforation with a
-  paper-fibre edge (an SVG path), and the main stub settles with a spring.
-- **Void:** on cancellation, a red rubber stamp `CANCELLED · REFUND ₹X` lands at −8° with a
-  scale 1.4 → 1 spring and 2px ink spread, and the stub desaturates to 60%.
-
-### 6.4 The interval card (`<IntervalCard>`)
-The universal loader and route-transition curtain: a black card with *Interval* in serif italic,
-two hairlines, and a tiny frame counter `00:00:04:12` in mono. Route transitions play as a "splice":
-an 80ms black frame, a 1-frame white flash at 30% opacity, then the new page. Used for page
-transitions and loading.tsx files, never for sub-second in-page fetches (use skeletons).
-
-### 6.5 Film-strip motifs (sparingly)
-- Horizontal scrollers ("Now showing") get sprocket perforation edges top and bottom (CSS mask).
-- Hero media is revealed by a projector beam: a trapezoid clip-path that widens from the top centre.
-- Progress through booking (Show → Seats → Snacks → Pay) is a **frame counter**: `FR 02 / 04`,
-  with a strip of 4 frames that fill in, instead of a progress bar.
-- The hold timer is a reel: a circle with 6 spokes that rotates once per minute, with mono
-  `06:42` beside it, turning `caution` under 2 minutes and `exit` under 30s.
+| Piece          | Where                         | Notes                                                                                                                       |
+| -------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| The pause mark | `site/wordmark.tsx`           | Rounded square with two bars: the interval itself                                                                           |
+| Backdrop hero  | `site/home/hero.tsx`          | Top-rated now-showing films; next show streamed in                                                                          |
+| Spill          | `site/film/spill.tsx`         | Samples a 12×7 thumbnail of the backdrop (same-origin via `/_next/image`), caps saturation, sets `--spill` at 14% lightness |
+| Starting soon  | `site/home/starting-soon.tsx` | Live "in 23 min" countdown, your city first, availability dot                                                               |
+| Hall plan      | `site/hall-plan.tsx`          | Dot print of a real screen layout; recliner rows glow amber on hover                                                        |
+| Showtime chip  | `ui/showtime-chip.tsx`        | Time, quiet line, availability bar (sage / amber)                                                                           |
+| Trailer sheet  | `site/trailer.tsx`            | youtube-nocookie, centred 16:9, close fixed top right                                                                       |
+| Offer card     | home + `/offers`              | Benefit as a giant wide numeral in the card's own tone                                                                      |
 
 ---
 
-## 7. Components (shared, in `src/components/ui`)
+## 7. Components (`src/components/ui`)
 
-`Button` (primary = ink fill; accent = exit fill, used once per screen; ghost; link), with a press
-spring, a loading state that morphs the label into a 3-dot reel and then a success tick, and a
-magnetic hover on primary CTAs (`useMagnetic`, max 6px, desktop pointer only).
-`Chip`, `ShowtimeChip` (time in mono, format micro-label, 2px fill bar at the bottom showing
-occupancy, `caution` pulse when ≥80%, struck through and disabled when sold out), `Stepper`, `Field`,
-`Select`, `Sheet` (mobile bottom sheet), `Dialog`, `Toast` (bottom-left, mono timestamp), `Skeleton`
-(same shape as the content), `EmptyState` (line illustration + one sentence + one action),
-`Odometer`, `FrameCounter`, `ReelTimer`, `Poster`, `TicketStub`, `IntervalCard`.
+Exports are stable; restyled for Nightshow.
 
-Focus: 2px `ink` outline, 2px offset; on `house`, 2px `house-ink`. Always visible on keyboard focus
-(`:focus-visible`). Hit targets ≥ 44×44 on touch.
+| Component                           | Notes                                                                                                           |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `Button`, `ButtonLink`              | Pills. `primary` warm white, `accent` amber, `ghost` glass, `outline` rim, `link`. `state` idle/loading/success |
+| `Chip`                              | Pill toggle; selected = warm white                                                                              |
+| `Field`                             | Filled 48px input with rim; focus ring in `fg`, errors in coral with `role=alert`                               |
+| `Dialog`, `Sheet`                   | Dialog solid `bg-1`; Sheet is `material`, bottom sheet on mobile, floating card from `md`                       |
+| `ShowtimeChip`                      | See above; `delay` staggers the bar                                                                             |
+| `FrameCounter`                      | Step segments + label (name kept for compatibility)                                                             |
+| `ReelTimer`                         | Draining ring, amber under 2 min, coral under 30s, `role=timer`                                                 |
+| `IntervalCard`                      | Loader: the pause mark breathing over an amber sweep                                                            |
+| `Toast`                             | `material` card with tone dot                                                                                   |
+| `Skeleton`                          | Shimmer between `bg-1` and `bg-2`                                                                               |
+| `Stepper`, `Odometer`, `EmptyState` | Round controls, rolling digits, icon in a ringed circle                                                         |
+
+Site pieces (`src/components/site`): `Rail` (heading + snap rail + arrows), `Icon`, `CinemaCard`,
+`HallPlan`, `TrailerButton`, `RemindButton`, `Page` / `Container` / `PageHead`.
 
 ---
 
-## 8. Posters
+## 8. Images
 
-Every film has a typographic poster generated as SVG from data (`src/lib/posters`), so it's crisp,
-original and consistent. It's a 2:3 frame with a flat colour field (from the film's `palette`: one
-ground and one ink), a single bold graphic motif chosen per film (circle, horizon, grid, figure
-silhouette, stripes or a type stack), the title in a display face set huge, a credit block in
-condensed sans at the bottom (the "billing block"), and the certificate and language in mono.
-Same grid, same billing block, every time: that's the system.
+Posters, backdrops and trailers come from TMDB via the DB (`posterUrl`, `backdropUrl`,
+`trailerUrl`). Always `next/image`; heroes request `original` and let the optimiser size them.
+Generated SVG posters remain the fallback. The TMDB credit sits in the footer on every page.
 
 ---
 
 ## 9. Voice & copy
 
-Warm, quick, a little filmy. Short sentences. Indian English. Never "Oops!".
-- Empty: "Nothing playing here yet. The projector's warming up."
-- Error: "That didn't go through. Your seats are still held for 05:12."
-- Sold out chip label: "Housefull".
-- Success: "Lights up. Enjoy the show."
-Gujarati and Hindi copy is written natively, not translated word-for-word.
+Plain, warm, short. Say what happens: "Starting soon in Surat", "Remind me", "Try again". No cinema
+puns in UI chrome. Every string exists in `en`, `gu` and `hi` (`src/messages/site`).
 
 ---
 
-## 10. Responsive & quality bars
+## 10. Quality bars
 
-Breakpoints: 375, 768, 1024, 1440, 1920. Mobile-first. The seat map gets full-screen on mobile with
-pinch-zoom, pan and a tap magnifier. Lighthouse 95+, CLS < 0.05, LCP < 2.0s on 4G, WCAG 2.2 AA.
-Every screen is screenshot-checked at 375 / 768 / 1440 / 1920 before it's called done.
+- Screens checked at 375, 768, 1440 and 1920, in all three languages; long titles
+  ("Ramayana: Rise of a Legend", "The Hunger Games: Sunrise on the Reaping") wrap with balance.
+- Zero console errors; CLS < 0.05 (fixed-size skeletons for every streamed section).
+- Every control has hover, press, focus-visible and disabled states; icon buttons have labels.
+- Keyboard: skip link, focus trapped in sheets and the menu, Esc closes overlays.
+- AA contrast for text on `bg` and over scrims.

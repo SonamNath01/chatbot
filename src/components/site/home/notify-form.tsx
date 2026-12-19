@@ -47,7 +47,7 @@ export function NotifyForm({
         type="submit"
         variant="primary"
         state={pending ? "loading" : done ? "success" : "idle"}
-        className={error || done ? "sm:mb-7" : ""}
+        className={`min-w-[136px] ${error || done ? "sm:mb-7" : ""}`}
       >
         {t.notify}
       </Button>
