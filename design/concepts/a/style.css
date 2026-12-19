@@ -55,9 +55,9 @@ body {
   background: var(--stone);
   color: var(--ink);
   font:
-    400 17px/1.5 "Anek Latin",
-    "Anek Gujarati",
-    "Anek Devanagari",
+    400 17px/1.5 "Archivo",
+    "Noto Sans Gujarati",
+    "Noto Sans Devanagari",
     system-ui,
     sans-serif;
   font-stretch: 100%;
@@ -66,11 +66,11 @@ body {
 }
 
 :lang(gu) body {
-  font-family: "Anek Gujarati", "Anek Latin", system-ui, sans-serif;
+  font-family: "Archivo", "Noto Sans Gujarati", system-ui, sans-serif;
 }
 
 :lang(hi) body {
-  font-family: "Anek Devanagari", "Anek Latin", system-ui, sans-serif;
+  font-family: "Archivo", "Noto Sans Devanagari", system-ui, sans-serif;
 }
 
 a {
@@ -136,8 +136,8 @@ ul {
 
 .display {
   font-weight: 600;
-  font-stretch: 78%;
-  letter-spacing: -0.012em;
+  font-stretch: 66%;
+  letter-spacing: -0.018em;
   line-height: 0.92;
   text-wrap: balance;
 }
@@ -145,7 +145,7 @@ ul {
 :lang(gu) .display,
 :lang(hi) .display {
   line-height: 1.12;
-  font-stretch: 88%;
+  font-stretch: 74%;
 }
 
 .media {
@@ -309,11 +309,11 @@ ul {
 
 .mark {
   font-weight: 700;
-  font-stretch: 75%;
+  font-stretch: 64%;
   font-size: 28px;
   letter-spacing: -0.01em;
   line-height: 1;
-  font-family: "Anek Latin", sans-serif;
+  font-family: "Archivo", sans-serif;
 }
 
 .nav {
@@ -564,7 +564,7 @@ main > section:not(.hero) {
 
 .h2 {
   font-weight: 600;
-  font-stretch: 80%;
+  font-stretch: 70%;
   font-size: clamp(40px, 5vw, 80px);
   line-height: 0.95;
   letter-spacing: -0.01em;
@@ -675,7 +675,7 @@ main > section:not(.hero) {
 }
 
 .card:hover .card-title {
-  font-stretch: 88%;
+  font-stretch: 76%;
 }
 
 .card-meta {
@@ -877,7 +877,7 @@ main > section:not(.hero) {
 .cin-row[aria-expanded="true"] .cin-city {
   color: var(--ink);
   transform: translateX(8px);
-  font-stretch: 90%;
+  font-stretch: 78%;
 }
 
 .cin-name {
@@ -978,7 +978,7 @@ main > section:not(.hero) {
 
 .offer h3 {
   font-weight: 600;
-  font-stretch: 82%;
+  font-stretch: 72%;
   font-size: clamp(26px, 2.1vw, 36px);
   line-height: 1.02;
 }
@@ -1695,7 +1695,7 @@ p.msg.bot {
   place-items: center;
   font-weight: 600;
   font-size: 26px;
-  font-stretch: 80%;
+  font-stretch: 70%;
 }
 
 .cast-n {
