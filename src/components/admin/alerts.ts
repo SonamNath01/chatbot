@@ -4,7 +4,17 @@ const KEY = "ivl:inbox-alerts";
 
 export const alertsEnabled = () =>
   typeof window !== "undefined" && localStorage.getItem(KEY) !== "off";
-export const setAlertsEnabled = (on: boolean) => localStorage.setItem(KEY, on ? "on" : "off");
+const subs = new Set<() => void>();
+export const subscribeAlerts = (fn: () => void) => {
+  subs.add(fn);
+  return () => {
+    subs.delete(fn);
+  };
+};
+export const setAlertsEnabled = (on: boolean) => {
+  localStorage.setItem(KEY, on ? "on" : "off");
+  subs.forEach((f) => f());
+};
 
 let ctx: AudioContext | null = null;
 
