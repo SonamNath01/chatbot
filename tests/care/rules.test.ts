@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   escalationLevel,
+  monthBounds,
   newRef,
   parseRef,
   rightsDueAt,
@@ -102,4 +103,13 @@ describe("refs", () => {
   });
   it("gives rights requests 90 days", () =>
     expect(rightsDueAt(T0).toISOString()).toBe("2027-03-20T10:00:00.000Z"));
+});
+
+describe("monthBounds", () => {
+  it("covers one IST calendar month", () => {
+    const b = monthBounds("2026-12");
+    expect(b.from.toISOString()).toBe("2026-11-30T18:30:00.000Z");
+    expect(b.to.toISOString()).toBe("2026-12-31T18:30:00.000Z");
+    expect(monthBounds("bad", T0).key).toBe("2026-12");
+  });
 });

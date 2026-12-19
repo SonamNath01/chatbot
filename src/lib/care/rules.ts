@@ -1,4 +1,5 @@
 import { addMonths } from "date-fns";
+import { fromIST, istDateKey } from "@/lib/time";
 
 export const CATEGORIES = [
   "booking",
@@ -134,3 +135,10 @@ export const OUTSIDE_HELP = {
   nchWhatsApp: "8800001915",
   nchUrl: "https://consumerhelpline.gov.in",
 } as const;
+
+/** IST calendar month "2026-12" → [from, to). Falls back to the current month. */
+export function monthBounds(month: string, now = new Date()) {
+  const key = /^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? month : istDateKey(now).slice(0, 7);
+  const from = fromIST(`${key}-01`);
+  return { key, from, to: addMonths(from, 1) };
+}
