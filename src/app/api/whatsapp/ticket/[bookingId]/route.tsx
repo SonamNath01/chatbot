@@ -1,7 +1,6 @@
 import { ImageResponse } from "next/og";
 import { getBookingView } from "@/lib/booking/lookup";
 import { ticketQrDataUrl, verifyBookingAccess } from "@/lib/booking/tickets";
-import { formatINR } from "@/lib/money";
 import { fmtIST } from "@/lib/time";
 
 const C = {
@@ -112,7 +111,9 @@ export async function GET(req: Request, ctx: RouteContext<"/api/whatsapp/ticket/
             >
               Interval
             </span>
-            <span style={{ ...micro, color: C.exit }}>Admit {v.seats.length}</span>
+            <span style={{ ...micro, color: C.exit }}>
+              Admit {v.seats.length} · {v.show.format}
+            </span>
           </div>
           <div style={{ display: "flex", height: 1, background: C.ink }} />
           <span
@@ -141,7 +142,6 @@ export async function GET(req: Request, ctx: RouteContext<"/api/whatsapp/ticket/
             <Cell label="Date" value={fmtIST(v.show.startsAt, "EEE d MMM")} />
             <Cell label="Time" value={fmtIST(v.show.startsAt, "h:mm a")} />
             <Cell label="Screen" value={v.show.screenName.replace(/^Screen\s*/i, "")} />
-            <Cell label="Format" value={v.show.format.toUpperCase()} />
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             <span style={micro}>Seats</span>
@@ -196,7 +196,7 @@ export async function GET(req: Request, ctx: RouteContext<"/api/whatsapp/ticket/
           <img src={qr} width={260} height={260} alt="" style={{ border: `1px solid ${C.rule}` }} />
           <div style={{ display: "flex", flexDirection: "column", gap: 22, flexGrow: 1 }}>
             <Cell label="Booking ID" value={v.code} />
-            <Cell label="Paid" value={formatINR(v.totalPaise)} />
+            <Cell label="Paid · INR" value={(v.totalPaise / 100).toFixed(2)} />
             <span style={{ fontFamily: mono, fontSize: 16, color: C.ink3 }}>{v.serial}</span>
           </div>
         </div>
@@ -222,6 +222,6 @@ export async function GET(req: Request, ctx: RouteContext<"/api/whatsapp/ticket/
         )}
       </div>
     </div>,
-    { width: W, height: 1100, fonts: faces, headers: { "cache-control": "private, max-age=300" } },
+    { width: W, height: 980, fonts: faces, headers: { "cache-control": "private, max-age=300" } },
   );
 }
