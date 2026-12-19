@@ -108,108 +108,109 @@ const SeatGlyph = memo(function SeatGlyph({
         ? "transparent"
         : "var(--sm-seat)";
   return (
-    <g
-      data-seat-id={seat.id}
-      role="checkbox"
-      aria-checked={selected}
-      aria-disabled={!interactive || undefined}
-      aria-label={fill(labels.seatAria, {
-        row: seat.row,
-        number: seat.number,
-        category: labels.categories[seat.category],
-        price: formatINR(seat.pricePaise),
-        state: labels.seatStates[selected ? "selected" : seat.state],
-      })}
-      tabIndex={focused ? 0 : -1}
-      onClick={() => onPick(seat)}
-      onFocus={() => onFocusSeat(seat.id)}
-      onMouseEnter={() => onHover(seat.id)}
-      onMouseLeave={() => onHover(null)}
-      className={cn(
-        "[transform-origin:center] outline-none [transform-box:fill-box]",
-        interactive && "cursor-pointer",
-        interactive &&
-          !still &&
-          "transition-transform duration-300 ease-[cubic-bezier(.34,1.56,.64,1)] hover:-translate-y-[2px] hover:scale-[1.14]",
-      )}
-      transform={`translate(${x} ${y})`}
-    >
-      <motion.g
-        key={selected ? "on" : "off"}
-        initial={still ? false : { scaleY: selected ? 0.15 : 1 }}
-        animate={{ scaleY: 1 }}
-        transition={{ type: "spring", stiffness: 500, damping: 18 }}
-        style={{ transformBox: "fill-box", transformOrigin: "center" }}
-      >
-        <rect
-          x={0.75}
-          y={0.75}
-          width={S - 1.5}
-          height={S - 1.5}
-          rx={S * 0.2}
-          fill={fillC}
-          stroke={blocked ? "var(--sm-booked)" : taken ? "none" : stroke}
-          strokeWidth={1.5}
-          strokeDasharray={held || seat.category === "companion" ? "2.5 2" : undefined}
-          className="transition-[fill,stroke] duration-500"
-        />
-        <line
-          x1={S * 0.22}
-          x2={S * 0.78}
-          y1={S - 3.5}
-          y2={S - 3.5}
-          stroke={selected ? "rgb(255 255 255 / .55)" : "var(--sm-back)"}
-          strokeWidth={1.2}
-        />
-        {blocked && (
-          <path d={`M3 ${S - 3}L${S - 3} 3`} stroke="var(--sm-booked)" strokeWidth={1.2} />
+    <g transform={`translate(${x} ${y})`}>
+      <g
+        data-seat-id={seat.id}
+        role="checkbox"
+        aria-checked={selected}
+        aria-disabled={!interactive || undefined}
+        aria-label={fill(labels.seatAria, {
+          row: seat.row,
+          number: seat.number,
+          category: labels.categories[seat.category],
+          price: formatINR(seat.pricePaise),
+          state: labels.seatStates[selected ? "selected" : seat.state],
+        })}
+        tabIndex={focused ? 0 : -1}
+        onClick={() => onPick(seat)}
+        onFocus={() => onFocusSeat(seat.id)}
+        onMouseEnter={() => onHover(seat.id)}
+        onMouseLeave={() => onHover(null)}
+        className={cn(
+          "[transform-origin:center] outline-none [transform-box:fill-box]",
+          interactive && "cursor-pointer",
+          interactive &&
+            !still &&
+            "transition-transform duration-300 ease-[cubic-bezier(.34,1.56,.64,1)] hover:-translate-y-[2px] hover:scale-[1.14]",
         )}
-        {taken && (
-          <path
-            d={`M${S * 0.34} ${S * 0.34}L${S * 0.66} ${S * 0.66}M${S * 0.66} ${S * 0.34}L${S * 0.34} ${S * 0.66}`}
-            stroke="var(--sm-x)"
-            strokeWidth={1.3}
+      >
+        <motion.g
+          key={selected ? "on" : "off"}
+          initial={still ? false : { scaleY: selected ? 0.15 : 1 }}
+          animate={{ scaleY: 1 }}
+          transition={{ type: "spring", stiffness: 500, damping: 18 }}
+          style={{ transformBox: "fill-box", transformOrigin: "center" }}
+        >
+          <rect
+            x={0.75}
+            y={0.75}
+            width={S - 1.5}
+            height={S - 1.5}
+            rx={S * 0.2}
+            fill={fillC}
+            stroke={blocked ? "var(--sm-booked)" : taken ? "none" : stroke}
+            strokeWidth={1.5}
+            strokeDasharray={held || seat.category === "companion" ? "2.5 2" : undefined}
+            className="transition-[fill,stroke] duration-500"
+          />
+          <line
+            x1={S * 0.22}
+            x2={S * 0.78}
+            y1={S - 3.5}
+            y2={S - 3.5}
+            stroke={selected ? "rgb(255 255 255 / .55)" : "var(--sm-back)"}
+            strokeWidth={1.2}
+          />
+          {blocked && (
+            <path d={`M3 ${S - 3}L${S - 3} 3`} stroke="var(--sm-booked)" strokeWidth={1.2} />
+          )}
+          {taken && (
+            <path
+              d={`M${S * 0.34} ${S * 0.34}L${S * 0.66} ${S * 0.66}M${S * 0.66} ${S * 0.34}L${S * 0.34} ${S * 0.66}`}
+              stroke="var(--sm-x)"
+              strokeWidth={1.3}
+            />
+          )}
+          {seat.category === "wheelchair" && !taken && !selected && (
+            <g
+              transform={`translate(${S / 2 - 5} ${S / 2 - 6}) scale(0.5)`}
+              fill="none"
+              stroke="var(--color-go)"
+              strokeWidth={2.2}
+            >
+              <circle cx="9" cy="3" r="2.2" fill="var(--color-go)" stroke="none" />
+              <path d="M9 7v8h7l3 6M14 11H9" />
+              <path d="M6 12a6 6 0 1 0 8.5 7" />
+            </g>
+          )}
+          {selected && (
+            <text
+              x={S / 2}
+              y={S / 2 + 3.5}
+              textAnchor="middle"
+              fontSize={S * 0.42}
+              fill="#fff"
+              fontFamily="var(--font-mono)"
+              fontWeight={600}
+            >
+              {seat.number}
+            </text>
+          )}
+        </motion.g>
+        {focused && (
+          <rect
+            x={-3}
+            y={-3}
+            width={S + 6}
+            height={S + 6}
+            rx={S * 0.28}
+            fill="none"
+            stroke="var(--fg)"
+            strokeWidth={1.6}
+            className="opacity-0 [g:focus-visible>&]:opacity-100"
           />
         )}
-        {seat.category === "wheelchair" && !taken && !selected && (
-          <g
-            transform={`translate(${S / 2 - 5} ${S / 2 - 6}) scale(0.5)`}
-            fill="none"
-            stroke="var(--color-go)"
-            strokeWidth={2.2}
-          >
-            <circle cx="9" cy="3" r="2.2" fill="var(--color-go)" stroke="none" />
-            <path d="M9 7v8h7l3 6M14 11H9" />
-            <path d="M6 12a6 6 0 1 0 8.5 7" />
-          </g>
-        )}
-        {selected && (
-          <text
-            x={S / 2}
-            y={S / 2 + 3.5}
-            textAnchor="middle"
-            fontSize={S * 0.42}
-            fill="#fff"
-            fontFamily="var(--font-mono)"
-            fontWeight={600}
-          >
-            {seat.number}
-          </text>
-        )}
-      </motion.g>
-      {focused && (
-        <rect
-          x={-3}
-          y={-3}
-          width={S + 6}
-          height={S + 6}
-          rx={S * 0.28}
-          fill="none"
-          stroke="var(--fg)"
-          strokeWidth={1.6}
-          className="seat-focus-ring"
-        />
-      )}
+      </g>
     </g>
   );
 });
@@ -545,7 +546,7 @@ export function SeatMap({
           "--sm-seat": "var(--color-house-2)",
           "--sm-booked": "var(--color-house-3)",
           "--sm-held": "var(--color-house-ink-3)",
-          "--sm-x": "#5a5852",
+          "--sm-x": "#4a4844",
           "--sm-back": "rgb(242 239 233 / .18)",
           "--sm-label": "var(--color-house-ink-3)",
         } as React.CSSProperties)
@@ -625,20 +626,23 @@ export function SeatMap({
           >
             <g aria-hidden>
               {t === "house" && (
-                <path
+                <motion.path
+                  initial={still ? false : { opacity: 0 }}
+                  animate={{ opacity: 0.045 }}
+                  transition={{ delay: 0.7, duration: 1.2, ease: [0.65, 0, 0.35, 1] }}
                   d={`M${g.gutter + screenW * 0.1} ${g.C * 1.1} L${g.gutter + screenW * 0.9} ${g.C * 1.1} L${g.width - 4} ${g.height} L4 ${g.height} Z`}
                   fill="var(--color-screen-light)"
-                  className="house-beam"
-                  opacity={0.045}
                 />
               )}
-              <path
+              <motion.path
+                initial={still ? false : { pathLength: 0, opacity: 0 }}
+                animate={{ pathLength: 1, opacity: 1 }}
+                transition={{ delay: 0.2, duration: 0.9, ease: [0.65, 0, 0.35, 1] }}
                 d={`M${g.gutter + screenW * 0.08} ${g.C * 1.25} Q${g.width / 2} ${g.C * 0.35} ${g.gutter + screenW * 0.92} ${g.C * 1.25}`}
                 fill="none"
                 stroke={t === "house" ? "var(--color-screen-light)" : "var(--color-ink)"}
                 strokeWidth={compact ? 2.5 : 3.5}
                 strokeLinecap="round"
-                className="house-screen"
               />
               <text
                 x={g.width / 2}
