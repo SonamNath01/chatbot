@@ -1,0 +1,123 @@
+import "server-only";
+import { cacheLife, cacheTag } from "next/cache";
+import { eq } from "drizzle-orm";
+import { db, schema } from "@/db";
+import {
+  getCinema,
+  getFilm,
+  getShowtimes,
+  listActiveOffers,
+  listCinemas,
+  listCities,
+  listFaqs,
+  listFilms,
+} from "@/lib/catalog";
+
+export async function cities() {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("cities");
+  return listCities();
+}
+
+export async function cinemas() {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("cinemas");
+  return (await listCinemas()).sort((a, b) => a.city.sort - b.city.sort);
+}
+
+export async function cinema(slug: string) {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("cinemas");
+  return getCinema(slug);
+}
+
+export async function films() {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("films");
+  return listFilms();
+}
+
+export async function film(slug: string) {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("films");
+  return getFilm(slug);
+}
+
+export async function offers() {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("offers");
+  return listActiveOffers();
+}
+
+export async function faqs() {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("faqs");
+  return listFaqs();
+}
+
+export interface FilmIndex {
+  dates: string[];
+  cinemas: string[];
+  formats: string[];
+  minPrice: Record<string, number>;
+  subtitled: boolean;
+  loop: boolean;
+}
+
+/** Per-film summary of the next 7 days of shows, for the films page filters. */
+export async function filmIndex(today: string) {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("shows");
+  const [shows, langs, cins] = await Promise.all([
+    getShowtimes({ date: today, days: 7 }),
+    db.select().from(schema.filmLanguages),
+    listCinemas(),
+  ]);
+  const loopCinemas = new Set(
+    cins.filter((c) => c.accessibility.some((a) => /hearing loop/i.test(a))).map((c) => c.id),
+  );
+  const out: Record<string, FilmIndex> = {};
+  for (const l of langs) {
+    out[l.filmId] ??= {
+      dates: [],
+      cinemas: [],
+      formats: [],
+      minPrice: {},
+      subtitled: false,
+      loop: false,
+    };
+    if (l.subtitles) out[l.filmId].subtitled = true;
+  }
+  for (const s of shows) {
+    const f = (out[s.filmId] ??= {
+      dates: [],
+      cinemas: [],
+      formats: [],
+      minPrice: {},
+      subtitled: false,
+      loop: false,
+    });
+    if (!f.dates.includes(s.dateKey)) f.dates.push(s.dateKey);
+    if (!f.cinemas.includes(s.cinemaId)) f.cinemas.push(s.cinemaId);
+    if (!f.formats.includes(s.format)) f.formats.push(s.format);
+    if (!s.soldOut)
+      f.minPrice[s.dateKey] = Math.min(f.minPrice[s.dateKey] ?? Infinity, s.minPricePaise);
+    if (loopCinemas.has(s.cinemaId)) f.loop = true;
+  }
+  return out;
+}
+
+export async function filmLanguages(filmId: string) {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("films");
+  return db.select().from(schema.filmLanguages).where(eq(schema.filmLanguages.filmId, filmId));
+}

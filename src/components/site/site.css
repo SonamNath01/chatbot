@@ -1,0 +1,214 @@
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-old(.splice) {
+  animation: none;
+  opacity: 0;
+}
+::view-transition-new(.splice) {
+  animation: vt-splice 300ms linear both;
+}
+::view-transition-group(.morph) {
+  animation-duration: 560ms;
+  animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+}
+::view-transition-old(.morph),
+::view-transition-new(.morph) {
+  height: 100%;
+  object-fit: cover;
+}
+@keyframes vt-splice {
+  0%,
+  27% {
+    filter: brightness(0);
+  }
+  28%,
+  41% {
+    filter: brightness(1.5) contrast(0.7);
+  }
+  42%,
+  100% {
+    filter: none;
+  }
+}
+@keyframes vt-fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-new(.splice) {
+    animation: vt-fade 120ms linear both;
+  }
+  ::view-transition-group(.morph) {
+    animation-duration: 0ms;
+  }
+}
+html[data-motion="reduced"]::view-transition-new(.splice) {
+  animation: vt-fade 120ms linear both;
+}
+html[data-motion="reduced"]::view-transition-group(.morph) {
+  animation-duration: 0ms;
+}
+
+/* Opening: projector flicker, countdown leader 3-2-1, screen opens on the wordmark. */
+.op {
+  animation: op-out 320ms var(--ease-in-out) 2480ms forwards;
+}
+html[data-opened] .op {
+  display: none;
+}
+.op.op-skip {
+  animation: op-out 200ms var(--ease-out) forwards;
+}
+.op-grain {
+  animation: op-grain 240ms steps(3) infinite;
+}
+.op-leader {
+  animation:
+    op-flicker 600ms linear both,
+    op-hide 1ms linear 1800ms forwards;
+}
+.op-sweep {
+  stroke-dasharray: 289 289;
+  animation: op-sweep 400ms linear 600ms 3 both;
+}
+.op-num {
+  opacity: 0;
+  animation: op-show 400ms linear 1;
+}
+.op-screen {
+  clip-path: inset(50% 0 50% 0);
+  animation: op-open 460ms var(--ease-reel) 1800ms forwards;
+}
+.op-letter {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(0.35em);
+  animation: op-letter 520ms var(--ease-out) forwards;
+}
+.op-fade-in {
+  opacity: 0;
+  animation: op-letter 500ms var(--ease-out) 2150ms forwards;
+}
+@keyframes op-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@keyframes op-grain {
+  0% {
+    transform: translate(0, 0);
+  }
+  33% {
+    transform: translate(-7%, 4%);
+  }
+  66% {
+    transform: translate(5%, -6%);
+  }
+}
+@keyframes op-flicker {
+  0% {
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  26% {
+    opacity: 0.3;
+  }
+  34% {
+    opacity: 1;
+  }
+  52% {
+    opacity: 0.45;
+  }
+  60%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes op-hide {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes op-sweep {
+  from {
+    stroke-dashoffset: 289;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes op-show {
+  0%,
+  99% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes op-open {
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes op-letter {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.splice-in {
+  animation: splice-in 900ms var(--ease-out) both;
+}
+@keyframes splice-in {
+  from {
+    opacity: 0;
+  }
+}
+.loader-delay {
+  animation: splice-in 400ms var(--ease-out) 250ms both;
+}
+
+.hero-beam {
+  animation: beam 1200ms var(--ease-reel) both;
+}
+@keyframes beam {
+  from {
+    clip-path: polygon(49.5% 0, 50.5% 0, 50.5% 0, 49.5% 0);
+  }
+  45% {
+    clip-path: polygon(47% 0, 53% 0, 75% 100%, 25% 100%);
+  }
+  to {
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+  }
+}
+.hero-splice {
+  animation: hero-splice 170ms steps(1, end) forwards;
+}
+@keyframes hero-splice {
+  0% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+    background: #fff;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+:lang(gu) .micro,
+:lang(hi) .micro {
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  letter-spacing: 0.02em;
+}
