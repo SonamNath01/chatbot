@@ -33,19 +33,56 @@ const updatedAt = () =>
     .$onUpdate(() => new Date());
 const tz = (name: string) => timestamp(name, { withTimezone: true });
 
-export const seatCategory = pgEnum("seat_category", ["classic", "prime", "recliner", "wheelchair", "companion"]);
+export const seatCategory = pgEnum("seat_category", [
+  "classic",
+  "prime",
+  "recliner",
+  "wheelchair",
+  "companion",
+]);
 export const filmFormat = pgEnum("film_format", ["2d", "3d", "vistara", "rumble", "laser"]);
 export const certificate = pgEnum("certificate", ["U", "UA7+", "UA13+", "UA16+", "A"]);
-export const bookingStatus = pgEnum("booking_status", ["pending", "paid", "cancelled", "refunded", "checked_in", "expired", "failed"]);
-export const paymentStatus = pgEnum("payment_status", ["created", "authorized", "captured", "failed", "refunded"]);
-export const refundStatus = pgEnum("refund_status", ["requested", "processing", "processed", "failed"]);
+export const bookingStatus = pgEnum("booking_status", [
+  "pending",
+  "paid",
+  "cancelled",
+  "refunded",
+  "checked_in",
+  "expired",
+  "failed",
+]);
+export const paymentStatus = pgEnum("payment_status", [
+  "created",
+  "authorized",
+  "captured",
+  "failed",
+  "refunded",
+]);
+export const refundStatus = pgEnum("refund_status", [
+  "requested",
+  "processing",
+  "processed",
+  "failed",
+]);
 export const channel = pgEnum("channel", ["web", "whatsapp", "box_office", "admin"]);
-export const conversationStatus = pgEnum("conversation_status", ["bot", "waiting_human", "human", "closed"]);
+export const conversationStatus = pgEnum("conversation_status", [
+  "bot",
+  "waiting_human",
+  "human",
+  "closed",
+]);
 export const messageRole = pgEnum("message_role", ["user", "assistant", "staff", "system", "tool"]);
 export const language = pgEnum("language", ["en", "hi", "gu", "hinglish", "gujlish"]);
 export const staffRole = pgEnum("staff_role", ["super_admin", "manager", "box_office", "analyst"]);
 export const filmStatus = pgEnum("film_status", ["now_showing", "coming_soon", "archived"]);
-export const offerKind = pgEnum("offer_kind", ["bank", "weekday", "student", "senior", "combo", "promo"]);
+export const offerKind = pgEnum("offer_kind", [
+  "bank",
+  "weekday",
+  "student",
+  "senior",
+  "combo",
+  "promo",
+]);
 
 /* ---------- Better Auth (customers + staff share `user`) ---------- */
 
@@ -72,7 +109,9 @@ export const session = pgTable("session", {
   token: text("token").notNull().unique(),
   ipAddress: text("ip_address"),
   userAgent: text("user_agent"),
-  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  userId: text("user_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
   impersonatedBy: text("impersonated_by"),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
@@ -82,7 +121,9 @@ export const account = pgTable("account", {
   id: text("id").primaryKey(),
   accountId: text("account_id").notNull(),
   providerId: text("provider_id").notNull(),
-  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  userId: text("user_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
   accessToken: text("access_token"),
   refreshToken: text("refresh_token"),
   idToken: text("id_token"),
@@ -104,7 +145,9 @@ export const verification = pgTable("verification", {
 });
 
 export const staff = pgTable("staff", {
-  userId: text("user_id").primaryKey().references(() => user.id, { onDelete: "cascade" }),
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
   role: staffRole("role").notNull(),
   displayName: text("display_name").notNull(),
   cinemaId: uuid("cinema_id").references(() => cinemas.id),
@@ -126,7 +169,9 @@ export const cities = pgTable("cities", {
 export const cinemas = pgTable("cinemas", {
   id: id(),
   slug: text("slug").notNull().unique(),
-  cityId: uuid("city_id").notNull().references(() => cities.id),
+  cityId: uuid("city_id")
+    .notNull()
+    .references(() => cities.id),
   name: text("name").notNull(),
   shortCode: text("short_code").notNull().unique(),
   address: text("address").notNull(),
@@ -148,7 +193,9 @@ export const screens = pgTable(
   "screens",
   {
     id: id(),
-    cinemaId: uuid("cinema_id").notNull().references(() => cinemas.id),
+    cinemaId: uuid("cinema_id")
+      .notNull()
+      .references(() => cinemas.id),
     name: text("name").notNull(),
     number: smallint("number").notNull(),
     formats: jsonb("formats").$type<(typeof filmFormat.enumValues)[number][]>().notNull(),
@@ -167,7 +214,9 @@ export const seats = pgTable(
   "seats",
   {
     id: id(),
-    screenId: uuid("screen_id").notNull().references(() => screens.id, { onDelete: "cascade" }),
+    screenId: uuid("screen_id")
+      .notNull()
+      .references(() => screens.id, { onDelete: "cascade" }),
     row: text("row").notNull(),
     number: smallint("number").notNull(),
     label: text("label").notNull(),
@@ -178,7 +227,10 @@ export const seats = pgTable(
     blocked: boolean("blocked").notNull().default(false),
     active: boolean("active").notNull().default(true),
   },
-  (t) => [uniqueIndex("seats_screen_label").on(t.screenId, t.label), index("seats_screen").on(t.screenId)],
+  (t) => [
+    uniqueIndex("seats_screen_label").on(t.screenId, t.label),
+    index("seats_screen").on(t.screenId),
+  ],
 );
 
 /* ---------- Films & shows ---------- */
@@ -187,7 +239,10 @@ export const films = pgTable("films", {
   id: id(),
   slug: text("slug").notNull().unique(),
   title: text("title").notNull(),
-  titleLocal: jsonb("title_local").$type<Partial<Record<"hi" | "gu" | "ta", string>>>().notNull().default({}),
+  titleLocal: jsonb("title_local")
+    .$type<Partial<Record<"hi" | "gu" | "ta", string>>>()
+    .notNull()
+    .default({}),
   aliases: jsonb("aliases").$type<string[]>().notNull().default([]),
   tagline: text("tagline").notNull(),
   synopsis: jsonb("synopsis").$type<Record<"en" | "hi" | "gu", string>>().notNull(),
@@ -212,7 +267,9 @@ export const films = pgTable("films", {
 export const filmLanguages = pgTable(
   "film_languages",
   {
-    filmId: uuid("film_id").notNull().references(() => films.id, { onDelete: "cascade" }),
+    filmId: uuid("film_id")
+      .notNull()
+      .references(() => films.id, { onDelete: "cascade" }),
     language: text("language").notNull(),
     dubbed: boolean("dubbed").notNull().default(false),
     subtitles: text("subtitles"),
@@ -223,7 +280,9 @@ export const filmLanguages = pgTable(
 export const filmFormats = pgTable(
   "film_formats",
   {
-    filmId: uuid("film_id").notNull().references(() => films.id, { onDelete: "cascade" }),
+    filmId: uuid("film_id")
+      .notNull()
+      .references(() => films.id, { onDelete: "cascade" }),
     format: filmFormat("format").notNull(),
   },
   (t) => [primaryKey({ columns: [t.filmId, t.format] })],
@@ -233,7 +292,9 @@ export const notifyRequests = pgTable(
   "notify_requests",
   {
     id: id(),
-    filmId: uuid("film_id").notNull().references(() => films.id, { onDelete: "cascade" }),
+    filmId: uuid("film_id")
+      .notNull()
+      .references(() => films.id, { onDelete: "cascade" }),
     contact: text("contact").notNull(),
     createdAt: createdAt(),
   },
@@ -244,9 +305,15 @@ export const shows = pgTable(
   "shows",
   {
     id: id(),
-    filmId: uuid("film_id").notNull().references(() => films.id),
-    screenId: uuid("screen_id").notNull().references(() => screens.id),
-    cinemaId: uuid("cinema_id").notNull().references(() => cinemas.id),
+    filmId: uuid("film_id")
+      .notNull()
+      .references(() => films.id),
+    screenId: uuid("screen_id")
+      .notNull()
+      .references(() => screens.id),
+    cinemaId: uuid("cinema_id")
+      .notNull()
+      .references(() => cinemas.id),
     startsAt: tz("starts_at").notNull(),
     endsAt: tz("ends_at").notNull(),
     language: text("language").notNull(),
@@ -301,8 +368,12 @@ export const offerRedemptions = pgTable(
   "offer_redemptions",
   {
     id: id(),
-    offerId: uuid("offer_id").notNull().references(() => offers.id),
-    bookingId: uuid("booking_id").notNull().references(() => bookings.id),
+    offerId: uuid("offer_id")
+      .notNull()
+      .references(() => offers.id),
+    bookingId: uuid("booking_id")
+      .notNull()
+      .references(() => bookings.id),
     contact: text("contact").notNull(),
     discountPaise: integer("discount_paise").notNull(),
     createdAt: createdAt(),
@@ -328,8 +399,12 @@ export const seatHolds = pgTable(
   "seat_holds",
   {
     id: id(),
-    showId: uuid("show_id").notNull().references(() => shows.id, { onDelete: "cascade" }),
-    seatId: uuid("seat_id").notNull().references(() => seats.id),
+    showId: uuid("show_id")
+      .notNull()
+      .references(() => shows.id, { onDelete: "cascade" }),
+    seatId: uuid("seat_id")
+      .notNull()
+      .references(() => seats.id),
     sessionId: text("session_id").notNull(),
     expiresAt: tz("expires_at").notNull(),
     createdAt: createdAt(),
@@ -347,7 +422,9 @@ export const bookings = pgTable(
     id: id(),
     code: text("code").notNull().unique(),
     serial: text("serial").notNull().unique(),
-    showId: uuid("show_id").notNull().references(() => shows.id),
+    showId: uuid("show_id")
+      .notNull()
+      .references(() => shows.id),
     userId: text("user_id").references(() => user.id),
     sessionId: text("session_id").notNull(),
     contactPhone: text("contact_phone"),
@@ -358,7 +435,10 @@ export const bookings = pgTable(
     conversationId: uuid("conversation_id"),
     language: language("language").notNull().default("en"),
     seatCount: smallint("seat_count").notNull(),
-    fnb: jsonb("fnb").$type<{ itemId: string; qty: number; unitPaise: number }[]>().notNull().default([]),
+    fnb: jsonb("fnb")
+      .$type<{ itemId: string; qty: number; unitPaise: number }[]>()
+      .notNull()
+      .default([]),
     offerCode: text("offer_code"),
     breakdown: jsonb("breakdown").$type<PriceBreakdown>().notNull(),
     totalPaise: integer("total_paise").notNull(),
@@ -381,16 +461,24 @@ export const bookingSeats = pgTable(
   "booking_seats",
   {
     id: id(),
-    bookingId: uuid("booking_id").notNull().references(() => bookings.id, { onDelete: "cascade" }),
-    showId: uuid("show_id").notNull().references(() => shows.id),
-    seatId: uuid("seat_id").notNull().references(() => seats.id),
+    bookingId: uuid("booking_id")
+      .notNull()
+      .references(() => bookings.id, { onDelete: "cascade" }),
+    showId: uuid("show_id")
+      .notNull()
+      .references(() => shows.id),
+    seatId: uuid("seat_id")
+      .notNull()
+      .references(() => seats.id),
     label: text("label").notNull(),
     category: seatCategory("category").notNull(),
     pricePaise: integer("price_paise").notNull(),
     releasedAt: tz("released_at"),
   },
   (t) => [
-    uniqueIndex("booking_seats_active_show_seat").on(t.showId, t.seatId).where(sql`${t.releasedAt} is null`),
+    uniqueIndex("booking_seats_active_show_seat")
+      .on(t.showId, t.seatId)
+      .where(sql`${t.releasedAt} is null`),
     index("booking_seats_booking").on(t.bookingId),
   ],
 );
@@ -399,7 +487,9 @@ export const payments = pgTable(
   "payments",
   {
     id: id(),
-    bookingId: uuid("booking_id").notNull().references(() => bookings.id),
+    bookingId: uuid("booking_id")
+      .notNull()
+      .references(() => bookings.id),
     provider: text("provider").notNull(),
     providerOrderId: text("provider_order_id").notNull().unique(),
     providerPaymentId: text("provider_payment_id").unique(),
@@ -421,15 +511,22 @@ export const refunds = pgTable(
   "refunds",
   {
     id: id(),
-    bookingId: uuid("booking_id").notNull().references(() => bookings.id),
-    paymentId: uuid("payment_id").notNull().references(() => payments.id),
+    bookingId: uuid("booking_id")
+      .notNull()
+      .references(() => bookings.id),
+    paymentId: uuid("payment_id")
+      .notNull()
+      .references(() => payments.id),
     providerRefundId: text("provider_refund_id").unique(),
     amountPaise: integer("amount_paise").notNull(),
     percent: smallint("percent").notNull(),
     reason: text("reason").notNull(),
     status: refundStatus("status").notNull().default("requested"),
     initiatedBy: text("initiated_by").notNull(),
-    timeline: jsonb("timeline").$type<{ at: string; status: string; note?: string }[]>().notNull().default([]),
+    timeline: jsonb("timeline")
+      .$type<{ at: string; status: string; note?: string }[]>()
+      .notNull()
+      .default([]),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -448,7 +545,9 @@ export const webhookEvents = pgTable("webhook_events", {
 
 export const settings = pgTable("settings", {
   key: text("key").primaryKey(),
-  value: jsonb("value").$type<CancellationPolicy | BotSettings | Record<string, unknown>>().notNull(),
+  value: jsonb("value")
+    .$type<CancellationPolicy | BotSettings | Record<string, unknown>>()
+    .notNull(),
   updatedBy: text("updated_by"),
   updatedAt: updatedAt(),
 });
@@ -499,7 +598,9 @@ export const messages = pgTable(
   "messages",
   {
     id: id(),
-    conversationId: uuid("conversation_id").notNull().references(() => conversations.id, { onDelete: "cascade" }),
+    conversationId: uuid("conversation_id")
+      .notNull()
+      .references(() => conversations.id, { onDelete: "cascade" }),
     role: messageRole("role").notNull(),
     content: text("content").notNull().default(""),
     cards: jsonb("cards").$type<unknown[]>().notNull().default([]),
@@ -521,10 +622,15 @@ export const handoffs = pgTable(
   "handoffs",
   {
     id: id(),
-    conversationId: uuid("conversation_id").notNull().references(() => conversations.id, { onDelete: "cascade" }),
+    conversationId: uuid("conversation_id")
+      .notNull()
+      .references(() => conversations.id, { onDelete: "cascade" }),
     reason: text("reason").notNull(),
     trigger: text("trigger").notNull(),
-    status: text("status").$type<"waiting" | "active" | "returned" | "callback" | "closed">().notNull().default("waiting"),
+    status: text("status")
+      .$type<"waiting" | "active" | "returned" | "callback" | "closed">()
+      .notNull()
+      .default("waiting"),
     staffId: text("staff_id").references(() => user.id),
     callbackPhone: text("callback_phone"),
     requestedAt: createdAt(),
@@ -578,3 +684,11 @@ export const rateLimits = pgTable(
   },
   (t) => [primaryKey({ columns: [t.key, t.windowStart] })],
 );
+
+export * from "./tables/chat";
+export * from "./tables/brain";
+export * from "./tables/booking";
+export * from "./tables/account";
+export * from "./tables/site";
+export * from "./tables/admin";
+export * from "./tables/care";
