@@ -1,5 +1,6 @@
 "use client";
 
+import { lazy, Suspense } from "react";
 import type { ChatCard } from "@/lib/types";
 import { BookingCard } from "./booking";
 import { CinemasCard } from "./cinemas";
@@ -8,11 +9,13 @@ import { FilmsCard } from "./films";
 import { HandoffCard } from "./handoff";
 import { OffersCard } from "./offers";
 import { OrderSummaryCard } from "./order";
-import { PaymentCard } from "./payment";
+
 import { RefundQuoteCard } from "./refund";
-import { SeatMapCard } from "./seat-map";
+import { SeatPreviewCard } from "./seat-preview";
 import { ShowtimesCard } from "./showtimes";
 import { TicketCard } from "./ticket";
+
+const PaymentCard = lazy(() => import("./payment").then((m) => ({ default: m.PaymentCard })));
 
 export function CardView({ card }: { card: ChatCard }) {
   switch (card.kind) {
@@ -23,11 +26,23 @@ export function CardView({ card }: { card: ChatCard }) {
     case "cinemas":
       return <CinemasCard cinemas={card.cinemas} />;
     case "seat_map":
-      return <SeatMapCard showId={card.showId} show={card.show} film={card.film} suggested={card.suggested} count={card.count} />;
+      return (
+        <SeatPreviewCard
+          showId={card.showId}
+          show={card.show}
+          film={card.film}
+          suggested={card.suggested}
+          count={card.count}
+        />
+      );
     case "order_summary":
       return <OrderSummaryCard {...card} />;
     case "payment":
-      return <PaymentCard {...card} />;
+      return (
+        <Suspense fallback={<div className="c-card c-skel h-40" />}>
+          <PaymentCard {...card} />
+        </Suspense>
+      );
     case "ticket":
       return <TicketCard {...card} />;
     case "refund_quote":
@@ -40,6 +55,19 @@ export function CardView({ card }: { card: ChatCard }) {
       return <HandoffCard status={card.status} staffName={card.staffName} />;
     case "confirm":
       return <ConfirmCard action={card.action} bookingId={card.bookingId} prompt={card.prompt} />;
+    case "faq":
+      return (
+        <ul className="c-card c-faq">
+          {card.items.map((f) => (
+            <li key={f.q}>
+              <details>
+                <summary>{f.q}</summary>
+                <p>{f.a}</p>
+              </details>
+            </li>
+          ))}
+        </ul>
+      );
     default:
       return null;
   }

@@ -6,7 +6,7 @@ const CSRF_EXEMPT = ["/api/webhooks", "/api/whatsapp/webhook", "/api/auth", "/ap
 const UNSAFE = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 const LOCALES = ["en", "gu", "hi"];
 const LOCALE_COOKIE = "ivl_lang";
-const UNLOCALISED = ["/api", "/admin", "/_next", "/.well-known"];
+const UNLOCALISED = ["/api", "/admin", "/_next", "/.well-known", "/embed", "/maxi.js"];
 
 function preferredLocale(req: NextRequest) {
   const c = req.cookies.get(LOCALE_COOKIE)?.value;
@@ -72,7 +72,16 @@ export function proxy(req: NextRequest) {
       path: "/",
       maxAge: 60 * 60 * 24 * 365,
     });
-  if (isNew)
+  if (isNew && pathname.startsWith("/embed/"))
+    res.cookies.set(SESSION_COOKIE, sid!, {
+      httpOnly: true,
+      sameSite: "none",
+      secure: true,
+      partitioned: true,
+      path: "/",
+      maxAge: 60 * 60 * 24 * 365,
+    });
+  else if (isNew)
     res.cookies.set(SESSION_COOKIE, sid!, {
       httpOnly: true,
       sameSite: "lax",

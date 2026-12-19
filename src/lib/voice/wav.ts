@@ -1,9 +1,15 @@
 /** Wraps raw 16-bit little-endian mono PCM in a WAV container. */
-export function pcmToWav(pcm: Uint8Array, sampleRate = 24000, channels = 1, bitsPerSample = 16): Uint8Array {
+export function pcmToWav(
+  pcm: Uint8Array,
+  sampleRate = 24000,
+  channels = 1,
+  bitsPerSample = 16,
+): Uint8Array {
   const header = new ArrayBuffer(44);
   const v = new DataView(header);
   const byteRate = (sampleRate * channels * bitsPerSample) / 8;
-  const write = (o: number, s: string) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  const write = (o: number, s: string) =>
+    [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
   write(0, "RIFF");
   v.setUint32(4, 36 + pcm.byteLength, true);
   write(8, "WAVE");
