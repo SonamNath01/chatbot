@@ -47,7 +47,7 @@ export function preferredSeats(
         if (prefs.middle) score += off * 6;
         if (prefs.aisle && !onAisle) score += 4;
         if (prefs.back && back < 0.4) score += 6;
-        if (prefs.exit) score += (1 - back) * 3 + (1 - off) * 3;
+        if (prefs.exit) score += (1 - back) * 6 + (1 - off) * 6;
         if (!best || score < best.score) best = { seats: block, score };
       }
   }
