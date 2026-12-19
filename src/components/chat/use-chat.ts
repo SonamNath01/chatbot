@@ -1,0 +1,279 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { ChatCard, ChatStreamEvent, Language, QuickReply } from "@/lib/types";
+import { mockStream, useMockChat } from "./mock";
+import { ChatHttpError, streamChat, TokenSmoother } from "./stream";
+import type { ChatPage, ConvStatus, SendInput, UiMessage } from "./types";
+
+const CONV_KEY = "ivl:chat:conversation";
+const CACHE_KEY = "ivl:chat:cache";
+const CACHE_MAX = 60;
+
+const uid = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`);
+
+interface Cached {
+  conversationId: string;
+  status: ConvStatus;
+  language: Language | null;
+  messages: UiMessage[];
+  quickReplies: QuickReply[];
+}
+
+function readCache(): Cached | null {
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    const c = raw ? (JSON.parse(raw) as Cached) : null;
+    return c && c.conversationId === localStorage.getItem(CONV_KEY) ? c : null;
+  } catch {
+    return null;
+  }
+}
+
+interface HistoryMessage {
+  id: string;
+  role: UiMessage["role"] | "tool";
+  content?: string;
+  text?: string;
+  cards?: ChatCard[];
+  language?: Language | null;
+  viaVoice?: boolean;
+  staffName?: string | null;
+  createdAt?: string;
+}
+
+export interface ChatError {
+  message: string;
+  retry: SendInput | null;
+  offline?: boolean;
+}
+
+export function useChat(opts: { locale: "en" | "gu" | "hi"; getPage: () => ChatPage; reducedMotion: boolean; onAssistantDone?: (m: UiMessage) => void }) {
+  const [initial] = useState(() => {
+    const cached = readCache();
+    const id = typeof window !== "undefined" ? localStorage.getItem(CONV_KEY) : null;
+    return cached ?? (id ? ({ conversationId: id, status: "bot", language: null, messages: [], quickReplies: [] } satisfies Cached) : null);
+  });
+  const [conversationId, setConversationId] = useState<string | null>(initial?.conversationId ?? null);
+  const [status, setStatus] = useState<ConvStatus>(initial?.status ?? "bot");
+  const [language, setLanguage] = useState<Language | null>(initial?.language ?? null);
+  const [messages, setMessages] = useState<UiMessage[]>(() => (initial?.messages ?? []).map((m) => (m.status === "streaming" ? { ...m, status: "done" as const } : m)));
+  const [quickReplies, setQuickReplies] = useState<QuickReply[]>(initial?.quickReplies ?? []);
+  const [busy, setBusy] = useState(false);
+  const [thinking, setThinking] = useState(false);
+  const [error, setError] = useState<ChatError | null>(null);
+  const [staffTyping, setStaffTyping] = useState(false);
+  const hydrated = true;
+  const abortRef = useRef<AbortController | null>(null);
+  const optsRef = useRef(opts);
+  useEffect(() => {
+    optsRef.current = opts;
+  });
+  const mock = useMockChat();
+
+  useEffect(() => {
+    if (!hydrated || !conversationId) return;
+    try {
+      localStorage.setItem(CONV_KEY, conversationId);
+      const settled = messages.filter((m) => m.status !== "streaming").slice(-CACHE_MAX);
+      localStorage.setItem(CACHE_KEY, JSON.stringify({ conversationId, status, language, messages: settled, quickReplies } satisfies Cached));
+    } catch {}
+  }, [hydrated, conversationId, status, language, messages, quickReplies]);
+
+  /** Pulls the authoritative transcript (e.g. after staff replied while the tab was closed). */
+  const syncHistory = useCallback(async (id: string) => {
+    if (mock) return;
+    try {
+      const res = await fetch(`/api/chat/${id}`, { cache: "no-store" });
+      if (res.status === 404) {
+        localStorage.removeItem(CONV_KEY);
+        localStorage.removeItem(CACHE_KEY);
+        setConversationId(null);
+        setMessages([]);
+        return;
+      }
+      if (!res.ok) return;
+      const j = (await res.json()) as { conversation?: { status?: ConvStatus; language?: Language }; status?: ConvStatus; messages?: HistoryMessage[]; quickReplies?: QuickReply[] };
+      const st = j.conversation?.status ?? j.status;
+      if (st) setStatus(st);
+      if (j.conversation?.language) setLanguage(j.conversation.language);
+      if (j.messages) {
+        setMessages(
+          j.messages
+            .filter((m) => m.role !== "tool" && ((m.content ?? m.text ?? "").trim() || (m.cards?.length ?? 0) > 0))
+            .map((m) => ({
+              id: m.id,
+              role: m.role as UiMessage["role"],
+              text: m.content ?? m.text ?? "",
+              cards: m.cards ?? [],
+              language: m.language ?? undefined,
+              viaVoice: m.viaVoice,
+              staffName: m.staffName ?? undefined,
+              status: "done" as const,
+              createdAt: m.createdAt ?? new Date().toISOString(),
+            })),
+        );
+      }
+      if (j.quickReplies) setQuickReplies(j.quickReplies);
+    } catch {}
+  }, [mock]);
+
+  const patch = (id: string, fn: (m: UiMessage) => UiMessage) => setMessages((ms) => ms.map((m) => (m.id === id ? fn(m) : m)));
+
+  const send = useCallback(
+    async (input: SendInput) => {
+      const text = input.message.trim();
+      if ((!text && !input.action) || abortRef.current) return;
+      setError(null);
+      setQuickReplies([]);
+      const now = new Date().toISOString();
+      if (!input.silent && (text || input.display)) {
+        setMessages((ms) => [...ms, { id: uid(), role: "user", text: input.display ?? text, cards: [], viaVoice: input.viaVoice, status: "done", createdAt: now }]);
+      }
+      const assistantId = uid();
+      let created = false;
+      const ensureAssistant = () => {
+        if (created) return;
+        created = true;
+        setMessages((ms) => [...ms, { id: assistantId, role: "assistant", text: "", cards: [], status: "streaming", createdAt: new Date().toISOString() }]);
+      };
+      let finalId = assistantId;
+      const smoother = new TokenSmoother((t) => patch(assistantId, (m) => ({ ...m, text: t })), optsRef.current.reducedMotion);
+      const ctrl = new AbortController();
+      abortRef.current = ctrl;
+      setBusy(true);
+      setThinking(true);
+
+      const body = {
+        conversationId,
+        message: text,
+        language: language ?? undefined,
+        locale: optsRef.current.locale,
+        page: optsRef.current.getPage(),
+        viaVoice: !!input.viaVoice,
+        action: input.action,
+      };
+      let gotDone = false;
+      let gotContent = false;
+      try {
+        const events: AsyncIterable<ChatStreamEvent> = mock ? mockStream(body, ctrl.signal) : streamChat(body, ctrl.signal);
+        for await (const ev of events) {
+          switch (ev.type) {
+            case "meta":
+              setConversationId(ev.conversationId);
+              setStatus(ev.status);
+              setLanguage(ev.language);
+              break;
+            case "thinking":
+              setThinking(true);
+              break;
+            case "token":
+              setThinking(false);
+              ensureAssistant();
+              gotContent = true;
+              smoother.push(ev.text);
+              break;
+            case "card":
+              setThinking(false);
+              ensureAssistant();
+              gotContent = true;
+              patch(assistantId, (m) => ({ ...m, cards: [...m.cards, ev.card] }));
+              if (ev.card.kind === "handoff") setStatus(ev.card.status === "joined" ? "human" : ev.card.status === "returned" ? "bot" : "waiting_human");
+              break;
+            case "quick_replies":
+              setQuickReplies(ev.replies);
+              break;
+            case "done":
+              gotDone = true;
+              finalId = ev.messageId || assistantId;
+              setLanguage(ev.language);
+              await smoother.finish();
+              patch(assistantId, (m) => ({ ...m, id: finalId, status: "done", language: ev.language, fallback: ev.fallback }));
+              break;
+            case "error":
+              throw new ChatHttpError(500, ev.message);
+          }
+        }
+        if (!gotDone) {
+          await smoother.finish();
+          if (created) patch(assistantId, (m) => ({ ...m, status: "done" }));
+        }
+        if (created) {
+          setMessages((ms) => {
+            const done = ms.find((m) => m.id === finalId);
+            if (done && (gotContent || done.text)) queueMicrotask(() => optsRef.current.onAssistantDone?.(done));
+            return ms;
+          });
+        }
+      } catch (e) {
+        smoother.cancel();
+        if (ctrl.signal.aborted) {
+          if (created) patch(assistantId, (m) => ({ ...m, status: "done" }));
+        } else {
+          setMessages((ms) => ms.filter((m) => !(m.id === assistantId && !m.text && !m.cards.length)));
+          if (created) patch(assistantId, (m) => ({ ...m, status: "done" }));
+          const offline = typeof navigator !== "undefined" && !navigator.onLine;
+          setError({ message: e instanceof ChatHttpError ? e.message : "", retry: { ...input, silent: true }, offline });
+        }
+      } finally {
+        abortRef.current = null;
+        setBusy(false);
+        setThinking(false);
+      }
+    },
+    [conversationId, language, mock],
+  );
+
+  const stop = useCallback(() => abortRef.current?.abort(), []);
+
+  const reset = useCallback(async () => {
+    abortRef.current?.abort();
+    const id = conversationId;
+    if (id && !mock) await fetch(`/api/chat/${id}/reset`, { method: "POST" }).catch(() => null);
+    try {
+      localStorage.removeItem(CONV_KEY);
+      localStorage.removeItem(CACHE_KEY);
+    } catch {}
+    setConversationId(null);
+    setMessages([]);
+    setQuickReplies([]);
+    setStatus("bot");
+    setLanguage(null);
+    setError(null);
+  }, [conversationId, mock]);
+
+  const requestHandoff = useCallback(
+    async (reason: string, callbackPhone?: string) => {
+      if (!conversationId) {
+        await send({ message: reason, action: { type: "request_handoff", payload: { reason } } });
+        return { ok: true };
+      }
+      const res = await fetch(`/api/chat/${conversationId}/handoff`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ reason, callbackPhone }),
+      }).catch(() => null);
+      if (!res?.ok) return { ok: false };
+      const j = (await res.json().catch(() => ({}))) as { status?: string };
+      if (j.status === "callback" || callbackPhone) {
+        setMessages((ms) => [...ms, { id: uid(), role: "system", text: "", cards: [{ kind: "handoff", status: "callback" }], status: "done", createdAt: new Date().toISOString() }]);
+      } else {
+        setStatus("waiting_human");
+        setMessages((ms) => [...ms, { id: uid(), role: "system", text: "", cards: [{ kind: "handoff", status: "waiting" }], status: "done", createdAt: new Date().toISOString() }]);
+      }
+      return { ok: true };
+    },
+    [conversationId, send],
+  );
+
+  const addLocal = useCallback((m: Omit<UiMessage, "id" | "createdAt" | "status">) => {
+    setMessages((ms) => [...ms, { ...m, id: uid(), status: "done", createdAt: new Date().toISOString() }]);
+  }, []);
+
+  return useMemo(
+    () => ({ conversationId, status, setStatus, language, messages, setMessages, quickReplies, busy, thinking, error, setError, staffTyping, setStaffTyping, hydrated, mock, send, stop, reset, syncHistory, requestHandoff, addLocal }),
+    [conversationId, status, language, messages, quickReplies, busy, thinking, error, staffTyping, hydrated, mock, send, stop, reset, syncHistory, requestHandoff, addLocal],
+  );
+}
+
+export type ChatController = ReturnType<typeof useChat>;
