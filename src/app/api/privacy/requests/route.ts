@@ -33,5 +33,8 @@ export const POST = route(async (req: Request) => {
     body.details,
     isLocale(body.locale) ? body.locale : "en",
   );
-  return ok({ request: r }, { status: 201 });
+  return ok(
+    { request: { ref: r.ref, kind: r.kind, status: r.status, dueAt: r.dueAt } },
+    { status: 201 },
+  );
 });

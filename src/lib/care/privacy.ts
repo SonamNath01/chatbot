@@ -4,6 +4,7 @@ import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
 import { headers } from "next/headers";
 import { db, schema } from "@/db";
 import { auth } from "@/lib/auth";
+import { blindIndex, encryptField } from "@/lib/fieldcrypt";
 import { fmt } from "@/lib/i18n";
 import { fmtIST } from "@/lib/time";
 import type { Locale } from "@/lib/i18n";
@@ -31,7 +32,8 @@ export async function createRightsRequest(
     .insert(schema.rightsRequests)
     .values({
       ref: newRef("PR", now, () => randomInt(1 << 30) / (1 << 30)),
-      phone,
+      phoneEnc: encryptField(phone),
+      phoneHash: blindIndex(phone),
       kind,
       details: details.trim(),
       dueAt: rightsDueAt(now),
@@ -58,7 +60,7 @@ export const listRightsRequests = (phone: string) =>
   db
     .select()
     .from(schema.rightsRequests)
-    .where(eq(schema.rightsRequests.phone, phone))
+    .where(eq(schema.rightsRequests.phoneHash, blindIndex(phone)))
     .orderBy(desc(schema.rightsRequests.createdAt));
 
 /** Everything stored against a verified mobile, for "My data at a glance" and the downloadable copy. */
@@ -119,7 +121,7 @@ export async function myData(session: { userId: string; phone: string }, session
         createdAt: schema.complaints.createdAt,
       })
       .from(schema.complaints)
-      .where(eq(schema.complaints.phone, session.phone))
+      .where(eq(schema.complaints.phoneHash, blindIndex(session.phone)))
       .orderBy(desc(schema.complaints.createdAt)),
     listRightsRequests(session.phone),
     consentHistory([session.phone, ...(sessionId ? [`sid:${sessionId}`] : [])]),

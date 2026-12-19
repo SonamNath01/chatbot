@@ -51,8 +51,10 @@ export const complaints = pgTable(
     conversationId: uuid("conversation_id"),
     sessionId: text("session_id"),
     name: text("name"),
-    phone: text("phone"),
-    email: text("email"),
+    phoneEnc: text("phone_enc"),
+    phoneHash: text("phone_hash"),
+    emailEnc: text("email_enc"),
+    emailHash: text("email_hash"),
     anonymous: boolean("anonymous").notNull().default(false),
     evidence: jsonb("evidence").$type<ComplaintEvidence[]>().notNull().default([]),
     resolution: jsonb("resolution").$type<ComplaintResolution>(),
@@ -73,7 +75,8 @@ export const complaints = pgTable(
   },
   (t) => [
     index("complaints_status").on(t.status, t.createdAt),
-    index("complaints_phone").on(t.phone),
+    index("complaints_phone").on(t.phoneHash),
+    index("complaints_email").on(t.emailHash),
     index("complaints_cinema").on(t.cinemaId),
   ],
 );
@@ -96,18 +99,22 @@ export const complaintEvents = pgTable(
   (t) => [index("complaint_events_complaint").on(t.complaintId, t.createdAt)],
 );
 
-/** Append-only: rows are only ever inserted. The latest row per subject and purpose is the current choice. */
+/**
+ * Append-only: rows are only ever inserted. The latest row per subject and purpose is the current choice.
+ * `subject` is `m:<blind index of the mobile>` or `sid:<browser session>`; the mobile itself is encrypted.
+ */
 export const consentRecords = pgTable(
   "consent_records",
   {
     id: uuid("id").primaryKey().defaultRandom(),
     subject: text("subject").notNull(),
+    subjectEnc: text("subject_enc"),
     purpose: text("purpose").notNull(),
     granted: boolean("granted").notNull(),
     source: text("source").notNull(),
     noticeVersion: text("notice_version").notNull(),
     minor: boolean("minor").notNull().default(false),
-    guardian: text("guardian"),
+    guardianEnc: text("guardian_enc"),
     createdAt: createdAt(),
   },
   (t) => [index("consent_subject").on(t.subject, t.purpose, t.createdAt)],
@@ -118,7 +125,8 @@ export const rightsRequests = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     ref: text("ref").notNull().unique(),
-    phone: text("phone").notNull(),
+    phoneEnc: text("phone_enc").notNull(),
+    phoneHash: text("phone_hash").notNull(),
     kind: text("kind")
       .$type<"access" | "correct" | "delete" | "nominate" | "grievance">()
       .notNull(),
@@ -133,7 +141,7 @@ export const rightsRequests = pgTable(
     handledBy: text("handled_by"),
     createdAt: createdAt(),
   },
-  (t) => [index("rights_phone").on(t.phone), index("rights_status").on(t.status, t.dueAt)],
+  (t) => [index("rights_phone").on(t.phoneHash), index("rights_status").on(t.status, t.dueAt)],
 );
 
 export const parentOtps = pgTable(
@@ -141,7 +149,7 @@ export const parentOtps = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     sessionId: text("session_id").notNull(),
-    phone: text("phone").notNull(),
+    phoneEnc: text("phone_enc").notNull(),
     codeHash: text("code_hash").notNull(),
     attempts: smallint("attempts").notNull().default(0),
     expiresAt: tz("expires_at").notNull(),

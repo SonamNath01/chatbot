@@ -26,8 +26,10 @@ CREATE TABLE "complaints" (
 	"conversation_id" uuid,
 	"session_id" text,
 	"name" text,
-	"phone" text,
-	"email" text,
+	"phone_enc" text,
+	"phone_hash" text,
+	"email_enc" text,
+	"email_hash" text,
 	"anonymous" boolean DEFAULT false NOT NULL,
 	"evidence" jsonb DEFAULT '[]'::jsonb NOT NULL,
 	"resolution" jsonb,
@@ -48,19 +50,20 @@ CREATE TABLE "complaints" (
 CREATE TABLE "consent_records" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"subject" text NOT NULL,
+	"subject_enc" text,
 	"purpose" text NOT NULL,
 	"granted" boolean NOT NULL,
 	"source" text NOT NULL,
 	"notice_version" text NOT NULL,
 	"minor" boolean DEFAULT false NOT NULL,
-	"guardian" text,
+	"guardian_enc" text,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
 CREATE TABLE "parent_otps" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"session_id" text NOT NULL,
-	"phone" text NOT NULL,
+	"phone_enc" text NOT NULL,
 	"code_hash" text NOT NULL,
 	"attempts" smallint DEFAULT 0 NOT NULL,
 	"expires_at" timestamp with time zone NOT NULL,
@@ -71,7 +74,8 @@ CREATE TABLE "parent_otps" (
 CREATE TABLE "rights_requests" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"ref" text NOT NULL,
-	"phone" text NOT NULL,
+	"phone_enc" text NOT NULL,
+	"phone_hash" text NOT NULL,
 	"kind" text NOT NULL,
 	"details" text DEFAULT '' NOT NULL,
 	"status" text DEFAULT 'open' NOT NULL,
@@ -88,9 +92,10 @@ ALTER TABLE "complaints" ADD CONSTRAINT "complaints_cinema_id_cinemas_id_fk" FOR
 ALTER TABLE "complaints" ADD CONSTRAINT "complaints_booking_id_bookings_id_fk" FOREIGN KEY ("booking_id") REFERENCES "public"."bookings"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "complaint_events_complaint" ON "complaint_events" USING btree ("complaint_id","created_at");--> statement-breakpoint
 CREATE INDEX "complaints_status" ON "complaints" USING btree ("status","created_at");--> statement-breakpoint
-CREATE INDEX "complaints_phone" ON "complaints" USING btree ("phone");--> statement-breakpoint
+CREATE INDEX "complaints_phone" ON "complaints" USING btree ("phone_hash");--> statement-breakpoint
+CREATE INDEX "complaints_email" ON "complaints" USING btree ("email_hash");--> statement-breakpoint
 CREATE INDEX "complaints_cinema" ON "complaints" USING btree ("cinema_id");--> statement-breakpoint
 CREATE INDEX "consent_subject" ON "consent_records" USING btree ("subject","purpose","created_at");--> statement-breakpoint
 CREATE INDEX "parent_otps_session" ON "parent_otps" USING btree ("session_id");--> statement-breakpoint
-CREATE INDEX "rights_phone" ON "rights_requests" USING btree ("phone");--> statement-breakpoint
+CREATE INDEX "rights_phone" ON "rights_requests" USING btree ("phone_hash");--> statement-breakpoint
 CREATE INDEX "rights_status" ON "rights_requests" USING btree ("status","due_at");

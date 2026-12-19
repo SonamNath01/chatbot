@@ -1,6 +1,9 @@
 import "server-only";
 import { eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { currentConsent, sessionSubject } from "@/lib/care/consent";
+import { OPTIONAL_PURPOSES } from "@/lib/care/rules";
+import careEn from "@/messages/care/en";
 
 const last10 = (p: string | null | undefined) => (p ? p.replace(/\D/g, "").slice(-10) : "");
 
@@ -48,6 +51,12 @@ export async function getCustomerPanel(conversationId: string) {
           ? eq(schema.conversations.sessionId, conv.sessionId)
           : eq(schema.conversations.id, conv.id),
     );
+  const consentSubject = phone
+    ? `+91${phone}`
+    : conv.sessionId
+      ? sessionSubject(conv.sessionId)
+      : null;
+  const consent = consentSubject ? await currentConsent(consentSubject) : null;
   return {
     name: ctx.contact?.name ?? user?.name ?? null,
     phone: phone ? `••••••${phone.slice(-4)}` : null,
@@ -58,20 +67,11 @@ export async function getCustomerPanel(conversationId: string) {
     signedIn: !!user,
     chats: chats.n,
     bookings: bookings.map((b) => ({ ...b, startsAt: new Date(b.startsAt).toISOString() })),
-    // ponytail: only consent we can infer today; swap in the care stream's consent records once they land
-    consent: [
-      {
-        purpose: "Replies on WhatsApp",
-        given: conv.channel === "whatsapp",
-        note: conv.channel === "whatsapp" ? "Customer wrote first" : "Not on WhatsApp",
-      },
-      {
-        purpose: "Ticket messages",
-        given: !!(phone || email),
-        note: phone || email ? "Gave contact details at booking" : "No contact details",
-      },
-      { purpose: "Offers and marketing", given: false, note: "No opt-in recorded" },
-    ],
+    consent: OPTIONAL_PURPOSES.map((p) => ({
+      purpose: careEn.purposes[p].title,
+      given: consent?.[p] === true,
+      note: consent?.[p] == null ? "No choice recorded" : consent[p] ? "Allowed" : "Withdrawn",
+    })),
   };
 }
 

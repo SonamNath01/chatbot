@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db, schema } from "@/db";
 import { hasConsent } from "@/lib/care/consent";
+import { openContact } from "@/lib/care/pii";
 import { chat, setup } from "../bot/helpers";
 
 beforeEach(async () => {
@@ -26,7 +27,8 @@ describe("care in the guided chat", () => {
     expect(c.last.text).toBeTruthy();
     await c.say("Popcorn was stale and cold, and the counter staff were rude");
     const [row] = await db.select().from(schema.complaints);
-    expect(row).toMatchObject({ channel: "whatsapp", phone: "+919812345678", category: "food" });
+    expect(row).toMatchObject({ channel: "whatsapp", category: "food" });
+    expect(openContact(row).phone).toBe("+919812345678");
     expect(c.last.text).toContain(row.ref);
     await c.say(`status of ${row.ref}`);
     expect(c.last.text).toContain(row.ref);

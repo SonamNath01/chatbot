@@ -13,7 +13,9 @@ import { fmtIST } from "@/lib/time";
 import type { Language } from "@/lib/types";
 import { getCareMessages } from "@/messages/care";
 import type { ComplaintResolution } from "@/db/tables/care";
+import { blindIndex } from "@/lib/fieldcrypt";
 import { sendEmail, sendWhatsApp } from "./notify";
+import { openContact, sealContact } from "./pii";
 import {
   escalationLevel,
   LEVELS,
@@ -56,9 +58,10 @@ export async function addEvent(
 /** Sends one message on WhatsApp and email, then records how each went (dev sink shows "log"). */
 async function tellCustomer(c: Complaint, subject: string, body: string) {
   if (c.anonymous) return;
+  const to = openContact(c);
   const [whatsapp, email] = await Promise.all([
-    sendWhatsApp(c.phone, body, c.language as Language),
-    sendEmail(c.email, subject, body),
+    sendWhatsApp(to.phone, body, c.language as Language),
+    sendEmail(to.email, subject, body),
   ]);
   await addEvent(c.id, { kind: "notified", actor: "system", body, meta: { whatsapp, email } });
 }
@@ -164,8 +167,7 @@ export async function createComplaint(input: NewComplaint) {
       conversationId: input.conversationId ?? null,
       sessionId: input.sessionId ?? null,
       name: anonymous ? null : input.name?.trim() || null,
-      phone,
-      email,
+      ...sealContact(phone, email),
       anonymous,
       externalRef: input.externalRef ?? null,
       ...slaFor(input.category, now),
@@ -214,8 +216,8 @@ export async function findComplaintForCustomer(
   const contact = proof.contact?.trim() ?? "";
   if (!contact || c.anonymous) return null;
   const phone = normalisePhone(contact);
-  if (phone && c.phone === phone) return c;
-  if (contact.includes("@") && c.email === contact.toLowerCase()) return c;
+  if (phone && c.phoneHash === blindIndex(phone)) return c;
+  if (contact.includes("@") && c.emailHash === blindIndex(contact.toLowerCase())) return c;
   return null;
 }
 

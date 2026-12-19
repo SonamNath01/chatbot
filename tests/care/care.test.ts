@@ -21,6 +21,7 @@ import {
   verifiedGuardian,
   verifyParentOtp,
 } from "@/lib/care/consent";
+import { openContact } from "@/lib/care/pii";
 import type { StaffContext } from "@/lib/staff";
 import { resetFixtures } from "../helpers/fixtures";
 
@@ -56,6 +57,9 @@ describe("consent", () => {
     await recordConsent([phone], { marketing: false }, "centre");
     expect(await hasConsent(phone, "marketing")).toBe(false);
     const rows = await db.select().from(schema.consentRecords);
+    expect(rows.every((r) => r.subject.startsWith("m:") && !r.subject.includes("9800000001"))).toBe(
+      true,
+    );
     expect(rows.map((r) => `${r.purpose}:${r.granted}`).sort()).toEqual(
       ["booking:true", "marketing:false", "marketing:true", "whatsapp:false"].sort(),
     );
@@ -70,6 +74,8 @@ describe("consent", () => {
     expect(await verifiedGuardian("sess1", sent!.id)).toBeNull();
     expect(await verifyParentOtp("sess1", sent!.id, sent!.devCode!)).toBe("ok");
     expect(await verifiedGuardian("sess1", sent!.id)).toBe("+919811111111");
+    const [row] = await db.select().from(schema.parentOtps);
+    expect(row.phoneEnc).not.toContain("9811111111");
   });
 });
 
@@ -83,6 +89,8 @@ describe("complaints", () => {
       email: "a@b.in",
     });
     expect(c.ref).toMatch(/^MC-\d{4}-[A-Z2-9]{6}$/);
+    expect(c.phoneEnc).not.toContain("9822222222");
+    expect(openContact(c)).toEqual({ phone: "+919822222222", email: "a@b.in" });
     expect(c.team).toBe("finance");
     expect(c.resolveTargetAt.getTime() - c.createdAt.getTime()).toBe(24 * 3600_000);
     const created = await events(c.id);
@@ -162,7 +170,8 @@ describe("complaints", () => {
       anonymous: true,
       phone: "9844444444",
     });
-    expect(s.phone).toBeNull();
+    expect(s.phoneEnc).toBeNull();
+    expect(s.phoneHash).toBeNull();
     expect(s.level).toBe(2);
     expect(s.team).toBe("senior_management");
     expect(staffCanSee(manager, s)).toBe(false);

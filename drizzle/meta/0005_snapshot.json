@@ -1,5 +1,5 @@
 {
-  "id": "ee430f87-a4f7-4f4b-9b8f-b8c94df41470",
+  "id": "069ed993-f99e-47e3-af07-16b109b85edf",
   "prevId": "ea2d4779-4203-44cb-b5f8-2888fd5ecf8b",
   "version": "7",
   "dialect": "postgresql",
@@ -5270,14 +5270,26 @@
           "primaryKey": false,
           "notNull": false
         },
-        "phone": {
-          "name": "phone",
+        "phone_enc": {
+          "name": "phone_enc",
           "type": "text",
           "primaryKey": false,
           "notNull": false
         },
-        "email": {
-          "name": "email",
+        "phone_hash": {
+          "name": "phone_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "email_enc": {
+          "name": "email_enc",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "email_hash": {
+          "name": "email_hash",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -5398,7 +5410,22 @@
           "name": "complaints_phone",
           "columns": [
             {
-              "expression": "phone",
+              "expression": "phone_hash",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "complaints_email": {
+          "name": "complaints_email",
+          "columns": [
+            {
+              "expression": "email_hash",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -5484,6 +5511,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "subject_enc": {
+          "name": "subject_enc",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "purpose": {
           "name": "purpose",
           "type": "text",
@@ -5515,8 +5548,8 @@
           "notNull": true,
           "default": false
         },
-        "guardian": {
-          "name": "guardian",
+        "guardian_enc": {
+          "name": "guardian_enc",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -5582,8 +5615,8 @@
           "primaryKey": false,
           "notNull": true
         },
-        "phone": {
-          "name": "phone",
+        "phone_enc": {
+          "name": "phone_enc",
           "type": "text",
           "primaryKey": false,
           "notNull": true
@@ -5662,8 +5695,14 @@
           "primaryKey": false,
           "notNull": true
         },
-        "phone": {
-          "name": "phone",
+        "phone_enc": {
+          "name": "phone_enc",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "phone_hash": {
+          "name": "phone_hash",
           "type": "text",
           "primaryKey": false,
           "notNull": true
@@ -5725,7 +5764,7 @@
           "name": "rights_phone",
           "columns": [
             {
-              "expression": "phone",
+              "expression": "phone_hash",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
