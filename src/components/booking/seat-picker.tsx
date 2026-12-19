@@ -127,7 +127,33 @@ export function SeatPicker({
   const [warn, setWarn] = useState(false);
   const [going, setGoing] = useState(false);
   const switchRef = useRef<HTMLElement>(null);
-  const checkoutHref = `/${locale}/book/${show.id}/checkout`;
+  const [change, setChange] = useState<{
+    id: string;
+    token: string | null;
+    code: string;
+    count: number;
+  } | null>(null);
+  const changeQuery = change
+    ? `?change=${change.id}${change.token ? `&t=${encodeURIComponent(change.token)}` : ""}`
+    : "";
+  const checkoutHref = change
+    ? `/${locale}/bookings/${change.id}/change?to=${show.id}${change.token ? `&t=${encodeURIComponent(change.token)}` : ""}`
+    : `/${locale}/book/${show.id}/checkout`;
+
+  useEffect(() => {
+    const sp = new URLSearchParams(window.location.search);
+    const id = sp.get("change");
+    if (!id || !/^[0-9a-f-]{36}$/i.test(id)) return;
+    const token = sp.get("t");
+    fetch(`/api/bookings/${id}${token ? `?t=${encodeURIComponent(token)}` : ""}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then(
+        (j: { booking?: { code: string; seats: unknown[] } } | null) =>
+          j?.booking &&
+          setChange({ id, token, code: j.booking.code, count: j.booking.seats.length }),
+      )
+      .catch(() => {});
+  }, []);
 
   const total = seats.reduce((s, x) => s + x.pricePaise, 0);
   const groups = Object.entries(
@@ -183,7 +209,7 @@ export function SeatPicker({
           <i />
         </span>
       ) : null}
-      {t.seats.continue}
+      {change ? t.change.review : t.seats.continue}
       <svg
         viewBox="0 0 24 24"
         fill="none"
@@ -215,6 +241,18 @@ export function SeatPicker({
         aside={<HoldTimer expiresAt={expiresAt} aria={t.heldAria} />}
       />
 
+      {change && (
+        <div className="bk-change-banner" role="status">
+          <p>{fmt(t.change.banner, { code: change.code, count: change.count })}</p>
+          <Link
+            href={`/${locale}/bookings/${change.id}${change.token ? `?t=${encodeURIComponent(change.token)}` : ""}`}
+            className="bk-pill bk-sm"
+          >
+            {t.change.cancel}
+          </Link>
+        </div>
+      )}
+
       <main id="main" className="bk-shell">
         <SeatMap
           key={mapKey}
@@ -223,13 +261,14 @@ export function SeatPicker({
           backdrop={show.film.backdrop}
           onSelectionChange={onSelection}
           onHeld={setExpiresAt}
+          onSubmit={() => go()}
           lead={
             list.length > 1 ? (
               <nav ref={switchRef} className="bk-switch" aria-label={t.seats.otherTimes}>
                 {list.map((o) => (
                   <Link
                     key={o.id}
-                    href={`/${locale}/book/${o.id}`}
+                    href={`/${locale}/book/${o.id}${changeQuery}`}
                     className="bk-pill"
                     aria-current={o.id === show.id ? "page" : undefined}
                     replace
@@ -250,7 +289,12 @@ export function SeatPicker({
           <div className="bk-picked">
             <div className="bk-picked-head">
               <h3>{t.seats.yourSeats}</h3>
-              <HoldTimer expiresAt={expiresAt} onExpire={onExpire} aria={t.heldAria} />
+              <HoldTimer
+                expiresAt={expiresAt}
+                onExpire={onExpire}
+                aria={t.heldAria}
+                label={t.checkout.heldFor}
+              />
             </div>
             {seats.length ? (
               <ul className="bk-chips" aria-live="polite">
