@@ -1,0 +1,46 @@
+import type { ChatCard, Language, QuickReply } from "@/lib/types";
+
+export type ConvStatus = "bot" | "waiting_human" | "human" | "closed";
+
+export interface UiMessage {
+  id: string;
+  role: "user" | "assistant" | "staff" | "system";
+  text: string;
+  cards: ChatCard[];
+  language?: Language;
+  viaVoice?: boolean;
+  staffName?: string;
+  status: "streaming" | "done" | "error";
+  createdAt: string;
+  fallback?: boolean;
+}
+
+export interface ChatPage {
+  path: string;
+  filmSlug?: string;
+  showId?: string;
+  cinemaSlug?: string;
+}
+
+export interface ChatAction {
+  type: string;
+  payload?: Record<string, unknown>;
+}
+
+export interface ChatConfig {
+  greeting: Record<"en" | "hi" | "gu", string>;
+  voiceEnabled: boolean;
+  handoffEnabled: boolean;
+  open: boolean;
+}
+
+export interface SendInput {
+  message: string;
+  viaVoice?: boolean;
+  action?: ChatAction;
+  /** Label shown in the transcript for action-only sends. */
+  display?: string;
+  silent?: boolean;
+}
+
+export type { ChatCard, Language, QuickReply };
