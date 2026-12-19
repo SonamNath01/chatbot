@@ -123,7 +123,10 @@ export function FilmForm({
         );
       }}
     >
-      <fieldset disabled={!canWrite} className="flex min-w-0 flex-col gap-12">
+      <fieldset
+        disabled={!canWrite}
+        className="[&:disabled_:is(input,textarea,select)]:bg-paper-2 [&:disabled_:is(input,textarea,select)]:text-ink-2 flex min-w-0 flex-col gap-12"
+      >
         <Section n="01" title="Title">
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Title" htmlFor="ff-title" error={fields.title} className="sm:col-span-2">
