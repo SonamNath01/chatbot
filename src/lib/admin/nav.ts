@@ -16,6 +16,7 @@ export const NAV: { group: string; items: NavItem[] }[] = [
     group: "Box office",
     items: [
       { href: "/admin/inbox", label: "Inbox", permission: "inbox", key: "inbox" },
+      { href: "/admin/conversations", label: "Conversations", permission: "conversations.read" },
       { href: "/admin/bookings", label: "Bookings", permission: "bookings.read" },
       { href: "/admin/check-in", label: "Check-in", permission: "checkin" },
     ],
@@ -40,13 +41,23 @@ export const NAV: { group: string; items: NavItem[] }[] = [
     group: "Assistant",
     items: [
       { href: "/admin/bot", label: "Bot settings & FAQ", permission: "analytics.read" },
+      { href: "/admin/canned", label: "Canned replies", permission: "inbox" },
+      { href: "/admin/experiments", label: "A/B tests", permission: "analytics.read" },
       { href: "/admin/whatsapp", label: "WhatsApp simulator", permission: "inbox" },
+    ],
+  },
+  {
+    group: "Site",
+    items: [
+      { href: "/admin/notices", label: "Notices", permission: "analytics.read" },
+      { href: "/admin/brand", label: "Brand", permission: "analytics.read" },
     ],
   },
   {
     group: "Team",
     items: [
       { href: "/admin/staff", label: "Staff", permission: "staff.write" },
+      { href: "/admin/security", label: "Security & alerts", permission: "ops.read" },
       { href: "/admin/audit", label: "Audit log", permission: "audit.read" },
     ],
   },
