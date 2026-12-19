@@ -148,7 +148,7 @@ export function LiveStamp({ generatedAt, every = 60 }: { generatedAt: string; ev
     <button
       type="button"
       onClick={() => start(() => router.refresh())}
-      className="group text-ink-2 hover:text-ink inline-flex h-10 items-center gap-2 px-2 font-mono text-[11px] tracking-[0.08em] uppercase"
+      className="group text-ink-2 hover:text-ink inline-flex h-10 items-center gap-2 px-2 text-[12.5px] font-medium"
       aria-label="Refresh data now"
     >
       <span className="relative flex size-2">

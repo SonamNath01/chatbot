@@ -1,95 +1,77 @@
 import Link from "next/link";
-import { fmt, type Locale } from "@/lib/i18n";
+import type { Locale } from "@/lib/i18n";
 import type { SiteMessages } from "@/messages/site";
 import { cinemas } from "./data";
 import { MotionToggle } from "./motion-toggle";
-import { Perforation } from "./perforation";
+import { TmdbCredit } from "./tmdb-credit";
 import { Wordmark } from "./wordmark";
+
+const link = "hover:text-fg transition-colors";
 
 export async function Footer({ locale, t }: { locale: Locale; t: SiteMessages }) {
   const list = await cinemas();
-  const explore = [
-    { href: "/movies", label: t.nav.films },
-    { href: "/cinemas", label: t.nav.cinemas },
-    { href: "/offers", label: t.nav.offers },
-    { href: "/help", label: t.nav.help },
+  const cols = [
+    {
+      title: t.footer.explore,
+      links: [
+        { href: "/movies", label: t.nav.films },
+        { href: "/cinemas", label: t.nav.cinemas },
+        { href: "/offers", label: t.nav.offers },
+      ],
+    },
+    {
+      title: t.footer.visit,
+      links: list.map((c) => ({
+        href: `/cinemas/${c.slug}`,
+        label: c.name.replace(/^Interval /, ""),
+      })),
+    },
+    {
+      title: t.footer.support,
+      links: [
+        { href: "/bookings/lookup", label: t.footer.lookup },
+        { href: "/bookings", label: t.nav.bookings },
+        { href: "/help", label: t.nav.help },
+      ],
+    },
   ];
   return (
-    <footer className="bg-paper-2 text-ink mt-32" data-site-footer>
-      <Perforation className="text-paper" />
-      <div className="mx-auto max-w-[1440px] px-5 pt-14 pb-10 md:px-10 xl:px-16">
-        <div className="grid gap-12 lg:grid-cols-12">
-          <div className="lg:col-span-4">
-            <Wordmark className="text-[56px] md:text-[72px]" />
-            <p className="text-ink-2 mt-5 max-w-sm">{t.footer.line}</p>
-          </div>
-          <div className="lg:col-span-5">
-            <h2 className="micro text-ink-3">{t.footer.visit}</h2>
-            <ul className="mt-4 grid gap-x-8 gap-y-6 sm:grid-cols-2">
-              {list.map((c) => (
-                <li key={c.id}>
-                  <Link href={`/${locale}/cinemas/${c.slug}`} className="group block">
-                    <span className="flex items-baseline gap-2">
-                      <span className="micro text-exit">{c.shortCode}</span>
-                      <span className="font-medium underline decoration-transparent decoration-1 underline-offset-4 transition-colors group-hover:decoration-current">
-                        {c.city.name[locale]}
-                      </span>
-                    </span>
-                    <span className="text-ink-3 mt-1 block text-sm">{c.address}</span>
-                    <span className="text-ink-3 tabular mt-1 block font-mono text-[12px]">
-                      {fmt(t.footer.open, c.openingHours)}
-                    </span>
+    <footer
+      data-site-footer
+      className="gutter text-fg-2 mt-[clamp(64px,8vw,120px)] pt-12 pb-36 text-[14.5px] shadow-[0_-1px_0_var(--color-line)]"
+    >
+      <div className="grid grid-cols-2 gap-8 md:grid-cols-[1.4fr_repeat(3,1fr)]">
+        <div className="col-span-2 md:col-span-1">
+          <Link
+            href={`/${locale}`}
+            aria-label="Interval, home"
+            className="text-fg inline-flex rounded-[10px]"
+          >
+            <Wordmark />
+          </Link>
+          <p className="mt-3.5 max-w-[34ch]">{t.footer.line}</p>
+        </div>
+        {cols.map((c) => (
+          <div key={c.title}>
+            <h2 className="text-fg mb-3 text-[14.5px] font-[620]">{c.title}</h2>
+            <ul className="grid gap-2">
+              {c.links.map((l) => (
+                <li key={l.href}>
+                  <Link href={`/${locale}${l.href}`} className={link}>
+                    {l.label}
                   </Link>
                 </li>
               ))}
             </ul>
           </div>
-          <div className="grid grid-cols-2 gap-8 lg:col-span-3">
-            <div>
-              <h2 className="micro text-ink-3">{t.footer.explore}</h2>
-              <ul className="mt-4 space-y-2.5">
-                {explore.map((l) => (
-                  <li key={l.href}>
-                    <Link
-                      href={`/${locale}${l.href}`}
-                      className="underline decoration-transparent decoration-1 underline-offset-4 transition-colors hover:decoration-current"
-                    >
-                      {l.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div>
-              <h2 className="micro text-ink-3">{t.footer.support}</h2>
-              <ul className="mt-4 space-y-2.5">
-                <li>
-                  <Link
-                    href={`/${locale}/bookings/lookup`}
-                    className="underline decoration-transparent decoration-1 underline-offset-4 transition-colors hover:decoration-current"
-                  >
-                    {t.footer.lookup}
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href={`/${locale}/bookings`}
-                    className="underline decoration-transparent decoration-1 underline-offset-4 transition-colors hover:decoration-current"
-                  >
-                    {t.nav.bookings}
-                  </Link>
-                </li>
-              </ul>
-            </div>
-          </div>
+        ))}
+      </div>
+      <div className="text-fg-3 mt-11 flex flex-col gap-4 pt-5 text-[13px] shadow-[0_-1px_0_var(--color-line)] md:flex-row md:items-center md:justify-between">
+        <div className="flex flex-col gap-1.5">
+          <span>{t.footer.rights}</span>
+          <TmdbCredit />
         </div>
-        <div className="border-rule mt-16 flex flex-col gap-4 border-t pt-6 md:flex-row md:items-center md:justify-between">
-          <p className="text-ink-3 max-w-2xl text-sm">{t.footer.fictional}</p>
-          <div className="flex items-center gap-6">
-            <MotionToggle t={t.footer} />
-            <span className="micro text-ink-3">{t.footer.rights}</span>
-          </div>
-        </div>
+        <MotionToggle t={t.footer} />
       </div>
     </footer>
   );

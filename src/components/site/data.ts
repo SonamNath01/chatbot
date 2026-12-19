@@ -121,3 +121,6 @@ export async function filmLanguages(filmId: string) {
   cacheTag("films");
   return db.select().from(schema.filmLanguages).where(eq(schema.filmLanguages.filmId, filmId));
 }
+
+export const directionsUrl = (lat: string | number, lng: string | number) =>
+  `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;

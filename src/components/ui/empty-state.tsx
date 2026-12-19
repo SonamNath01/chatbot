@@ -2,50 +2,72 @@ import { cn } from "./cn";
 
 const ART = {
   projector: (
-    <g fill="none" stroke="currentColor" strokeWidth="1.25">
-      <rect x="18" y="38" width="44" height="26" />
-      <circle cx="30" cy="30" r="9" />
-      <circle cx="52" cy="28" r="11" />
-      <path d="M62 46l38-16v40L62 56" strokeDasharray="2 3" />
-      <path d="M26 64l-6 14M54 64l6 14" />
+    <g
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <rect x="22" y="22" width="68" height="44" rx="8" />
+      <path d="m50 36 14 8-14 8z" />
+      <path d="M40 76h32" />
     </g>
   ),
   ticket: (
-    <g fill="none" stroke="currentColor" strokeWidth="1.25">
-      <path d="M14 30h80v12a6 6 0 0 0 0 12v12H14V54a6 6 0 0 0 0-12z" />
-      <path d="M70 30v36" strokeDasharray="2 3" />
-      <path d="M24 42h34M24 50h22" />
+    <g
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M18 34v-6a4 4 0 0 1 4-4h68a4 4 0 0 1 4 4v6a10 10 0 0 0 0 20v6a4 4 0 0 1-4 4H22a4 4 0 0 1-4-4v-6a10 10 0 0 0 0-20Z" />
+      <path d="M68 26v6m0 8v8m0 8v6" />
     </g>
   ),
   seats: (
-    <g fill="none" stroke="currentColor" strokeWidth="1.25">
-      {[0, 1, 2, 3].map((i) => (
-        <path key={i} d={`M${16 + i * 22} 58v-14a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v14z`} />
-      ))}
-      <path d="M10 64h92" />
-      <path d="M22 26q34-14 68 0" />
+    <g fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+      <path d="M26 22q30-10 60 0" />
+      {[0, 1, 2, 3, 4].map((c) =>
+        [0, 1, 2].map((r) => <circle key={`${c}${r}`} cx={32 + c * 12} cy={40 + r * 12} r="3" />),
+      )}
     </g>
   ),
   reel: (
-    <g fill="none" stroke="currentColor" strokeWidth="1.25">
-      <circle cx="56" cy="48" r="28" />
-      <circle cx="56" cy="48" r="4" />
-      {[0, 60, 120, 180, 240, 300].map((a) => (
-        <circle key={a} cx={56 + 15 * Math.cos((a * Math.PI) / 180)} cy={48 + 15 * Math.sin((a * Math.PI) / 180)} r="5" />
-      ))}
+    <g fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+      <circle cx="52" cy="46" r="22" />
+      <path d="m68 62 14 14" />
+      <path d="M44 46h16" />
     </g>
   ),
 };
 
-export function EmptyState({ art = "projector", title, body, action, className }: { art?: keyof typeof ART; title: string; body?: string; action?: React.ReactNode; className?: string }) {
+export function EmptyState({
+  art = "projector",
+  title,
+  body,
+  action,
+  className,
+}: {
+  art?: keyof typeof ART;
+  title: string;
+  body?: string;
+  action?: React.ReactNode;
+  className?: string;
+}) {
   return (
     <div className={cn("flex flex-col items-center px-6 py-16 text-center", className)}>
-      <svg viewBox="0 0 112 96" className="h-24 w-28 text-ink-3 house:text-house-ink-3" aria-hidden>
-        {ART[art]}
-      </svg>
-      <p className="mt-6 font-display text-title">{title}</p>
-      {body && <p className="mt-2 max-w-sm text-ink-3 house:text-house-ink-3">{body}</p>}
-      {action && <div className="mt-6">{action}</div>}
+      <span className="bg-fg/6 rim grid size-24 place-items-center rounded-full">
+        <svg viewBox="0 0 112 96" className="text-fg-3 h-14 w-16" aria-hidden>
+          {ART[art]}
+        </svg>
+      </span>
+      <p className="mt-6 text-[clamp(20px,1.6vw,26px)] leading-tight font-[680] tracking-[-0.02em] [font-stretch:112%]">
+        {title}
+      </p>
+      {body && <p className="text-fg-2 mt-2 max-w-sm">{body}</p>}
+      {action && <div className="mt-7">{action}</div>}
     </div>
   );
 }

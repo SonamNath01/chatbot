@@ -1,6 +1,6 @@
 import Image from "next/image";
-import { posterSvg, type PosterFilm } from "@/lib/posters";
 import { cn } from "@/components/ui/cn";
+import { posterSvg, type PosterFilm } from "@/lib/posters";
 
 type Art = { posterUrl?: string | null; backdropUrl?: string | null };
 
@@ -10,26 +10,31 @@ export function Poster({
   variant = "poster",
   className,
   alt,
+  sizes,
+  priority,
 }: {
   film: PosterFilm & Art;
   variant?: "poster" | "wide";
   className?: string;
   alt?: string;
+  sizes?: string;
+  priority?: boolean;
 }) {
   const src = variant === "wide" ? film.backdropUrl : film.posterUrl;
   const box = cn(
-    "relative overflow-hidden",
+    "bg-bg-2 relative overflow-hidden",
     variant === "wide" ? "aspect-video" : "aspect-[2/3]",
     className,
   );
   if (src?.startsWith("https://image.tmdb.org/"))
     return (
-      <div className={box} style={{ background: film.palette.ground }}>
+      <div className={box}>
         <Image
           src={src}
           alt={alt ?? `${film.title} poster`}
           fill
-          sizes={variant === "wide" ? "100vw" : "(min-width: 1024px) 420px, 50vw"}
+          priority={priority}
+          sizes={sizes ?? (variant === "wide" ? "100vw" : "(min-width: 1024px) 270px, 42vw")}
           className="object-cover"
         />
       </div>

@@ -168,13 +168,13 @@ export function OfferManager(props: {
                     {eligibilityChips(o.eligibility, cinemas).map((c) => (
                       <span
                         key={c}
-                        className="border-rule text-ink-2 rounded-xs border px-1.5 py-0.5 font-mono text-[11px] uppercase"
+                        className="border-rule text-ink-2 rounded-xs border px-1.5 py-0.5 text-[12.5px] font-medium"
                       >
                         {c}
                       </span>
                     ))}
                     {o.autoApply && (
-                      <span className="border-ink rounded-xs border px-1.5 py-0.5 font-mono text-[11px] uppercase">
+                      <span className="border-ink rounded-xs border px-1.5 py-0.5 text-[12.5px] font-medium">
                         auto-applies
                       </span>
                     )}

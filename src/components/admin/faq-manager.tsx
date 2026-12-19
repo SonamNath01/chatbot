@@ -78,7 +78,7 @@ export function FaqManager({ faqs, canWrite }: { faqs: FaqRow[]; canWrite: boole
               aria-pressed={topic === t}
               onClick={() => setTopic(t)}
               className={cx(
-                "min-h-8 rounded-xs border px-2.5 font-mono text-[11px] uppercase transition-[background-color,border-color] duration-150",
+                "min-h-8 rounded-xs border px-2.5 text-[12.5px] font-medium transition-[background-color,border-color] duration-150",
                 topic === t
                   ? "border-ink bg-ink text-paper"
                   : "border-rule-strong text-ink-2 hover:border-ink",
@@ -117,7 +117,7 @@ export function FaqManager({ faqs, canWrite }: { faqs: FaqRow[]; canWrite: boole
                     </span>
                   ))}
                   {missing(f).length > 0 && (
-                    <span className="border-caution/40 text-caution rounded-xs border px-1.5 py-0.5 font-mono text-[11px] uppercase">
+                    <span className="border-caution/40 text-caution rounded-xs border px-1.5 py-0.5 text-[12.5px] font-medium">
                       missing {missing(f).join(" ")}
                     </span>
                   )}
