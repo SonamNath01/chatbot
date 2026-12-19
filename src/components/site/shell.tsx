@@ -1,4 +1,5 @@
 import Script from "next/script";
+import { Suspense } from "react";
 import { Toaster } from "@/components/ui/toast";
 import type { Locale } from "@/lib/i18n";
 import { getCommonMessages } from "@/messages/common";
@@ -38,21 +39,25 @@ export async function SiteShell({
         {common.skipToContent}
       </a>
       <Opening t={t.opening} />
-      <Header
-        locale={locale}
-        t={t.nav}
-        cities={cityList.map((c) => ({ slug: c.slug, name: c.name[locale] }))}
-      />
+      <Suspense fallback={<div className="h-14 border-b border-[var(--line)] md:h-16" />}>
+        <Header
+          locale={locale}
+          t={t.nav}
+          cities={cityList.map((c) => ({ slug: c.slug, name: c.name[locale] }))}
+        />
+      </Suspense>
       <div id="content" tabIndex={-1} className="outline-none">
         {children}
       </div>
-      <HideOnBooking>
-        <Footer locale={locale} t={t} />
-      </HideOnBooking>
-      <SmoothScroll />
-      <HideOnBooking>
-        <Toaster />
-      </HideOnBooking>
+      <Suspense>
+        <HideOnBooking>
+          <Footer locale={locale} t={t} />
+        </HideOnBooking>
+        <SmoothScroll />
+        <HideOnBooking>
+          <Toaster />
+        </HideOnBooking>
+      </Suspense>
     </>
   );
 }
