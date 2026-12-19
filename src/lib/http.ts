@@ -32,18 +32,42 @@ export class HttpError extends Error {
   }
 }
 
-export const ok = <T,>(data: T, init?: ResponseInit) => NextResponse.json(data, init);
+export const ok = <T>(data: T, init?: ResponseInit) => NextResponse.json(data, init);
 
 export function fail(e: unknown) {
-  if (e instanceof HttpError) return NextResponse.json({ error: { code: e.code, message: e.message, details: e.details } }, { status: e.status });
+  if (e instanceof HttpError)
+    return NextResponse.json(
+      { error: { code: e.code, message: e.message, details: e.details } },
+      { status: e.status },
+    );
   if (isBookingError(e)) {
     const status = e.code === "BOOKING_NOT_FOUND" || e.code === "SHOW_NOT_FOUND" ? 404 : 409;
-    return NextResponse.json({ error: { code: e.code, message: e.message, details: e.details } }, { status });
+    return NextResponse.json(
+      { error: { code: e.code, message: e.message, details: e.details } },
+      { status },
+    );
   }
-  if (e instanceof AuthzError) return NextResponse.json({ error: { code: e.status === 401 ? "UNAUTHENTICATED" : "FORBIDDEN", message: e.message } }, { status: e.status });
-  if (e instanceof ZodError) return NextResponse.json({ error: { code: "INVALID_INPUT", message: "Some details look off.", details: e.issues.map((i) => ({ path: i.path.join("."), message: i.message })) } }, { status: 422 });
+  if (e instanceof AuthzError)
+    return NextResponse.json(
+      { error: { code: e.status === 401 ? "UNAUTHENTICATED" : "FORBIDDEN", message: e.message } },
+      { status: e.status },
+    );
+  if (e instanceof ZodError)
+    return NextResponse.json(
+      {
+        error: {
+          code: "INVALID_INPUT",
+          message: "Some details look off.",
+          details: e.issues.map((i) => ({ path: i.path.join("."), message: i.message })),
+        },
+      },
+      { status: 422 },
+    );
   console.error("[api]", e instanceof Error ? e.message : e);
-  return NextResponse.json({ error: { code: "INTERNAL", message: "Something went wrong on our side. Please try again." } }, { status: 500 });
+  return NextResponse.json(
+    { error: { code: "INTERNAL", message: "Something went wrong on our side. Please try again." } },
+    { status: 500 },
+  );
 }
 
 export async function parseJson<T>(req: Request, schema: ZodType<T>): Promise<T> {
@@ -67,9 +91,10 @@ export function route<A extends unknown[]>(fn: (...args: A) => Promise<Response>
   };
 }
 
+/** Vercel sets x-real-ip itself; anywhere else the header is client-controlled, so everyone shares one bucket. */
 export async function clientIp() {
-  const h = await headers();
-  return h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "local";
+  if (!process.env.VERCEL) return "local";
+  return (await headers()).get("x-real-ip") || "local";
 }
 
 /**
@@ -85,7 +110,12 @@ export async function rateLimit(bucket: string, limit: number, windowSec: number
     on conflict (key, window_start) do update set count = rate_limits.count + 1
     returning count`);
   const count = Number((rows as unknown as { count: number }[])[0]?.count ?? 0);
-  if (count > limit) throw new HttpError(429, "RATE_LIMITED", "Too many requests. Take a breath and try again in a moment.");
+  if (count > limit)
+    throw new HttpError(
+      429,
+      "RATE_LIMITED",
+      "Too many requests. Take a breath and try again in a moment.",
+    );
 }
 
 export async function pruneRateLimits() {
