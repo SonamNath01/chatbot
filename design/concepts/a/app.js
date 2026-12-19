@@ -514,7 +514,7 @@
       <div class="chat-panel" data-pal="${esc(f.slug)}">
         <header class="chat-head">
           <span class="chat-avatar" aria-hidden="true"></span>
-          <div><h2 id="chat-h">Interval</h2><p>Books in English, ગુજરાતી or हिंदी · also on WhatsApp</p></div>
+          <div><h2 id="chat-h" tabindex="-1" autofocus>Interval</h2><p>Books in English, ગુજરાતી or हिंदी · also on WhatsApp</p></div>
           <button class="icon-btn" type="button" data-chat-close aria-label="Close assistant">${I.close}</button>
         </header>
         <div class="chat-log" id="chat-log" aria-live="polite">
