@@ -1,4 +1,5 @@
 import type { PriceBreakdown } from "@/lib/types";
+import type { BookingView } from "./lookup";
 import { seatNet } from "./cancellation";
 import type { BookingSettings } from "./config";
 import { DEFAULT_TAX_RATES, ticketGstPercent, type TaxRates } from "./pricing";
@@ -96,5 +97,36 @@ export function invoiceLines(
     cgstPaise: sum("cgstPaise"),
     sgstPaise: sum("sgstPaise"),
     totalPaise: sum("totalPaise"),
+  };
+}
+
+/** Everything a printed tax invoice shows. Phone numbers stay masked. */
+export function invoiceDoc(
+  view: BookingView,
+  settings: Pick<BookingSettings, "invoice" | "taxes">,
+) {
+  return {
+    number: `MXI-${view.code}`,
+    date: view.paidAt,
+    seller: settings.invoice,
+    buyer: {
+      name: view.contact.name,
+      business: view.extras.business,
+      email: view.contact.email,
+      phone: view.contact.phone ? `+91 •••••${view.contact.phone.slice(-5)}` : null,
+    },
+    booking: {
+      code: view.code,
+      film: view.film.title,
+      cinema: view.cinema.name,
+      address: view.cinema.address,
+      startsAt: view.show.startsAt,
+      screen: view.show.screenName,
+      seats: view.seats.map((s) => s.label),
+    },
+    ...invoiceLines(view.breakdown, settings.invoice, settings.taxes),
+    extraPaidPaise: view.changes.reduce((s, c) => s + c.chargePaise, 0),
+    credits: view.breakdown.credits ?? [],
+    status: view.status,
   };
 }
