@@ -855,7 +855,14 @@ export async function guided(s: TurnState, text: string): Promise<void> {
     s.replies = [];
     return;
   }
-  if (code) return lookup(s, code, phone);
+  if (code) {
+    ctx.intent = wantsCancellation(text)
+      ? "cancel"
+      : ctx.flow === "lookup_code" && ctx.intent === "cancel"
+        ? "cancel"
+        : "lookup";
+    return lookup(s, code, phone);
+  }
   if (
     (ctx.flow === "lookup_phone" && ctx.lookupCode) ||
     (ctx.flow === "lookup_code" && ctx.lookupCode && phone)

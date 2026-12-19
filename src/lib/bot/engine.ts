@@ -229,6 +229,7 @@ async function turn(input: TurnInput, emit: (e: ChatStreamEvent) => void) {
   ctx.turn = (ctx.turn ?? 0) + 1;
   if (input.page) ctx.page = input.page;
   if (conv.status === "closed") conv.status = "bot";
+  const wasBot = conv.status === "bot";
   const t = botMessages(language);
   const tc: ToolContext = {
     conv,
@@ -364,8 +365,7 @@ async function turn(input: TurnInput, emit: (e: ChatStreamEvent) => void) {
     } else conv.unsureCount = 0;
   }
 
-  if (tc.conv.status === "waiting_human" && s.intent === "handoff" && s.text.length)
-    ctx.handoffPending = true;
+  if (wasBot && tc.conv.status === "waiting_human" && s.text.length) ctx.handoffPending = true;
   const replies = s.replies ?? menuReplies(t);
   const content = s.text.join(" ").trim();
   const [botMsg] =

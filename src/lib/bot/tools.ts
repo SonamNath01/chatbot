@@ -92,7 +92,9 @@ export async function filmsInText(text: string): Promise<Film[]> {
   const hits = films.filter((f) =>
     [f.title, ...Object.values(f.titleLocal ?? {}), ...(f.aliases ?? [])]
       .map((n) => foldKey(n ?? ""))
-      .some((k) => k.length >= 3 && t.includes(` ${k} `)),
+      .some(
+        (k) => k.length >= 3 && (t.includes(` ${k} `) || (k.length >= 5 && t.includes(` ${k}`))),
+      ),
   );
   if (hits.length) return hits;
   if (text.trim().split(/\s+/).length <= 4)
