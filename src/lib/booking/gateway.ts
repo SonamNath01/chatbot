@@ -27,8 +27,8 @@ export async function createPaymentLink(args: {
   notes: Record<string, string>;
 }) {
   if (gatewayName() === "test") {
-    const id = `plink_test_${randomBytes(8).toString("hex")}`;
-    return { id, url: `${args.callbackUrl.split("/api/")[0]}/pay/test/${encodeURIComponent(args.reference)}` };
+    const id = `plink_test_${randomBytes(16).toString("hex")}`;
+    return { id, url: `${args.callbackUrl.split("/api/")[0]}/pay/test/${id}` };
   }
   const link = await rzp().paymentLink.create({
     amount: args.amountPaise,

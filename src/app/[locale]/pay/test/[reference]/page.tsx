@@ -14,19 +14,16 @@ export const metadata: Metadata = { title: "Test payment", robots: { index: fals
 
 async function Pay({ params }: { params: PageProps<"/[locale]/pay/test/[reference]">["params"] }) {
   const { locale, reference } = await params;
-  if (!isLocale(locale) || !/^[A-Z0-9]{4,16}$/i.test(reference)) notFound();
+  if (!isLocale(locale) || !/^plink_test_[0-9a-f]{32}$/.test(reference)) notFound();
   await connection();
   if (gatewayName() !== "test") notFound();
-  const booking = await db.query.bookings.findFirst({
-    where: and(
-      eq(schema.bookings.code, reference.toUpperCase()),
-      eq(schema.bookings.status, "pending"),
-    ),
+  const payment = await db.query.payments.findFirst({
+    where: and(eq(schema.payments.paymentLinkId, reference), eq(schema.payments.provider, "test")),
   });
-  const payment =
-    booking &&
-    (await db.query.payments.findFirst({
-      where: and(eq(schema.payments.bookingId, booking.id), eq(schema.payments.provider, "test")),
+  const booking =
+    payment &&
+    (await db.query.bookings.findFirst({
+      where: and(eq(schema.bookings.id, payment.bookingId), eq(schema.bookings.status, "pending")),
     }));
   if (!booking || !payment) notFound();
   return (
