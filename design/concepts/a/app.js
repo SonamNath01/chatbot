@@ -694,7 +694,7 @@
       <section class="times wrap" id="showtimes" aria-labelledby="times-h">
         <div class="sec-head">
           <h2 class="h2" id="times-h">Showtimes</h2>
-          <p class="sec-note">Each bar runs the length of the film. The shaded part is how full the show is.</p>
+          <p class="sec-note times-note">Each bar runs the length of the film. The shaded part is how full the show is.</p>
         </div>
         <div class="dates" role="tablist" aria-label="Date">
           ${IV.dates
@@ -766,7 +766,10 @@
             ${day === 0 && nowM > START && nowM < START + SPAN ? `<span class="now" style="left:${pct(nowM)}%"><b>Now</b></span>` : ""}
             ${ss.map(block).join("")}
           </div>
-          <div class="chips mob">${ss.map(chip).join("")}</div>
+          <div class="chips mob">${ss
+            .filter((x) => !past(x))
+            .map(chip)
+            .join("")}</div>
         </article>`;
       })
       .join("");
@@ -780,7 +783,13 @@
       $("#sched").innerHTML = sched(f, day);
       cut($$(".cin-sched", $("#sched")));
     };
-    render(0);
+    const nowM = new Date().getHours() * 60 + new Date().getMinutes();
+    const left = IV.cinemas
+      .flatMap((c) => IV.shows(f.slug, c.slug, 0))
+      .filter((x) => x.state !== "soldout" && mins(x.time) > nowM);
+    const first = left.length < 5 ? 1 : 0;
+    $$(".date").forEach((x) => x.setAttribute("aria-selected", x.dataset.day == first));
+    render(first);
     $(".dates").addEventListener("click", (e) => {
       const b = e.target.closest(".date");
       if (!b) return;

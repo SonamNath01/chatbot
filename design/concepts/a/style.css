@@ -1620,7 +1620,11 @@ p.msg.bot {
 }
 
 .film-top .about {
-  padding-top: clamp(24px, 4vw, 64px);
+  padding-top: 8px;
+}
+
+.film-hero .hero-body {
+  padding-bottom: clamp(40px, 6vh, 72px);
 }
 
 .about {
@@ -1788,9 +1792,15 @@ p.msg.bot {
 
 .now b {
   position: absolute;
-  top: 0;
-  left: 6px;
-  font-size: 13px;
+  top: -2px;
+  left: 1px;
+  translate: -50% 0;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .blk {
@@ -2311,7 +2321,8 @@ p.msg.bot {
     grid-template-columns: 1fr;
     gap: 12px;
   }
-  .track {
+  .track,
+  .times-note {
     display: none;
   }
   .chips.mob {
