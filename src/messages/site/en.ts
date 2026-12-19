@@ -1,3 +1,4 @@
+import { STATES } from "./states";
 const site = {
   nav: {
     home: "Home",
@@ -224,15 +225,7 @@ const site = {
     tickets: "Tickets and payments",
     atCinema: "At the cinema",
   },
-  states: {
-    notFoundTitle: "This reel never reached the projector.",
-    notFoundBody: "The page you wanted isn't here. It may have moved, or the link was cut short.",
-    errorTitle: "The film snapped.",
-    errorBody: "Something broke while loading this page. Nothing was booked or charged.",
-    retry: "Splice it back",
-    home: "Back to the lobby",
-    loading: "Please stay seated",
-  },
+  states: STATES.en,
   days: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
   daysLong: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
   genres: {} as Record<string, string>,

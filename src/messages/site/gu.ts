@@ -1,3 +1,4 @@
+import { STATES } from "./states";
 import type { SiteMessages } from "./en";
 
 const site: SiteMessages = {
@@ -224,15 +225,7 @@ const site: SiteMessages = {
     tickets: "ટિકિટ અને ચુકવણી",
     atCinema: "સિનેમામાં",
   },
-  states: {
-    notFoundTitle: "આ રીલ પ્રોજેક્ટર સુધી પહોંચી જ નહીં.",
-    notFoundBody: "તમે શોધતા હતા તે પાનું અહીં નથી. કદાચ ખસી ગયું, અથવા લિંક અધૂરી કપાઈ.",
-    errorTitle: "ફિલ્મ તૂટી ગઈ.",
-    errorBody: "આ પાનું લોડ કરતાં કંઈક તૂટ્યું. કંઈ બુક થયું નથી, કોઈ પૈસા કપાયા નથી.",
-    retry: "ફરી જોડો",
-    home: "લૉબીમાં પાછા",
-    loading: "કૃપા કરી બેઠા રહો",
-  },
+  states: STATES.gu,
   days: ["રવિ", "સોમ", "મંગળ", "બુધ", "ગુરુ", "શુક્ર", "શનિ"],
   daysLong: ["રવિવાર", "સોમવાર", "મંગળવાર", "બુધવાર", "ગુરુવાર", "શુક્રવાર", "શનિવાર"],
   genres: {
