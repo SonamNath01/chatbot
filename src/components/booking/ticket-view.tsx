@@ -69,7 +69,7 @@ function Action({
   state?: ButtonState;
 }) {
   const cls =
-    "group inline-flex min-h-11 items-center gap-2.5 rounded-xs border border-rule px-4 text-[15px] transition-[border-color,background-color,transform] duration-200 hover:border-ink active:scale-[0.97] disabled:opacity-50";
+    "group inline-flex min-h-11 items-center gap-2.5 rounded-xs text-left leading-tight border border-rule px-4 text-[15px] transition-[border-color,background-color,transform] duration-200 hover:border-ink active:scale-[0.97] disabled:opacity-50";
   const body = (
     <>
       <svg
@@ -480,7 +480,10 @@ export function TicketView({
       )}
 
       {live && (
-        <motion.div {...rise(4)} className="mt-12 flex flex-wrap gap-2 md:mt-16">
+        <motion.div
+          {...rise(4)}
+          className="mt-10 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap md:mt-16"
+        >
           <Action icon="pdf" href={`/api/tickets/${b.id}/pdf${q}`} download>
             {k.pdf}
           </Action>
