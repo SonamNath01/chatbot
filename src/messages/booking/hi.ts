@@ -159,7 +159,7 @@ const booking: BookingMessages = {
     resendFailed: "अभी भेज नहीं पाए। PDF डाउनलोड कर लें?",
     receipt: "रसीद",
     bookedOn: "{date} को बुक किया",
-    paidVia: "{method} से भुगतान",
+    paidVia: "{method} से चुकाया",
     refundTitle: "रिफ़ंड",
     refundEta: "रिफ़ंड 5 से 7 कामकाजी दिनों में आपके खाते में आएगा।",
     refundStatus: {
