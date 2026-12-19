@@ -190,7 +190,9 @@ export type ChatCard =
   | { kind: "booking"; bookingId: string; code: string; film: CardFilm; show: CardShow; cinema: CardCinema; seats: string[]; status: BookingStatus; totalPaise: number; refund?: { amountPaise: number; status: string } | null }
   | { kind: "offers"; offers: { code: string; title: string; description: string; kind: string }[] }
   | { kind: "handoff"; status: "waiting" | "joined" | "returned" | "callback"; staffName?: string }
-  | { kind: "confirm"; action: "pay" | "cancel"; bookingId: string; prompt: string };
+  | { kind: "confirm"; action: "pay" | "cancel"; bookingId: string; prompt: string }
+  | { kind: "complaint"; category?: string; description?: string; ref?: string; token?: string; status?: string; expectedBy?: string; officer: { name: string; designation: string; email: string; phone: string } }
+  | { kind: "consent"; choices: Record<string, boolean | null> };
 
 export interface CardFilm {
   id: string;

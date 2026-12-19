@@ -660,6 +660,8 @@ export function cardMessages(card: ChatCard, o: MapOptions, lead?: string): WAMe
         }),
       ];
     case "handoff":
+    case "complaint":
+    case "consent":
       return lead ? text(lead) : [];
   }
 }

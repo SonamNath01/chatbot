@@ -36,6 +36,7 @@ import {
   wantsCancellation,
 } from "./parse";
 import { suggestBestSeats } from "@/lib/booking/seat-rules";
+import { careIntent } from "@/lib/care/intent";
 import { callTool, filmsInText, ownedBooking, rupees, type ToolName } from "./tools";
 import type { BotContext, Emit, PageContext, ToolContext } from "./types";
 
@@ -884,6 +885,17 @@ export async function exactFaq(s: TurnState, text: string) {
   if (!asked) return false;
   s.intent = "faq";
   say(s, asked.answer[localeOf(s.tc.language)] ?? asked.answer.en);
+  s.replies = menuReplies(s.t);
+  return true;
+}
+
+/** Complaints, complaint tracking and privacy choices: routed before hand-off and booking talk. */
+export async function careTurn(s: TurnState, text: string) {
+  const care = careIntent(text, (s.tc.ctx as { care?: "complaint" }).care);
+  if (!care) return false;
+  s.intent = care.tool;
+  const r = await runTool(s, care.tool, care.args);
+  say(s, String(r.data.message ?? s.t.didntGet));
   s.replies = menuReplies(s.t);
   return true;
 }

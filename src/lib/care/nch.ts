@@ -30,7 +30,7 @@ const MAP: [RegExp, Category][] = [
   [/payment|debited|deducted|upi|card/i, "payment"],
   [/harass|unsafe|safety|assault/i, "safety"],
   [/privacy|data|spam/i, "privacy"],
-  [/food|beverage|f&b|snack/i, "food"],
+  [/food|beverage|f&b|snack|popcorn|samosa|nacho|coffee|drink|khana|nasto/i, "food"],
   [/clean|hygiene|dirty/i, "cleanliness"],
   [/sound|audio|picture|screen|projection/i, "sound_picture"],
   [/wheelchair|accessib|disab/i, "accessibility"],
@@ -38,5 +38,7 @@ const MAP: [RegExp, Category][] = [
   [/ticket|booking|seat|show/i, "booking"],
 ];
 
-export const nchCategory = (c: NchComplaint): Category =>
-  MAP.find(([re]) => re.test(`${c.natureOfComplaint} ${c.description}`))?.[1] ?? "other";
+export const guessCategory = (text: string): Category =>
+  MAP.find(([re]) => re.test(text))?.[1] ?? "other";
+export const nchCategory = (c: NchComplaint) =>
+  guessCategory(`${c.natureOfComplaint} ${c.description}`);
