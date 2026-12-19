@@ -341,33 +341,24 @@ export function useChat(opts: {
       }).catch(() => null);
       if (!res?.ok) return { ok: false };
       setQuickReplies([]);
-      const j = (await res.json().catch(() => ({}))) as { status?: string };
-      if (j.status === "callback" || callbackPhone) {
+      const j = (await res.json().catch(() => ({}))) as { status?: string; message?: string };
+      const callback = j.status === "callback" || !!callbackPhone;
+      if (!callback) setStatus("waiting_human");
+      if (j.status !== "already")
         setMessages((ms) => [
           ...ms,
           {
             id: uid(),
-            role: "system",
-            text: "",
-            cards: [{ kind: "handoff", status: "callback" }],
+            role: "assistant",
+            text: j.message ?? "",
+            cards:
+              callback || j.status === "waiting"
+                ? [{ kind: "handoff", status: callback ? "callback" : "waiting" }]
+                : [],
             status: "done",
             createdAt: new Date().toISOString(),
           },
         ]);
-      } else {
-        setStatus("waiting_human");
-        setMessages((ms) => [
-          ...ms,
-          {
-            id: uid(),
-            role: "system",
-            text: "",
-            cards: [{ kind: "handoff", status: "waiting" }],
-            status: "done",
-            createdAt: new Date().toISOString(),
-          },
-        ]);
-      }
       return { ok: true };
     },
     [conversationId, send],

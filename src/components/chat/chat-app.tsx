@@ -246,37 +246,7 @@ export default function ChatApp({
               ],
         );
       } else if (ev.type === "conversation" && ev.status) {
-        const st = ev.status as ConvStatus;
-        setStatus(st);
-        const card =
-          st === "human"
-            ? "joined"
-            : st === "bot"
-              ? "returned"
-              : st === "waiting_human"
-                ? "waiting"
-                : null;
-        if (card)
-          setMessages((ms) => {
-            const last = ms[ms.length - 1];
-            if (
-              last?.role === "system" &&
-              last.cards[0]?.kind === "handoff" &&
-              last.cards[0].status === card
-            )
-              return ms;
-            return [
-              ...ms,
-              {
-                id: `sys-${Date.now()}`,
-                role: "system",
-                text: "",
-                cards: [{ kind: "handoff", status: card, staffName: ev.staffName }],
-                status: "done",
-                createdAt: new Date().toISOString(),
-              },
-            ];
-          });
+        setStatus(ev.status as ConvStatus);
       } else if (ev.type === "typing" && ev.who === "staff") {
         setStaffTyping(true);
         clearTimeout(typingTimer);
