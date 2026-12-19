@@ -1,0 +1,925 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Interval Cinemas</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://image.tmdb.org" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Mona+Sans:wdth,wght@75..125,200..900&family=Anek+Gujarati:wdth,wght@75..125,300..700&family=Anek+Devanagari:wdth,wght@75..125,300..700&display=swap"
+    />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="chat.css" />
+    <style>
+      .hero {
+        position: relative;
+        height: max(600px, min(86svh, 1040px));
+        overflow: hidden;
+        isolation: isolate;
+      }
+
+      .hero-media img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: 50% 30%;
+        opacity: 0;
+        transition: opacity 1.4s var(--ease);
+      }
+
+      .hero-media img.on {
+        opacity: 1;
+        animation: push 12s linear both;
+      }
+
+      @keyframes push {
+        from {
+          transform: scale(1.09) translateX(1.2%);
+        }
+        to {
+          transform: scale(1) translateX(0);
+        }
+      }
+
+      .hero::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        background:
+          linear-gradient(90deg, rgba(10, 10, 9, 0.82) 0%, rgba(10, 10, 9, 0.42) 34%, rgba(10, 10, 9, 0) 62%),
+          linear-gradient(0deg, var(--bg) 0%, rgba(10, 10, 9, 0.6) 22%, rgba(10, 10, 9, 0) 52%);
+      }
+
+      .hero-body {
+        position: absolute;
+        z-index: 2;
+        left: var(--gutter);
+        bottom: clamp(72px, 9vh, 120px);
+        width: min(620px, calc(100% - 2 * var(--gutter)));
+      }
+
+      .hero-body > * {
+        transition:
+          opacity 0.5s,
+          transform 0.9s var(--ease);
+      }
+
+      .hero-body.out > * {
+        opacity: 0;
+        transform: translateY(14px);
+        transition-duration: 0.25s;
+      }
+
+      .hero-body > :nth-child(2) {
+        transition-delay: 60ms;
+      }
+      .hero-body > :nth-child(3) {
+        transition-delay: 120ms;
+      }
+      .hero-body > :nth-child(4) {
+        transition-delay: 180ms;
+      }
+      .hero-body > :nth-child(5) {
+        transition-delay: 240ms;
+      }
+      .hero-body.out > * {
+        transition-delay: 0s;
+      }
+
+      .kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0 0 18px;
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--fg-2);
+      }
+
+      .hero-title {
+        margin: 0 0 18px;
+        font-size: clamp(42px, 5.6vw, 104px);
+        font-weight: 800;
+        font-stretch: 125%;
+        letter-spacing: -0.04em;
+        line-height: 0.92;
+        text-wrap: balance;
+      }
+
+      .hero-title img {
+        max-width: min(460px, 100%);
+        max-height: clamp(90px, 13vw, 200px);
+        object-fit: contain;
+        object-position: left bottom;
+        filter: brightness(0) invert(0.96);
+      }
+
+      .hero-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 12px;
+        margin: 0 0 12px;
+        font-size: 15px;
+        font-weight: 540;
+        color: var(--fg-2);
+      }
+
+      .hero-meta .rate {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        color: var(--fg);
+      }
+
+      .hero-meta svg {
+        width: 15px;
+        height: 15px;
+        color: var(--tungsten);
+      }
+
+      .hero-copy {
+        margin: 0 0 28px;
+        max-width: 50ch;
+        font-size: clamp(15.5px, 1.1vw, 18px);
+        line-height: 1.5;
+        color: rgba(244, 241, 234, 0.84);
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+
+      .hero-cta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .hero-next {
+        margin-left: 10px;
+        font-size: 14px;
+        color: var(--fg-2);
+        line-height: 1.35;
+      }
+
+      .hero-next b {
+        display: block;
+        color: var(--fg);
+        font-weight: 600;
+      }
+
+      .pager {
+        position: absolute;
+        z-index: 2;
+        right: var(--gutter);
+        bottom: clamp(72px, 9vh, 120px);
+        display: flex;
+        gap: 12px;
+      }
+
+      .pager button {
+        position: relative;
+        width: clamp(96px, 8.4vw, 150px);
+        aspect-ratio: 16 / 9;
+        border-radius: 10px;
+        overflow: hidden;
+        opacity: 0.5;
+        transition:
+          opacity 0.4s,
+          transform 0.5s var(--ease);
+      }
+
+      .pager button:hover {
+        opacity: 0.85;
+      }
+
+      .pager button[aria-current] {
+        opacity: 1;
+        transform: translateY(-4px);
+      }
+
+      .pager img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      .pager button::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        height: 3px;
+        width: 100%;
+        background: var(--fg);
+        transform-origin: left;
+        transform: scaleX(0);
+      }
+
+      .pager button[aria-current]::after {
+        animation: fill var(--dur, 8s) linear both;
+      }
+
+      .hero.paused .pager button[aria-current]::after {
+        animation-play-state: paused;
+      }
+
+      @keyframes fill {
+        to {
+          transform: scaleX(1);
+        }
+      }
+
+      @media (max-width: 1099px) {
+        .pager {
+          left: var(--gutter);
+          right: auto;
+          bottom: 30px;
+          gap: 6px;
+        }
+
+        .pager button {
+          width: 26px;
+          height: 4px;
+          aspect-ratio: auto;
+          border-radius: 4px;
+          background: rgba(244, 241, 234, 0.3);
+          opacity: 1;
+        }
+
+        .pager button[aria-current] {
+          width: 44px;
+          transform: none;
+        }
+
+        .pager img {
+          display: none;
+        }
+
+        .pager button::after {
+          height: 100%;
+        }
+
+        .hero-body {
+          bottom: 66px;
+        }
+      }
+
+      @media (max-width: 767px) {
+        .hero {
+          height: max(560px, 84svh);
+        }
+
+        .hero::after {
+          background: linear-gradient(0deg, var(--bg) 0%, rgba(10, 10, 9, 0.78) 34%, rgba(10, 10, 9, 0.1) 66%, rgba(10, 10, 9, 0.35) 100%);
+        }
+
+        .hero-media img {
+          object-position: 62% 50%;
+        }
+
+        .hero-cta .btn {
+          flex: 1;
+          padding: 0 18px;
+        }
+
+        .hero-next {
+          flex-basis: 100%;
+          margin: 4px 0 0;
+        }
+
+        .hero-copy {
+          -webkit-line-clamp: 2;
+          margin-bottom: 22px;
+        }
+
+        .hero-title img {
+          max-height: 96px;
+          max-width: 78%;
+        }
+      }
+
+      .tonight {
+        --w: clamp(268px, 27vw, 470px);
+      }
+
+      .tonight .lift {
+        aspect-ratio: 16 / 10;
+        overflow: hidden;
+      }
+
+      .tonight .lift::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        border-radius: inherit;
+        background: linear-gradient(0deg, rgba(8, 8, 7, 0.92) 0%, rgba(8, 8, 7, 0.4) 46%, rgba(8, 8, 7, 0) 70%);
+      }
+
+      .tonight .over {
+        position: absolute;
+        z-index: 2;
+        left: 18px;
+        right: 18px;
+        bottom: 16px;
+      }
+
+      .tonight h3 {
+        margin: 0 0 4px;
+        font-size: clamp(17px, 1.3vw, 21px);
+        font-weight: 680;
+        font-stretch: 110%;
+        letter-spacing: -0.015em;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .tonight .where {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        font-size: 14px;
+        color: var(--fg-2);
+      }
+
+      .tonight .where span:last-child {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-weight: 560;
+        flex: none;
+      }
+
+      .countdown {
+        position: absolute;
+        z-index: 2;
+        top: 14px;
+        left: 14px;
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+        padding: 7px 12px 7px;
+        border-radius: 12px;
+        background: rgba(14, 13, 12, 0.66);
+        -webkit-backdrop-filter: blur(16px);
+        backdrop-filter: blur(16px);
+        font-size: 13px;
+        color: var(--fg-2);
+      }
+
+      .countdown b {
+        font-size: 17px;
+        font-weight: 680;
+        color: var(--fg);
+      }
+
+      .soon {
+        --w: clamp(280px, 40vw, 720px);
+      }
+
+      .soon .lift {
+        aspect-ratio: 16 / 8.2;
+        overflow: hidden;
+      }
+
+      .soon .lift::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        background: linear-gradient(0deg, rgba(8, 8, 7, 0.9) 0%, rgba(8, 8, 7, 0) 58%);
+      }
+
+      .soon .over {
+        position: absolute;
+        z-index: 2;
+        left: clamp(16px, 1.8vw, 28px);
+        right: clamp(16px, 1.8vw, 28px);
+        bottom: clamp(14px, 1.6vw, 24px);
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .soon h3 {
+        margin: 0 0 4px;
+        font-size: clamp(19px, 2vw, 34px);
+        font-weight: 760;
+        font-stretch: 118%;
+        letter-spacing: -0.03em;
+        line-height: 1.02;
+      }
+
+      .soon .when {
+        font-size: 14.5px;
+        color: var(--fg-2);
+      }
+
+      .remind {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        flex: none;
+        height: 40px;
+        padding: 0 16px 0 12px;
+        border-radius: 999px;
+        font-size: 14px;
+        font-weight: 600;
+        background: rgba(244, 241, 234, 0.16);
+        -webkit-backdrop-filter: blur(18px);
+        backdrop-filter: blur(18px);
+        transition:
+          background-color 0.3s,
+          color 0.3s,
+          transform 0.4s var(--spring);
+      }
+
+      .remind svg {
+        width: 18px;
+        height: 18px;
+      }
+
+      .remind:hover {
+        background: rgba(244, 241, 234, 0.26);
+      }
+
+      .remind[aria-pressed="true"] {
+        background: var(--fg);
+        color: var(--bg);
+      }
+
+      .remind[aria-pressed="true"] svg {
+        animation: ring 0.6s var(--ease);
+      }
+
+      @keyframes ring {
+        30% {
+          transform: rotate(-16deg) scale(1.15);
+        }
+        60% {
+          transform: rotate(10deg);
+        }
+      }
+
+      @media (max-width: 600px) {
+        .remind span {
+          display: none;
+        }
+
+        .remind {
+          width: 40px;
+          padding: 0;
+          justify-content: center;
+        }
+      }
+
+      .halls {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: clamp(12px, 1.2vw, 22px);
+        padding: 0 var(--gutter);
+      }
+
+      .hall {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        padding: clamp(18px, 1.6vw, 26px);
+        border-radius: var(--r-l);
+        background: var(--bg-1);
+        box-shadow: inset 0 0 0 1px var(--line);
+        transition:
+          background-color 0.4s,
+          transform 0.6s var(--ease);
+      }
+
+      .hall:hover {
+        background: var(--bg-2);
+        transform: translateY(-3px);
+      }
+
+      .plan {
+        display: block;
+        width: 100%;
+        height: auto;
+        margin-bottom: clamp(20px, 2vw, 32px);
+      }
+
+      .plan .scr {
+        fill: none;
+        stroke: var(--fg);
+        stroke-width: 2;
+        stroke-linecap: round;
+        opacity: 0.8;
+      }
+
+      .plan circle {
+        fill: var(--fg);
+        opacity: 0.16;
+        transition: opacity 0.5s var(--ease);
+        transition-delay: calc(var(--r) * 35ms);
+      }
+
+      .hall:hover .plan circle {
+        opacity: 0.55;
+      }
+
+      .hall:hover .plan circle.rec {
+        fill: var(--tungsten);
+        opacity: 0.9;
+      }
+
+      .hall h3 {
+        margin: 0;
+        font-size: clamp(18px, 1.35vw, 22px);
+        font-weight: 680;
+        font-stretch: 110%;
+        letter-spacing: -0.015em;
+      }
+
+      .hall .area {
+        margin: 3px 0 14px;
+        color: var(--fg-2);
+        font-size: 14.5px;
+      }
+
+      .hall .feats {
+        margin: 0 0 18px;
+        color: var(--fg-3);
+        font-size: 13.5px;
+        line-height: 1.55;
+      }
+
+      .hall .foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: auto;
+        padding-top: 14px;
+        border-top: 1px solid var(--line);
+        font-size: 14px;
+        font-weight: 600;
+      }
+
+      .hall .foot span {
+        color: var(--fg-2);
+        font-weight: 500;
+      }
+
+      .hall .foot svg {
+        width: 18px;
+        height: 18px;
+        transition: transform 0.4s var(--ease);
+      }
+
+      .hall:hover .foot svg {
+        transform: translateX(4px);
+      }
+
+      .near {
+        position: absolute;
+        top: clamp(18px, 1.6vw, 26px);
+        right: clamp(18px, 1.6vw, 26px);
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: var(--fg);
+        color: var(--bg);
+        font-size: 12.5px;
+        font-weight: 650;
+      }
+
+      @media (max-width: 1099px) {
+        .halls {
+          grid-template-columns: repeat(2, 1fr);
+        }
+      }
+
+      @media (max-width: 600px) {
+        .halls {
+          display: grid;
+          grid-template-columns: none;
+          grid-auto-flow: column;
+          grid-auto-columns: 82%;
+          overflow-x: auto;
+          scroll-snap-type: x mandatory;
+          scroll-padding-inline: var(--gutter);
+          scrollbar-width: none;
+          padding-bottom: 6px;
+        }
+
+        .hall {
+          scroll-snap-align: start;
+        }
+      }
+
+      .offers {
+        --w: clamp(260px, 28vw, 440px);
+      }
+
+      .offer {
+        --c: var(--tungsten);
+        display: flex;
+        flex-direction: column;
+        min-height: clamp(220px, 17vw, 290px);
+        padding: clamp(20px, 1.8vw, 30px);
+        border-radius: var(--r-l);
+        background: color-mix(in oklab, var(--c) 13%, var(--bg-1));
+        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--c) 18%, transparent);
+        transition: transform 0.6s var(--ease);
+      }
+
+      .offer:hover {
+        transform: translateY(-3px);
+      }
+
+      .offer .big {
+        font-size: clamp(48px, 4.6vw, 80px);
+        font-weight: 800;
+        font-stretch: 125%;
+        letter-spacing: -0.05em;
+        line-height: 0.9;
+        color: var(--c);
+      }
+
+      .offer h3 {
+        margin: auto 0 4px;
+        padding-top: 28px;
+        font-size: 18px;
+        font-weight: 650;
+      }
+
+      .offer p {
+        margin: 0;
+        color: var(--fg-2);
+        font-size: 14.5px;
+      }
+
+      .offer code {
+        display: inline-block;
+        margin-top: 14px;
+        padding: 5px 10px;
+        border-radius: 8px;
+        border: 1px dashed color-mix(in oklab, var(--c) 50%, transparent);
+        color: var(--fg);
+        font: 600 13.5px/1.2 var(--font);
+        letter-spacing: 0.04em;
+        align-self: start;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section class="hero" id="hero" aria-roledescription="carousel" aria-label="Featured films">
+        <div class="hero-media" id="hero-media"></div>
+        <div class="hero-body" id="hero-body"></div>
+        <div class="pager" id="pager" role="tablist" aria-label="Featured"></div>
+      </section>
+
+      <section class="section" id="now" style="padding-top: 8px">
+        <div class="section-head">
+          <div><h2>Now showing</h2></div>
+          <div class="rail-nav" data-rail="rail-now">
+            <button aria-label="Previous"></button><button aria-label="Next"></button>
+          </div>
+        </div>
+        <div class="rail poster-card" id="rail-now"></div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <h2>Starting soon at Sindhu Bhavan</h2>
+            <p>The next few hours, nearest cinema first.</p>
+          </div>
+          <div class="rail-nav" data-rail="rail-tonight">
+            <button aria-label="Previous"></button><button aria-label="Next"></button>
+          </div>
+        </div>
+        <div class="rail tonight" id="rail-tonight"></div>
+      </section>
+
+      <section class="section" id="soon">
+        <div class="section-head">
+          <div><h2>Coming soon</h2></div>
+          <div class="rail-nav" data-rail="rail-soon">
+            <button aria-label="Previous"></button><button aria-label="Next"></button>
+          </div>
+        </div>
+        <div class="rail soon" id="rail-soon"></div>
+      </section>
+
+      <section class="section" id="cinemas">
+        <div class="section-head">
+          <div>
+            <h2>Our cinemas</h2>
+            <p>Four halls across Gujarat, each with its own big room.</p>
+          </div>
+          <a class="see-all" href="#">All cinemas</a>
+        </div>
+        <div class="halls" id="halls"></div>
+      </section>
+
+      <section class="section" id="offers">
+        <div class="section-head">
+          <div><h2>Offers</h2></div>
+          <a class="see-all" href="#">All offers</a>
+        </div>
+        <div class="rail offers" id="rail-offers"></div>
+      </section>
+    </main>
+
+    <script src="films.js"></script>
+    <script src="app.js"></script>
+    <script src="chat.js"></script>
+    <script>
+      topbar("Films");
+      document.querySelectorAll(".rail-nav").forEach((n) => (n.innerHTML = `<button aria-label="Previous">${I.left}</button><button aria-label="Next">${I.right}</button>`));
+
+      const FEATURED = [656908, 1170608, 1269325, 1003596, 1300968].map(film);
+      const today = days()[0];
+      const home = CINEMAS[0];
+      const nextShow = (f) => shows(f, home, today).find((s) => !s.past) || { ...shows(f, home, days()[1])[0], tomorrow: true };
+
+      const media = $("#hero-media");
+      const body = $("#hero-body");
+      const pager = $("#pager");
+      const hero = $("#hero");
+      media.innerHTML = FEATURED.map(
+        (f, i) =>
+          `<img src="${IMG}w1280${f.backdrop}" srcset="${IMG}w780${f.backdrop} 780w, ${IMG}w1280${f.backdrop} 1280w, ${IMG}original${f.backdrop} 2400w" sizes="100vw" alt="" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} />`,
+      ).join("");
+      pager.innerHTML = FEATURED.map((f, i) => `<button role="tab" aria-label="${esc(f.title)}"><img src="${IMG}w300${f.backdrop}" alt="" loading="lazy" /></button>`).join("");
+
+      const heroBody = (f) => {
+        const s = nextShow(f);
+        return `<p class="kicker">In cinemas now</p>
+          <h1 class="hero-title">${f.logo ? `<img src="${IMG}w500${f.logo}" alt="${esc(f.title)}" />` : esc(f.title)}</h1>
+          <p class="hero-meta"><span class="rate">${I.star}${f.rating.toFixed(1)}</span><span>${meta(f)}</span></p>
+          <p class="hero-copy">${esc(f.overview)}</p>
+          <div class="hero-cta">
+            <a class="btn btn-primary" href="film.html?id=${f.id}#showtimes">${I.ticket}Book tickets</a>
+            <button class="btn btn-ghost" data-trailer="${f.trailer || ""}" ${f.trailer ? "" : "hidden"}>${I.play}Trailer</button>
+            <span class="hero-next"><b class="num">${s.tomorrow ? "Tomorrow " : ""}${time12(s.t)}</b>Next show, ${s.hall}</span>
+          </div>`;
+      };
+
+      let cur = -1;
+      let timer;
+      const DUR = 8000;
+      const show = (i) => {
+        if (i === cur) return;
+        cur = i;
+        media.querySelectorAll("img").forEach((im, k) => {
+          im.classList.toggle("on", k === i);
+          if (k === i) im.loading = "eager";
+        });
+        pager.querySelectorAll("button").forEach((b, k) => (k === i ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current")));
+        body.classList.add("out");
+        setTimeout(
+          () => {
+            body.innerHTML = heroBody(FEATURED[i]);
+            body.querySelector("[data-trailer]").onclick = (e) => openTrailer(e.currentTarget.dataset.trailer);
+            requestAnimationFrame(() => body.classList.remove("out"));
+          },
+          body.innerHTML ? 260 : 0,
+        );
+        hero.style.setProperty("--dur", DUR + "ms");
+        clearTimeout(timer);
+        if (!reduced) timer = setTimeout(() => !hero.classList.contains("paused") && show((cur + 1) % FEATURED.length), DUR);
+      };
+      pager.querySelectorAll("button").forEach((b, i) => (b.onclick = () => show(i)));
+      hero.addEventListener("pointerenter", (e) => e.pointerType === "mouse" && hero.classList.add("paused"));
+      hero.addEventListener("pointerleave", () => {
+        hero.classList.remove("paused");
+        clearTimeout(timer);
+        if (!reduced) timer = setTimeout(() => show((cur + 1) % FEATURED.length), 2500);
+      });
+      let sx = 0;
+      hero.addEventListener("touchstart", (e) => (sx = e.touches[0].clientX), { passive: true });
+      hero.addEventListener("touchend", (e) => {
+        const dx = e.changedTouches[0].clientX - sx;
+        if (Math.abs(dx) > 50) show((cur + (dx < 0 ? 1 : FEATURED.length - 1)) % FEATURED.length);
+      });
+      show(0);
+
+      let trailerOpen;
+      const openTrailer = (key) => {
+        document.querySelectorAll("#t-scrim,#t-sheet").forEach((n) => n.remove());
+        trailerOpen = trailer(key);
+        trailerOpen();
+      };
+
+      $("#rail-now").innerHTML = FILMS.nowShowing
+        .map((f, i) => {
+          const s = shows(f, home, today).filter((x) => !x.past);
+          const hot = s.some((x) => x.left < 0.3);
+          return `<a href="film.html?id=${f.id}">
+            <div class="lift">${hot ? `<span class="tag hot"><i class="dot"></i>Filling fast</span>` : ""}<img src="${IMG}w500${f.poster}" alt="" loading="lazy" style="view-transition-name: poster-${f.id}" /></div>
+            <p class="card-title">${esc(f.title)}</p>
+            <p class="card-meta">${LANGS[f.lang]} · ${runtime(f.runtime)}</p>
+          </a>`;
+        })
+        .join("");
+
+      const upcoming = FILMS.nowShowing
+        .flatMap((f) => shows(f, home, today).filter((s) => !s.past).map((s) => ({ f, s, day: 0 })))
+        .concat(FILMS.nowShowing.flatMap((f) => shows(f, home, days()[1]).map((s) => ({ f, s, day: 1 }))))
+        .sort((a, b) => a.s.at - b.s.at)
+        .filter((x, i, a) => a.findIndex((y) => y.f === x.f) === i)
+        .slice(0, 8);
+      $("#rail-tonight").innerHTML = upcoming
+        .map(({ f, s, day }) => {
+          const mins = Math.round((s.at - Date.now()) / 60000);
+          const [cls, label] = availability(s.left);
+          const when = day ? `<b>${time12(s.t).replace(" ", "&nbsp;")}</b>tomorrow` : mins < 60 ? `in <b>${mins} min</b>` : `in <b>${Math.floor(mins / 60)}h ${mins % 60}m</b>`;
+          return `<a href="seats.html?id=${f.id}&t=${s.t}&hall=${encodeURIComponent(s.hall)}">
+            <div class="lift">
+              <span class="countdown num">${when}</span>
+              <img src="${IMG}w780${f.backdrop}" alt="" loading="lazy" />
+              <div class="over">
+                <h3>${esc(f.title)}</h3>
+                <div class="where"><span class="num">${time12(s.t)} · ${s.hall}</span><span class="${cls}"><i class="dot"></i>${label}</span></div>
+              </div>
+            </div>
+          </a>`;
+        })
+        .join("");
+
+      $("#rail-soon").innerHTML = FILMS.comingSoon
+        .map((f) => {
+          const d = new Date(f.release);
+          return `<div>
+            <div class="lift">
+              <img src="${IMG}w1280${f.backdrop}" alt="" loading="lazy" />
+              <div class="over">
+                <div><h3>${esc(f.title)}</h3><div class="when">${d.toLocaleDateString("en-IN", { day: "numeric", month: "long" })} · ${LANGS[f.lang] || f.lang}</div></div>
+                <button class="remind" aria-pressed="false">${I.bell}<span>Remind me</span></button>
+              </div>
+            </div>
+          </div>`;
+        })
+        .join("");
+      document.querySelectorAll(".remind").forEach(
+        (b) =>
+          (b.onclick = () => {
+            const on = b.getAttribute("aria-pressed") !== "true";
+            b.setAttribute("aria-pressed", on);
+            b.innerHTML = `${on ? I.check : I.bell}<span>${on ? "Reminder set" : "Remind me"}</span>`;
+          }),
+      );
+
+      const plan = (c) => {
+        const cols = c.perRow;
+        const rows = c.rows;
+        const gap = 7;
+        const w = cols * gap + c.aisles.length * gap + 8;
+        const out = [];
+        for (let r = 0; r < rows; r++) {
+          let x = 4;
+          for (let s = 0; s < cols; s++) {
+            if (c.aisles.includes(s)) x += gap;
+            out.push(`<circle cx="${x + 3}" cy="${22 + r * gap}" r="2.1" style="--r:${r}" class="${r >= rows - 2 ? "rec" : ""}"/>`);
+            x += gap;
+          }
+        }
+        const h = 22 + rows * gap;
+        return `<svg class="plan" viewBox="0 0 ${w} ${Math.max(h, 0.62 * w)}" aria-hidden="true"><path class="scr" d="M${w * 0.14} 8 Q ${w / 2} 2 ${w * 0.86} 8"/>${out.join("")}</svg>`;
+      };
+      $("#halls").innerHTML = CINEMAS.map(
+        (c, i) => `<a class="hall" href="#">
+          ${i === 0 ? '<span class="near">Nearest</span>' : ""}
+          ${plan(c)}
+          <h3>${c.name.replace("Interval ", "")}</h3>
+          <p class="area">${c.area}</p>
+          <p class="feats">${c.amenities.join(" · ")}</p>
+          <div class="foot">Showtimes <span>${c.km}</span></div>
+        </a>`,
+      ).join("");
+
+      $("#rail-offers").innerHTML = [
+        ["₹149", "Tuesday seats", "Every Classic seat, every show, every Tuesday.", "", "var(--tungsten)"],
+        ["20%", "Off with HDFC cards", "Up to ₹150 off on two or more tickets, weekends.", "HDFC20", "var(--sage)"],
+        ["2+1", "Family nights", "Book three Prime seats, pay for two. Sundays before 6 PM.", "FAMILY3", "var(--coral)"],
+        ["Free", "Chai at the interval", "Show your e-ticket at the café counter after 9 PM.", "", "#e8dcc8"],
+      ]
+        .map(([big, h, p, code, c]) => `<a class="offer" href="#" style="--c:${c}"><span class="big">${big}</span><h3>${h}</h3><p>${p}</p>${code ? `<code>${code}</code>` : ""}</a>`)
+        .join("");
+
+      railNav();
+      tilt();
+      footer();
+      initChat();
+    </script>
+  </body>
+</html>
