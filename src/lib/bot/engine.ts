@@ -4,6 +4,7 @@ import { db, schema } from "@/db";
 import { getLLM, LLMUnavailableError, type LLMMessage } from "@/lib/ai/gemini";
 import { publish } from "@/lib/realtime/bus";
 import { getBotSettings } from "@/lib/settings";
+import { fmtIST } from "@/lib/time";
 import type { ChatCard, ChatStreamEvent, Language } from "@/lib/types";
 import { botMessages } from "@/messages/bot";
 import {
@@ -14,6 +15,7 @@ import {
   guided,
   handoff,
   looksLikeInjection,
+  contextReplies,
   menuReplies,
   pageGreeting,
   parseCommand,
@@ -120,6 +122,31 @@ function pickLanguage(text: string, previous: Language | null): Language {
   return g.language;
 }
 
+/** What a card showed, compact enough for the model's history (keeps ids so it can refer back). */
+function cardDigest(c: ChatCard): string {
+  switch (c.kind) {
+    case "showtimes":
+      return `showtimes ${c.groups
+        .flatMap((g) =>
+          g.shows.map(
+            (x) =>
+              `${(g.film ?? c.film)?.title ?? ""} ${g.cinema.name} ${fmtIST(x.startsAt, "EEE h:mm a")} show_id=${x.id}`,
+          ),
+        )
+        .slice(0, 12)
+        .join("; ")}`;
+    case "films":
+      return `films ${c.films.map((f) => f.title).join(", ")}`;
+    case "seat_map":
+      return `seat map show_id=${c.showId} suggested ${c.suggested.join(",")}`;
+    case "booking":
+    case "ticket":
+      return `booking ${c.code} ${c.status}`;
+    default:
+      return c.kind;
+  }
+}
+
 async function loadHistory(
   conv: ConversationRow,
   ctx: BotContext,
@@ -145,11 +172,11 @@ async function loadHistory(
   const out: LLMMessage[] = [];
   for (const m of rows.reverse()) {
     if (m.id === excludeId) continue;
-    const kinds = (m.cards as ChatCard[]).map((c) => c.kind);
+    const digest = (m.cards as ChatCard[]).map(cardDigest).join(" ");
     const text =
       m.role === "staff"
         ? `[Box office staff] ${m.content}`
-        : `${m.content}${kinds.length ? ` [shown: ${kinds.join(", ")}]` : ""}`;
+        : `${m.content}${digest ? ` [shown: ${digest}]` : ""}`;
     if (!text.trim()) continue;
     const role = m.role === "user" ? "user" : "model";
     const last = out[out.length - 1];
@@ -366,7 +393,7 @@ async function turn(input: TurnInput, emit: (e: ChatStreamEvent) => void) {
   }
 
   if (wasBot && tc.conv.status === "waiting_human" && s.text.length) ctx.handoffPending = true;
-  const replies = s.replies ?? menuReplies(t);
+  const replies = s.replies ?? (await contextReplies(s));
   const content = s.text.join(" ").trim();
   const [botMsg] =
     content || s.cards.length

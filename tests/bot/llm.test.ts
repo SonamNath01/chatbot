@@ -60,14 +60,17 @@ describe("Gemini orchestration (stubbed)", () => {
   it("books end to end: the model holds seats, the user confirms, payment completes", async () => {
     const script = [
       {
-        calls: [{ name: "suggest_best_seats", args: { show_id: "", count: 2, category: "prime" } }],
+        calls: [
+          {
+            name: "suggest_best_seats",
+            args: { show_id: fx.show.id, count: 2, category: "prime" },
+          },
+        ],
       },
-      { calls: [{ name: "hold_seats", args: { show_id: "", seats: ["E4", "E5"] } }] },
+      { calls: [{ name: "hold_seats", args: { show_id: fx.show.id, seats: ["E4", "E5"] } }] },
       { calls: [{ name: "create_payment", args: { phone: "9876543210" } }] },
       { text: "E4 and E5 are yours for 7 minutes. Shall I take you to payment?" },
     ];
-    script[0].calls![0].args.show_id = fx.show.id;
-    script[1].calls![0].args.show_id = fx.show.id;
     let i = 0;
     setLLMForTesting(stubLLM(() => script[i++] ?? { text: "Done." }));
     const c = chat();
