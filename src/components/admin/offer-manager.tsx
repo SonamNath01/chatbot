@@ -211,6 +211,11 @@ export function OfferManager(props: {
                     checked={o.active}
                     label={`${o.code} ${o.active ? "on" : "off"}`}
                     disabled={!owns(o) || pending}
+                    title={
+                      canWrite && !owns(o)
+                        ? "Runs beyond your cinema. A super admin can change it."
+                        : undefined
+                    }
                     onClick={() =>
                       run(() => setOfferActive(o.id, !o.active), {
                         success: o.active ? `${o.code} paused.` : `${o.code} is on.`,
