@@ -1,0 +1,416 @@
+import type { LangCode, Script } from "./languages";
+
+const RANGES: [Script, RegExp][] = [
+  ["devanagari", /[\u0900-\u097F]/g],
+  ["bengali", /[\u0980-\u09FF]/g],
+  ["gurmukhi", /[\u0A00-\u0A7F]/g],
+  ["gujarati", /[\u0A80-\u0AFF]/g],
+  ["odia", /[\u0B00-\u0B7F]/g],
+  ["tamil", /[\u0B80-\u0BFF]/g],
+  ["telugu", /[\u0C00-\u0C7F]/g],
+  ["kannada", /[\u0C80-\u0CFF]/g],
+  ["malayalam", /[\u0D00-\u0D7F]/g],
+  ["sinhala", /[\u0D80-\u0DFF]/g],
+  ["arabic", /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/g],
+  ["olchiki", /[\u1C50-\u1C7F]/g],
+  ["meetei", /[\uABC0-\uABFF\uAAE0-\uAAFF]/g],
+  ["cyrillic", /[\u0400-\u04FF]/g],
+  ["hangul", /[\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F]/g],
+  ["japanese", /[\u3040-\u30FF]/g],
+  ["han", /[\u4E00-\u9FFF]/g],
+  ["latin", /[A-Za-z\u00C0-\u024F]/g],
+];
+
+/** Each script and how many letters of it the text has, most first. */
+export function scriptCounts(text: string): [Script, number][] {
+  return RANGES.map(([s, re]) => [s, text.match(re)?.length ?? 0] as [Script, number])
+    .filter(([, n]) => n > 0)
+    .sort((a, b) => b[1] - a[1]);
+}
+
+const ONLY: Partial<Record<Script, LangCode>> = {
+  gujarati: "gu",
+  gurmukhi: "pa",
+  odia: "or",
+  tamil: "ta",
+  telugu: "te",
+  kannada: "kn",
+  malayalam: "ml",
+  sinhala: "si",
+  olchiki: "sat",
+  meetei: "mni",
+  cyrillic: "ru",
+  hangul: "ko",
+  japanese: "ja",
+};
+
+/** Common words that tell languages sharing a script apart. */
+export const NATIVE_WORDS: Partial<Record<LangCode, string[]>> = {
+  hi: [
+    "है",
+    "हैं",
+    "मुझे",
+    "क्या",
+    "नहीं",
+    "चाहिए",
+    "और",
+    "का",
+    "की",
+    "के",
+    "में",
+    "कितने",
+    "कैसे",
+    "हूँ",
+    "हम",
+    "आप",
+    "कहाँ",
+    "कब",
+    "मेरा",
+    "मेरी",
+    "दीजिए",
+    "बताइए",
+    "चाहता",
+    "चाहती",
+  ],
+  mr: [
+    "आहे",
+    "आहेत",
+    "मला",
+    "तुम्ही",
+    "काय",
+    "नाही",
+    "पाहिजे",
+    "आणि",
+    "कसे",
+    "किती",
+    "उद्या",
+    "मी",
+    "आम्ही",
+    "होईल",
+    "करायचे",
+    "कुठे",
+    "केव्हा",
+    "माझे",
+    "माझी",
+    "द्या",
+    "सांगा",
+    "हवे",
+    "हवी",
+    "चे",
+    "ची",
+    "ला",
+  ],
+  ne: [
+    "छ",
+    "छन्",
+    "हो",
+    "मलाई",
+    "तपाईं",
+    "तपाईंलाई",
+    "गर्नु",
+    "कति",
+    "भयो",
+    "हुन्छ",
+    "चाहिन्छ",
+    "भोलि",
+    "म",
+    "हामी",
+    "कहाँ",
+    "छैन",
+    "गर्न",
+    "दिनुहोस्",
+    "मेरो",
+    "कसरी",
+    "कहिले",
+    "पनि",
+  ],
+  sa: [
+    "अस्ति",
+    "अहम्",
+    "किम्",
+    "भवति",
+    "इति",
+    "च",
+    "वा",
+    "नमः",
+    "कृपया",
+    "अद्य",
+    "श्वः",
+    "कुत्र",
+    "कदा",
+    "अस्मि",
+    "सन्ति",
+    "इच्छामि",
+    "भवान्",
+    "मम",
+    "कति",
+    "अपि",
+    "न",
+    "वदतु",
+  ],
+  mai: [
+    "अछि",
+    "छथि",
+    "हम",
+    "अहाँ",
+    "कतेक",
+    "चाही",
+    "छी",
+    "कतय",
+    "काल्हि",
+    "आइ",
+    "नहि",
+    "करू",
+    "अपने",
+    "हमरा",
+    "अहाँक",
+    "हमर",
+    "कहिया",
+    "कोना",
+    "सकैत",
+  ],
+  kok: [
+    "आसा",
+    "आसात",
+    "म्हाका",
+    "तुका",
+    "किदें",
+    "जाय",
+    "ना",
+    "कितें",
+    "फाल्यां",
+    "आयज",
+    "खंय",
+    "कशें",
+    "हांव",
+    "तुमी",
+    "म्हजें",
+    "म्हजी",
+    "दियात",
+    "सांगात",
+    "जाता",
+  ],
+  doi: [
+    "ऐ",
+    "मिगी",
+    "तुसें",
+    "किन्ना",
+    "कुत्थें",
+    "अज्ज",
+    "कल्ल",
+    "नेईं",
+    "चाहिदा",
+    "चाहिदे",
+    "तुसाँ",
+    "मेरा",
+    "दस्सो",
+    "करो",
+    "होग",
+    "केह्",
+    "किन्नियां",
+    "असें",
+  ],
+  brx: [
+    "आं",
+    "नों",
+    "दं",
+    "मा",
+    "बेसेबां",
+    "गैया",
+    "नाङो",
+    "मोनसे",
+    "दिनै",
+    "गाबोन",
+    "जायो",
+    "आंनो",
+    "नोंथां",
+    "बबेयाव",
+    "मोब्लाबा",
+    "हो",
+    "बुङो",
+    "खालाम",
+  ],
+  bn: [
+    "আমি",
+    "আমার",
+    "আপনি",
+    "কি",
+    "কী",
+    "কেন",
+    "কোথায়",
+    "কবে",
+    "চাই",
+    "আছে",
+    "নেই",
+    "কত",
+    "আজ",
+    "কাল",
+    "দেখতে",
+    "করতে",
+    "বলুন",
+    "টিকিট",
+    "দিন",
+    "হবে",
+  ],
+  as: [
+    "মই",
+    "মোৰ",
+    "আপুনি",
+    "কিমান",
+    "লাগে",
+    "আছে",
+    "নাই",
+    "ক'ত",
+    "কেতিয়া",
+    "আজি",
+    "কালি",
+    "কৰিব",
+    "চাব",
+    "টিকট",
+    "দিয়ক",
+    "হ'ব",
+    "কওক",
+    "এখন",
+  ],
+  mni: ["ꯑꯩ", "ꯑꯗꯣꯝ", "ꯀꯔꯤ", "ꯀꯗꯥꯏ", "ꯌꯥꯝ", "ꯃꯇꯝ"],
+  ur: [
+    "ہے",
+    "ہیں",
+    "مجھے",
+    "کیا",
+    "نہیں",
+    "چاہیے",
+    "اور",
+    "کا",
+    "کی",
+    "کے",
+    "میں",
+    "کتنے",
+    "کیسے",
+    "آپ",
+    "کہاں",
+    "کب",
+    "میرا",
+    "شکریہ",
+    "ٹکٹ",
+  ],
+  sd: [
+    "آهي",
+    "آهن",
+    "مون",
+    "ڇا",
+    "نه",
+    "گهرجي",
+    "۽",
+    "جو",
+    "جي",
+    "۾",
+    "ڪيترا",
+    "ڪيئن",
+    "توهان",
+    "ڪٿي",
+    "ڪڏهن",
+    "منهنجو",
+    "ٽڪيٽ",
+  ],
+  ks: [
+    "چھ",
+    "چھُ",
+    "مےٚ",
+    "کیاہ",
+    "نہٕ",
+    "گژھ",
+    "تہٕ",
+    "ہُنٛد",
+    "کوت",
+    "کر",
+    "توہہِ",
+    "میون",
+    "ٹِکٹ",
+    "کٲشُر",
+    "ییٚلہِ",
+  ],
+  ar: [
+    "هل",
+    "في",
+    "من",
+    "إلى",
+    "على",
+    "أريد",
+    "تذكرة",
+    "تذاكر",
+    "اليوم",
+    "غدا",
+    "كم",
+    "متى",
+    "أين",
+    "شكرا",
+    "مرحبا",
+    "الفيلم",
+    "السينما",
+    "هذا",
+    "ما",
+    "عرض",
+  ],
+};
+
+const SHARED: Partial<Record<Script, LangCode[]>> = {
+  devanagari: ["hi", "mr", "ne", "sa", "mai", "kok", "doi", "brx"],
+  bengali: ["bn", "as", "mni"],
+  arabic: ["ur", "sd", "ks", "ar"],
+};
+
+const words = (text: string) =>
+  text
+    .normalize("NFC")
+    .split(/[\s,.!?।॥؟،"'“”()\-:;]+/)
+    .filter(Boolean);
+
+function byWords(
+  text: string,
+  candidates: LangCode[],
+  extra?: Partial<Record<LangCode, Set<string>>>,
+) {
+  const ws = words(text);
+  let best: LangCode = candidates[0];
+  let top = 0;
+  for (const c of candidates) {
+    const lex = new Set([...(NATIVE_WORDS[c] ?? []), ...(extra?.[c] ?? [])]);
+    const n = ws.filter((w) => lex.has(w)).length;
+    if (n > top) [best, top] = [c, n];
+  }
+  return { lang: best, hits: top };
+}
+
+/** The language of non-Latin text, from its script and, where scripts are shared, its words. */
+export function nativeLanguage(
+  text: string,
+  extra?: Partial<Record<LangCode, Set<string>>>,
+): { lang: LangCode; script: Script; confidence: number } | null {
+  const [top] = scriptCounts(text).filter(([s]) => s !== "latin");
+  if (!top) return null;
+  const [script, n] = top;
+  const conf = Math.min(1, 0.5 + n / 20);
+  if (script === "han")
+    return { lang: /[\u3040-\u30FF]/.test(text) ? "ja" : "zh", script, confidence: conf };
+  const only = ONLY[script];
+  if (only) return { lang: only, script, confidence: conf };
+  if (script === "bengali" && /[\u09F0\u09F1]/.test(text))
+    return { lang: "as", script, confidence: conf };
+  if (script === "arabic") {
+    if (/[ڄڃڇڙٻڀٺٽٿڦڪڳڱڏڌڊ]/.test(text)) return { lang: "sd", script, confidence: conf };
+    if (/[ٲٳۄؠێۆ]|\u065A|\u065B|\u0654\u0650/.test(text))
+      return { lang: "ks", script, confidence: conf };
+  }
+  const candidates = SHARED[script] ?? [];
+  const r = byWords(text, candidates, extra);
+  if (script === "arabic" && !r.hits) {
+    const urdu = /[ٹڈڑںےھ]/.test(text);
+    return {
+      lang: urdu ? "ur" : /[ةأإى]/.test(text) ? "ar" : "ur",
+      script,
+      confidence: conf * 0.8,
+    };
+  }
+  return { lang: r.lang, script, confidence: r.hits ? conf : conf * 0.6 };
+}
