@@ -36,9 +36,9 @@
     ],
     "formats": [
       "2d",
-      "laser",
       "vistara",
       "rumble",
+      "laser",
       "3d"
     ],
     "runtimeMin": 152,
@@ -152,9 +152,9 @@
     ],
     "formats": [
       "2d",
-      "laser",
       "vistara",
       "rumble",
+      "laser",
       "3d"
     ],
     "runtimeMin": 151,
@@ -262,9 +262,9 @@
     ],
     "formats": [
       "2d",
-      "laser",
       "vistara",
       "rumble",
+      "laser",
       "3d"
     ],
     "runtimeMin": 159,
@@ -375,9 +375,9 @@
     ],
     "formats": [
       "2d",
-      "laser",
       "vistara",
       "rumble",
+      "laser",
       "3d"
     ],
     "runtimeMin": 195,
@@ -489,8 +489,8 @@
     ],
     "formats": [
       "2d",
-      "laser",
-      "vistara"
+      "vistara",
+      "laser"
     ],
     "runtimeMin": 128,
     "certificate": "A",
@@ -590,9 +590,9 @@
     ],
     "formats": [
       "2d",
-      "laser",
       "vistara",
       "rumble",
+      "laser",
       "3d"
     ],
     "runtimeMin": 132,
@@ -1970,9 +1970,9 @@
     ],
     "formats": [
       "2d",
-      "laser",
       "vistara",
       "rumble",
+      "laser",
       "3d"
     ],
     "runtimeMin": 120,

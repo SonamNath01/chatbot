@@ -252,10 +252,11 @@ function formats(d: Details, big: boolean): FilmFormat[] {
   const spectacle = g.some((x) =>
     ["Action", "Adventure", "Science Fiction", "Fantasy", "Animation"].includes(x),
   );
-  const out: FilmFormat[] = ["2d", "laser"];
+  const out: FilmFormat[] = ["2d"];
   if (big) out.push("vistara");
   if (big && g.some((x) => ["Action", "Adventure", "Science Fiction", "Horror"].includes(x)))
     out.push("rumble");
+  out.push("laser");
   if (spectacle && (d.original_language === "en" || big)) out.push("3d");
   return out;
 }
