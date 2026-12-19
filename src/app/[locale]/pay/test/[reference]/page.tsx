@@ -5,7 +5,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { TestPayLink } from "@/components/booking/test-pay-link";
 import { db, schema } from "@/db";
-import { gatewayName } from "@/lib/booking/gateway";
+import { testGatewayEnabled } from "@/lib/booking/gateway";
 import { signBookingAccess } from "@/lib/booking/tickets";
 import { isLocale } from "@/lib/i18n";
 import { getBookingMessages } from "@/messages/booking";
@@ -16,7 +16,7 @@ async function Pay({ params }: { params: PageProps<"/[locale]/pay/test/[referenc
   const { locale, reference } = await params;
   if (!isLocale(locale) || !/^plink_test_[0-9a-f]{32}$/.test(reference)) notFound();
   await connection();
-  if (gatewayName() !== "test") notFound();
+  if (!testGatewayEnabled()) notFound();
   const payment = await db.query.payments.findFirst({
     where: and(eq(schema.payments.paymentLinkId, reference), eq(schema.payments.provider, "test")),
   });

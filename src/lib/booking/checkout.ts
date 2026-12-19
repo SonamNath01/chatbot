@@ -4,7 +4,7 @@ import { db, schema } from "@/db";
 import { istDayOfWeek, istMinuteOfDay } from "@/lib/time";
 import type { Channel, Language, PriceBreakdown, PriceLine } from "@/lib/types";
 import { BookingError } from "./errors";
-import { createOrder, gatewayName } from "./gateway";
+import { assertPaymentsAvailable, createOrder, gatewayName } from "./gateway";
 import { getSessionHolds, getShowContext, isUniqueViolation, pricesForShow } from "./holds";
 import { evaluateOffer, type OfferLike } from "./offers";
 import { buildBreakdown, PAYMENT_GRACE_MINUTES } from "./pricing";
@@ -116,6 +116,7 @@ export async function createBooking(input: OrderInput & { language?: Language; c
   const phone = normalisePhone(input.contact?.phone);
   const email = input.contact?.email?.trim().toLowerCase() || null;
   if (!phone && !email) throw new BookingError("CONTACT_REQUIRED", "Add a phone number or email so we can send your ticket.");
+  assertPaymentsAvailable();
 
   const quote = await quoteOrder({ ...input, contact: { phone, email } });
   if (input.offerCode && quote.offerError) throw new BookingError("OFFER_INVALID", quote.offerError.message, quote.offerError);
