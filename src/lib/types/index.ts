@@ -1,0 +1,242 @@
+export type Locale = "en" | "hi" | "gu";
+export type Language = "en" | "hi" | "gu" | "hinglish" | "gujlish";
+export type SeatCategory = "classic" | "prime" | "recliner" | "wheelchair" | "companion";
+export type FilmFormat = "2d" | "3d" | "vistara" | "rumble" | "laser";
+export type Certificate = "U" | "UA7+" | "UA13+" | "UA16+" | "A";
+export type BookingStatus = "pending" | "paid" | "cancelled" | "refunded" | "checked_in" | "expired" | "failed";
+export type Channel = "web" | "whatsapp" | "box_office" | "admin";
+export type StaffRole = "super_admin" | "manager" | "box_office" | "analyst";
+export type L10n = Record<Locale, string>;
+
+/* ---------- Screen layout (stored as JSON on screens.layout) ---------- */
+
+export interface LayoutSeat {
+  /** Seat number printed on the seat. Omit for gaps. */
+  n: number;
+  /** Grid column (0-based). Gaps and aisles are columns with no seat. */
+  col: number;
+  category?: SeatCategory;
+  /** Two seats sharing a pairId are a love-seat / recliner pair. */
+  pair?: string;
+  blocked?: boolean;
+}
+
+export interface LayoutRow {
+  /** Row letter as printed, e.g. "A". */
+  label: string;
+  /** Default category for seats in this row. */
+  category: SeatCategory;
+  seats: LayoutSeat[];
+  /** Extra vertical gap before this row, in grid units (walkways). */
+  gapBefore?: number;
+}
+
+export interface ScreenLayout {
+  version: 1;
+  /** Total grid columns (seat columns + aisle columns). */
+  columns: number;
+  /** Rows from the screen (front) to the back. */
+  rows: LayoutRow[];
+  /** Column indices that are aisles, for rendering hints. */
+  aisles: number[];
+  /** Where entries/exits are, for drawing. */
+  exits?: { side: "left" | "right" | "back"; afterRow?: string }[];
+}
+
+/* ---------- Seat map payload (API + chat + site) ---------- */
+
+export type SeatState = "available" | "selected" | "held" | "booked" | "blocked";
+
+export interface SeatMapSeat {
+  id: string;
+  label: string;
+  row: string;
+  number: number;
+  category: SeatCategory;
+  x: number;
+  y: number;
+  pricePaise: number;
+  state: Exclude<SeatState, "selected">;
+  /** True if held by the requesting session. */
+  mine?: boolean;
+  pairId?: string | null;
+}
+
+export interface SeatMapData {
+  showId: string;
+  screen: { id: string; name: string; number: number; columns: number; rowCount: number; aisles: number[] };
+  rows: { label: string; y: number }[];
+  seats: SeatMapSeat[];
+  categories: { category: SeatCategory; pricePaise: number; available: number; total: number }[];
+  holdExpiresAt: string | null;
+  generatedAt: string;
+}
+
+/* ---------- Films ---------- */
+
+export interface FilmPalette {
+  ground: string;
+  ink: string;
+  accent: string;
+  motif: "circle" | "horizon" | "grid" | "figure" | "stripes" | "stack" | "orbit" | "window";
+}
+
+/* ---------- Pricing ---------- */
+
+export interface PriceLine {
+  label: string;
+  qty: number;
+  unitPaise: number;
+  totalPaise: number;
+}
+
+export interface PriceBreakdown {
+  seats: { seatId: string; label: string; category: SeatCategory; pricePaise: number }[];
+  ticketsPaise: number;
+  fnb: PriceLine[];
+  fnbPaise: number;
+  discountPaise: number;
+  offer: { code: string; title: string } | null;
+  convenienceFeePaise: number;
+  convenienceGstPaise: number;
+  /** GST already included in ticket & F&B prices, shown for transparency. */
+  includedGstPaise: number;
+  totalPaise: number;
+}
+
+/* ---------- Offers ---------- */
+
+export type OfferBenefit =
+  | { type: "percent"; percent: number; maxPaise?: number; appliesTo: "tickets" | "fnb" | "total" }
+  | { type: "flat"; amountPaise: number; appliesTo: "tickets" | "fnb" | "total" }
+  | { type: "bogo"; category?: SeatCategory }
+  | { type: "seat_price"; pricePaise: number; category?: SeatCategory }
+  | { type: "fnb_combo"; itemSlug: string; pricePaise: number };
+
+export interface OfferEligibility {
+  minTickets?: number;
+  maxTickets?: number;
+  daysOfWeek?: number[];
+  startMinute?: number;
+  endMinute?: number;
+  categories?: SeatCategory[];
+  formats?: FilmFormat[];
+  cinemaIds?: string[];
+  cardBins?: string[];
+  requiresId?: "student" | "senior";
+  minSubtotalPaise?: number;
+  channels?: Channel[];
+  newCustomersOnly?: boolean;
+}
+
+/* ---------- Cancellation ---------- */
+
+export interface CancellationTier {
+  /** Applies when hours-before-show >= minHoursBefore. Tiers are checked from highest first. */
+  minHoursBefore: number;
+  refundPercent: number;
+  /** Fee deducted (per ticket), paise. */
+  feePerTicketPaise: number;
+}
+
+export interface CancellationPolicy {
+  tiers: CancellationTier[];
+  refundConvenienceFee: boolean;
+  refundFnb: boolean;
+}
+
+export interface CancellationQuote {
+  allowed: boolean;
+  reason?: "too_late" | "not_paid" | "already_cancelled" | "show_started";
+  hoursBefore: number;
+  percent: number;
+  feePaise: number;
+  refundPaise: number;
+  paidPaise: number;
+  policyText: string;
+}
+
+/* ---------- Bot ---------- */
+
+export interface BotSettings {
+  greeting: L10n;
+  workingHours: { open: string; close: string; days: number[] };
+  voiceEnabled: boolean;
+  handoffEnabled: boolean;
+  tokenBudget: number;
+}
+
+export interface ChatToolCall {
+  name: string;
+  args: Record<string, unknown>;
+  ok: boolean;
+  ms: number;
+  error?: string;
+}
+
+/**
+ * Rich cards the assistant can attach to a message.
+ * The web widget renders each `kind`; the WhatsApp adapter maps them to interactive messages.
+ */
+export type ChatCard =
+  | { kind: "films"; films: CardFilm[] }
+  | { kind: "showtimes"; film: CardFilm | null; groups: { cinema: CardCinema; date: string; shows: CardShow[] }[] }
+  | { kind: "cinemas"; cinemas: CardCinema[] }
+  | { kind: "seat_map"; showId: string; show: CardShow; film: CardFilm; suggested: string[]; count: number }
+  | { kind: "order_summary"; bookingId: string; film: CardFilm; show: CardShow; cinema: CardCinema; seats: string[]; breakdown: PriceBreakdown; holdExpiresAt: string | null }
+  | { kind: "payment"; bookingId: string; amountPaise: number; orderId: string; provider: "razorpay" | "test"; keyId?: string; paymentLinkUrl?: string }
+  | { kind: "ticket"; bookingId: string; code: string; serial: string; film: CardFilm; show: CardShow; cinema: CardCinema; seats: string[]; qrDataUrl: string; totalPaise: number; status: BookingStatus }
+  | { kind: "refund_quote"; bookingId: string; code: string; quote: CancellationQuote }
+  | { kind: "booking"; bookingId: string; code: string; film: CardFilm; show: CardShow; cinema: CardCinema; seats: string[]; status: BookingStatus; totalPaise: number; refund?: { amountPaise: number; status: string } | null }
+  | { kind: "offers"; offers: { code: string; title: string; description: string; kind: string }[] }
+  | { kind: "handoff"; status: "waiting" | "joined" | "returned" | "callback"; staffName?: string }
+  | { kind: "confirm"; action: "pay" | "cancel"; bookingId: string; prompt: string };
+
+export interface CardFilm {
+  id: string;
+  slug: string;
+  title: string;
+  posterUrl: string;
+  certificate: Certificate;
+  runtimeMin: number;
+  languages: string[];
+  genres: string[];
+}
+
+export interface CardCinema {
+  id: string;
+  slug: string;
+  name: string;
+  city: string;
+  address: string;
+  lat: number;
+  lng: number;
+}
+
+export interface CardShow {
+  id: string;
+  startsAt: string;
+  format: FilmFormat;
+  language: string;
+  screenName: string;
+  cinemaName: string;
+  occupancy: number;
+  minPricePaise: number;
+  soldOut: boolean;
+}
+
+export interface QuickReply {
+  label: string;
+  /** Text sent as the user's message, or a structured action. */
+  value: string;
+}
+
+/** Streaming protocol for POST /api/chat (newline-delimited JSON). */
+export type ChatStreamEvent =
+  | { type: "meta"; conversationId: string; language: Language; status: "bot" | "waiting_human" | "human" | "closed" }
+  | { type: "thinking" }
+  | { type: "token"; text: string }
+  | { type: "card"; card: ChatCard }
+  | { type: "quick_replies"; replies: QuickReply[] }
+  | { type: "done"; messageId: string; language: Language; fallback?: boolean }
+  | { type: "error"; message: string };
