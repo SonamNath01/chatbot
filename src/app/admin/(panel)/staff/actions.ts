@@ -18,13 +18,20 @@ const scopeMsg = { message: "Managers and box office need a cinema.", path: ["ci
 
 const Create = Base.extend({
   email: z.email("That email doesn't look right.").transform((e) => e.toLowerCase()),
-  password: z.string().min(10, "Use at least 10 characters."),
+  password: z
+    .string()
+    .min(10, "Use at least 10 characters.")
+    .max(128, "Use at most 128 characters."),
 }).refine(scoped, scopeMsg);
 
 const Update = Base.extend({
   userId: z.string().min(1),
   active: z.boolean(),
-  password: z.string().min(10, "Use at least 10 characters.").or(z.literal("")),
+  password: z
+    .string()
+    .min(10, "Use at least 10 characters.")
+    .max(128, "Use at most 128 characters.")
+    .or(z.literal("")),
 }).refine(scoped, scopeMsg);
 
 export async function createStaff(input: z.input<typeof Create>) {

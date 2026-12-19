@@ -233,3 +233,29 @@ describe("cinema scoping (IDOR)", () => {
     expect(c.error).toMatch(/role can't/);
   });
 });
+
+describe("admin input bounds", () => {
+  it("rejects oversized passwords and layout fields before doing any work", async () => {
+    await signInAs("super_admin");
+    const created = await staff.createStaff({
+      name: "Long Password",
+      email: "long@staff.test",
+      role: "analyst",
+      cinemaId: null,
+      password: "x".repeat(100_000),
+    });
+    expect(created.error).toMatch(/at most 128/);
+    const layout = await cinemas.saveLayout({
+      screenId: fx.screen.id,
+      expectedVersion: 1,
+      layout: {
+        version: 1,
+        columns: 4,
+        aisles: [],
+        exits: [{ side: "left", afterRow: "A".repeat(500_000) }],
+        rows: [{ label: "A", category: "classic", seats: [{ n: 1, col: 0 }] }],
+      },
+    });
+    expect(layout.ok).toBe(false);
+  });
+});

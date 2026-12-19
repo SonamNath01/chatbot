@@ -136,7 +136,13 @@ const LayoutInput = z
       aisles: z.array(z.number().int().min(0)).max(12),
       exits: z
         .array(
-          z.object({ side: z.enum(["left", "right", "back"]), afterRow: z.string().optional() }),
+          z.object({
+            side: z.enum(["left", "right", "back"]),
+            afterRow: z
+              .string()
+              .regex(/^[A-Z]{1,2}$/)
+              .optional(),
+          }),
         )
         .optional(),
       rows: z
