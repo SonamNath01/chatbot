@@ -1,5 +1,9 @@
 import { IntervalCard } from "@/components/ui/interval-card";
 
 export default function Loading() {
-  return <IntervalCard className="loader-delay" />;
+  return (
+    <div className="min-h-svh">
+      <IntervalCard className="loader-delay" />
+    </div>
+  );
 }
