@@ -4,10 +4,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export default function Loading() {
   return (
-    <Container className="pt-10 md:pt-16">
-      <Skeleton className="h-3 w-16" />
-      <Skeleton className="mt-4 h-24 w-72 max-w-full md:h-36" />
-      <div className="mt-10 md:mt-14">
+    <Container className="pt-[60px] lg:pt-[68px]">
+      <Skeleton className="mt-10 h-16 w-56 max-w-full md:mt-16 md:h-24" />
+      <Skeleton className="mt-4 h-5 w-96 max-w-full" />
+      <div className="mt-8 md:mt-10">
         <FilmBrowserSkeleton />
       </div>
     </Container>
