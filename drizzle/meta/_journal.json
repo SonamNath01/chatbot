@@ -15,6 +15,13 @@
       "when": 1797673007669,
       "tag": "0001_conscious_master_chief",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797710565143,
+      "tag": "0002_round_firebird",
+      "breakpoints": true
     }
   ]
 }
