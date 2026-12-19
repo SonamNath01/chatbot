@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Interval · Design directions</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link id="fonts" rel="stylesheet" />
+    <style>
+      :root {
+        --canvas: #f2f1ee;
+        --sheet: #fff;
+        --ink: #141414;
+        --ink-2: #5c5a55;
+        --line: #e2e0da;
+        color-scheme: light;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      body {
+        background: var(--canvas);
+        color: var(--ink);
+        font:
+          400 16px/1.55 -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          Roboto,
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      main {
+        max-width: 1480px;
+        margin: 0 auto;
+        padding: clamp(24px, 5vw, 72px) clamp(16px, 4vw, 56px) 96px;
+      }
+      header {
+        display: grid;
+        gap: 12px;
+        max-width: 760px;
+        margin-bottom: clamp(32px, 6vw, 72px);
+      }
+      h1 {
+        font-size: clamp(32px, 5vw, 56px);
+        line-height: 1.05;
+        font-weight: 650;
+        letter-spacing: -0.03em;
+      }
+      header p {
+        color: var(--ink-2);
+        font-size: clamp(16px, 1.4vw, 19px);
+        max-width: 62ch;
+      }
+      .concept {
+        display: grid;
+        grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+        gap: clamp(20px, 3vw, 48px);
+        align-items: start;
+        padding: clamp(16px, 2vw, 28px);
+        background: var(--sheet);
+        border-radius: 22px;
+        box-shadow:
+          0 1px 2px rgba(20, 18, 12, 0.05),
+          0 18px 40px -24px rgba(20, 18, 12, 0.18);
+        margin-bottom: clamp(20px, 3vw, 36px);
+        opacity: 0;
+        transform: translateY(16px);
+        animation: rise 600ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+      }
+      .concept:nth-child(2) {
+        animation-delay: 80ms;
+      }
+      .concept:nth-child(3) {
+        animation-delay: 160ms;
+      }
+      @keyframes rise {
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      .preview {
+        display: block;
+        position: relative;
+        aspect-ratio: 16 / 10;
+        border-radius: 14px;
+        overflow: hidden;
+        background: #1b1b1d;
+        transition: transform 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      .preview:hover {
+        transform: scale(1.01);
+      }
+      .preview:active {
+        transform: scale(0.99);
+      }
+      .preview iframe {
+        position: absolute;
+        inset: 0 auto auto 0;
+        width: 1440px;
+        height: 900px;
+        border: 0;
+        transform-origin: 0 0;
+        pointer-events: none;
+      }
+      .body {
+        display: grid;
+        gap: 18px;
+        padding-top: 4px;
+      }
+      .tag {
+        color: var(--ink-2);
+        font-size: 15px;
+      }
+      h2 {
+        font-size: clamp(28px, 3vw, 40px);
+        line-height: 1.05;
+        letter-spacing: -0.02em;
+        font-weight: 650;
+      }
+      .idea {
+        font-size: 19px;
+        line-height: 1.4;
+        font-weight: 500;
+      }
+      .why {
+        color: var(--ink-2);
+      }
+      .type {
+        display: grid;
+        gap: 6px;
+        padding: 16px 18px;
+        border-radius: 14px;
+        background: var(--canvas);
+      }
+      .type b {
+        font-size: 26px;
+        line-height: 1.2;
+        font-weight: 600;
+      }
+      .type span {
+        color: var(--ink-2);
+        font-size: 14px;
+      }
+      .swatches {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .swatches i {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+      }
+      nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      nav a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        padding: 0 18px;
+        border-radius: 999px;
+        background: var(--canvas);
+        color: var(--ink);
+        text-decoration: none;
+        font-weight: 550;
+        transition:
+          background 200ms,
+          transform 200ms;
+      }
+      nav a:first-child {
+        background: var(--ink);
+        color: #fff;
+      }
+      nav a:hover {
+        background: var(--line);
+      }
+      nav a:first-child:hover {
+        background: #333;
+      }
+      nav a:active {
+        transform: scale(0.97);
+      }
+      a:focus-visible {
+        outline: 2px solid var(--ink);
+        outline-offset: 3px;
+      }
+      footer {
+        color: var(--ink-2);
+        font-size: 14px;
+      }
+      @media (max-width: 980px) {
+        .concept {
+          grid-template-columns: 1fr;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .concept {
+          animation: none;
+          opacity: 1;
+          transform: none;
+        }
+        .preview,
+        nav a {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Interval, three directions</h1>
+        <p>
+          Three takes on premium clean: big imagery, calm spacing, crisp sans type and quiet motion.
+          Each one is a working prototype with four screens (home, film, seats and the booking
+          assistant) running on real now-showing films. Open any screen and resize from phone to
+          desktop.
+        </p>
+      </header>
+      <section id="list"></section>
+      <footer>
+        Film data and images: TMDB. This product uses the TMDB API but is not endorsed or certified
+        by TMDB.
+      </footer>
+    </main>
+    <script>
+      const SAMPLE = "Book tonight · ટિકિટ બુક કરો · टिकट बुक करें";
+      const CONCEPTS = [
+        {
+          dir: "a",
+          name: "Palette",
+          tag: "Concept A · colour-led",
+          idea: "Each film's own poster colours the cinema, the way Apple Music's now-playing view takes on the album.",
+          why: "A calm stone canvas stays out of the way while every poster lends its colours to the page. The palette is sampled live from the real TMDB poster: a deep shade, a mid tone and a light tint at fixed lightness, so text contrast holds whatever the film. The hero takes on the film's deep shade, every poster in the rail sits on a plate of its own colour, the film page's top section and the seat-map hall wear that colour, and switching films re-themes the page in 600ms. Condensed Archivo gives the titles a cinematic voice. Content reveals with clip-path wipes, seats fill from the bottom up, and the Ask Interval pill expands into the assistant.",
+          font: "Archivo (condensed titles, normal-width UI) with Noto Sans Gujarati and Noto Sans Devanagari, all three on a width axis so every script condenses together",
+          family:
+            '"Archivo", "Noto Sans Gujarati", "Noto Sans Devanagari", sans-serif; font-stretch: 70%',
+          fontCss:
+            "family=Archivo:wdth,wght@62..125,400..700&family=Noto+Sans+Gujarati:wdth,wght@62.5..100,400..700&family=Noto+Sans+Devanagari:wdth,wght@62.5..100,400..700",
+          swatches: ["#E7E4DE", "#F7F5F1", "#1A1918", "#26331B", "#A9C48F"],
+          screens: {
+            home: "home.html",
+            film: "film.html",
+            seats: "seats.html?demo",
+            chat: "chat.html?demo",
+          },
+        },
+        {
+          dir: "b",
+          name: "Dark cinematic",
+          tag: "Concept B · backdrop-led",
+          idea: "The Apple TV app feel: a dark room where full-bleed backdrops and trailers do the talking.",
+          why: "A near-black warm canvas lets real backdrops play edge to edge, with a live hero, quiet rails and a tinted film page. Tungsten amber marks the one thing to press, and selection pops with a spring. The seat map sits under a projected screen with pinch zoom and a price dock, and the assistant opens as a sheet with film cards, showtime chips, a compact seat map and a payment card.",
+          font: "Mona Sans with Anek Gujarati and Anek Devanagari",
+          family: '"Mona Sans", "Anek Gujarati", "Anek Devanagari", sans-serif',
+          fontCss:
+            "family=Mona+Sans:wdth,wght@75..125,400..700&family=Anek+Gujarati:wdth,wght@75..125,400..700&family=Anek+Devanagari:wdth,wght@75..125,400..700",
+          swatches: ["#0A0A09", "#26231F", "#F4F1EA", "#F3B65B", "#FF8F6E"],
+          screens: {
+            home: "index.html",
+            film: "film.html",
+            seats: "seats.html",
+            chat: "index.html#assistant",
+          },
+        },
+        {
+          dir: "c",
+          name: "Light premium",
+          tag: "Concept C · bright and clear",
+          idea: "Apple.com product-page clarity: bright white, huge imagery and nothing in the way.",
+          why: "White paper and soft stone layers put the imagery first, with one ember accent for the action that matters. The film page stacks layered sheets over the backdrop, the seats are raised with a best-seat picker and pinch zoom, and the assistant panel carries film cards, showtimes, a mini seat map and payment in the same calm, bright language.",
+          font: "Anek Latin with Anek Gujarati and Anek Devanagari, one Ek Type superfamily",
+          family: '"Anek Latin", "Anek Gujarati", "Anek Devanagari", sans-serif',
+          fontCss: "family=Anek+Latin:wdth,wght@75..125,400..700",
+          swatches: ["#FFFFFF", "#F5F4F1", "#E8E6E1", "#141414", "#F2541B"],
+          screens: {
+            home: "index.html",
+            film: "film.html",
+            seats: "seats.html",
+            chat: "index.html#chat",
+          },
+        },
+      ];
+      const SCREENS = [
+        ["home", "Home"],
+        ["film", "Film"],
+        ["seats", "Seats"],
+        ["chat", "Assistant"],
+      ];
+
+      document.getElementById("fonts").href =
+        "https://fonts.googleapis.com/css2?" +
+        CONCEPTS.flatMap((c) => c.fontCss.split("&").filter(Boolean)).join("&") +
+        "&display=swap";
+
+      const el = (tag, props = {}, ...kids) => {
+        const n = Object.assign(document.createElement(tag), props);
+        n.append(...kids.filter(Boolean));
+        return n;
+      };
+
+      const list = document.getElementById("list");
+      for (const c of CONCEPTS) {
+        const frame = el("iframe", {
+          src: `${c.dir}/${c.screens.home}`,
+          title: `${c.name} home preview`,
+          tabIndex: -1,
+        });
+        const preview = el(
+          "a",
+          { className: "preview", href: `${c.dir}/${c.screens.home}`, ariaLabel: `Open ${c.name}` },
+          frame,
+        );
+        new ResizeObserver(
+          ([e]) => (frame.style.transform = `scale(${e.contentRect.width / 1440})`),
+        ).observe(preview);
+        const type = el(
+          "div",
+          { className: "type" },
+          el("b", { textContent: SAMPLE, style: `font-family:${c.family}` }),
+          el("span", { textContent: c.font }),
+        );
+        const swatches = el("div", { className: "swatches", ariaLabel: "Colours" });
+        for (const s of c.swatches)
+          swatches.append(el("i", { title: s, style: `background:${s}` }));
+        const nav = el("nav", { ariaLabel: `${c.name} screens` });
+        for (const [file, label] of SCREENS)
+          nav.append(el("a", { href: `${c.dir}/${c.screens[file]}`, textContent: label }));
+        list.append(
+          el(
+            "article",
+            { className: "concept" },
+            preview,
+            el(
+              "div",
+              { className: "body" },
+              el("span", { className: "tag", textContent: c.tag }),
+              el("h2", { textContent: c.name }),
+              el("p", { className: "idea", textContent: c.idea }),
+              el("p", { className: "why", textContent: c.why }),
+              type,
+              swatches,
+              nav,
+            ),
+          ),
+        );
+      }
+    </script>
+  </body>
+</html>
