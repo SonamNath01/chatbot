@@ -7,14 +7,14 @@ const DEVANAGARI: Record<string, string> = {
   क: "k", ख: "kh", ग: "g", घ: "gh", ङ: "n", च: "ch", छ: "chh", ज: "j", झ: "jh", ञ: "n", ट: "t", ठ: "th", ड: "d", ढ: "dh", ण: "n",
   त: "t", थ: "th", द: "d", ध: "dh", न: "n", प: "p", फ: "f", ब: "b", भ: "bh", म: "m", य: "y", र: "r", ल: "l", व: "v",
   श: "sh", ष: "sh", स: "s", ह: "h", "ा": "aa", "ि": "i", "ी": "ee", "ु": "u", "ू": "oo", "े": "e", "ै": "ai", "ो": "o", "ौ": "au",
-  "ं": "n", "ँ": "n", "ः": "h", "्": "", "़": "", "ृ": "ri",
+  "ं": "n", "ँ": "n", "ः": "h", "्": "", "़": "", "ृ": "ri", ऑ: "o", "ॉ": "o", "ॅ": "e",
 };
 const GUJARATI: Record<string, string> = {
   અ: "a", આ: "aa", ઇ: "i", ઈ: "ee", ઉ: "u", ઊ: "oo", એ: "e", ઐ: "ai", ઓ: "o", ઔ: "au", ઋ: "ri",
   ક: "k", ખ: "kh", ગ: "g", ઘ: "gh", ઙ: "n", ચ: "ch", છ: "chh", જ: "j", ઝ: "jh", ઞ: "n", ટ: "t", ઠ: "th", ડ: "d", ઢ: "dh", ણ: "n",
   ત: "t", થ: "th", દ: "d", ધ: "dh", ન: "n", પ: "p", ફ: "f", બ: "b", ભ: "bh", મ: "m", ય: "y", ર: "r", લ: "l", ળ: "l", વ: "v",
   શ: "sh", ષ: "sh", સ: "s", હ: "h", "ા": "aa", "િ": "i", "ી": "ee", "ુ": "u", "ૂ": "oo", "ે": "e", "ૈ": "ai", "ો": "o", "ૌ": "au",
-  "ં": "n", "ઁ": "n", "ઃ": "h", "્": "", "઼": "", "ૃ": "ri",
+  "ં": "n", "ઁ": "n", "ઃ": "h", "્": "", "઼": "", "ૃ": "ri", ઑ: "o", "ૉ": "o", "ૅ": "e",
 };
 const CONSONANT = /[\u0915-\u0939\u0A95-\u0AB9]/;
 const MATRA_OR_VIRAMA = /[\u093E-\u094D\u0ABE-\u0ACD\u0902\u0903\u0A82\u0A83]/;
@@ -69,6 +69,8 @@ function levenshtein(a: string, b: string) {
 
 /** Score 0..1 of how well `query` matches any of the `names`. */
 export function matchScore(query: string, names: string[]) {
+  const raw = query.normalize("NFC").trim().toLowerCase();
+  if (raw && names.some((n) => n.normalize("NFC").trim().toLowerCase() === raw)) return 1;
   const q = foldKey(query);
   if (!q) return 0;
   let best = 0;
@@ -85,6 +87,8 @@ export function matchScore(query: string, names: string[]) {
       const tol = q.length <= 4 ? 1 : q.length <= 8 ? 2 : 3;
       if (d <= tol) best = Math.max(best, 0.75 - d * 0.08);
     }
+    const qWords = q.split(" ");
+    if (qWords.length > 1 && qWords.every((qw) => words.some((w) => w.startsWith(qw) || levenshtein(qw, w) <= (qw.length <= 4 ? 1 : 2)))) best = Math.max(best, 0.7);
     const dAll = levenshtein(q, k);
     if (dAll <= Math.max(1, Math.floor(k.length / 4))) best = Math.max(best, 0.78 - dAll * 0.05);
   }
