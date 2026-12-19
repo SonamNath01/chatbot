@@ -15,13 +15,27 @@ import "./chat.css";
 
 const noop = () => () => {};
 
-type AppProps = { locale: Locale; t: ChatMessages; startOpen: boolean; pendingAsk: string | null };
+type AppProps = {
+  locale: Locale;
+  t: ChatMessages;
+  startOpen: boolean;
+  pendingAsk: string | null;
+  embed?: boolean;
+};
 
 /**
  * Paints a zero-JS-cost launcher immediately and loads the full chat bundle when the browser is
  * idle (or on first interaction), so the widget never competes with the page's LCP.
  */
-export function ChatLoader({ locale, t }: { locale: Locale; t: ChatMessages }) {
+export function ChatLoader({
+  locale,
+  t,
+  embed = false,
+}: {
+  locale: Locale;
+  t: ChatMessages;
+  embed?: boolean;
+}) {
   const [App, setApp] = useState<ComponentType<AppProps> | null>(null);
   const [startOpen, setStartOpen] = useState(false);
   const [pendingAsk, setPendingAsk] = useState<string | null>(null);
@@ -70,11 +84,14 @@ export function ChatLoader({ locale, t }: { locale: Locale; t: ChatMessages }) {
     };
   }, [load]);
 
-  if (App) return <App locale={locale} t={t} startOpen={startOpen} pendingAsk={pendingAsk} />;
+  if (App)
+    return (
+      <App locale={locale} t={t} startOpen={startOpen} pendingAsk={pendingAsk} embed={embed} />
+    );
   return (
     <AskBar
       t={t}
-      corner={corner}
+      corner={corner || embed}
       onIntent={load}
       onOpen={() => {
         wantOpen.current = true;

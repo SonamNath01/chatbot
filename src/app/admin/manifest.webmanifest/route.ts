@@ -18,7 +18,7 @@ export function GET() {
       shortcuts: [
         { name: "Inbox", url: "/admin/inbox" },
         { name: "Seat heatmap", url: "/admin/heatmap" },
-        { name: "Daily report", url: "/admin/reports" },
+        { name: "Daily report", url: "/admin/daily-report" },
       ],
     },
     {

@@ -15,7 +15,7 @@ export const NAV: { group: string; items: NavItem[] }[] = [
       { href: "/admin", label: "Dashboard", permission: "analytics.read" },
       { href: "/admin/heatmap", label: "Seat heatmap", permission: "bookings.read" },
       { href: "/admin/agents", label: "Agent performance", permission: "ops.read" },
-      { href: "/admin/reports", label: "Daily report", permission: "ops.read" },
+      { href: "/admin/daily-report", label: "Daily report", permission: "ops.read" },
     ],
   },
   {
@@ -50,6 +50,7 @@ export const NAV: { group: string; items: NavItem[] }[] = [
       { href: "/admin/canned", label: "Canned replies", permission: "inbox" },
       { href: "/admin/experiments", label: "A/B tests", permission: "analytics.read" },
       { href: "/admin/whatsapp", label: "WhatsApp simulator", permission: "inbox" },
+      { href: "/admin/reports", label: "Answer reports", permission: "inbox" },
     ],
   },
   {

@@ -11,7 +11,11 @@ export class ChatHttpError extends Error {
 }
 
 /** POSTs to the chat endpoint and yields NDJSON `ChatStreamEvent`s as they arrive. */
-export async function* streamChat(body: unknown, signal: AbortSignal, endpoint = "/api/chat"): AsyncGenerator<ChatStreamEvent> {
+export async function* streamChat(
+  body: unknown,
+  signal: AbortSignal,
+  endpoint = "/api/chat",
+): AsyncGenerator<ChatStreamEvent> {
   const res = await fetch(endpoint, {
     method: "POST",
     headers: { "content-type": "application/json", accept: "application/x-ndjson" },

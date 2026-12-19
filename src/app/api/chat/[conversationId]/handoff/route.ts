@@ -34,16 +34,14 @@ export const POST = route(
           ? [{ kind: "handoff", status: "callback" }]
           : [];
     if (r.status !== "already") {
-      await db
-        .insert(schema.messages)
-        .values({
-          conversationId: conv.id,
-          role: "assistant",
-          content: r.message,
-          cards,
-          language: conv.language,
-          intent: "handoff",
-        });
+      await db.insert(schema.messages).values({
+        conversationId: conv.id,
+        role: "assistant",
+        content: r.message,
+        cards,
+        language: conv.language,
+        intent: "handoff",
+      });
       if (r.status === "waiting")
         await db
           .update(schema.conversations)

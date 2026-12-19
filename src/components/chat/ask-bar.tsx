@@ -2,7 +2,8 @@
 
 import { forwardRef, useEffect, useRef, useState } from "react";
 import type { ChatMessages } from "@/messages/chat";
-import { AskIcon, MicIcon } from "./icons";
+import { MicIcon } from "./icons";
+import { Maxi } from "./mascot";
 
 const scriptLang = (s: string) =>
   /[\u0A80-\u0AFF]/.test(s) ? "gu" : /[\u0900-\u097F]/.test(s) ? "hi" : "en";
@@ -16,10 +17,11 @@ export const AskBar = forwardRef<
     t: ChatMessages;
     corner: boolean;
     hidden?: boolean;
+    wiggle?: boolean;
     onOpen: () => void;
     onIntent?: () => void;
   }
->(function AskBar({ t, corner, hidden = false, onOpen, onIntent }, ref) {
+>(function AskBar({ t, corner, hidden = false, wiggle = false, onOpen, onIntent }, ref) {
   const [mini, setMini] = useState(false);
   const [i, setI] = useState(0);
   const line = useRef<HTMLSpanElement>(null);
@@ -69,6 +71,7 @@ export const AskBar = forwardRef<
       data-mini={mini || corner ? "" : undefined}
       data-corner={corner ? "" : undefined}
       data-hidden={hidden ? "" : undefined}
+      data-wiggle={wiggle ? "" : undefined}
       inert={hidden}
       aria-label={t.launcher}
       aria-haspopup="dialog"
@@ -79,8 +82,7 @@ export const AskBar = forwardRef<
       data-chat-launcher
     >
       <span className="orb">
-        <AskIcon />
-        <i aria-hidden />
+        <Maxi mood={wiggle ? "wave" : "idle"} size={44} />
       </span>
       <span className="say" aria-hidden>
         <b>{t.ask}</b>

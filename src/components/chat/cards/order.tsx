@@ -5,6 +5,7 @@ import type { CardCinema, CardFilm, CardShow, PriceBreakdown } from "@/lib/types
 import { useChatCtx } from "../context";
 import { dayLabel, fill, inr, mmss, time12 } from "../format";
 import { Art, Row } from "./primitives";
+import { ShareLink } from "./share";
 
 export function useCountdown(iso: string | null) {
   const [left, setLeft] = useState(() => (iso ? new Date(iso).getTime() - Date.now() : 0));
@@ -49,8 +50,23 @@ export function OrderSummaryCard(p: {
   breakdown: PriceBreakdown;
   holdExpiresAt: string | null;
 }) {
-  const { t, locale } = useChatCtx();
+  const { t, locale, live } = useChatCtx();
   const b = p.breakdown;
+  const [plan, setPlan] = useState<string | null>(null);
+  const [sharing, setSharing] = useState(false);
+  const share = async () => {
+    setSharing(true);
+    const res = await fetch("/api/chat/plans", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ showId: p.show.id }),
+    }).catch(() => null);
+    setSharing(false);
+    if (res?.ok) {
+      const { id } = (await res.json()) as { id: string };
+      setPlan(`${location.origin}/${locale}/plan/${id}`);
+    }
+  };
   return (
     <div className="c-card c-pay">
       <div className="top">
@@ -91,6 +107,16 @@ export function OrderSummaryCard(p: {
         <b>{inr(b.totalPaise)}</b>
       </div>
       {p.holdExpiresAt ? <HoldTimer iso={p.holdExpiresAt} /> : null}
+      <p className="c-promise">{t.mx.pricePromise}</p>
+      {live && p.holdExpiresAt ? (
+        plan ? (
+          <ShareLink url={plan} text={fill(t.mx.planWa, { film: p.film.title, url: plan })} />
+        ) : (
+          <button type="button" className="c-link mt-2" disabled={sharing} onClick={share}>
+            {t.mx.planShare}
+          </button>
+        )
+      ) : null}
     </div>
   );
 }

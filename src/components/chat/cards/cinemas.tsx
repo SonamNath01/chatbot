@@ -2,7 +2,9 @@
 
 import type { CardCinema } from "@/lib/types";
 import { useChatCtx } from "../context";
+import { fill } from "../format";
 import { ArrowIcon } from "../icons";
+import { Copy } from "./primitives";
 
 const CITIES = [
   { name: "Ahmedabad", lat: 23.0225, lng: 72.5714 },
@@ -65,7 +67,12 @@ export function CinemasCard({ cinemas }: { cinemas: CardCinema[] }) {
           <div className="in">
             <p className="c-title">{c.name}</p>
             <p className="c-sub">
-              {c.address} · {c.city}
+              <Copy
+                value={`${c.name}, ${c.address}, ${c.city}`}
+                label={fill(t.mx.copyWhat, { what: t.mx.address })}
+              >
+                {c.address} · {c.city}
+              </Copy>
             </p>
             <div className="c-row-btns">
               <button
