@@ -140,6 +140,14 @@ export async function createSnackOrder(args: {
  * Applies a captured payment to an extra order (change, snacks, share). Returns null when the order id
  * is not an extra order, so the caller handles it as a booking payment.
  */
+/** Split shares are paid by friends, who must not get the organiser's ticket link back. */
+export async function isShareOrder(orderId: string) {
+  const o = await db.query.bookingOrders.findFirst({
+    where: eq(schema.bookingOrders.providerOrderId, orderId),
+  });
+  return o?.kind === "share";
+}
+
 export async function fulfilExtraOrder(args: { orderId: string; providerPaymentId: string }) {
   const [order] = await db
     .update(schema.bookingOrders)
