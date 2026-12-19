@@ -8,7 +8,10 @@ export interface NavItem {
 }
 
 export const NAV: { group: string; items: NavItem[] }[] = [
-  { group: "Overview", items: [{ href: "/admin", label: "Dashboard", permission: "analytics.read" }] },
+  {
+    group: "Overview",
+    items: [{ href: "/admin", label: "Dashboard", permission: "analytics.read" }],
+  },
   {
     group: "Box office",
     items: [
@@ -49,4 +52,10 @@ export const NAV: { group: string; items: NavItem[] }[] = [
   },
 ];
 
-export const ROLE_LABEL: Record<string, string> = { super_admin: "Super admin", manager: "Cinema manager", box_office: "Box office", analyst: "Analyst" };
+/** The client's three roles are Admin, Manager and Staff; Analyst is a read-only extra. */
+export const ROLE_LABEL: Record<string, string> = {
+  super_admin: "Admin",
+  manager: "Manager",
+  box_office: "Staff",
+  analyst: "Analyst",
+};

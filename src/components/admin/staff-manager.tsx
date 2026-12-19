@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Dialog } from "@/components/ui/dialog";
-import { createStaff, updateStaff } from "@/app/admin/(panel)/staff/actions";
+import { createStaff, resetTwoStep, updateStaff } from "@/app/admin/(panel)/staff/actions";
 import { ROLE_LABEL } from "@/lib/admin/nav";
 import { whenShort } from "@/lib/admin/format";
 import { Badge, Btn, Checkbox, Field, Input, Panel, Select, Table, cx, type Tone } from "./ui";
@@ -17,7 +17,15 @@ export interface StaffRow {
   active: boolean;
   createdAt: string;
   lastSeen: string | null;
+  twoStep: boolean;
+  languages: string[];
 }
+
+const LANGS = [
+  ["en", "English"],
+  ["hi", "Hindi"],
+  ["gu", "Gujarati"],
+] as const;
 type Cinema = { id: string; name: string; shortCode: string };
 
 const ROLE_TONE: Record<StaffRow["role"], Tone> = {
@@ -76,6 +84,8 @@ export function StaffManager({
               <th>Name</th>
               <th>Role</th>
               <th>Cinema</th>
+              <th>Languages</th>
+              <th>Two-step</th>
               <th>Last active</th>
               <th className="w-24">
                 <span className="sr-only">Actions</span>
@@ -112,6 +122,10 @@ export function StaffManager({
                   {!r.active && <Badge className="ml-2">Locked</Badge>}
                 </td>
                 <td className="font-mono text-[13px]">{r.cinemaCode ?? "All"}</td>
+                <td className="text-[13px] uppercase">{r.languages.join(" · ") || "—"}</td>
+                <td>
+                  <Badge tone={r.twoStep ? "go" : "neutral"}>{r.twoStep ? "On" : "Off"}</Badge>
+                </td>
                 <td className="text-ink-2 font-mono text-[13px] tabular-nums">
                   {r.lastSeen ? whenShort(r.lastSeen) : "Never"}
                 </td>
@@ -183,7 +197,13 @@ function StaffForm({
         };
         if (row)
           run(
-            () => updateStaff({ ...base, userId: row.userId, active: fd.get("active") === "on" }),
+            () =>
+              updateStaff({
+                ...base,
+                userId: row.userId,
+                active: fd.get("active") === "on",
+                languages: fd.getAll("lang").map(String) as ("en" | "hi" | "gu")[],
+              }),
             { success: "Saved.", onOk: onDone },
           );
         else
@@ -262,7 +282,42 @@ function StaffForm({
         />
       </Field>
       {row && (
+        <fieldset className="flex flex-col gap-2">
+          <legend className="micro text-ink-2 mb-1.5">
+            Chats in (hand-offs in these languages come to them first)
+          </legend>
+          <div className="flex flex-wrap gap-4">
+            {LANGS.map(([v, l]) => (
+              <Checkbox
+                key={v}
+                name="lang"
+                value={v}
+                label={l}
+                defaultChecked={row.languages.includes(v)}
+              />
+            ))}
+          </div>
+        </fieldset>
+      )}
+      {row && (
         <Checkbox name="active" label="Can sign in" defaultChecked={row.active} disabled={self} />
+      )}
+      {row?.twoStep && (
+        <div className="border-rule flex items-center justify-between gap-3 border-t pt-4 text-[14px]">
+          <span className="text-ink-2">
+            Lost their phone? Reset two-step and they set it up again at next sign-in.
+          </span>
+          <Btn
+            size="sm"
+            variant="danger"
+            disabled={pending}
+            onClick={() =>
+              run(() => resetTwoStep(row.userId), { success: "Two-step reset.", onOk: onDone })
+            }
+          >
+            Reset two-step
+          </Btn>
+        </div>
       )}
       <div className="border-rule mt-2 flex justify-end gap-2 border-t pt-4">
         <Btn variant="ghost" onClick={onDone}>

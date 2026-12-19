@@ -21,8 +21,22 @@ async function getSetting<T>(key: string, fallback: T): Promise<T> {
   return row ? ({ ...fallback, ...(row.value as object) } as T) : fallback;
 }
 
-export const getCancellationPolicy = () => getSetting<CancellationPolicy>("cancellation_policy", DEFAULT_CANCELLATION_POLICY);
+export const getCancellationPolicy = () =>
+  getSetting<CancellationPolicy>("cancellation_policy", DEFAULT_CANCELLATION_POLICY);
 export const getBotSettings = () => getSetting<BotSettings>("bot", DEFAULT_BOT_SETTINGS);
+
+export interface StaffSecurity {
+  requireTwoStep: boolean;
+}
+
+export const getStaffSecurity = () =>
+  getSetting<StaffSecurity>("staff_security", {
+    requireTwoStep: process.env.NODE_ENV === "production",
+  });
+
+/** Which languages each agent chats in, keyed by user id. Drives hand-off routing. */
+export const getAgentLanguages = () =>
+  getSetting<Record<string, ("en" | "hi" | "gu")[]>>("agent_languages", {});
 
 export async function putSetting(key: string, value: object, updatedBy?: string) {
   await db
