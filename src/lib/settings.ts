@@ -1,0 +1,32 @@
+import "server-only";
+import { eq } from "drizzle-orm";
+import { db, schema } from "@/db";
+import { DEFAULT_CANCELLATION_POLICY } from "@/lib/booking/cancellation";
+import type { BotSettings, CancellationPolicy } from "@/lib/types";
+
+export const DEFAULT_BOT_SETTINGS: BotSettings = {
+  greeting: {
+    en: "Hi, I'm the Interval Assistant. Tickets, showtimes, seats, refunds: ask away.",
+    hi: "नमस्ते! मैं Interval Assistant हूँ। टिकट, शो टाइम, सीटें या रिफंड — कुछ भी पूछिए।",
+    gu: "નમસ્તે! હું Interval Assistant છું. ટિકિટ, શો ટાઇમ, સીટ કે રિફંડ — કંઈ પણ પૂછો.",
+  },
+  workingHours: { open: "09:00", close: "23:00", days: [0, 1, 2, 3, 4, 5, 6] },
+  voiceEnabled: true,
+  handoffEnabled: true,
+  tokenBudget: 60000,
+};
+
+async function getSetting<T>(key: string, fallback: T): Promise<T> {
+  const row = await db.query.settings.findFirst({ where: eq(schema.settings.key, key) });
+  return row ? ({ ...fallback, ...(row.value as object) } as T) : fallback;
+}
+
+export const getCancellationPolicy = () => getSetting<CancellationPolicy>("cancellation_policy", DEFAULT_CANCELLATION_POLICY);
+export const getBotSettings = () => getSetting<BotSettings>("bot", DEFAULT_BOT_SETTINGS);
+
+export async function putSetting(key: string, value: object, updatedBy?: string) {
+  await db
+    .insert(schema.settings)
+    .values({ key, value: value as never, updatedBy })
+    .onConflictDoUpdate({ target: schema.settings.key, set: { value: value as never, updatedBy } });
+}
