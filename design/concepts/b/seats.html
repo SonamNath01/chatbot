@@ -1,0 +1,1079 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Choose seats · Interval Cinemas</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://image.tmdb.org" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Mona+Sans:wdth,wght@75..125,200..900&family=Anek+Gujarati:wdth,wght@75..125,300..700&family=Anek+Devanagari:wdth,wght@75..125,300..700&display=swap"
+    />
+    <link rel="stylesheet" href="style.css" />
+    <style>
+      @property --spill {
+        syntax: "<color>";
+        inherits: true;
+        initial-value: #1c1a18;
+      }
+
+      html {
+        transition: --spill 1.4s var(--ease);
+      }
+
+      body {
+        background: linear-gradient(180deg, color-mix(in oklab, var(--spill) 70%, var(--bg)) 0, var(--bg) 560px) no-repeat var(--bg);
+        min-height: 100svh;
+      }
+
+      .bar {
+        position: sticky;
+        top: 0;
+        z-index: 30;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-height: 72px;
+        padding: 10px var(--gutter);
+        box-shadow: 0 1px 0 var(--line);
+      }
+
+      .bar .what {
+        min-width: 0;
+        flex: 1;
+      }
+
+      .bar h1 {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 680;
+        font-stretch: 110%;
+        letter-spacing: -0.015em;
+        line-height: 1.2;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .bar p {
+        margin: 1px 0 0;
+        font-size: 14px;
+        color: var(--fg-2);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .back {
+        flex: none;
+        background: rgba(244, 241, 234, 0.08);
+      }
+
+      .shell {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) clamp(340px, 25vw, 420px);
+        gap: clamp(24px, 3vw, 56px);
+        padding: 22px var(--gutter) 40px;
+        max-width: 2000px;
+        margin: 0 auto;
+      }
+
+      .switch {
+        display: flex;
+        gap: 8px;
+        margin: 0 calc(-1 * var(--gutter)) 8px 0;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+
+      .switch::-webkit-scrollbar {
+        display: none;
+      }
+
+      .switch a {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 40px;
+        padding: 0 16px;
+        border-radius: 999px;
+        font-size: 14.5px;
+        font-weight: 600;
+        background: rgba(244, 241, 234, 0.07);
+        box-shadow: inset 0 0 0 1px var(--line);
+        transition: background-color 0.2s;
+      }
+
+      .switch a:hover {
+        background: rgba(244, 241, 234, 0.13);
+      }
+
+      .switch a span {
+        font-weight: 480;
+        color: var(--fg-3);
+      }
+
+      .switch a[aria-current] {
+        background: var(--fg);
+        color: var(--bg);
+        box-shadow: none;
+      }
+
+      .switch a[aria-current] span {
+        color: rgba(10, 10, 9, 0.6);
+      }
+
+      .stage {
+        position: relative;
+        min-width: 0;
+      }
+
+      .screen {
+        position: relative;
+        width: min(78%, 760px);
+        margin: clamp(26px, 3vw, 44px) auto 0;
+        perspective: 520px;
+      }
+
+      .screen div {
+        aspect-ratio: 16 / 3.2;
+        border-radius: 50% 50% 8px 8px / 26% 26% 8px 8px;
+        background-size: cover;
+        background-position: 50% 40%;
+        transform: rotateX(-24deg);
+        transform-origin: 50% 0;
+        opacity: 0.92;
+        box-shadow: 0 1px 0 rgba(255, 255, 255, 0.25) inset;
+      }
+
+      .screen-label {
+        margin: 14px 0 0;
+        text-align: center;
+        font-size: 13px;
+        color: var(--fg-3);
+      }
+
+      .vp {
+        position: relative;
+        margin-top: 18px;
+        overflow-x: auto;
+        overflow-y: hidden;
+        touch-action: pan-x pan-y;
+        scrollbar-width: none;
+        overscroll-behavior-x: contain;
+      }
+
+      .vp::-webkit-scrollbar {
+        display: none;
+      }
+
+      .sizer {
+        margin: 0 auto;
+      }
+
+      .map {
+        --seat: clamp(22px, min(1.75vw, 3.1vh), 34px);
+        --gap: calc(var(--seat) * 0.2);
+        transform-origin: 0 0;
+        width: max-content;
+        padding: 6px 4px 10px;
+      }
+
+      .zone {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin: calc(var(--seat) * 0.75) 0 calc(var(--seat) * 0.4);
+        font-size: 13.5px;
+        font-weight: 600;
+        color: var(--fg-2);
+        white-space: nowrap;
+      }
+
+      .zone::before,
+      .zone::after {
+        content: "";
+        flex: 1;
+        height: 1px;
+        background: var(--line);
+      }
+
+      .zone b {
+        color: var(--fg);
+        font-weight: 650;
+      }
+
+      .zone:first-child {
+        margin-top: 0;
+      }
+
+      .row {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--gap);
+        margin-bottom: var(--gap);
+      }
+
+      .row > span {
+        width: calc(var(--seat) * 0.9);
+        text-align: center;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--fg-3);
+        flex: none;
+      }
+
+      .row .seats {
+        display: flex;
+        justify-content: center;
+        gap: var(--gap);
+        width: var(--seats-w);
+      }
+
+      .aisle {
+        width: calc(var(--seat) * 0.7);
+        flex: none;
+      }
+
+      .pairgap {
+        width: calc(var(--seat) * 0.35);
+        flex: none;
+      }
+
+      .seat {
+        position: relative;
+        flex: none;
+        display: grid;
+        place-items: center;
+        width: var(--seat);
+        height: calc(var(--seat) * 0.92);
+        border-radius: calc(var(--seat) * 0.3) calc(var(--seat) * 0.3) calc(var(--seat) * 0.16) calc(var(--seat) * 0.16);
+        background: rgba(244, 241, 234, 0.2);
+        font-size: calc(var(--seat) * 0.38);
+        font-weight: 700;
+        color: transparent;
+        transition:
+          background-color 0.25s,
+          transform 0.35s var(--ease);
+      }
+
+      .seat::before {
+        content: "";
+        position: absolute;
+        left: 16%;
+        right: 16%;
+        bottom: calc(var(--seat) * 0.12);
+        height: 2px;
+        border-radius: 2px;
+        background: rgba(10, 10, 9, 0.35);
+        transition: opacity 0.2s;
+      }
+
+      .seat.rec {
+        width: calc(var(--seat) * 1.45);
+        background: rgba(244, 241, 234, 0.26);
+      }
+
+      @media (hover: hover) {
+        .seat:not(:disabled):hover {
+          background: rgba(244, 241, 234, 0.42);
+          transform: translateY(-2px);
+        }
+      }
+
+      .seat:disabled {
+        cursor: default;
+        background: rgba(244, 241, 234, 0.05);
+      }
+
+      .seat:disabled::before {
+        opacity: 0;
+      }
+
+      .seat.wheel {
+        background: none;
+        box-shadow: inset 0 0 0 1.5px rgba(166, 211, 160, 0.7);
+        color: var(--sage);
+      }
+
+      .seat.wheel svg {
+        width: 62%;
+        height: 62%;
+      }
+
+      .seat[aria-pressed="true"] {
+        background: var(--tungsten);
+        color: var(--tungsten-ink);
+        animation: pop 0.5s var(--spring);
+      }
+
+      .seat[aria-pressed="true"]::before {
+        opacity: 0;
+      }
+
+      .seat[aria-pressed="true"]::after {
+        content: "";
+        position: absolute;
+        inset: -1px;
+        border-radius: inherit;
+        box-shadow: 0 0 0 2px var(--tungsten);
+        animation: ripple 0.7s var(--ease) both;
+        pointer-events: none;
+      }
+
+      .seat.wheel[aria-pressed="true"] {
+        box-shadow: none;
+      }
+
+      .seat.out {
+        animation: unpop 0.3s var(--ease);
+      }
+
+      @keyframes pop {
+        0% {
+          transform: scale(0.72);
+        }
+        55% {
+          transform: scale(1.16) translateY(-3px);
+        }
+        100% {
+          transform: scale(1);
+        }
+      }
+
+      @keyframes unpop {
+        40% {
+          transform: scale(0.84);
+        }
+      }
+
+      @keyframes ripple {
+        from {
+          transform: scale(1);
+          opacity: 1;
+        }
+        to {
+          transform: scale(1.9);
+          opacity: 0;
+        }
+      }
+
+      .tip {
+        position: fixed;
+        z-index: 50;
+        padding: 8px 12px;
+        border-radius: 12px;
+        font-size: 13.5px;
+        line-height: 1.3;
+        white-space: nowrap;
+        pointer-events: none;
+        translate: -50% calc(-100% - 10px);
+        opacity: 0;
+        transition: opacity 0.15s;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+      }
+
+      .tip b {
+        font-weight: 650;
+      }
+
+      .tip span {
+        color: var(--fg-2);
+      }
+
+      .tools {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px 20px;
+        margin-top: 22px;
+      }
+
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 18px;
+        font-size: 13.5px;
+        color: var(--fg-2);
+      }
+
+      .legend span {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .legend i {
+        width: 16px;
+        height: 15px;
+        border-radius: 5px 5px 3px 3px;
+        background: rgba(244, 241, 234, 0.17);
+      }
+
+      .legend .l-sel {
+        background: var(--tungsten);
+      }
+
+      .legend .l-taken {
+        background: rgba(244, 241, 234, 0.05);
+        box-shadow: inset 0 0 0 1px var(--line);
+      }
+
+      .legend .l-wheel {
+        background: none;
+        box-shadow: inset 0 0 0 1.5px rgba(166, 211, 160, 0.7);
+      }
+
+      .zoom {
+        display: flex;
+        gap: 6px;
+      }
+
+      .best-wrap {
+        margin-right: 6px;
+      }
+
+      .zoom > button {
+        display: grid;
+        place-items: center;
+        width: 40px;
+        height: 40px;
+        border-radius: 999px;
+        background: rgba(244, 241, 234, 0.08);
+        transition:
+          background-color 0.2s,
+          transform 0.3s var(--ease);
+      }
+
+      .zoom > button:hover {
+        background: rgba(244, 241, 234, 0.16);
+      }
+
+      .zoom > button:active {
+        transform: scale(0.9);
+      }
+
+      .zoom svg {
+        width: 19px;
+        height: 19px;
+      }
+
+      .best {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        height: 40px;
+        padding: 0 16px;
+        border-radius: 999px;
+        font-size: 14.5px;
+        font-weight: 620;
+        background: rgba(243, 182, 91, 0.14);
+        color: var(--tungsten);
+        transition:
+          background-color 0.2s,
+          transform 0.3s var(--ease);
+      }
+
+      .best:hover {
+        background: rgba(243, 182, 91, 0.24);
+      }
+
+      .best:active {
+        transform: scale(0.96);
+      }
+
+      .best svg {
+        width: 17px;
+        height: 17px;
+      }
+
+      .hint {
+        display: none;
+      }
+
+      .summary {
+        position: sticky;
+        top: 96px;
+        align-self: start;
+        padding: 22px;
+        border-radius: var(--r-l);
+        background: var(--bg-1);
+        box-shadow: inset 0 0 0 1px var(--line);
+      }
+
+      .film-mini {
+        display: flex;
+        gap: 14px;
+        padding-bottom: 18px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .film-mini img {
+        width: 62px;
+        aspect-ratio: 2 / 3;
+        border-radius: 8px;
+        object-fit: cover;
+        flex: none;
+      }
+
+      .film-mini h2 {
+        margin: 2px 0 4px;
+        font-size: 17px;
+        font-weight: 680;
+        font-stretch: 108%;
+        line-height: 1.2;
+      }
+
+      .film-mini p {
+        margin: 0;
+        font-size: 13.5px;
+        color: var(--fg-2);
+        line-height: 1.45;
+      }
+
+      .picked {
+        padding: 18px 0;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .picked h3 {
+        margin: 0 0 10px;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--fg-2);
+      }
+
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        min-height: 32px;
+      }
+
+      .chips .chip {
+        display: inline-grid;
+        place-items: center;
+        min-width: 46px;
+        height: 32px;
+        padding: 0 10px;
+        border-radius: 9px;
+        background: var(--tungsten);
+        color: var(--tungsten-ink);
+        font-size: 13.5px;
+        font-weight: 700;
+        animation: chip 0.5s var(--spring) both;
+      }
+
+      @keyframes chip {
+        from {
+          transform: translateY(8px) scale(0.8);
+          opacity: 0;
+        }
+      }
+
+      .chips .empty {
+        font-size: 14.5px;
+        color: var(--fg-3);
+        line-height: 32px;
+      }
+
+      .lines {
+        display: grid;
+        gap: 8px;
+        padding: 18px 0;
+        font-size: 14.5px;
+        color: var(--fg-2);
+      }
+
+      .lines div {
+        display: flex;
+        justify-content: space-between;
+      }
+
+      .total {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        padding: 16px 0 18px;
+        border-top: 1px solid var(--line);
+      }
+
+      .total span {
+        font-size: 15px;
+        font-weight: 600;
+      }
+
+      .total b {
+        font-size: 30px;
+        font-weight: 760;
+        font-stretch: 115%;
+        letter-spacing: -0.03em;
+      }
+
+      .pay {
+        width: 100%;
+      }
+
+      .pay:disabled {
+        background: rgba(244, 241, 234, 0.12);
+        color: var(--fg-3);
+        cursor: not-allowed;
+      }
+
+      .held {
+        margin: 12px 0 0;
+        text-align: center;
+        font-size: 13px;
+        color: var(--fg-3);
+      }
+
+      .dock {
+        display: none;
+      }
+
+      @media (min-width: 1024px) {
+        .stage {
+          display: flex;
+          flex-direction: column;
+        }
+
+        .tools {
+          order: -1;
+          margin: 6px 0 0;
+        }
+
+        .switch {
+          order: -2;
+        }
+
+        .screen {
+          width: min(70%, 720px);
+          margin-top: 20px;
+        }
+
+        .screen div {
+          aspect-ratio: 16 / 2.8;
+        }
+      }
+
+      @media (max-width: 1023px) {
+        .shell {
+          grid-template-columns: 1fr;
+          padding-bottom: 150px;
+        }
+
+        .summary {
+          display: none;
+        }
+
+        .dock {
+          position: fixed;
+          z-index: 40;
+          left: 10px;
+          right: 10px;
+          bottom: max(10px, env(safe-area-inset-bottom));
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          padding: 10px 10px 10px 18px;
+          border-radius: 26px;
+          box-shadow:
+            inset 0 0 0 1px var(--line-2),
+            0 20px 50px rgba(0, 0, 0, 0.5);
+        }
+
+        .dock .info {
+          flex: 1;
+          min-width: 0;
+        }
+
+        .dock .seats-line {
+          font-size: 13.5px;
+          color: var(--fg-2);
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+
+        .dock .seats-line b {
+          color: var(--tungsten);
+          font-weight: 650;
+        }
+
+        .dock .sum {
+          font-size: 21px;
+          font-weight: 740;
+          font-stretch: 112%;
+          letter-spacing: -0.02em;
+        }
+
+        .dock .btn {
+          width: auto;
+          flex: none;
+          height: 54px;
+          padding: 0 22px;
+        }
+      }
+
+      @media (max-width: 767px) {
+        .bar {
+          min-height: 64px;
+          gap: 10px;
+        }
+
+        .bar h1 {
+          font-size: 16.5px;
+        }
+
+        .bar p {
+          font-size: 13px;
+        }
+
+        .shell {
+          padding-top: 14px;
+        }
+
+        .screen {
+          width: 86%;
+          margin-top: 22px;
+        }
+
+        .vp {
+          margin-left: calc(-1 * var(--gutter));
+          margin-right: calc(-1 * var(--gutter));
+          padding: 0 var(--gutter);
+        }
+
+        .hint {
+          display: block;
+          margin: 4px 0 0;
+          text-align: center;
+          font-size: 13px;
+          color: var(--fg-3);
+          transition: opacity 0.4s;
+        }
+
+        .tools {
+          justify-content: center;
+        }
+
+        .legend {
+          justify-content: center;
+          gap: 8px 14px;
+          font-size: 12.5px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="bar material">
+      <a class="icon-btn back" id="back" href="film.html" aria-label="Back to film"></a>
+      <div class="what">
+        <h1 id="title"></h1>
+        <p id="sub"></p>
+      </div>
+    </header>
+
+    <div class="shell">
+      <section class="stage" aria-label="Seat map">
+        <nav class="switch" id="switch" aria-label="Other showtimes"></nav>
+        <div class="screen" aria-hidden="true"><div id="screen"></div></div>
+        <p class="screen-label">Screen</p>
+        <div class="vp" id="vp">
+          <div class="sizer" id="sizer"><div class="map" id="map"></div></div>
+        </div>
+        <p class="hint" id="hint">Tap a section to zoom in. Pinch to adjust.</p>
+        <div class="tools">
+          <div class="legend">
+            <span><i></i>Available</span><span><i class="l-sel"></i>Yours</span><span><i class="l-taken"></i>Taken</span><span><i class="l-wheel"></i>Wheelchair</span>
+          </div>
+          <div class="zoom">
+            <span class="best-wrap"><button class="best" id="best"></button></span>
+            <button id="zout" aria-label="Zoom out"></button>
+            <button id="zin" aria-label="Zoom in"></button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="summary" aria-live="polite">
+        <div class="film-mini" id="mini"></div>
+        <div class="picked">
+          <h3>Your seats</h3>
+          <div class="chips" id="chips"></div>
+        </div>
+        <div class="lines" id="lines"></div>
+        <div class="total"><span>Total</span><b class="num" id="total">₹0</b></div>
+        <button class="btn btn-primary pay" id="pay" disabled>Continue to pay</button>
+        <p class="held">Seats are held for 8 minutes once you continue.</p>
+      </aside>
+    </div>
+
+    <div class="dock material" aria-live="polite">
+      <div class="info">
+        <div class="seats-line" id="dock-seats">Pick your seats</div>
+        <div class="sum num" id="dock-sum">₹0</div>
+      </div>
+      <button class="btn btn-primary pay" id="dock-pay" disabled>Continue</button>
+    </div>
+
+    <div class="tip material" id="tip" role="tooltip"></div>
+
+    <script src="films.js"></script>
+    <script src="app.js"></script>
+    <script>
+      const q = new URLSearchParams(location.search);
+      const f = film(q.get("id"));
+      const cinema = CINEMAS.find((c) => c.slug === q.get("c")) || CINEMAS[0];
+      const D = days();
+      const dayIdx = Number(q.get("d") || 0);
+      const list = shows(f, cinema, D[dayIdx]);
+      const show = list.find((s) => s.t === q.get("t")) || list.find((s) => !s.past) || list[0];
+      spill(f.backdrop);
+
+      $("#back").innerHTML = I.left;
+      $("#back").href = `film.html?id=${f.id}#showtimes`;
+      $("#title").textContent = f.title;
+      $("#sub").textContent = `${fmtDay(D[dayIdx], dayIdx)}, ${D[dayIdx].getDate()} ${D[dayIdx].toLocaleDateString("en-IN", { month: "short" })} · ${time12(show.t)} · ${show.hall}, ${cinema.name.replace("Interval ", "")}`;
+      $("#screen").style.backgroundImage = `url(${IMG}w1280${f.backdrop})`;
+      $("#switch").innerHTML = list
+        .filter((s) => !s.past || s === show)
+        .map(
+          (s) =>
+            `<a href="seats.html?id=${f.id}&c=${cinema.slug}&d=${dayIdx}&t=${s.t}" ${s === show ? 'aria-current="true"' : ""}><span class="num" style="color:inherit;font-weight:620">${time12(s.t)}</span><span>${s.hall}</span></a>`,
+        )
+        .join("");
+      $("#mini").innerHTML = `<img src="${IMG}w185${f.poster}" alt="" /><div><h2>${esc(f.title)}</h2><p>${cinema.name}<br />${show.hall} · ${fmtDay(D[dayIdx], dayIdx)}, ${time12(show.t)}<br />${f.cert || "UA"} · ${LANGS[f.lang]}</p></div>`;
+      $("#zin").innerHTML = I.plus;
+      $("#zout").innerHTML = I.minus;
+      $("#best").innerHTML = `${I.star}Best pair`;
+
+      const r = rng(`${f.id}${cinema.slug}${show.t}${dayIdx}`);
+      const ZONES = [
+        { name: "Classic", rows: "ABC", per: 20 },
+        { name: "Prime", rows: "DEFGHJKL", per: 20 },
+        { name: "Recliner", rows: "MN", per: 12, rec: true },
+      ];
+      const AISLES = [4, 16];
+      const seats = new Map();
+      let html = "";
+      for (const z of ZONES) {
+        html += `<div class="zone"><b>${z.name}</b> ${inr(PRICES[z.name])}</div>`;
+        for (const [ri, row] of [...z.rows].entries()) {
+          let cells = "";
+          for (let n = 1; n <= z.per; n++) {
+            const id = row + n;
+            const centre = 1 - Math.abs(n - (z.per + 1) / 2) / (z.per / 2);
+            const wheel = row === "A" && (n <= 2 || n > z.per - 2);
+            const taken = !wheel && r() < (z.name === "Prime" ? 0.18 + 0.5 * centre * (ri > 2 && ri < 7 ? 1 : 0.5) : z.rec ? 0.35 : 0.12);
+            seats.set(id, { id, zone: z.name, price: PRICES[z.name] });
+            if (!z.rec && AISLES.includes(n - 1)) cells += '<i class="aisle"></i>';
+            if (z.rec && n > 1 && n % 2) cells += '<i class="pairgap"></i>';
+            cells += `<button class="seat${z.rec ? " rec" : ""}${wheel ? " wheel" : ""}" data-id="${id}" aria-pressed="false" aria-label="${id}, ${z.name}, ${inr(PRICES[z.name])}${wheel ? ", wheelchair space" : ""}${taken ? ", taken" : ""}" ${taken ? "disabled" : ""}>${wheel ? I.wheel : n}</button>`;
+          }
+          html += `<div class="row"><span>${row}</span><div class="seats">${cells}</div><span>${row}</span></div>`;
+        }
+      }
+      const map = $("#map");
+      map.innerHTML = html;
+
+      const picked = [];
+      const fee = 30;
+      let shown = 0;
+      const tween = (el, to) => {
+        const from = shown;
+        const t0 = performance.now();
+        const step = (now) => {
+          const k = Math.min(1, (now - t0) / 450);
+          const v = Math.round(from + (to - from) * (1 - Math.pow(1 - k, 4)));
+          el.forEach((e) => (e.textContent = inr(v)));
+          if (k < 1 && !reduced) requestAnimationFrame(step);
+          else el.forEach((e) => (e.textContent = inr(to)));
+        };
+        requestAnimationFrame(step);
+        shown = to;
+      };
+      const render = () => {
+        const sub = picked.reduce((a, id) => a + seats.get(id).price, 0);
+        const fees = picked.length * fee;
+        const gst = Math.round(fees * 0.18);
+        const total = sub + fees + gst;
+        const groups = {};
+        picked.forEach((id) => (groups[seats.get(id).zone] = (groups[seats.get(id).zone] || 0) + 1));
+        $("#chips").innerHTML = picked.length ? picked.map((id) => `<span class="chip">${id}</span>`).join("") : '<span class="empty">Tap any free seat on the map.</span>';
+        $("#lines").innerHTML =
+          Object.entries(groups)
+            .map(([z, n]) => `<div><span>${n} × ${z}</span><span class="num">${inr(n * PRICES[z])}</span></div>`)
+            .join("") + `<div><span>Convenience fee</span><span class="num">${inr(fees)}</span></div><div><span>GST on fee</span><span class="num">${inr(gst)}</span></div>`;
+        tween([$("#total"), $("#dock-sum")], total);
+        $("#dock-seats").innerHTML = picked.length ? `${picked.length} ${picked.length > 1 ? "seats" : "seat"} · <b>${picked.join(", ")}</b>` : "Pick your seats";
+        $("#pay").disabled = $("#dock-pay").disabled = !picked.length;
+        $("#pay").textContent = picked.length ? `Continue to pay ${inr(total)}` : "Continue to pay";
+      };
+
+      const toggle = (btn, on = btn.getAttribute("aria-pressed") !== "true") => {
+        const id = btn.dataset.id;
+        if (on && picked.length >= 10) return;
+        btn.classList.remove("out");
+        btn.setAttribute("aria-pressed", on);
+        if (on) picked.push(id);
+        else {
+          picked.splice(picked.indexOf(id), 1);
+          void btn.offsetWidth;
+          btn.classList.add("out");
+        }
+        if (navigator.vibrate && on) navigator.vibrate(8);
+      };
+
+      const vp = $("#vp");
+      const sizer = $("#sizer");
+      let scale = 1;
+      let W = 0;
+      let H = 0;
+      const fit = () => Math.min(1, (vp.clientWidth - (innerWidth < 768 ? 40 : 0)) / W);
+      const apply = (s) => {
+        scale = s;
+        map.style.transform = `scale(${s})`;
+        sizer.style.width = W * s + "px";
+        sizer.style.height = H * s + "px";
+      };
+      const zoomTo = (s1, fx = vp.clientWidth / 2, tfx = fx) => {
+        s1 = Math.max(fit(), Math.min(1.6, s1));
+        const s0 = scale;
+        const cx = (vp.scrollLeft + fx) / s0;
+        const t0 = performance.now();
+        const step = (now) => {
+          const k = reduced ? 1 : Math.min(1, (now - t0) / 380);
+          if (s1 >= 0.72) $("#hint").style.opacity = 0;
+          const e = 1 - Math.pow(1 - k, 4);
+          const s = s0 + (s1 - s0) * e;
+          apply(s);
+          vp.scrollLeft = cx * s - (fx + (tfx - fx) * e);
+          if (k < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      };
+      const measure = () => {
+        map.style.transform = "none";
+        W = map.offsetWidth;
+        H = map.offsetHeight;
+        const s = fit();
+        apply(s);
+        vp.scrollLeft = (W * s - vp.clientWidth) / 2;
+      };
+      measure();
+      addEventListener("resize", measure);
+      document.fonts.ready.then(measure);
+
+      const pts = new Map();
+      let pinch = null;
+      vp.addEventListener("pointerdown", (e) => {
+        if (e.pointerType !== "touch") return;
+        pts.set(e.pointerId, e);
+        if (pts.size === 2) {
+          const [a, b] = [...pts.values()];
+          pinch = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), s: scale };
+        }
+      });
+      vp.addEventListener("pointermove", (e) => {
+        if (!pts.has(e.pointerId)) return;
+        pts.set(e.pointerId, e);
+        if (pinch && pts.size === 2) {
+          const [a, b] = [...pts.values()];
+          const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+          const fx = (a.clientX + b.clientX) / 2 - vp.getBoundingClientRect().left;
+          const s = Math.max(fit(), Math.min(1.6, (pinch.s * d) / pinch.d));
+          const cx = (vp.scrollLeft + fx) / scale;
+          apply(s);
+          vp.scrollLeft = cx * s - fx;
+        }
+      });
+      ["pointerup", "pointercancel"].forEach((t) =>
+        vp.addEventListener(t, (e) => {
+          pts.delete(e.pointerId);
+          if (pts.size < 2) pinch = null;
+        }),
+      );
+      vp.addEventListener(
+        "wheel",
+        (e) => {
+          if (!e.ctrlKey) return;
+          e.preventDefault();
+          const fx = e.clientX - vp.getBoundingClientRect().left;
+          const cx = (vp.scrollLeft + fx) / scale;
+          apply(Math.max(fit(), Math.min(1.6, scale * Math.exp(-e.deltaY / 200))));
+          vp.scrollLeft = cx * scale - fx;
+        },
+        { passive: false },
+      );
+      $("#zin").onclick = () => zoomTo(scale + 0.25);
+      $("#zout").onclick = () => zoomTo(scale - 0.25);
+
+      map.addEventListener("click", (e) => {
+        const btn = e.target.closest(".seat");
+        if (!btn || btn.disabled) return;
+        if (scale < 0.72 && matchMedia("(pointer: coarse)").matches) {
+          zoomTo(1, e.clientX - vp.getBoundingClientRect().left, vp.clientWidth / 2);
+          $("#hint").style.opacity = 0;
+          return;
+        }
+        toggle(btn);
+        render();
+      });
+
+      $("#best").onclick = () => {
+        picked.slice().forEach((id) => toggle(map.querySelector(`[data-id="${id}"]`), false));
+        const want = 2;
+        const order = "HGJFKEDL".split("");
+        for (const row of order) {
+          const free = [...map.querySelectorAll(`.seat[data-id^="${row}"]:not(:disabled):not(.wheel)`)].filter((b) => b.dataset.id.slice(1).match(/^\d+$/) && b.dataset.id[0] === row);
+          const nums = free.map((b) => +b.dataset.id.slice(1));
+          let bestStart = null;
+          let bestDist = 99;
+          for (const n of nums) {
+            const run = Array.from({ length: want }, (_, k) => n + k);
+            if (!run.every((x) => nums.includes(x)) || run.some((x, k) => k && AISLES.includes(x - 1))) continue;
+            const dist = Math.abs(n + (want - 1) / 2 - 10.5);
+            if (dist < bestDist) [bestDist, bestStart] = [dist, n];
+          }
+          if (bestStart !== null && bestDist < 5) {
+            Array.from({ length: want }, (_, k) => row + (bestStart + k)).forEach((id, k) =>
+              setTimeout(() => {
+                const b = map.querySelector(`[data-id="${id}"]`);
+                toggle(b, true);
+                render();
+                if (k === 0 && scale < 0.72) {
+                  const rr = b.getBoundingClientRect();
+                  zoomTo(1, rr.right - vp.getBoundingClientRect().left, vp.clientWidth / 2);
+                }
+              }, k * 140),
+            );
+            return;
+          }
+        }
+      };
+
+      const tip = $("#tip");
+      if (matchMedia("(hover: hover)").matches) {
+        map.addEventListener("pointerover", (e) => {
+          const b = e.target.closest(".seat");
+          if (!b) return (tip.style.opacity = 0);
+          const s = seats.get(b.dataset.id);
+          const rr = b.getBoundingClientRect();
+          tip.innerHTML = b.disabled ? `<b>${s.id}</b> <span>· Taken</span>` : `<b>${s.id}</b> <span>· ${s.zone} · ${inr(s.price)}</span>`;
+          tip.style.left = rr.left + rr.width / 2 + "px";
+          tip.style.top = rr.top + "px";
+          tip.style.opacity = 1;
+        });
+        map.addEventListener("pointerleave", () => (tip.style.opacity = 0));
+        addEventListener("scroll", () => (tip.style.opacity = 0), { passive: true });
+      }
+
+      render();
+    </script>
+  </body>
+</html>

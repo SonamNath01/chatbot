@@ -1,0 +1,635 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Film · Interval Cinemas</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://image.tmdb.org" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Mona+Sans:wdth,wght@75..125,200..900&family=Anek+Gujarati:wdth,wght@75..125,300..700&family=Anek+Devanagari:wdth,wght@75..125,300..700&display=swap"
+    />
+    <link rel="stylesheet" href="style.css" />
+    <style>
+      @property --spill {
+        syntax: "<color>";
+        inherits: true;
+        initial-value: #26231f;
+      }
+
+      html {
+        transition: --spill 1.4s var(--ease);
+      }
+
+      .fhero {
+        position: relative;
+        height: max(560px, min(84svh, 980px));
+        isolation: isolate;
+      }
+
+      .fhero > img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: 50% 25%;
+        animation: settle 2.4s var(--ease) both;
+      }
+
+      @keyframes settle {
+        from {
+          transform: scale(1.06);
+          opacity: 0.4;
+        }
+      }
+
+      .fhero::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(0deg, var(--spill) 0%, color-mix(in oklab, var(--spill) 70%, transparent) 22%, transparent 55%),
+          linear-gradient(90deg, rgba(10, 10, 9, 0.75) 0%, rgba(10, 10, 9, 0.2) 45%, rgba(10, 10, 9, 0) 70%);
+      }
+
+      .fhead {
+        position: absolute;
+        z-index: 2;
+        left: var(--gutter);
+        right: var(--gutter);
+        bottom: clamp(36px, 5vw, 72px);
+        display: flex;
+        align-items: end;
+        gap: clamp(24px, 3vw, 48px);
+      }
+
+      .fposter {
+        flex: none;
+        width: clamp(170px, 15vw, 270px);
+        aspect-ratio: 2 / 3;
+        border-radius: var(--r-m);
+      }
+
+      .finfo {
+        max-width: 640px;
+      }
+
+      .finfo h1 {
+        margin: 0 0 16px;
+        font-size: clamp(38px, 4.8vw, 88px);
+        font-weight: 800;
+        font-stretch: 125%;
+        letter-spacing: -0.04em;
+        line-height: 0.94;
+        text-wrap: balance;
+      }
+
+      .finfo h1 img {
+        max-width: min(440px, 100%);
+        max-height: clamp(80px, 10vw, 170px);
+        object-fit: contain;
+        object-position: left bottom;
+        filter: brightness(0) invert(0.96);
+      }
+
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 0 0 16px;
+      }
+
+      .chips span {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        height: 30px;
+        padding: 0 12px;
+        border-radius: 999px;
+        background: rgba(244, 241, 234, 0.12);
+        -webkit-backdrop-filter: blur(16px);
+        backdrop-filter: blur(16px);
+        font-size: 13.5px;
+        font-weight: 580;
+      }
+
+      .chips svg {
+        width: 14px;
+        height: 14px;
+        color: var(--tungsten);
+      }
+
+      .finfo .copy {
+        margin: 0 0 26px;
+        max-width: 56ch;
+        font-size: clamp(15.5px, 1.05vw, 17.5px);
+        color: rgba(244, 241, 234, 0.84);
+        display: -webkit-box;
+        -webkit-line-clamp: 4;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+
+      .finfo .copy b {
+        color: var(--fg);
+        font-weight: 600;
+      }
+
+      .fcta {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+
+      @media (max-width: 767px) {
+        .fhero {
+          height: auto;
+          background: var(--spill);
+          display: flex;
+          flex-direction: column;
+        }
+
+        .fhero > img {
+          position: relative;
+          height: 62svh;
+          min-height: 380px;
+          object-position: 60% 30%;
+        }
+
+        .fhero::after {
+          height: 62svh;
+          min-height: 380px;
+          background:
+            linear-gradient(0deg, var(--spill) 0%, color-mix(in oklab, var(--spill) 60%, transparent) 28%, transparent 60%),
+            linear-gradient(180deg, rgba(10, 10, 9, 0.5) 0%, transparent 22%);
+        }
+
+        .fhead {
+          position: relative;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          margin-top: -110px;
+          padding: 0 var(--gutter);
+          flex-direction: column;
+          align-items: stretch;
+          gap: 0;
+        }
+
+        .fposter {
+          display: none;
+        }
+
+        .fcta .btn {
+          flex: 1;
+        }
+      }
+
+      .page {
+        background: linear-gradient(180deg, var(--spill) 0, var(--bg) 900px);
+        padding-bottom: 1px;
+      }
+
+      .book {
+        padding: clamp(40px, 4vw, 64px) var(--gutter) 0;
+        scroll-margin-top: 60px;
+      }
+
+      .book-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: end;
+        justify-content: space-between;
+        gap: 14px 24px;
+        margin-bottom: 20px;
+      }
+
+      .book-head h2,
+      .h2 {
+        margin: 0;
+        font-size: clamp(22px, 1.9vw, 32px);
+        font-weight: 680;
+        font-stretch: 112%;
+        letter-spacing: -0.02em;
+      }
+
+      .legend {
+        display: flex;
+        gap: 18px;
+        font-size: 13.5px;
+        color: var(--fg-2);
+      }
+
+      .legend span {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+      }
+
+      .dates {
+        display: flex;
+        gap: 10px;
+        margin: 0 calc(-1 * var(--gutter)) 28px;
+        padding: 4px var(--gutter);
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+
+      .dates::-webkit-scrollbar {
+        display: none;
+      }
+
+      .dates button {
+        position: relative;
+        flex: none;
+        display: grid;
+        place-items: center;
+        gap: 2px;
+        width: 72px;
+        height: 82px;
+        border-radius: 18px;
+        background: rgba(244, 241, 234, 0.06);
+        box-shadow: inset 0 0 0 1px var(--line);
+        transition:
+          background-color 0.3s,
+          color 0.3s,
+          transform 0.4s var(--ease);
+      }
+
+      .dates button:hover {
+        background: rgba(244, 241, 234, 0.12);
+      }
+
+      .dates button:active {
+        transform: scale(0.94);
+      }
+
+      .dates small {
+        font-size: 13px;
+        font-weight: 560;
+        color: var(--fg-2);
+      }
+
+      .dates b {
+        font-size: 26px;
+        font-weight: 720;
+        font-stretch: 115%;
+        line-height: 1;
+        letter-spacing: -0.02em;
+      }
+
+      .dates button[aria-pressed="true"] {
+        background: var(--fg);
+        color: var(--bg);
+        box-shadow: none;
+      }
+
+      .dates button[aria-pressed="true"] small {
+        color: rgba(10, 10, 9, 0.65);
+      }
+
+      .group {
+        margin: 34px 0 6px;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--fg-3);
+      }
+
+      .venue {
+        display: grid;
+        grid-template-columns: minmax(220px, 320px) 1fr;
+        gap: 18px 40px;
+        padding: 24px 0;
+        border-top: 1px solid var(--line);
+        animation: rise 0.7s var(--ease) both;
+        animation-delay: calc(var(--i) * 60ms);
+      }
+
+      @keyframes rise {
+        from {
+          opacity: 0;
+          transform: translateY(12px);
+        }
+      }
+
+      .venue h3 {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 660;
+        font-stretch: 108%;
+      }
+
+      .venue p {
+        margin: 4px 0 0;
+        font-size: 14px;
+        color: var(--fg-2);
+      }
+
+      .times {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .time {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 1px;
+        min-width: 124px;
+        height: 70px;
+        padding: 0 16px 6px;
+        border-radius: 14px;
+        background: rgba(244, 241, 234, 0.06);
+        box-shadow: inset 0 0 0 1px var(--line);
+        overflow: hidden;
+        transition:
+          background-color 0.25s,
+          transform 0.45s var(--ease),
+          box-shadow 0.25s;
+      }
+
+      .time:hover {
+        background: rgba(244, 241, 234, 0.12);
+        box-shadow: inset 0 0 0 1px var(--line-2);
+        transform: translateY(-2px);
+      }
+
+      .time:active {
+        transform: scale(0.96);
+      }
+
+      .time b {
+        font-size: 17px;
+        font-weight: 660;
+      }
+
+      .time span {
+        font-size: 13px;
+        color: var(--fg-2);
+      }
+
+      .time i {
+        position: absolute;
+        left: 16px;
+        right: 16px;
+        bottom: 10px;
+        height: 3px;
+        border-radius: 3px;
+        background: rgba(244, 241, 234, 0.12);
+      }
+
+      .time i::after {
+        content: "";
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: calc(var(--full) * 100%);
+        border-radius: inherit;
+        background: currentColor;
+        transform-origin: left;
+        animation: grow 1s var(--ease) both;
+        animation-delay: calc(var(--i) * 60ms + 200ms);
+      }
+
+      @keyframes grow {
+        from {
+          transform: scaleX(0);
+        }
+      }
+
+      .none {
+        align-self: center;
+        color: var(--fg-3);
+        font-size: 14.5px;
+      }
+
+      @media (max-width: 767px) {
+        .venue {
+          grid-template-columns: 1fr;
+          gap: 14px;
+        }
+
+        .times {
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(102px, 1fr));
+          gap: 8px;
+        }
+
+        .time {
+          min-width: 0;
+          padding: 0 12px 6px;
+        }
+
+        .time i {
+          left: 12px;
+          right: 12px;
+        }
+
+        .legend {
+          gap: 12px;
+          font-size: 12.5px;
+        }
+      }
+
+      .cast {
+        --w: clamp(104px, 8.6vw, 150px);
+      }
+
+      .cast figure {
+        margin: 0;
+      }
+
+      .cast img,
+      .cast .ph {
+        width: 100%;
+        aspect-ratio: 1;
+        border-radius: 999px;
+        object-fit: cover;
+        background: var(--bg-2);
+        transition: transform 0.6s var(--ease);
+      }
+
+      .cast figure:hover img {
+        transform: scale(1.05);
+      }
+
+      .cast figcaption {
+        margin-top: 12px;
+        text-align: center;
+        font-size: 14.5px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+
+      .cast figcaption span {
+        display: block;
+        margin-top: 2px;
+        font-weight: 450;
+        font-size: 13px;
+        color: var(--fg-3);
+      }
+
+      .about {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+        gap: 24px;
+        margin: 0;
+        padding: 0 var(--gutter);
+      }
+
+      .about dt {
+        font-size: 13.5px;
+        color: var(--fg-3);
+        margin-bottom: 4px;
+      }
+
+      .about dd {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 560;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section class="fhero" id="fhero"></section>
+      <div class="page">
+        <section class="book" id="showtimes">
+          <div class="book-head">
+            <h2>Showtimes</h2>
+            <div class="legend">
+              <span class="ok"><i class="dot"></i>Available</span><span class="hot"><i class="dot"></i>Filling fast</span
+              ><span class="low"><i class="dot"></i>Almost full</span>
+            </div>
+          </div>
+          <div class="dates" id="dates" role="group" aria-label="Date"></div>
+          <div id="venues"></div>
+        </section>
+
+        <section class="section">
+          <div class="section-head">
+            <h2>Cast</h2>
+            <div class="rail-nav" data-rail="rail-cast"></div>
+          </div>
+          <div class="rail cast" id="rail-cast"></div>
+        </section>
+
+        <section class="section">
+          <div class="section-head"><h2>About the film</h2></div>
+          <dl class="about" id="about"></dl>
+        </section>
+
+        <section class="section">
+          <div class="section-head">
+            <h2>More in cinemas</h2>
+            <div class="rail-nav" data-rail="rail-more"></div>
+          </div>
+          <div class="rail poster-card" id="rail-more"></div>
+        </section>
+      </div>
+    </main>
+
+    <script src="films.js"></script>
+    <script src="app.js"></script>
+    <script>
+      topbar("Films");
+      document.querySelectorAll(".rail-nav").forEach((n) => (n.innerHTML = `<button aria-label="Previous">${I.left}</button><button aria-label="Next">${I.right}</button>`));
+      const f = film(new URLSearchParams(location.search).get("id"));
+      document.title = `${f.title} · Interval Cinemas`;
+      spill(f.backdrop);
+
+      $("#fhero").innerHTML = `
+        <img src="${IMG}w1280${f.backdrop}" srcset="${IMG}w780${f.backdrop} 780w, ${IMG}w1280${f.backdrop} 1280w, ${IMG}original${f.backdrop} 2400w" sizes="100vw" alt="" fetchpriority="high" />
+        <div class="fhead">
+          <div class="fposter lift"><img src="${IMG}w500${f.poster}" alt="${esc(f.title)} poster" style="view-transition-name: poster-${f.id}" /></div>
+          <div class="finfo">
+            <h1>${f.logo ? `<img src="${IMG}w500${f.logo}" alt="${esc(f.title)}" />` : esc(f.title)}</h1>
+            <div class="chips"><span>${I.star}${f.rating.toFixed(1)}</span>${[f.cert, runtime(f.runtime), LANGS[f.lang], ...f.genres.slice(0, 2)]
+              .filter(Boolean)
+              .map((x) => `<span>${x}</span>`)
+              .join("")}</div>
+            <p class="copy">${esc(f.overview)}${f.director ? ` <b>Directed by ${esc(f.director)}.</b>` : ""}</p>
+            <div class="fcta">
+              <a class="btn btn-primary" href="#showtimes">${I.ticket}Book tickets</a>
+              ${f.trailer ? `<button class="btn btn-ghost" id="play">${I.play}Trailer</button>` : ""}
+            </div>
+          </div>
+        </div>`;
+      const openTrailer = trailer(f.trailer);
+      $("#play") && ($("#play").onclick = openTrailer);
+
+      const D = days();
+      let day = shows(f, CINEMAS[0], D[0]).some((s) => !s.past) ? 0 : 1;
+      const venues = () => {
+        const near = CINEMAS.slice(0, 1);
+        const far = CINEMAS.slice(1);
+        let i = 0;
+        const block = (c) => {
+          const list = shows(f, c, D[day]).filter((s) => !s.past);
+          return `<div class="venue" style="--i:${i++}">
+            <div><h3>${c.name}</h3><p>${c.area} · ${c.km}</p></div>
+            <div class="times">${list.length ? "" : `<p class="none">No more shows ${day ? "this day" : "today"}. Try tomorrow.</p>`}${list
+              .map((s) => {
+                const [cls, label] = availability(s.left);
+                return `<a class="time" style="--i:${i}" href="seats.html?id=${f.id}&c=${c.slug}&d=${day}&t=${s.t}&hall=${encodeURIComponent(s.hall)}" aria-label="${time12(s.t)}, ${s.hall}, ${label}">
+                  <b class="num">${time12(s.t)}</b><span>${s.hall}</span><i class="${cls}" style="--full:${(1 - s.left).toFixed(2)}"></i></a>`;
+              })
+              .join("")}</div>
+          </div>`;
+        };
+        $("#venues").innerHTML = near.map(block).join("") + `<p class="group">Elsewhere in Gujarat</p>` + far.map(block).join("");
+      };
+      $("#dates").innerHTML = D.map(
+        (d, i) => `<button aria-pressed="${i === day}" aria-label="${d.toDateString()}"><small>${fmtDay(d, i).replace("Tomorrow", "Tmrw")}</small><b class="num">${d.getDate()}</b></button>`,
+      ).join("");
+      $("#dates")
+        .querySelectorAll("button")
+        .forEach(
+          (b, i) =>
+            (b.onclick = () => {
+              day = i;
+              $("#dates")
+                .querySelectorAll("button")
+                .forEach((x, k) => x.setAttribute("aria-pressed", k === i));
+              venues();
+            }),
+        );
+      venues();
+
+      $("#rail-cast").innerHTML = f.cast
+        .map(
+          (c) =>
+            `<figure>${c.photo ? `<img src="${IMG}w185${c.photo}" alt="" loading="lazy" />` : '<div class="ph"></div>'}<figcaption>${esc(c.name)}<span>${esc(c.role || "")}</span></figcaption></figure>`,
+        )
+        .join("");
+
+      $("#about").innerHTML = [
+        ["Released", new Date(f.release).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })],
+        ["Runtime", runtime(f.runtime)],
+        ["Language", LANGS[f.lang] || f.lang],
+        ["Certificate", f.cert || "Awaiting CBFC"],
+        ["Genre", f.genres.join(", ")],
+        ["Director", f.director || "—"],
+      ]
+        .map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`)
+        .join("");
+
+      $("#rail-more").innerHTML = FILMS.nowShowing
+        .filter((x) => x !== f)
+        .map(
+          (x) => `<a href="film.html?id=${x.id}"><div class="lift"><img src="${IMG}w500${x.poster}" alt="" loading="lazy" /></div>
+            <p class="card-title">${esc(x.title)}</p><p class="card-meta">${LANGS[x.lang]} · ${runtime(x.runtime)}</p></a>`,
+        )
+        .join("");
+
+      railNav();
+      tilt();
+      footer();
+      askPill();
+    </script>
+  </body>
+</html>
