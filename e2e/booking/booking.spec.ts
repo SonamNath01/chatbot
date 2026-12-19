@@ -161,3 +161,24 @@ test("hold contention: a second browser sees the seat taken live", async ({ page
   expect(hold.status()).toBe(409);
   await other.close();
 });
+
+test("seat map works from the keyboard with spoken labels", async ({ page }) => {
+  test.skip(test.info().project.name === "mobile", "keyboard path");
+  await quiet(page);
+  const showId = await freshShow(page);
+  await page.goto(`/en/book/${showId}`);
+  const start = page.locator('[data-seat-id][tabindex="0"]');
+  await start.focus();
+  await expect(start).toHaveAttribute(
+    "aria-label",
+    /^Row [A-Z], seat \d+, \w[\w ]*, ₹[\d,]+, available$/,
+  );
+  await page.keyboard.press("Space");
+  await expect(page.locator('[data-seat-id][aria-checked="true"]')).toHaveCount(1);
+  await expect(page.getByRole("timer").filter({ visible: true })).toHaveAttribute(
+    "aria-label",
+    /^Seats held for [67] minutes/,
+  );
+  await page.keyboard.press("Space");
+  await expect(page.locator('[data-seat-id][aria-checked="true"]')).toHaveCount(0);
+});
