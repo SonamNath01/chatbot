@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { ActionError, catalogChanged, runAction } from "@/lib/admin/guard";
-import { getBotSettings, putSetting } from "@/lib/settings";
+import { getBaseBotSettings, putSetting } from "@/lib/settings";
 import { audit } from "@/lib/staff";
 
 const hm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:MM.");
@@ -26,10 +26,27 @@ const Settings = z.object({
 export async function saveBotSettings(input: z.input<typeof Settings>) {
   return runAction("bot.write", async (actor) => {
     const v = Settings.parse(input);
-    const before = await getBotSettings();
-    await putSetting("bot", v, actor.userId);
+    const before = await getBaseBotSettings();
+    await putSetting("bot", { ...v, aiEnabled: before.aiEnabled }, actor.userId);
     await audit(actor, "bot.settings", "setting", "bot", before, v);
     catalogChanged();
+  });
+}
+
+/** The AI kill switch. Off keeps Maxi answering in quick-help mode: buttons, FAQs and booking steps. */
+export async function setAiEnabled(on: boolean) {
+  return runAction("bot.write", async (actor) => {
+    const before = await getBaseBotSettings();
+    const aiEnabled = z.boolean().parse(on);
+    await putSetting("bot", { ...before, aiEnabled }, actor.userId);
+    await audit(
+      actor,
+      aiEnabled ? "ai.on" : "ai.off",
+      "setting",
+      "bot",
+      { aiEnabled: before.aiEnabled },
+      { aiEnabled },
+    );
   });
 }
 
