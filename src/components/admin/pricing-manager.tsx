@@ -53,7 +53,7 @@ function scope(r: Rule, cinemas: Cinema[]) {
       r.daysOfWeek.length === 7
         ? "every day"
         : [...r.daysOfWeek]
-            .sort()
+            .sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7))
             .map((d) => DOW[d])
             .join(" "),
     );
@@ -134,7 +134,7 @@ export function PricingManager({
                   </td>
                   <td
                     className={cx(
-                      "text-right font-mono tabular-nums",
+                      "text-right font-mono whitespace-nowrap tabular-nums",
                       r.mode !== "set" && r.amountPaise < 0 && "text-go",
                     )}
                   >
