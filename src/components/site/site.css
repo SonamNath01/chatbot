@@ -175,3 +175,33 @@ html[data-opened] .op {
 .loader-delay {
   animation: splice-in 400ms var(--ease-out) 250ms both;
 }
+
+.hero-beam {
+  animation: beam 1200ms var(--ease-reel) both;
+}
+@keyframes beam {
+  from {
+    clip-path: polygon(49.5% 0, 50.5% 0, 50.5% 0, 49.5% 0);
+  }
+  45% {
+    clip-path: polygon(47% 0, 53% 0, 75% 100%, 25% 100%);
+  }
+  to {
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+  }
+}
+.hero-splice {
+  animation: hero-splice 170ms steps(1, end) forwards;
+}
+@keyframes hero-splice {
+  0% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+    background: #fff;
+  }
+  100% {
+    opacity: 0;
+  }
+}

@@ -158,6 +158,7 @@ const site: SiteMessages = {
   cinemas: {
     title: "सिनेमा",
     lead: "गुजरात में चार हॉल। पॉपकॉर्न वही, मोहल्ला अलग।",
+    regions: ["कच्छ", "सौराष्ट्र", "अरब सागर"],
     mapLabel: "Interval सिनेमा दिखाता गुजरात का नक़्शा",
     screens: "{n} स्क्रीन",
     seats: "{n} सीटें",

@@ -157,6 +157,7 @@ const site = {
   cinemas: {
     title: "Cinemas",
     lead: "Four halls across Gujarat. Same popcorn, different neighbourhoods.",
+    regions: ["Kutch", "Saurashtra", "Arabian Sea"],
     mapLabel: "Map of Gujarat showing Interval cinemas",
     screens: "{n} screens",
     seats: "{n} seats",

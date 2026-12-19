@@ -158,6 +158,7 @@ const site: SiteMessages = {
   cinemas: {
     title: "સિનેમા",
     lead: "ગુજરાતમાં ચાર હોલ. પોપકોર્ન એ જ, પડોશ જુદો.",
+    regions: ["કચ્છ", "સૌરાષ્ટ્ર", "અરબી સમુદ્ર"],
     mapLabel: "Interval સિનેમા દર્શાવતો ગુજરાતનો નકશો",
     screens: "{n} સ્ક્રીન",
     seats: "{n} સીટ",
