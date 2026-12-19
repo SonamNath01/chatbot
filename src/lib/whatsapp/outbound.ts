@@ -2,10 +2,9 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { and, asc, eq, gt, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { createPaymentLink } from "@/lib/booking/gateway";
 import { signBookingAccess } from "@/lib/booking/tickets";
 import { setHandoffOutbound } from "@/lib/bot/handoff";
-import type { ChatStreamEvent, Language } from "@/lib/types";
+import type { Language } from "@/lib/types";
 import { sendMessage, waConfigured } from "./client";
 import { maskPhone } from "./inbound";
 import {
@@ -51,14 +50,12 @@ export const findWaConversation = (phone: string) =>
 
 /** Simulator traffic lives in webhook_events (source "wa-sim", type "in:<phone>" | "out:<phone>"). */
 export async function capture(phone: string, dir: "in" | "out", payload: object) {
-  await db
-    .insert(schema.webhookEvents)
-    .values({
-      id: `wasim_${randomUUID()}`,
-      source: SIM_SOURCE,
-      type: `${dir}:${digitsOf(phone)}`,
-      payload: payload as never,
-    });
+  await db.insert(schema.webhookEvents).values({
+    id: `wasim_${randomUUID()}`,
+    source: SIM_SOURCE,
+    type: `${dir}:${digitsOf(phone)}`,
+    payload: payload as never,
+  });
 }
 
 export async function readThread(phone: string, after?: Date) {
@@ -94,47 +91,6 @@ export async function deliver(phone: string, messages: WAMessage[], simulated: b
         console.error("[whatsapp] send failed", maskPhone(to), m.type, e.message);
       });
   }
-}
-
-/** WhatsApp has no in-chat checkout: each payment card gets a Razorpay payment link (stored on the payment row). */
-export async function withPaymentLinks(
-  events: ChatStreamEvent[],
-  phone: string,
-): Promise<ChatStreamEvent[]> {
-  return Promise.all(
-    events.map(async (e) => {
-      if (e.type !== "card" || e.card.kind !== "payment" || e.card.paymentLinkUrl) return e;
-      const card = e.card;
-      const payment = await db.query.payments.findFirst({
-        where: eq(schema.payments.providerOrderId, card.orderId),
-      });
-      if (!payment) return e;
-      if (payment.paymentLinkUrl)
-        return { ...e, card: { ...card, paymentLinkUrl: payment.paymentLinkUrl } };
-      const booking = await db.query.bookings.findFirst({
-        where: eq(schema.bookings.id, payment.bookingId),
-      });
-      if (!booking) return e;
-      const expireBy = new Date(
-        Math.max(booking.expiresAt?.getTime() ?? 0, Date.now() + 16 * 60_000),
-      );
-      const link = await createPaymentLink({
-        amountPaise: payment.amountPaise,
-        reference: `${booking.code}-${Date.now().toString(36)}`,
-        description: `Interval tickets ${booking.code}`,
-        contact: `+${digitsOf(phone)}`,
-        email: booking.contactEmail,
-        callbackUrl: `${appUrl()}/api/payments/link-callback`,
-        expireBy,
-        notes: { bookingId: booking.id, code: booking.code },
-      });
-      await db
-        .update(schema.payments)
-        .set({ paymentLinkId: link.id, paymentLinkUrl: link.url })
-        .where(eq(schema.payments.id, payment.id));
-      return { ...e, card: { ...card, paymentLinkUrl: link.url } };
-    }),
-  );
 }
 
 /** Staff replies and hand-off notices from the inbox reach WhatsApp users here. */

@@ -7,7 +7,7 @@ import type { ChatStreamEvent, Language } from "@/lib/types";
 import { transcribeAudio } from "@/lib/voice/server";
 import { downloadMedia, markRead } from "./client";
 import { extractMessages, maskPhone, type Inbound } from "./inbound";
-import { appUrl, capture, deliver, links, withPaymentLinks } from "./outbound";
+import { appUrl, capture, deliver, links } from "./outbound";
 import { copyFor, decodeReplyId, text, toWhatsApp } from "./payloads";
 
 /** Records the message id; false when Meta (or the simulator) already delivered it. */
@@ -54,7 +54,7 @@ export async function touchConversation(m: Pick<Inbound, "from" | "name">, simul
   return c;
 }
 
-type TurnFields = Pick<TurnInput, "message" | "action" | "language" | "viaVoice">;
+type TurnFields = Pick<TurnInput, "message" | "display" | "action" | "language" | "viaVoice">;
 
 async function toTurn(m: Inbound, language: Language): Promise<TurnFields | string> {
   const t = copyFor(language);
@@ -77,7 +77,7 @@ async function toTurn(m: Inbound, language: Language): Promise<TurnFields | stri
         payload: { showId: p.showId, seatIds, labels: [...wanted] },
       };
     }
-    return d;
+    return { ...d, display: m.title };
   }
   if (m.kind === "audio") {
     try {
@@ -113,8 +113,7 @@ export async function handleMessage(m: Inbound, simulated: boolean) {
     ...turn,
   }))
     events.push(e);
-  const ready = await withPaymentLinks(events, m.from);
-  await deliver(m.from, toWhatsApp(ready, { baseUrl: appUrl(), links }), simulated);
+  await deliver(m.from, toWhatsApp(events, { baseUrl: appUrl(), links }), simulated);
 }
 
 /** The whole webhook pipeline after signature verification. Messages from one sender run in order. */

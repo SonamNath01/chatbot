@@ -5,7 +5,7 @@ import { createBooking } from "@/lib/booking/checkout";
 import { holdSeats } from "@/lib/booking/holds";
 import { getBookingView } from "@/lib/booking/lookup";
 import { sendTicketOnWhatsApp } from "@/lib/whatsapp/notify";
-import { inWindow, readThread, withPaymentLinks } from "@/lib/whatsapp/outbound";
+import { inWindow, readThread } from "@/lib/whatsapp/outbound";
 import { processWebhook } from "@/lib/whatsapp/pipeline";
 import { simEnvelope } from "@/lib/whatsapp/simulator";
 import { resetFixtures } from "../helpers/fixtures";
@@ -93,33 +93,5 @@ describe("whatsapp pipeline", () => {
       .map((r) => r.payload as { type: string; template?: { name: string } });
     expect(outside).toHaveLength(1);
     expect(outside[0].template?.name).toBe("interval_eticket");
-  });
-
-  it("attaches a payment link to payment cards once and stores it on the payment", async () => {
-    const fx = await resetFixtures();
-    await holdSeats({ showId: fx.show.id, seatIds: [fx.seats[0].id], sessionId: "s1" });
-    const b = await createBooking({
-      showId: fx.show.id,
-      sessionId: "s1",
-      contact: { phone: `+${phone}` },
-    });
-    const card = {
-      kind: "payment" as const,
-      bookingId: b.bookingId,
-      amountPaise: b.amountPaise,
-      orderId: b.payment.orderId,
-      provider: "test" as const,
-    };
-    const [e] = await withPaymentLinks([{ type: "card", card }], phone);
-    const url = e.type === "card" && e.card.kind === "payment" ? e.card.paymentLinkUrl : null;
-    expect(url).toMatch(/\/pay\/test\//);
-    const [again] = await withPaymentLinks([{ type: "card", card }], phone);
-    expect(
-      again.type === "card" && again.card.kind === "payment" && again.card.paymentLinkUrl,
-    ).toBe(url);
-    const p = await db.query.payments.findFirst({
-      where: eq(schema.payments.providerOrderId, b.payment.orderId),
-    });
-    expect(p?.paymentLinkUrl).toBe(url);
   });
 });
