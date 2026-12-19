@@ -1,28 +1,22 @@
 "use client";
 
-import {
-  AnimatePresence,
-  LayoutGroup,
-  motion,
-  useDragControls,
-  useReducedMotion,
-} from "motion/react";
+import { AnimatePresence, motion, useDragControls, useReducedMotion } from "motion/react";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Locale } from "@/lib/i18n/config";
-import { spring } from "@/lib/motion";
 import type { Language } from "@/lib/types";
 import { player } from "@/lib/voice/client";
 import type { ChatMessages } from "@/messages/chat";
 import { Composer, type ComposerHandle } from "./composer";
 import { ChatCtx, type ChatCtxValue } from "./context";
-import { CloseIcon, PersonIcon, RestartIcon, SpeakerIcon, StubIcon } from "./icons";
+import { AskBar, isBookingPath } from "./ask-bar";
+import { CloseIcon, PersonIcon, RestartIcon, SpeakerIcon } from "./icons";
 import { MessageList } from "./messages";
 import { defaultReplies, pageReply, QuickReplies } from "./quick-replies";
 import type { ChatConfig, ChatPage, ConvStatus, UiMessage } from "./types";
 import { useChat } from "./use-chat";
+import "./chat.css";
 
-const SHELL = "ivl-chat-shell";
 const GREETED = "ivl:chat:greeted";
 const AUTOSPEAK = "ivl:chat:autospeak";
 const OPEN = "ivl:chat:open";
@@ -48,7 +42,7 @@ const track = (name: string, props?: Record<string, string | number | boolean>) 
 function useIsMobile() {
   const [m, setM] = useState(false);
   useEffect(() => {
-    const mq = window.matchMedia("(max-width: 640px)");
+    const mq = window.matchMedia("(max-width: 767px)");
     const on = () => setM(mq.matches);
     on();
     mq.addEventListener("change", on);
@@ -140,12 +134,7 @@ export default function ChatApp({
   }, []);
 
   useEffect(() => {
-    if (
-      open ||
-      localStorage.getItem(GREETED) ||
-      /^\/[a-z]{2}\/(book|bookings|pay)(\/|$)/.test(pathname)
-    )
-      return;
+    if (open || localStorage.getItem(GREETED) || isBookingPath(pathname)) return;
     const id = setTimeout(() => setGreet(true), 4000);
     return () => clearTimeout(id);
   }, [open, pathname]);
@@ -334,253 +323,205 @@ export default function ChatApp({
     !chat.messages.some((m) =>
       m.cards.some((c) => c.kind === "handoff" && c.status === "callback"),
     );
-  const panelTransition = reduced ? { duration: 0.12 } : spring.panel;
+  const ease = [0.16, 1, 0.3, 1] as const;
+  const off = mobile ? { y: "105%" } : { x: "calc(100% + 24px)" };
+  const tools = [
+    config.voiceEnabled ? (
+      <button
+        key="speak"
+        type="button"
+        className="c-ib"
+        onClick={() => {
+          const v = !autoSpeak;
+          setAutoSpeak(v);
+          localStorage.setItem(AUTOSPEAK, v ? "1" : "0");
+          if (!v) player.stop();
+        }}
+        aria-pressed={autoSpeak}
+        aria-label={t.autoSpeak}
+        title={t.autoSpeak}
+      >
+        <SpeakerIcon on={autoSpeak} />
+      </button>
+    ) : null,
+    config.handoffEnabled && chat.status === "bot" ? (
+      <button
+        key="human"
+        type="button"
+        className="c-ib"
+        onClick={() => chat.requestHandoff("Customer asked for a person")}
+        aria-label={t.talkToHuman}
+        title={t.talkToHuman}
+        disabled={chat.busy}
+      >
+        <PersonIcon />
+      </button>
+    ) : null,
+    <button
+      key="reset"
+      type="button"
+      className="c-ib"
+      onClick={() => setConfirmReset(true)}
+      aria-label={t.startOver}
+      title={t.startOver}
+    >
+      <RestartIcon />
+    </button>,
+    <button
+      key="close"
+      type="button"
+      className="c-ib"
+      onClick={closePanel}
+      aria-label={mobile ? t.minimise : t.close}
+    >
+      <CloseIcon />
+    </button>,
+  ];
 
   return (
     <ChatCtx.Provider value={ctx}>
-      <LayoutGroup id="ivl-chat">
-        <AnimatePresence>
-          {!open ? (
-            <motion.div
-              key="launcher"
-              className="fixed right-5 bottom-5 z-[60] flex flex-col items-end gap-3 sm:right-6 sm:bottom-6"
-              exit={{ opacity: 1 }}
-            >
-              <AnimatePresence>
-                {greet ? (
-                  <motion.div
-                    initial={reduced ? { opacity: 0 } : { opacity: 0, y: 10, scale: 0.96 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 6 }}
-                    transition={reduced ? { duration: 0.12 } : spring.panel}
-                    className="border-rule bg-paper shadow-float relative w-[272px] origin-bottom-right border p-4 pr-9"
-                    role="dialog"
-                    aria-label={t.title}
-                  >
-                    <p className="micro text-exit">{t.title}</p>
-                    <button
-                      type="button"
-                      onClick={openPanel}
-                      className="text-ink mt-1.5 text-left text-[14px] leading-snug hover:underline hover:underline-offset-4"
-                    >
-                      {greeting}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setGreet(false);
-                        localStorage.setItem(GREETED, "1");
-                      }}
-                      aria-label={t.dismiss}
-                      className="text-ink-3 hover:text-ink absolute top-2.5 right-2.5 grid h-7 w-7 place-items-center"
-                    >
-                      <CloseIcon width={14} height={14} />
-                    </button>
-                    <span
-                      className="border-rule bg-paper absolute right-6 -bottom-[7px] h-3 w-3 rotate-45 border-r border-b"
-                      aria-hidden
-                    />
-                  </motion.div>
-                ) : null}
-              </AnimatePresence>
-              <motion.button
-                ref={launcherRef}
-                layoutId={SHELL}
-                type="button"
-                onClick={openPanel}
-                aria-label={t.launcher}
-                aria-haspopup="dialog"
-                aria-expanded={false}
-                transition={panelTransition}
-                whileHover={reduced ? undefined : { scale: 1.04 }}
-                whileTap={{ scale: 0.94 }}
-                style={{ borderRadius: 999 }}
-                className="group bg-ink text-paper shadow-float relative grid h-[60px] w-[60px] place-items-center outline-offset-4"
-                data-chat-launcher
-              >
-                <motion.span
-                  className="grid place-items-center"
-                  animate={
-                    reduced ? undefined : { rotate: [0, 0, -9, 4, 0, 0], y: [0, 0, -1, 0, 0, 0] }
-                  }
-                  transition={{
-                    repeat: Infinity,
-                    duration: 7,
-                    times: [0, 0.72, 0.78, 0.84, 0.9, 1],
-                    ease: "easeInOut",
-                  }}
-                >
-                  <StubIcon />
-                </motion.span>
-                <span
-                  className="border-ink bg-exit absolute top-[13px] right-[13px] h-2 w-2 rounded-full border-2"
-                  aria-hidden
-                />
-              </motion.button>
-            </motion.div>
-          ) : (
-            <motion.div
-              key="panel"
-              ref={panelRef}
-              layoutId={SHELL}
-              role="dialog"
-              aria-modal="true"
-              aria-label={t.title}
-              transition={panelTransition}
-              style={{ borderRadius: 0 }}
-              drag={mobile ? "y" : false}
-              dragControls={drag}
-              dragListener={false}
-              dragConstraints={{ top: 0, bottom: 0 }}
-              dragElastic={{ top: 0, bottom: 0.6 }}
-              onDragEnd={(_, info) => {
-                if (info.offset.y > 140 || info.velocity.y > 700) closePanel();
+      <AnimatePresence>
+        {greet && !open ? (
+          <motion.div
+            key="greet"
+            className="ivl-greet"
+            role="dialog"
+            aria-label={t.title}
+            initial={reduced ? { opacity: 0 } : { opacity: 0, y: 10, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 6 }}
+            transition={{ duration: reduced ? 0.12 : 0.5, ease }}
+          >
+            <button type="button" onClick={openPanel}>
+              <b>{t.ask}</b>
+              {greeting}
+            </button>
+            <button
+              type="button"
+              className="c-ib x"
+              onClick={() => {
+                setGreet(false);
+                localStorage.setItem(GREETED, "1");
               }}
-              className="border-rule bg-paper text-ink shadow-float fixed inset-0 z-[60] flex flex-col overflow-clip sm:inset-auto sm:right-6 sm:bottom-6 sm:h-[min(680px,calc(100dvh-48px))] sm:w-[420px] sm:border"
-              data-chat-panel
+              aria-label={t.dismiss}
             >
-              <motion.div
-                className="flex min-h-0 flex-1 flex-col"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: reduced ? 0 : 0.12, duration: 0.2 }}
-              >
-                {mobile ? (
-                  <div
-                    className="flex touch-none justify-center pt-2 pb-1"
-                    onPointerDown={(e) => drag.start(e)}
-                    aria-hidden
-                  >
-                    <span
-                      className="bg-rule-strong h-1 w-10 rounded-full"
-                      title={t.dragToMinimise}
-                    />
-                  </div>
-                ) : null}
-                <header className="border-rule flex items-center gap-3 border-b px-4 py-3">
-                  <span
-                    className="bg-ink text-paper hidden h-9 w-9 shrink-0 place-items-center rounded-full min-[400px]:grid"
-                    aria-hidden
-                  >
-                    <StubIcon width={20} height={20} />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="font-display truncate text-[21px] leading-none">{t.title}</p>
-                    <p className="micro text-ink-3 mt-1 flex items-center gap-1.5">
-                      <span
-                        className={`h-1.5 w-1.5 shrink-0 rounded-full ${chat.status === "human" ? "bg-go" : chat.status === "waiting_human" ? "bg-caution" : "bg-exit"}`}
-                      />
-                      <span className="truncate">
-                        {chat.status === "human"
-                          ? t.staff
-                          : chat.status === "waiting_human"
-                            ? t.handoffWaiting
-                            : t.online}
-                      </span>
-                    </p>
-                  </div>
-                  {config.voiceEnabled ? (
+              <CloseIcon width={16} height={16} />
+            </button>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+      <AskBar ref={launcherRef} t={t} hidden={open} onOpen={openPanel} />
+      <AnimatePresence>
+        {open ? (
+          <motion.div
+            key="scrim"
+            className="ivl-scrim"
+            aria-hidden
+            onClick={closePanel}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.45, ease }}
+          />
+        ) : null}
+        {open ? (
+          <motion.div
+            key="panel"
+            ref={panelRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label={t.title}
+            className="ivl-chat"
+            initial={reduced ? { opacity: 0 } : off}
+            animate={reduced ? { opacity: 1 } : { x: 0, y: 0 }}
+            exit={reduced ? { opacity: 0 } : off}
+            transition={reduced ? { duration: 0.12 } : { duration: 0.7, ease }}
+            drag={mobile ? "y" : false}
+            dragControls={drag}
+            dragListener={false}
+            dragConstraints={{ top: 0, bottom: 0 }}
+            dragElastic={{ top: 0, bottom: 0.6 }}
+            onDragEnd={(_, info) => {
+              if (info.offset.y > 140 || info.velocity.y > 700) closePanel();
+            }}
+            data-chat-panel
+          >
+            <header
+              className="c-head"
+              onPointerDown={(e) => {
+                if (mobile && !(e.target as HTMLElement).closest("button")) drag.start(e);
+              }}
+            >
+              <span className="c-grab" aria-hidden title={t.dragToMinimise} />
+              <span className="c-avatar" aria-hidden>
+                <i />
+              </span>
+              <div className="c-id">
+                <b>
+                  Interval
+                  <i data-tone={chat.status === "waiting_human" ? "wait" : undefined} />
+                </b>
+                <small>
+                  {chat.status === "human"
+                    ? t.staff
+                    : chat.status === "waiting_human"
+                      ? t.handoffWaiting
+                      : t.tagline}
+                </small>
+              </div>
+              <div className="c-tools">{tools}</div>
+            </header>
+            <AnimatePresence>
+              {confirmReset ? (
+                <motion.div
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: "auto", opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  transition={{ duration: 0.35, ease }}
+                  className="c-confirm"
+                  role="alertdialog"
+                  aria-label={t.startOverConfirm}
+                >
+                  <div>
+                    <p>{t.startOverConfirm}</p>
                     <button
                       type="button"
-                      onClick={() => {
-                        const v = !autoSpeak;
-                        setAutoSpeak(v);
-                        localStorage.setItem(AUTOSPEAK, v ? "1" : "0");
-                        if (!v) player.stop();
+                      className="c-ghost"
+                      onClick={() => setConfirmReset(false)}
+                    >
+                      {t.cancel}
+                    </button>
+                    <button
+                      type="button"
+                      className="c-mini"
+                      autoFocus
+                      onClick={async () => {
+                        setConfirmReset(false);
+                        player.stop();
+                        await chat.reset();
+                        composer.current?.focus();
                       }}
-                      aria-pressed={autoSpeak}
-                      aria-label={t.autoSpeak}
-                      title={t.autoSpeak}
-                      className={`hover:bg-paper-2 grid h-9 w-9 place-items-center rounded-xs transition-colors ${autoSpeak ? "text-exit" : "text-ink-3"}`}
                     >
-                      <SpeakerIcon on={autoSpeak} />
+                      {t.yes}
                     </button>
-                  ) : null}
-                  {config.handoffEnabled && chat.status === "bot" ? (
-                    <button
-                      type="button"
-                      onClick={() => chat.requestHandoff("Customer asked for a person")}
-                      aria-label={t.talkToHuman}
-                      title={t.talkToHuman}
-                      className="text-ink-3 hover:bg-paper-2 hover:text-ink grid h-9 w-9 place-items-center rounded-xs transition-colors"
-                      disabled={chat.busy}
-                    >
-                      <PersonIcon />
-                    </button>
-                  ) : null}
-                  <button
-                    type="button"
-                    onClick={() => setConfirmReset(true)}
-                    aria-label={t.startOver}
-                    title={t.startOver}
-                    className="text-ink-3 hover:bg-paper-2 hover:text-ink grid h-9 w-9 place-items-center rounded-xs transition-colors"
-                  >
-                    <RestartIcon />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={closePanel}
-                    aria-label={mobile ? t.minimise : t.close}
-                    className="text-ink hover:bg-paper-2 grid h-9 w-9 place-items-center rounded-xs transition-colors"
-                  >
-                    <CloseIcon />
-                  </button>
-                </header>
-                <AnimatePresence>
-                  {confirmReset ? (
-                    <motion.div
-                      initial={{ height: 0, opacity: 0 }}
-                      animate={{ height: "auto", opacity: 1 }}
-                      exit={{ height: 0, opacity: 0 }}
-                      className="border-rule bg-paper-2 overflow-hidden border-b"
-                      role="alertdialog"
-                      aria-label={t.startOverConfirm}
-                    >
-                      <div className="flex flex-wrap items-center gap-2 px-4 py-3">
-                        <p className="mr-auto text-[13.5px]">{t.startOverConfirm}</p>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmReset(false)}
-                          className="hover:bg-paper-3 h-8 rounded-xs px-3 text-[13px]"
-                        >
-                          {t.cancel}
-                        </button>
-                        <button
-                          type="button"
-                          autoFocus
-                          onClick={async () => {
-                            setConfirmReset(false);
-                            player.stop();
-                            await chat.reset();
-                            composer.current?.focus();
-                          }}
-                          className="bg-ink text-paper h-8 rounded-xs px-3 text-[13px] font-medium"
-                        >
-                          {t.yes}
-                        </button>
-                      </div>
-                    </motion.div>
-                  ) : null}
-                </AnimatePresence>
-                <MessageList
-                  voice={config.voiceEnabled}
-                  showCallback={showCallback}
-                  greeting={greeting}
-                />
-                <QuickReplies replies={replies} prompt={here?.prompt} />
-                <Composer
-                  ref={composer}
-                  voiceEnabled={config.voiceEnabled}
-                  onVoiceUsed={(l) => (lastVoiceLang.current = l)}
-                />
-                <p className="micro border-rule text-ink-3 border-t px-4 py-1.5 text-center text-[10px] max-sm:pb-[max(6px,env(safe-area-inset-bottom))]">
-                  {t.poweredBy}
-                </p>
-              </motion.div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </LayoutGroup>
+                  </div>
+                </motion.div>
+              ) : null}
+            </AnimatePresence>
+            <MessageList
+              voice={config.voiceEnabled}
+              showCallback={showCallback}
+              greeting={greeting}
+            />
+            <QuickReplies replies={replies} prompt={here?.prompt} />
+            <Composer
+              ref={composer}
+              voiceEnabled={config.voiceEnabled}
+              onVoiceUsed={(l) => (lastVoiceLang.current = l)}
+            />
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
     </ChatCtx.Provider>
   );
 }
