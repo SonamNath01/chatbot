@@ -4,8 +4,9 @@ import { db, schema } from "@/db";
 import { errorMessage } from "@/lib/http";
 import { publish } from "@/lib/realtime/bus";
 import { afterBookingPaid } from "@/lib/notify";
-import { refundPayment } from "./gateway";
 import { isUniqueViolation } from "./holds";
+import { fulfilExtraOrder, markExtraOrderFailed } from "./orders";
+import { gatewayRefund } from "./refunds";
 import { normalisePhone } from "./checkout";
 
 export type FulfilResult =
@@ -24,6 +25,8 @@ export async function fulfilPayment(args: {
   method?: string | null;
   raw?: unknown;
 }): Promise<FulfilResult> {
+  const extra = await fulfilExtraOrder(args);
+  if (extra) return extra;
   const outcome = await db
     .transaction(async (tx) => {
       const [payment] = await tx
@@ -104,18 +107,16 @@ export async function fulfilPayment(args: {
         };
       }
 
-      await tx
-        .insert(schema.bookingSeats)
-        .values(
-          seats.map((s) => ({
-            bookingId: booking.id,
-            showId: booking.showId,
-            seatId: s.seatId,
-            label: s.label,
-            category: s.category,
-            pricePaise: s.pricePaise,
-          })),
-        );
+      await tx.insert(schema.bookingSeats).values(
+        seats.map((s) => ({
+          bookingId: booking.id,
+          showId: booking.showId,
+          seatId: s.seatId,
+          label: s.label,
+          category: s.category,
+          pricePaise: s.pricePaise,
+        })),
+      );
       await tx
         .update(schema.bookings)
         .set({ status: "paid", paidAt: new Date(), expiresAt: null })
@@ -141,15 +142,13 @@ export async function fulfilPayment(args: {
             .where(eq(schema.offers.id, offer.id));
         }
       }
-      await tx
-        .insert(schema.analyticsEvents)
-        .values({
-          name: "booking_paid",
-          sessionId: booking.sessionId,
-          channel: booking.channel,
-          showId: booking.showId,
-          props: { bookingId: booking.id, totalPaise: booking.totalPaise },
-        });
+      await tx.insert(schema.analyticsEvents).values({
+        name: "booking_paid",
+        sessionId: booking.sessionId,
+        channel: booking.channel,
+        showId: booking.showId,
+        props: { bookingId: booking.id, totalPaise: booking.totalPaise },
+      });
       return {
         status: "fulfilled" as const,
         bookingId: booking.id,
@@ -190,7 +189,7 @@ export async function fulfilPayment(args: {
     });
 
   if (outcome.status === "seat_lost") {
-    const refund = await refundPayment(args.providerPaymentId, outcome.amount, {
+    const refund = await gatewayRefund(outcome.bookingId, outcome.amount, {
       reason: "seat_lost",
     }).catch(() => null);
     await db
@@ -230,6 +229,7 @@ export async function fulfilPayment(args: {
 }
 
 export async function markPaymentFailed(orderId: string, reason: string) {
+  if (await markExtraOrderFailed(orderId)) return null;
   const [p] = await db
     .update(schema.payments)
     .set({

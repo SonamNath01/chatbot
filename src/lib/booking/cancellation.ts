@@ -32,13 +32,24 @@ export function quoteCancellation(args: {
   now: Date;
   breakdown: PriceBreakdown;
   paidPaise: number;
+  /** Seats still on the booking; defaults to every seat in the breakdown. */
+  activeSeatIds?: string[];
+  /** Seats to cancel; defaults to all active seats. */
+  seatIds?: string[];
+  /** Already refunded through earlier partial cancellations or changes. */
+  refundedPaise?: number;
 }): CancellationQuote {
   const { policy, breakdown } = args;
+  const active = args.activeSeatIds ?? breakdown.seats.map((s) => s.seatId);
+  const cancel = (args.seatIds ?? active).filter((id) => active.includes(id));
+  const all = cancel.length === active.length;
   const hoursBefore = (args.showStartsAt.getTime() - args.now.getTime()) / 3_600_000;
   const base = {
     hoursBefore: Math.round(hoursBefore * 100) / 100,
     paidPaise: args.paidPaise,
     policyText: describePolicy(policy),
+    seatCount: cancel.length,
+    windowEndsInMinutes: null,
   };
   const no = (reason: CancellationQuote["reason"]): CancellationQuote => ({
     ...base,
@@ -52,30 +63,46 @@ export function quoteCancellation(args: {
   if (args.status === "cancelled" || args.status === "refunded") return no("already_cancelled");
   if (args.status !== "paid") return no("not_paid");
   if (hoursBefore <= 0) return no("show_started");
+  if (!cancel.length) return no("already_cancelled");
 
   const tier = [...policy.tiers]
     .sort((a, b) => b.minHoursBefore - a.minHoursBefore)
     .find((t) => hoursBefore >= t.minHoursBefore);
   if (!tier || tier.refundPercent <= 0) return no("too_late");
 
-  const ticketNet = breakdown.ticketsPaise - discountShare(breakdown, "tickets");
+  const ticketNet = cancel.reduce((sum, id) => sum + seatNet(breakdown, id), 0);
   const fnbNet = breakdown.fnbPaise - discountShare(breakdown, "fnb");
-  const fees = breakdown.convenienceFeePaise + breakdown.convenienceGstPaise;
+  const fees =
+    ((breakdown.convenienceFeePaise + breakdown.convenienceGstPaise) * cancel.length) /
+    Math.max(1, breakdown.seats.length);
   const refundable =
-    ticketNet + (policy.refundFnb ? fnbNet : 0) + (policy.refundConvenienceFee ? fees : 0);
-  const feePaise = tier.feePerTicketPaise * breakdown.seats.length;
+    ticketNet +
+    (all && policy.refundFnb ? fnbNet : 0) +
+    (policy.refundConvenienceFee ? Math.round(fees) : 0);
+  const feePaise = tier.feePerTicketPaise * cancel.length;
+  const cap = args.paidPaise - (args.refundedPaise ?? 0);
   const refundPaise = Math.max(
     0,
-    Math.min(args.paidPaise, Math.round((refundable * tier.refundPercent) / 100) - feePaise),
+    Math.min(cap, Math.round((refundable * tier.refundPercent) / 100) - feePaise),
   );
   return {
     ...base,
+    windowEndsInMinutes: Math.floor((hoursBefore - tier.minHoursBefore) * 60),
     allowed: refundPaise > 0,
     reason: refundPaise > 0 ? undefined : "too_late",
     percent: tier.refundPercent,
     feePaise,
     refundPaise,
   };
+}
+
+/** What one seat actually cost after the order's discount, split across tickets by price. */
+export function seatNet(b: PriceBreakdown, seatId: string) {
+  const seat = b.seats.find((s) => s.seatId === seatId);
+  if (!seat || !b.ticketsPaise) return 0;
+  return (
+    seat.pricePaise - Math.round((discountShare(b, "tickets") * seat.pricePaise) / b.ticketsPaise)
+  );
 }
 
 function discountShare(b: PriceBreakdown, part: "tickets" | "fnb") {

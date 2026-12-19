@@ -76,3 +76,34 @@ describe("quoteCancellation", () => {
     );
   });
 });
+
+describe("partial cancellation", () => {
+  const part = (seatIds: string[], activeSeatIds = ["a", "b"], refundedPaise = 0) =>
+    quoteCancellation({
+      policy: DEFAULT_CANCELLATION_POLICY,
+      status: "paid",
+      showStartsAt: show,
+      now: at(6),
+      breakdown,
+      paidPaise: breakdown.totalPaise,
+      seatIds,
+      activeSeatIds,
+      refundedPaise,
+    });
+
+  it("refunds one seat's ticket minus its fee and keeps the food", () => {
+    expect(part(["a"])).toMatchObject({ allowed: true, seatCount: 1, refundPaise: 30000 - 2000 });
+  });
+
+  it("refunds the food with the last remaining seat", () => {
+    expect(part(["b"], ["b"], 28000).refundPaise).toBe(30000 + 42000 - 2000);
+  });
+
+  it("never refunds more than was paid in total", () => {
+    expect(part(["b"], ["b"], breakdown.totalPaise - 100).refundPaise).toBe(100);
+  });
+
+  it("reports minutes left in the current window", () => {
+    expect(part(["a"]).windowEndsInMinutes).toBe(120);
+  });
+});

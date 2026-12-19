@@ -1,5 +1,5 @@
 import "server-only";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { BookingStatus, CardCinema, CardFilm, CardShow, PriceBreakdown } from "@/lib/types";
 import { rateLimit } from "@/lib/http";
@@ -16,8 +16,8 @@ export interface BookingView {
   contact: { phone: string | null; email: string | null; name: string | null };
   film: CardFilm & { backdropUrl: string };
   cinema: CardCinema & { phone: string };
-  show: CardShow & { endsAt: string };
-  seats: { label: string; category: string; pricePaise: number }[];
+  show: CardShow & { endsAt: string; status: string; event: string | null };
+  seats: { seatId: string; label: string; category: string; pricePaise: number }[];
   breakdown: PriceBreakdown;
   totalPaise: number;
   fnb: { itemId: string; qty: number; unitPaise: number }[];
@@ -35,7 +35,34 @@ export interface BookingView {
     status: string;
     timeline: { at: string; status: string; note?: string }[];
     reason: string;
+    reference: string | null;
   } | null;
+  changes: {
+    kind: "partial_cancel" | "change";
+    seatsOut: string[];
+    seatsIn: string[];
+    feePaise: number;
+    chargePaise: number;
+    refundPaise: number;
+    refundStatus: string;
+    reference: string | null;
+    at: string;
+  }[];
+  extras: {
+    payMode: string;
+    fnbPickup: string | null;
+    business: { company: string; gstin: string } | null;
+  };
+  orders: {
+    id: string;
+    kind: string;
+    label: string | null;
+    amountPaise: number;
+    status: string;
+    payload: Record<string, unknown>;
+  }[];
+  /** Web and WhatsApp tickets use the express entry lane. */
+  express: boolean;
   createdAt: string;
   paidAt: string | null;
   cancelledAt: string | null;
@@ -48,16 +75,32 @@ export async function getBookingView(bookingId: string): Promise<BookingView | n
   if (!b) return null;
   const show = await db.query.shows.findFirst({ where: eq(schema.shows.id, b.showId) });
   if (!show) return null;
-  const [film, cinema, screen, payment, refund] = await Promise.all([
-    db.query.films.findFirst({ where: eq(schema.films.id, show.filmId) }),
-    db.query.cinemas.findFirst({ where: eq(schema.cinemas.id, show.cinemaId) }),
-    db.query.screens.findFirst({ where: eq(schema.screens.id, show.screenId) }),
-    db.query.payments.findFirst({
-      where: eq(schema.payments.bookingId, b.id),
-      orderBy: desc(schema.payments.createdAt),
-    }),
-    db.query.refunds.findFirst({ where: eq(schema.refunds.bookingId, b.id) }),
-  ]);
+  const [film, cinema, screen, payment, refund, seatRows, changes, extras, orders, event] =
+    await Promise.all([
+      db.query.films.findFirst({ where: eq(schema.films.id, show.filmId) }),
+      db.query.cinemas.findFirst({ where: eq(schema.cinemas.id, show.cinemaId) }),
+      db.query.screens.findFirst({ where: eq(schema.screens.id, show.screenId) }),
+      db.query.payments.findFirst({
+        where: eq(schema.payments.bookingId, b.id),
+        orderBy: desc(schema.payments.createdAt),
+      }),
+      db.query.refunds.findFirst({ where: eq(schema.refunds.bookingId, b.id) }),
+      db.select().from(schema.bookingSeats).where(eq(schema.bookingSeats.bookingId, b.id)),
+      db
+        .select()
+        .from(schema.bookingChanges)
+        .where(eq(schema.bookingChanges.bookingId, b.id))
+        .orderBy(asc(schema.bookingChanges.createdAt)),
+      db.query.bookingExtras.findFirst({ where: eq(schema.bookingExtras.bookingId, b.id) }),
+      db
+        .select()
+        .from(schema.bookingOrders)
+        .where(eq(schema.bookingOrders.bookingId, b.id))
+        .orderBy(asc(schema.bookingOrders.createdAt)),
+      db.query.showEvents.findFirst({ where: eq(schema.showEvents.showId, b.showId) }),
+    ]);
+  const active = seatRows.filter((r) => !r.releasedAt);
+  const live = b.status === "paid" || b.status === "checked_in";
   const city = cinema
     ? await db.query.cities.findFirst({ where: eq(schema.cities.id, cinema.cityId) })
     : null;
@@ -105,12 +148,17 @@ export async function getBookingView(bookingId: string): Promise<BookingView | n
       occupancy: 0,
       minPricePaise: 0,
       soldOut: false,
+      status: show.status,
+      event: event?.kind ?? null,
     },
-    seats: b.breakdown.seats.map((s) => ({
-      label: s.label,
-      category: s.category,
-      pricePaise: s.pricePaise,
-    })),
+    seats: (live && active.length ? active : b.breakdown.seats)
+      .map((s) => ({
+        seatId: s.seatId,
+        label: s.label,
+        category: s.category,
+        pricePaise: s.pricePaise,
+      }))
+      .sort((x, y) => x.label.localeCompare(y.label, "en", { numeric: true })),
     breakdown: b.breakdown,
     totalPaise: b.totalPaise,
     fnb: b.fnb,
@@ -131,8 +179,36 @@ export async function getBookingView(bookingId: string): Promise<BookingView | n
           status: refund.status,
           timeline: refund.timeline,
           reason: refund.reason,
+          reference: refund.providerRefundId,
         }
       : null,
+    changes: changes.map((c) => ({
+      kind: c.kind,
+      seatsOut: c.seatsOut,
+      seatsIn: c.seatsIn,
+      feePaise: c.feePaise,
+      chargePaise: c.chargePaise,
+      refundPaise: c.refundPaise,
+      refundStatus: c.refundStatus,
+      reference: c.providerRefundId,
+      at: c.createdAt.toISOString(),
+    })),
+    extras: {
+      payMode: extras?.payMode ?? "online",
+      fnbPickup: extras?.fnbPickup ?? null,
+      business: extras?.business ?? null,
+    },
+    orders: orders
+      .filter((o) => o.kind !== "change")
+      .map((o) => ({
+        id: o.id,
+        kind: o.kind,
+        label: o.label,
+        amountPaise: o.amountPaise,
+        status: o.status,
+        payload: o.kind === "snacks" ? o.payload : {},
+      })),
+    express: b.channel === "web" || b.channel === "whatsapp",
     createdAt: b.createdAt.toISOString(),
     paidAt: b.paidAt?.toISOString() ?? null,
     cancelledAt: b.cancelledAt?.toISOString() ?? null,

@@ -1,0 +1,287 @@
+import "server-only";
+import { randomBytes } from "node:crypto";
+import { and, asc, eq, inArray, isNull, lt, ne, sql } from "drizzle-orm";
+import { db, schema } from "@/db";
+import { completeChangeOrder } from "./changes";
+import { intervalAt } from "./config";
+import { BookingError } from "./errors";
+import { createOrder, gatewayName, refundPayment } from "./gateway";
+import { cancelBooking, refundedSoFar } from "./refunds";
+import { getBookingSettings } from "./settings";
+import { hmac, safeEqual } from "./tickets";
+
+const keyId = () =>
+  process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || process.env.RAZORPAY_KEY_ID || undefined;
+
+/** Even split in paise; the first share takes the remainder. */
+export function splitAmounts(totalPaise: number, shares: number) {
+  const each = Math.floor(totalPaise / shares);
+  return Array.from({ length: shares }, (_, i) =>
+    i === 0 ? totalPaise - each * (shares - 1) : each,
+  );
+}
+
+export const shareToken = (orderId: string) => hmac(`share.${orderId}`).slice(0, 22);
+export const verifyShareToken = (orderId: string, token: string | null | undefined) =>
+  !!token && safeEqual(shareToken(orderId), token);
+
+/** Splits a pending booking into per-friend payment orders. The booking is confirmed when every share is paid. */
+export async function createSplitShares(bookingId: string, shares: number) {
+  const settings = await getBookingSettings();
+  if (shares < 2 || shares > settings.split.maxShares)
+    throw new BookingError(
+      "PAYMENT_INVALID",
+      `Split between 2 and ${settings.split.maxShares} people.`,
+    );
+  const b = await db.query.bookings.findFirst({ where: eq(schema.bookings.id, bookingId) });
+  if (b?.status !== "pending")
+    throw new BookingError("INVALID_STATE", "This booking can't be split now.");
+  const existing = await db
+    .select()
+    .from(schema.bookingOrders)
+    .where(
+      and(eq(schema.bookingOrders.bookingId, bookingId), eq(schema.bookingOrders.kind, "share")),
+    );
+  if (existing.length) return existing;
+  const amounts = splitAmounts(b.totalPaise, Math.min(shares, b.totalPaise / 100));
+  const rows = [];
+  for (const [i, amountPaise] of amounts.entries()) {
+    const order = await createOrder({
+      amountPaise,
+      receipt: `${b.code}-${i + 1}`,
+      notes: { bookingId, kind: "share" },
+    });
+    rows.push({
+      bookingId,
+      kind: "share" as const,
+      provider: order.provider,
+      providerOrderId: order.id,
+      amountPaise,
+      label: `${i + 1}/${amounts.length}`,
+    });
+  }
+  return db.insert(schema.bookingOrders).values(rows).returning();
+}
+
+/** Interval snacks ordered from the ticket during the film; paid separately, collected at the interval. */
+export async function createSnackOrder(args: {
+  bookingId: string;
+  items: { itemId: string; qty: number }[];
+}) {
+  const b = await db.query.bookings.findFirst({ where: eq(schema.bookings.id, args.bookingId) });
+  if (!b || (b.status !== "paid" && b.status !== "checked_in"))
+    throw new BookingError("INVALID_STATE", "Snacks can be added to confirmed tickets only.");
+  const [show, settings] = await Promise.all([
+    db.query.shows.findFirst({ where: eq(schema.shows.id, b.showId) }),
+    getBookingSettings(),
+  ]);
+  const film =
+    show && (await db.query.films.findFirst({ where: eq(schema.films.id, show.filmId) }));
+  if (!show || !film) throw new BookingError("SHOW_NOT_FOUND", "We couldn't find that show.");
+  const interval = intervalAt(show.startsAt, film.runtimeMin, settings.preShowMinutes);
+  if (Date.now() > interval.getTime() - settings.intervalOrderCutoffMinutes * 60_000)
+    throw new BookingError("INVALID_STATE", "Interval orders have closed for this show.");
+  const wanted = args.items.filter((i) => i.qty > 0);
+  const items = wanted.length
+    ? await db
+        .select()
+        .from(schema.fnbItems)
+        .where(
+          and(
+            inArray(
+              schema.fnbItems.id,
+              wanted.map((i) => i.itemId),
+            ),
+            eq(schema.fnbItems.active, true),
+          ),
+        )
+    : [];
+  const lines = wanted.flatMap((w) => {
+    const it = items.find((i) => i.id === w.itemId);
+    return it
+      ? [
+          {
+            itemId: it.id,
+            label: it.name.en,
+            qty: Math.min(10, Math.floor(w.qty)),
+            unitPaise: it.pricePaise,
+          },
+        ]
+      : [];
+  });
+  const amountPaise = lines.reduce((s, l) => s + l.qty * l.unitPaise, 0);
+  if (!amountPaise) throw new BookingError("INVALID_STATE", "Pick at least one snack.");
+  const order = await createOrder({
+    amountPaise,
+    receipt: `snk-${b.code}`,
+    notes: { bookingId: b.id, kind: "snacks" },
+  });
+  const [row] = await db
+    .insert(schema.bookingOrders)
+    .values({
+      bookingId: b.id,
+      kind: "snacks",
+      provider: order.provider,
+      providerOrderId: order.id,
+      amountPaise,
+      label: `S${randomBytes(2).toString("hex").toUpperCase()}`,
+      payload: { lines, pickupAt: interval.toISOString() },
+    })
+    .returning();
+  return {
+    order: row,
+    amountPaise,
+    pickupAt: interval.toISOString(),
+    payment: { provider: gatewayName(), orderId: order.id, keyId: keyId() },
+  };
+}
+
+/**
+ * Applies a captured payment to an extra order (change, snacks, share). Returns null when the order id
+ * is not an extra order, so the caller handles it as a booking payment.
+ */
+export async function fulfilExtraOrder(args: { orderId: string; providerPaymentId: string }) {
+  const [order] = await db
+    .update(schema.bookingOrders)
+    .set({ status: "paid", providerPaymentId: args.providerPaymentId, paidAt: new Date() })
+    .where(
+      and(
+        eq(schema.bookingOrders.providerOrderId, args.orderId),
+        eq(schema.bookingOrders.status, "created"),
+      ),
+    )
+    .returning();
+  if (!order) {
+    const known = await db.query.bookingOrders.findFirst({
+      where: eq(schema.bookingOrders.providerOrderId, args.orderId),
+    });
+    return known
+      ? { status: "fulfilled" as const, bookingId: known.bookingId, already: true }
+      : null;
+  }
+  if (order.kind === "change") {
+    const ok = await completeChangeOrder(order);
+    return ok
+      ? { status: "fulfilled" as const, bookingId: order.bookingId, already: false }
+      : { status: "seat_lost" as const, bookingId: order.bookingId, refunded: true };
+  }
+  if (order.kind === "share") {
+    const [left] = await db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(schema.bookingOrders)
+      .where(
+        and(
+          eq(schema.bookingOrders.bookingId, order.bookingId),
+          eq(schema.bookingOrders.kind, "share"),
+          ne(schema.bookingOrders.status, "paid"),
+        ),
+      );
+    if (!left?.n) {
+      const main = await db.query.payments.findFirst({
+        where: eq(schema.payments.bookingId, order.bookingId),
+      });
+      if (main) {
+        const { fulfilPayment } = await import("./fulfil");
+        return fulfilPayment({
+          orderId: main.providerOrderId,
+          providerPaymentId: `split_${order.bookingId}`,
+          method: "split",
+        });
+      }
+    }
+  }
+  return { status: "fulfilled" as const, bookingId: order.bookingId, already: false };
+}
+
+export async function markExtraOrderFailed(orderId: string) {
+  const [o] = await db
+    .update(schema.bookingOrders)
+    .set({ status: "failed" })
+    .where(
+      and(
+        eq(schema.bookingOrders.providerOrderId, orderId),
+        eq(schema.bookingOrders.status, "created"),
+      ),
+    )
+    .returning();
+  return o ?? null;
+}
+
+/** Box office takes cash for a reserve-now booking. */
+export async function settleCounterPayment(bookingId: string) {
+  const pay = await db.query.payments.findFirst({
+    where: and(eq(schema.payments.bookingId, bookingId), eq(schema.payments.provider, "counter")),
+  });
+  if (!pay) throw new BookingError("PAYMENT_INVALID", "This isn't a pay-at-counter booking.");
+  const { fulfilPayment } = await import("./fulfil");
+  return fulfilPayment({
+    orderId: pay.providerOrderId,
+    providerPaymentId: `cash_${randomBytes(8).toString("hex")}`,
+    method: "cash",
+  });
+}
+
+/**
+ * Cron sweep: full refunds (fee included) for bookings on shows the cinema cancelled, and refunds of
+ * split shares whose booking never completed.
+ */
+export async function bookingSweep() {
+  const stranded = await db
+    .select({ id: schema.bookings.id, totalPaise: schema.bookings.totalPaise })
+    .from(schema.bookings)
+    .innerJoin(schema.shows, eq(schema.shows.id, schema.bookings.showId))
+    .where(
+      and(
+        eq(schema.shows.status, "cancelled"),
+        inArray(schema.bookings.status, ["paid", "checked_in"]),
+      ),
+    )
+    .limit(200);
+  for (const b of stranded) {
+    const left = b.totalPaise - (await refundedSoFar(b.id));
+    await cancelBooking({
+      bookingId: b.id,
+      initiatedBy: "system",
+      reason: "Show cancelled by the cinema",
+      override: { refundPaise: left },
+    }).catch(() => null);
+  }
+
+  const orphanShares = await db
+    .select({ order: schema.bookingOrders })
+    .from(schema.bookingOrders)
+    .innerJoin(schema.bookings, eq(schema.bookings.id, schema.bookingOrders.bookingId))
+    .where(
+      and(
+        eq(schema.bookingOrders.kind, "share"),
+        eq(schema.bookingOrders.status, "paid"),
+        inArray(schema.bookings.status, ["expired", "failed"]),
+      ),
+    )
+    .orderBy(asc(schema.bookingOrders.createdAt))
+    .limit(200);
+  for (const { order } of orphanShares) {
+    if (!order.providerPaymentId) continue;
+    const r = await refundPayment(order.providerPaymentId, order.amountPaise, {
+      bookingId: order.bookingId,
+      reason: "split_incomplete",
+    }).catch(() => null);
+    if (r)
+      await db
+        .update(schema.bookingOrders)
+        .set({ status: "refunded", payload: { ...order.payload, providerRefundId: r.id } })
+        .where(eq(schema.bookingOrders.id, order.id));
+  }
+
+  await db
+    .update(schema.bookingOrders)
+    .set({ status: "void" })
+    .where(
+      and(
+        eq(schema.bookingOrders.status, "created"),
+        lt(schema.bookingOrders.createdAt, new Date(Date.now() - 6 * 3600_000)),
+        isNull(schema.bookingOrders.providerPaymentId),
+      ),
+    );
+  return { cancelledShowRefunds: stranded.length, splitRefunds: orphanShares.length };
+}

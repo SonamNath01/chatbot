@@ -1,5 +1,6 @@
 import "server-only";
-import { and, desc, eq, inArray, isNull } from "drizzle-orm";
+import { randomBytes } from "node:crypto";
+import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { publish } from "@/lib/realtime/bus";
 import { getCancellationPolicy } from "@/lib/settings";
@@ -8,14 +9,37 @@ import { quoteCancellation } from "./cancellation";
 import { BookingError } from "./errors";
 import { refundPayment } from "./gateway";
 
+/** Seats still on a paid booking, or null when none were ever issued (pending, expired). */
+export async function activeSeatIds(bookingId: string, tx: Pick<typeof db, "select"> = db) {
+  const rows = await tx
+    .select({ seatId: schema.bookingSeats.seatId, releasedAt: schema.bookingSeats.releasedAt })
+    .from(schema.bookingSeats)
+    .where(eq(schema.bookingSeats.bookingId, bookingId));
+  return rows.length ? rows.filter((r) => !r.releasedAt).map((r) => r.seatId) : null;
+}
+
+/** Money already returned through partial cancellations and cheaper changes. */
+export async function refundedSoFar(bookingId: string, tx: Pick<typeof db, "select"> = db) {
+  const [r] = await tx
+    .select({ n: sql<number>`coalesce(sum(${schema.bookingChanges.refundPaise}), 0)::int` })
+    .from(schema.bookingChanges)
+    .where(eq(schema.bookingChanges.bookingId, bookingId));
+  return r?.n ?? 0;
+}
+
 export async function quoteBookingCancellation(
   bookingId: string,
   now = new Date(),
+  seatIds?: string[],
 ): Promise<CancellationQuote> {
   const b = await db.query.bookings.findFirst({ where: eq(schema.bookings.id, bookingId) });
   if (!b) throw new BookingError("BOOKING_NOT_FOUND", "We couldn't find that booking.");
-  const show = await db.query.shows.findFirst({ where: eq(schema.shows.id, b.showId) });
-  const policy = await getCancellationPolicy();
+  const [show, policy, active, refunded] = await Promise.all([
+    db.query.shows.findFirst({ where: eq(schema.shows.id, b.showId) }),
+    getCancellationPolicy(),
+    activeSeatIds(b.id),
+    refundedSoFar(b.id),
+  ]);
   return quoteCancellation({
     policy,
     status: b.status,
@@ -23,7 +47,64 @@ export async function quoteBookingCancellation(
     now,
     breakdown: b.breakdown,
     paidPaise: b.totalPaise,
+    activeSeatIds: active ?? undefined,
+    seatIds,
+    refundedPaise: refunded,
   });
+}
+
+/**
+ * Refunds through whatever took the money: the gateway payment, each split share in turn,
+ * or the box office for cash. Returns null when nothing was captured.
+ */
+export async function gatewayRefund(
+  bookingId: string,
+  amountPaise: number,
+  notes: Record<string, string>,
+) {
+  const [pay] = await db
+    .select()
+    .from(schema.payments)
+    .where(and(eq(schema.payments.bookingId, bookingId), eq(schema.payments.status, "captured")))
+    .orderBy(desc(schema.payments.createdAt))
+    .limit(1);
+  const pid = pay?.providerPaymentId;
+  if (!pid || amountPaise <= 0) return null;
+  if (pid.startsWith("cash_"))
+    return { id: `counter_${randomBytes(6).toString("hex")}`, status: "processing" as const };
+  if (!pid.startsWith("split_")) return refundPayment(pid, amountPaise, notes);
+  const shares = await db
+    .select()
+    .from(schema.bookingOrders)
+    .where(
+      and(
+        eq(schema.bookingOrders.bookingId, bookingId),
+        eq(schema.bookingOrders.kind, "share"),
+        eq(schema.bookingOrders.status, "paid"),
+      ),
+    )
+    .orderBy(asc(schema.bookingOrders.createdAt));
+  let left = amountPaise;
+  const done: { id: string; status: "processed" | "processing" }[] = [];
+  for (const share of shares) {
+    const already = Number(share.payload.refundedPaise ?? 0);
+    const take = Math.min(left, share.amountPaise - already);
+    if (take <= 0 || !share.providerPaymentId) continue;
+    done.push(await refundPayment(share.providerPaymentId, take, notes));
+    await db
+      .update(schema.bookingOrders)
+      .set({ payload: { ...share.payload, refundedPaise: already + take } })
+      .where(eq(schema.bookingOrders.id, share.id));
+    left -= take;
+    if (!left) break;
+  }
+  if (!done.length) return null;
+  return {
+    id: done.map((d) => d.id).join(","),
+    status: done.every((d) => d.status === "processed")
+      ? ("processed" as const)
+      : ("processing" as const),
+  };
 }
 
 /**
@@ -54,7 +135,10 @@ export async function cancelBooking(args: {
       .where(and(eq(schema.payments.bookingId, b.id), eq(schema.payments.status, "captured")))
       .orderBy(desc(schema.payments.createdAt))
       .limit(1);
-    const refundPaise = Math.min(b.totalPaise, args.override?.refundPaise ?? quote.refundPaise);
+    const refundPaise = Math.min(
+      b.totalPaise - (await refundedSoFar(b.id, tx)),
+      args.override?.refundPaise ?? quote.refundPaise,
+    );
     await tx
       .update(schema.bookings)
       .set({ status: "cancelled", cancelledAt: new Date() })
@@ -80,14 +164,12 @@ export async function cancelBooking(args: {
             })
             .returning()
         : [];
-    await tx
-      .insert(schema.analyticsEvents)
-      .values({
-        name: "booking_cancelled",
-        channel: b.channel,
-        showId: b.showId,
-        props: { bookingId: b.id, refundPaise },
-      });
+    await tx.insert(schema.analyticsEvents).values({
+      name: "booking_cancelled",
+      channel: b.channel,
+      showId: b.showId,
+      props: { bookingId: b.id, refundPaise },
+    });
     return { booking: b, payment, refund, released };
   });
 
@@ -103,9 +185,10 @@ export async function cancelBooking(args: {
 
   if (result.refund && result.payment?.providerPaymentId) {
     try {
-      const r = await refundPayment(result.payment.providerPaymentId, result.refund.amountPaise, {
+      const r = await gatewayRefund(result.booking.id, result.refund.amountPaise, {
         bookingId: result.booking.id,
       });
+      if (!r) throw new Error("No captured payment to refund");
       const now = new Date().toISOString();
       await db
         .update(schema.refunds)

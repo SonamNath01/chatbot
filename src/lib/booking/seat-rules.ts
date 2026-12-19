@@ -52,7 +52,7 @@ export function strandedSingles(map: Pick<SeatMapData, "seats">, selectedIds: st
 export function suggestBestSeats(
   map: Pick<SeatMapData, "seats" | "rows" | "screen">,
   count: number,
-  opts: { category?: SeatCategory; together?: boolean } = {},
+  opts: { category?: SeatCategory; together?: boolean; row?: string; maxPricePaise?: number } = {},
 ): SeatMapSeat[] {
   const together = opts.together ?? true;
   const rowsY = map.rows.map((r) => r.y);
@@ -62,6 +62,8 @@ export function suggestBestSeats(
   const centreX = (map.screen.columns - 1) / 2;
   const ok = (s: SeatMapSeat) =>
     s.state === "available" &&
+    (!opts.row || s.row === opts.row) &&
+    (opts.maxPricePaise == null || s.pricePaise <= opts.maxPricePaise) &&
     (opts.category
       ? s.category === opts.category
       : s.category !== "wheelchair" && s.category !== "companion");
@@ -118,4 +120,46 @@ export function seatAriaLabel(
           ? "not available"
           : "available";
   return `Row ${s.row}, seat ${s.number}, ${cat}, ₹${Math.round(s.pricePaise / 100)}, ${state}`;
+}
+
+export type SeatHint = "great_view" | "close_to_screen" | "back_row" | "aisle" | "side";
+
+/** Plain hints for the seat details card: where the seat sits relative to the screen. */
+export function seatHints(
+  seat: SeatMapSeat,
+  map: Pick<SeatMapData, "seats" | "rows" | "screen">,
+): SeatHint[] {
+  const ys = map.rows.map((r) => r.y);
+  const minY = Math.min(...ys);
+  const span = Math.max(1, Math.max(...ys) - minY);
+  const depth = (seat.y - minY) / span;
+  const off = Math.abs(seat.x - (map.screen.columns - 1) / 2) / Math.max(1, map.screen.columns);
+  const out: SeatHint[] = [];
+  if (depth < 0.25) out.push("close_to_screen");
+  else if (depth >= 0.4 && depth <= 0.9 && off < 0.25) out.push("great_view");
+  if (depth > 0.9) out.push("back_row");
+  if (off >= 0.35) out.push("side");
+  const neighbours = map.seats.filter((s) => s.row === seat.row && Math.abs(s.x - seat.x) === 1);
+  if (neighbours.length < 2) out.push("aisle");
+  return out;
+}
+
+/**
+ * Perspective of the screen from a seat, for the "view from seat" picture: how far the screen turns,
+ * how big it looks, where it sits and how much you look up.
+ */
+export function viewFromSeat(
+  seat: Pick<SeatMapSeat, "x" | "y">,
+  map: Pick<SeatMapData, "rows" | "screen">,
+) {
+  const minY = Math.min(...map.rows.map((r) => r.y));
+  const distance = 2 + (seat.y - minY);
+  const dx = seat.x - (map.screen.columns - 1) / 2;
+  const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+  return {
+    rotateY: Math.round(clamp((Math.atan2(dx, distance * 1.6) * 180) / Math.PI, -40, 40) * 10) / 10,
+    scale: Math.round(clamp(3.4 / (1 + distance * 0.2), 0.35, 1.3) * 100) / 100,
+    shiftX: Math.round(clamp((-dx / map.screen.columns) * 46, -30, 30) * 10) / 10,
+    lookUp: Math.round(clamp(20 - distance * 1.6, 0, 18) * 10) / 10,
+  };
 }
