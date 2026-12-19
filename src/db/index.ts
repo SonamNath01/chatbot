@@ -17,6 +17,8 @@ export function getSql(): postgres.Sql {
   if (!globalForDb.__intervalSql) {
     globalForDb.__intervalSql = postgres(connectionString(), {
       max: Number(process.env.DB_POOL_MAX ?? 10),
+      idle_timeout: 20,
+      connect_timeout: 10,
       prepare: false,
       onnotice: () => {},
     });
