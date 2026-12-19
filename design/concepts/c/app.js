@@ -296,7 +296,7 @@ function openTrailer(key) {
   if (!key) return;
   lastFocus = document.activeElement;
   $("#trailer .frame").innerHTML =
-    `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(key)}?autoplay=1&rel=0&modestbranding=1" title="Trailer" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
+    `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(key)}?autoplay=1&rel=0&modestbranding=1" title="Trailer" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
   $("#scrim").classList.add("on");
   $("#trailer").classList.add("on");
   $("#trailer .close").focus();

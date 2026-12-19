@@ -74,6 +74,7 @@ const CHAT = `
   </section>`;
 
 document.body.insertAdjacentHTML("beforeend", CHAT);
+$(".demo-seats .mm")?.insertAdjacentHTML("beforeend", miniMap());
 hydrateIcons($("#chat"));
 
 const chatEl = $("#chat");
