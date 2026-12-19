@@ -1,22 +1,31 @@
 import { and, eq, isNull } from "drizzle-orm";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db, schema } from "@/db";
 import { cancelSeats, changeBooking, quoteChange } from "@/lib/booking/changes";
 import { createBooking } from "@/lib/booking/checkout";
 import { fulfilPayment } from "@/lib/booking/fulfil";
 import { getSeatMap, holdSeats } from "@/lib/booking/holds";
+import { canPayOrder } from "@/lib/booking/access";
+import { listLastMinuteDeals } from "@/lib/booking/events";
 import { getBookingView } from "@/lib/booking/lookup";
 import {
   bookingSweep,
   createSnackOrder,
   createSplitShares,
+  isShareOrder,
   settleCounterPayment,
+  shareToken,
 } from "@/lib/booking/orders";
 import { isPhoneVerified, sendBookingOtp, verifyBookingOtp } from "@/lib/booking/otp";
 import { quoteOrder } from "@/lib/booking/checkout";
 import { invalidateBookingSettings } from "@/lib/booking/settings";
 import { putSetting } from "@/lib/settings";
 import { resetFixtures } from "../helpers/fixtures";
+
+vi.mock("next/headers", () => ({
+  headers: async () => new Headers(),
+  cookies: async () => ({ get: () => undefined }),
+}));
 
 let fx: Awaited<ReturnType<typeof resetFixtures>>;
 const reset = async (hoursAhead = 10) => {
@@ -161,6 +170,22 @@ describe("split payment", () => {
     expect((await getBookingView(b.bookingId))!.status).toBe("paid");
   });
 
+  it("lets a friend pay only their own share with its link", async () => {
+    await holdSeats({ showId: fx.show.id, seatIds: ids("D1", "D2"), sessionId: "g" });
+    const b = await createBooking({
+      showId: fx.show.id,
+      sessionId: "g",
+      contact: { phone: PHONE },
+      payMode: "split",
+    });
+    const [one, two] = await createSplitShares(b.bookingId, 2);
+    expect(await isShareOrder(one.providerOrderId)).toBe(true);
+    expect(await isShareOrder(b.payment.orderId)).toBe(false);
+    expect((await canPayOrder(one.providerOrderId, shareToken(one.id))).allowed).toBe(true);
+    expect((await canPayOrder(one.providerOrderId, shareToken(two.id))).allowed).toBe(false);
+    expect((await canPayOrder(one.providerOrderId, null)).allowed).toBe(false);
+  });
+
   it("refunds paid shares when the group never completes", async () => {
     await holdSeats({ showId: fx.show.id, seatIds: ids("D1", "D2"), sessionId: "g" });
     const b = await createBooking({
@@ -229,29 +254,27 @@ describe("interval snacks", () => {
 
   it("closes once the interval is near", async () => {
     await reset(-1.1);
-    await db
-      .insert(schema.bookings)
-      .values({
-        code: "IVSNACK1",
-        serial: "x",
-        showId: fx.show.id,
-        sessionId: "s",
-        status: "paid",
-        seatCount: 1,
-        breakdown: {
-          seats: [],
-          ticketsPaise: 0,
-          fnb: [],
-          fnbPaise: 0,
-          discountPaise: 0,
-          offer: null,
-          convenienceFeePaise: 0,
-          convenienceGstPaise: 0,
-          includedGstPaise: 0,
-          totalPaise: 0,
-        },
+    await db.insert(schema.bookings).values({
+      code: "IVSNACK1",
+      serial: "x",
+      showId: fx.show.id,
+      sessionId: "s",
+      status: "paid",
+      seatCount: 1,
+      breakdown: {
+        seats: [],
+        ticketsPaise: 0,
+        fnb: [],
+        fnbPaise: 0,
+        discountPaise: 0,
+        offer: null,
+        convenienceFeePaise: 0,
+        convenienceGstPaise: 0,
+        includedGstPaise: 0,
         totalPaise: 0,
-      });
+      },
+      totalPaise: 0,
+    });
     const [bk] = await db
       .select()
       .from(schema.bookings)
@@ -299,17 +322,15 @@ describe("fraud limits", () => {
 
   it("caps coupon use per mobile", async () => {
     await setBooking({ limits: { couponUsesPerMobilePer30Days: 0 } });
-    await db
-      .insert(schema.offers)
-      .values({
-        code: "FLAT50",
-        kind: "promo",
-        title: { en: "x", hi: "x", gu: "x" },
-        description: { en: "x", hi: "x", gu: "x" },
-        benefit: { type: "flat", amountPaise: 5000, appliesTo: "tickets" },
-        validFrom: new Date(0),
-        validTo: new Date(Date.now() + 86400_000),
-      });
+    await db.insert(schema.offers).values({
+      code: "FLAT50",
+      kind: "promo",
+      title: { en: "x", hi: "x", gu: "x" },
+      description: { en: "x", hi: "x", gu: "x" },
+      benefit: { type: "flat", amountPaise: 5000, appliesTo: "tickets" },
+      validFrom: new Date(0),
+      validTo: new Date(Date.now() + 86400_000),
+    });
     await holdSeats({ showId: fx.show.id, seatIds: ids("D1"), sessionId: "q" });
     const q = await quoteOrder({
       showId: fx.show.id,
@@ -321,18 +342,16 @@ describe("fraud limits", () => {
   });
 
   it("checks corporate codes against the work email domain", async () => {
-    await db
-      .insert(schema.offers)
-      .values({
-        code: "ACMEMAX",
-        kind: "promo",
-        title: { en: "x", hi: "x", gu: "x" },
-        description: { en: "x", hi: "x", gu: "x" },
-        benefit: { type: "percent", percent: 10, appliesTo: "tickets" },
-        eligibility: { emailDomains: ["acme.in"] },
-        validFrom: new Date(0),
-        validTo: new Date(Date.now() + 86400_000),
-      });
+    await db.insert(schema.offers).values({
+      code: "ACMEMAX",
+      kind: "promo",
+      title: { en: "x", hi: "x", gu: "x" },
+      description: { en: "x", hi: "x", gu: "x" },
+      benefit: { type: "percent", percent: 10, appliesTo: "tickets" },
+      eligibility: { emailDomains: ["acme.in"] },
+      validFrom: new Date(0),
+      validTo: new Date(Date.now() + 86400_000),
+    });
     await holdSeats({ showId: fx.show.id, seatIds: ids("D1"), sessionId: "q" });
     const bad = await quoteOrder({
       showId: fx.show.id,
@@ -361,6 +380,15 @@ describe("deals and taxes from settings", () => {
     await holdSeats({ showId: fx.show.id, seatIds: ids("D1"), sessionId: "d" });
     const q = await quoteOrder({ showId: fx.show.id, sessionId: "d" });
     expect(q.breakdown.deal).toMatchObject({ kind: "last_minute", savedPaise: 6000 });
+  });
+
+  it("lists last-minute deals only when switched on", async () => {
+    await reset(1);
+    expect((await listLastMinuteDeals()).cards).toEqual([]);
+    await setBooking({ lastMinute: { enabled: true, minutesBefore: 120, percent: 20 } });
+    const { cards } = await listLastMinuteDeals();
+    expect(cards).toHaveLength(1);
+    expect(cards[0]).toMatchObject({ showId: fx.show.id, percent: 20, fromPaise: 16000 });
   });
 
   it("charges the convenience fee from settings", async () => {

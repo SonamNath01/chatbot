@@ -15,7 +15,9 @@ const hashCode = (phone: string, code: string) => hmac(`booking-otp.${phone}.${c
 const mask = (phone: string) => `${phone.slice(0, 5)}•••••${phone.slice(-2)}`;
 
 /** Codes go out on WhatsApp. Without a channel, development prints them (masked number) and echoes them to the page. */
-export const otpDeliverable = () => waConfigured() || process.env.NODE_ENV !== "production";
+/** WhatsApp when configured; the dev console sink everywhere except production and unit tests. */
+export const otpDeliverable = () =>
+  waConfigured() || (process.env.NODE_ENV !== "production" && process.env.NODE_ENV !== "test");
 
 export async function sendBookingOtp(phone: string, sessionId: string) {
   const code = String(randomInt(100000, 1000000));
