@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Interval Cinemas</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://image.tmdb.org" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,300..800&family=Anek+Gujarati:wdth,wght@75..125,300..800&family=Anek+Devanagari:wdth,wght@75..125,300..800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="chat.css" />
+  </head>
+  <body>
+    <main id="page">
+      <section
+        class="hero"
+        id="hero"
+        aria-roledescription="carousel"
+        aria-label="Featured films"
+      ></section>
+
+      <section class="section" id="starting" aria-labelledby="starting-h">
+        <div class="wrap sec-head">
+          <div>
+            <h2 class="display rv" id="starting-h">Starting soon near you</h2>
+            <p class="rv" style="--i: 1">
+              Interval Sindhu Bhavan, tonight. Walk in, the seats are waiting.
+            </p>
+          </div>
+          <div class="sec-tools">
+            <button class="arrow" aria-label="Previous" data-i="left"></button
+            ><button class="arrow" aria-label="Next" data-i="right"></button>
+          </div>
+        </div>
+        <div class="rail" id="soon-rail"></div>
+      </section>
+
+      <section class="section" id="movies" aria-labelledby="now-h">
+        <div class="wrap sec-head">
+          <div>
+            <h2 class="display rv" id="now-h" data-t="now">Now showing</h2>
+            <div
+              class="seg rv"
+              style="--i: 1; margin-top: 16px"
+              role="group"
+              aria-label="Filter by language"
+              id="lang-filter"
+            >
+              <span class="thumb"></span>
+              <button aria-pressed="true" data-v="all">All</button
+              ><button aria-pressed="false" data-v="hi">Hindi</button
+              ><button aria-pressed="false" data-v="en">English</button
+              ><button aria-pressed="false" data-v="te">Telugu</button>
+            </div>
+          </div>
+          <div class="sec-tools">
+            <button class="arrow" aria-label="Previous" data-i="left"></button
+            ><button class="arrow" aria-label="Next" data-i="right"></button>
+          </div>
+        </div>
+        <div class="rail" id="now-rail"></div>
+      </section>
+
+      <section class="section" aria-labelledby="coming-h">
+        <div class="wrap sec-head">
+          <div>
+            <h2 class="display rv" id="coming-h" data-t="soon">Coming soon</h2>
+            <p class="rv" style="--i: 1">
+              Set a reminder and we'll message you the moment bookings open.
+            </p>
+          </div>
+          <div class="sec-tools">
+            <button class="arrow" aria-label="Previous" data-i="left"></button
+            ><button class="arrow" aria-label="Next" data-i="right"></button>
+          </div>
+        </div>
+        <div class="rail" id="coming-rail"></div>
+      </section>
+
+      <section class="section" id="cinemas" aria-labelledby="cin-h">
+        <div class="wrap">
+          <div class="sec-head inline">
+            <div>
+              <h2 class="display rv" id="cin-h">Four cinemas. One standard.</h2>
+              <p class="rv" style="--i: 1">
+                Every hall has recliners, laser-bright pictures and chai brewed every twenty
+                minutes.
+              </p>
+            </div>
+            <a class="link-more hide-sm rv" href="#" data-i-end="right">All cinemas</a>
+          </div>
+          <div class="cinemas" id="cinema-grid"></div>
+        </div>
+      </section>
+
+      <section class="band" id="offers" aria-labelledby="off-h">
+        <div class="wrap sec-head">
+          <div>
+            <h2 class="display rv" id="off-h">Offers worth a second show</h2>
+            <p class="rv" style="--i: 1">Applied automatically at checkout when you qualify.</p>
+          </div>
+          <div class="sec-tools">
+            <button class="arrow" aria-label="Previous" data-i="left"></button
+            ><button class="arrow" aria-label="Next" data-i="right"></button>
+          </div>
+        </div>
+        <div class="rail" id="offer-rail"></div>
+      </section>
+
+      <section class="section" id="help" aria-labelledby="ask-h">
+        <div class="wrap ask">
+          <div>
+            <h2 class="display rv" id="ask-h">Book in a sentence.</h2>
+            <p class="lede rv" style="--i: 1">
+              Tell the Interval Assistant what you feel like watching. It finds the show, picks the
+              best seats together and takes you to payment. In English, ગુજરાતી or हिन्दी, here or on
+              WhatsApp.
+            </p>
+            <div class="slide-cta rv" style="--i: 2">
+              <button class="btn btn-ink" data-open-chat data-i="chat">
+                <span data-t="ask">Ask Interval</span>
+              </button>
+              <a class="btn btn-soft" href="#">Chat on WhatsApp</a>
+            </div>
+          </div>
+          <div class="ask-demo rv" style="--i: 1" aria-hidden="true">
+            <div class="bubble me">Two seats for Dune tonight, not too close to the screen</div>
+            <div class="bubble bot">
+              Done. G7 and G8 at Sindhu Bhavan, 9:30 pm, dead centre. ₹560 for both.
+            </div>
+            <div class="bubble me">Perfect, pay with UPI</div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script src="films.js"></script>
+    <script src="app.js"></script>
+    <script src="home.js"></script>
+    <script src="chat.js"></script>
+  </body>
+</html>
