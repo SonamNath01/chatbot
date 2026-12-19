@@ -44,3 +44,27 @@ describe("staff session", () => {
     expect(await getStaff(h)).toBeNull();
   });
 });
+
+describe("inbox streams", () => {
+  it("refuse customers, analysts and anonymous callers", async () => {
+    await resetFixtures();
+    await clearStaffUsers();
+    const inbox = await import("@/app/api/admin/inbox/stream/route");
+    const conv = await import("@/app/api/admin/inbox/[id]/stream/route");
+    const otp = await emailOtp("customer@staff.test");
+    const customer = cookieOf(
+      await authCall("/sign-in/email-otp", { email: "customer@staff.test", otp }),
+    );
+    const analyst = (await signInAs("analyst"))!.cookie;
+    const id = crypto.randomUUID();
+    for (const [cookie, status] of [
+      ["", 401],
+      [customer, 401],
+      [analyst, 403],
+    ] as const) {
+      const req = () => new Request("http://localhost/x", { headers: { cookie } });
+      expect((await inbox.GET(req(), {})).status).toBe(status);
+      expect((await conv.GET(req(), { params: Promise.resolve({ id }) })).status).toBe(status);
+    }
+  });
+});
