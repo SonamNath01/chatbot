@@ -13,6 +13,11 @@ export interface UiMessage {
   status: "streaming" | "done" | "error";
   createdAt: string;
   fallback?: boolean;
+  unsure?: boolean;
+  mood?: "upset";
+  source?: string;
+  asOf?: string;
+  queued?: boolean;
 }
 
 export interface ChatPage {
