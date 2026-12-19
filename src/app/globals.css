@@ -91,7 +91,6 @@
   body { min-height: 100dvh; }
   :lang(gu), :lang(hi) { line-height: 1.7; }
   :lang(gu) h1, :lang(gu) h2, :lang(gu) h3, :lang(hi) h1, :lang(hi) h2, :lang(hi) h3 { line-height: 1.25; letter-spacing: 0; }
-  :lang(gu) .micro, :lang(hi) .micro { font-family: var(--font-sans); letter-spacing: 0; }
   ::selection { background: var(--color-exit); color: #fff; }
   :focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
   .tabular { font-variant-numeric: tabular-nums; }
@@ -110,4 +109,10 @@
   mask-image: radial-gradient(circle at 6px 6px, transparent 2.5px, #000 3px), radial-gradient(circle at 6px calc(100% - 6px), transparent 2.5px, #000 3px);
   mask-size: 16px 100%;
   mask-composite: intersect;
+}
+
+:lang(gu) .micro,
+:lang(hi) .micro {
+  font-family: var(--font-sans);
+  letter-spacing: 0;
 }
