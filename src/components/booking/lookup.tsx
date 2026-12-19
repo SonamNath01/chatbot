@@ -258,7 +258,7 @@ export function MyBookings({ locale, t }: { locale: Locale; t: BookingMessages }
                 >
                   <Link
                     href={`/${locale}/bookings/${b.id}`}
-                    className="group border-rule hover:bg-paper-2 grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-1 border-b py-5 transition-colors md:grid-cols-[9rem_1fr_auto_auto] md:px-3"
+                    className="group border-rule hover:bg-paper-2 grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-1 border-b py-5 transition-colors md:grid-cols-[11.5rem_1fr_auto_auto] md:px-3"
                   >
                     <span className="text-ink-2 tabular font-mono text-sm md:order-none">
                       {showDate(b.show.startsAt, locale)} · {showTime(b.show.startsAt)}
@@ -271,15 +271,16 @@ export function MyBookings({ locale, t }: { locale: Locale; t: BookingMessages }
                     >
                       {m.status[b.status] ?? b.status}
                     </span>
-                    <span
-                      className={cn(
-                        "font-display col-span-2 text-[1.75rem] leading-tight md:col-span-1",
-                        b.status !== "paid" &&
-                          b.status !== "checked_in" &&
-                          "text-ink-3 line-through decoration-1",
-                      )}
-                    >
-                      {b.film.title}
+                    <span className="font-display col-span-2 text-[1.75rem] leading-tight md:col-span-1">
+                      <span
+                        className={cn(
+                          b.status !== "paid" &&
+                            b.status !== "checked_in" &&
+                            "text-ink-3 line-through decoration-1",
+                        )}
+                      >
+                        {b.film.title}
+                      </span>
                       <span className="text-ink-3 mt-1 block font-sans text-sm">
                         {b.cinema.name}
                       </span>
