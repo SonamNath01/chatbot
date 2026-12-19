@@ -312,3 +312,10 @@ it("quotes exact amounts with paise", async () => {
   const { rupees } = await import("@/lib/bot/tools");
   expect([rupees(56540), rupees(60000), rupees(123680)]).toEqual(["₹565.40", "₹600", "₹1,236.80"]);
 });
+
+it("reads short mixed confirmations in the right language", async () => {
+  const { detectLanguage } = await import("@/lib/bot/language");
+  expect(detectLanguage("ha, cancel kari do").language).toBe("gujlish");
+  expect(detectLanguage("haan cancel kar do").language).toBe("hinglish");
+  expect(detectLanguage("yes cancel it").language).toBe("en");
+});

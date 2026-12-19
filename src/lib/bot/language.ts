@@ -11,7 +11,7 @@ const GUJLISH: Record<string, number> = {
   vaage: 2, vage: 2, vagye: 2, bapore: 2, savare: 2, saanje: 2, sanje: 2, raate: 2, hu: 1, haa: 1, nai: 1, karvi: 2, karvu: 2, karvanu: 2,
   levi: 2, levu: 2, levani: 2, aapo: 2, aapjo: 2, aavjo: 2, ane: 2, pan: 1, thi: 1, sathe: 2, ketla: 2, ketli: 2, ketlu: 2, kyare: 2,
   kevi: 2, kevu: 2, jovi: 2, jovu: 2, jaishu: 2, chalo: 0, batavo: 2, bolo: 0, saru: 2, majama: 2, kai: 1, koi: 0, parmdivase: 2, rupiya: 0,
-  thase: 2, hoy: 2, hase: 2, gami: 2, gamse: 2, mukvi: 2, rad: 1, emaa: 2, ema: 1, tya: 1, ahiya: 2, kya: 0, hatu: 2, hati: 2,
+  kari: 2, ha: 1, thase: 2, hoy: 2, hase: 2, gami: 2, gamse: 2, mukvi: 2, rad: 1, emaa: 2, ema: 1, tya: 1, ahiya: 2, kya: 0, hatu: 2, hati: 2,
 };
 
 /** Romanised Hindi markers. */
@@ -22,7 +22,7 @@ const HINGLISH: Record<string, number> = {
   liye: 2, hoga: 2, hogi: 2, tha: 1, theek: 2, thik: 1, accha: 2, acha: 2, achha: 2, haan: 2, batao: 2, bataiye: 2, dikhao: 2,
   sakta: 2, sakte: 2, sakti: 2, baje: 2, bje: 2, raha: 2, rahi: 2, rahe: 2, gaya: 2, gaye: 2, yeh: 2, ye: 1, woh: 2, wo: 1, abhi: 2, sabse: 2,
   sasta: 2, sasti: 2, paise: 1, rupaye: 2, parson: 2, kripya: 2, bhai: 0, mera: 2, meri: 2, mere: 2, apna: 2, apni: 2, hum: 1, tum: 1, aap: 1,
-  koi: 1, kaun: 2, kaunsa: 2, kaunsi: 2, chalega: 2, milega: 2, milegi: 2, chahta: 2, chahti: 2, kijiye: 2, karwa: 2, karwana: 2,
+  kar: 2, koi: 1, kaun: 2, kaunsa: 2, kaunsi: 2, chalega: 2, milega: 2, milegi: 2, chahta: 2, chahti: 2, kijiye: 2, karwa: 2, karwana: 2,
 };
 
 const ENGLISH = new Set([
