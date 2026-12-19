@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { ZodError } from "zod";
 import { isBookingError } from "@/lib/booking/errors";
-import { fail } from "@/lib/http";
+import { fail, logError } from "@/lib/http";
 import {
   AuthzError,
   can,
@@ -74,7 +74,7 @@ export async function runAction<T>(
     if (err?.code === "23505" || err?.cause?.code === "23505")
       return { ok: false, error: "That already exists. Use a different code or name." };
     if (isBookingError(e)) return { ok: false, error: e.message };
-    console.error("[admin action]", err?.message ?? e);
+    void logError("admin-action", e);
     return { ok: false, error: "Something went wrong. Nothing was changed." };
   }
 }
