@@ -7,10 +7,16 @@ export interface NavItem {
   key?: string;
 }
 
+/** One line per page. Streams add their own entries to the group that fits. */
 export const NAV: { group: string; items: NavItem[] }[] = [
   {
     group: "Overview",
-    items: [{ href: "/admin", label: "Dashboard", permission: "analytics.read" }],
+    items: [
+      { href: "/admin", label: "Dashboard", permission: "analytics.read" },
+      { href: "/admin/heatmap", label: "Seat heatmap", permission: "bookings.read" },
+      { href: "/admin/agents", label: "Agent performance", permission: "ops.read" },
+      { href: "/admin/reports", label: "Daily report", permission: "ops.read" },
+    ],
   },
   {
     group: "Box office",
