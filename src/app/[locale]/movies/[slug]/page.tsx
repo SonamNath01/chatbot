@@ -8,7 +8,7 @@ import { Lift } from "@/components/poster/lift";
 import { cinemas, film as getFilm, filmLanguages, films } from "@/components/site/data";
 import { ShowtimesMatrix } from "@/components/site/film/showtimes";
 import { Spill } from "@/components/site/film/spill";
-import { NotifyForm } from "@/components/site/home/notify-form";
+import { AlertForm } from "@/components/site/alert-form";
 import { Icon } from "@/components/site/icons";
 import { Page } from "@/components/site/page";
 import { Rail } from "@/components/site/rail";
@@ -191,7 +191,13 @@ async function FilmBody({ params }: { params: Promise<{ locale: string; slug: st
                 {t.film.showtimes}
               </h2>
               <p className="text-fg-2 mt-2">{t.film.comingSoonBody}</p>
-              <NotifyForm filmId={f.id} t={t.home} />
+              <AlertForm
+                kind="bookings_open"
+                filmId={f.id}
+                consentText={fmt(t.more.alert.consentFilm, { film: f.title })}
+                locale={locale}
+                t={t.more.alert}
+              />
             </div>
           ) : (
             <Suspense fallback={<MatrixSkeleton />}>

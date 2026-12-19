@@ -155,7 +155,14 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
                     {tr(t.langs, f.originalLanguage)}
                   </p>
                 </div>
-                <RemindButton filmId={f.id} title={f.title} t={t.home} className="relative z-10" />
+                <RemindButton
+                  filmId={f.id}
+                  title={f.title}
+                  t={t.home}
+                  alert={t.more.alert}
+                  locale={locale}
+                  className="relative z-10"
+                />
               </div>
             </li>
           ))}
