@@ -111,6 +111,72 @@ export function LookupForm({
   );
 }
 
+function SignInForm({ t, onSignedIn }: { t: BookingMessages; onSignedIn: () => void }) {
+  const m = t.mine;
+  const [contact, setContact] = useState("");
+  const [otp, setOtp] = useState("");
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [state, setState] = useState<ButtonState>("idle");
+  const [error, setError] = useState<string | null>(null);
+  const email = contact.includes("@");
+  const phone = `+91${contact.replace(/\D/g, "").slice(-10)}`;
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    if (!sentTo && !PHONE_OR_EMAIL.test(contact.trim())) return setError(t.lookup.contactInvalid);
+    if (sentTo && !/^\d{6}$/.test(otp)) return setError(m.otpInvalid);
+    setState("loading");
+    const to = email ? contact.trim().toLowerCase() : phone;
+    const r = !sentTo
+      ? email
+        ? await authClient.emailOtp.sendVerificationOtp({ email: to, type: "sign-in" })
+        : await authClient.phoneNumber.sendOtp({ phoneNumber: to })
+      : email
+        ? await authClient.signIn.emailOtp({ email: to, otp })
+        : await authClient.phoneNumber.verify({ phoneNumber: to, code: otp });
+    setState("idle");
+    if (r.error)
+      return setError(
+        r.error.status === 429 ? t.lookup.rateLimited : sentTo ? m.otpWrong : t.lookup.error,
+      );
+    if (!sentTo) return setSentTo(to);
+    onSignedIn();
+  };
+
+  return (
+    <form noValidate onSubmit={submit} className="mt-10 flex max-w-md flex-col gap-5">
+      <p className="micro text-ink-3">{m.signIn}</p>
+      {sentTo ? (
+        <Field
+          label={m.otp.replace("{to}", sentTo)}
+          value={otp}
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
+          style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.3em", fontSize: 20 }}
+        />
+      ) : (
+        <Field
+          label={m.signInContact}
+          value={contact}
+          autoComplete="tel"
+          inputMode="email"
+          onChange={(e) => setContact(e.target.value.slice(0, 200))}
+        />
+      )}
+      {error && (
+        <p role="alert" className="border-exit text-ink-2 border-l-2 pl-3">
+          {error}
+        </p>
+      )}
+      <Button type="submit" state={state} className="w-full sm:w-auto sm:self-start">
+        {sentTo ? m.verify : m.sendCode}
+      </Button>
+    </form>
+  );
+}
+
 export function LookupPage({ locale, t }: { locale: Locale; t: BookingMessages }) {
   const l = t.lookup;
   return (
@@ -197,6 +263,7 @@ export function MyBookings({ locale, t }: { locale: Locale; t: BookingMessages }
           <p className="micro text-exit">{m.eyebrow}</p>
           <h1 className="font-display text-display-l mt-5">{m.signedOut}</h1>
           <p className="text-body-l text-ink-2 mt-5 max-w-md">{m.signedOutBody}</p>
+          <SignInForm t={t} onSignedIn={() => setReload((n) => n + 1)} />
         </div>
         <LookupForm locale={locale} t={t} className="md:pt-16" />
       </main>
