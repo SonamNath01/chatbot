@@ -8,11 +8,11 @@ import { HideOnBooking } from "./chrome";
 import { cities } from "./data";
 import { Footer } from "./footer";
 import { Header } from "./header";
-import { Opening, OPENING_SCRIPT } from "./opening";
-import { SmoothScroll } from "./smooth-scroll";
 import "./site.css";
 
-/** Site chrome: skip link, opening sequence, header, footer, smooth scroll and toasts. */
+const BOOT = `try{if(localStorage.getItem('ivl:motion')==='reduced')document.documentElement.dataset.motion='reduced'}catch(e){}`;
+
+/** Site chrome: skip link, floating top bar, footer and toasts. */
 export async function SiteShell({
   children,
   locale,
@@ -30,16 +30,15 @@ export async function SiteShell({
       <Script
         id="ivl-boot"
         strategy="beforeInteractive"
-        dangerouslySetInnerHTML={{ __html: OPENING_SCRIPT }}
+        dangerouslySetInnerHTML={{ __html: BOOT }}
       />
       <a
         href="#content"
-        className="bg-ink text-paper sr-only z-[100] px-4 py-3 focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+        className="bg-fg text-bg sr-only z-[100] rounded-full px-5 py-3 font-[620] focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
       >
         {common.skipToContent}
       </a>
-      <Opening t={t.opening} />
-      <Suspense fallback={<div className="h-14 border-b border-[var(--line)] md:h-16" />}>
+      <Suspense fallback={<div className="h-[60px] lg:h-[68px]" />}>
         <Header
           locale={locale}
           t={t.nav}
@@ -52,9 +51,6 @@ export async function SiteShell({
       <Suspense>
         <HideOnBooking>
           <Footer locale={locale} t={t} />
-        </HideOnBooking>
-        <SmoothScroll />
-        <HideOnBooking>
           <Toaster />
         </HideOnBooking>
       </Suspense>

@@ -1,18 +1,22 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense, ViewTransition } from "react";
-import { fmtRuntime, Poster } from "@/components/poster";
+import { FilmCard, fmtRuntime, Poster } from "@/components/poster";
+import { Lift } from "@/components/poster/lift";
 import { cinemas, film as getFilm, filmLanguages, films } from "@/components/site/data";
 import { ShowtimesMatrix } from "@/components/site/film/showtimes";
-import { Trailer } from "@/components/site/film/trailer";
+import { Spill } from "@/components/site/film/spill";
 import { NotifyForm } from "@/components/site/home/notify-form";
-import { Container, Page } from "@/components/site/page";
+import { Icon } from "@/components/site/icons";
+import { Page } from "@/components/site/page";
+import { Rail } from "@/components/site/rail";
 import { buildDays } from "@/components/site/schedule";
-import { cn } from "@/components/ui/cn";
+import { TrailerButton } from "@/components/site/trailer";
 import { Skeleton } from "@/components/ui/skeleton";
 import { type Film, getShowtimes } from "@/lib/catalog";
+import { heroUrl, trailerEmbedUrl } from "@/lib/catalog/urls";
 import { fmt, INTL_LOCALE, isLocale, type Locale } from "@/lib/i18n";
 import { istDateKey, istTime12 } from "@/lib/time";
 import { getSiteMessages, tr, type SiteMessages } from "@/messages/site";
@@ -32,7 +36,7 @@ export async function generateMetadata({
 
 export default function FilmPage({ params }: PageProps<"/[locale]/movies/[slug]">) {
   return (
-    <Page>
+    <Page bleed>
       <Suspense fallback={<FilmSkeleton />}>
         <FilmBody params={params} />
       </Suspense>
@@ -40,195 +44,224 @@ export default function FilmPage({ params }: PageProps<"/[locale]/movies/[slug]"
   );
 }
 
+const btn =
+  "flex h-[52px] items-center justify-center gap-2.5 rounded-full px-[26px] text-[16px] font-[620] whitespace-nowrap transition-[background-color,transform] duration-300 active:scale-[0.96] flex-1 md:flex-none";
+
 async function FilmBody({ params }: { params: Promise<{ locale: string; slug: string }> }) {
   const { locale, slug } = await params;
   if (!isLocale(locale)) notFound();
-  const [f, t] = await Promise.all([getFilm(slug), getSiteMessages(locale)]);
+  const [f, t, all] = await Promise.all([getFilm(slug), getSiteMessages(locale), films()]);
   if (!f) notFound();
   const langs = await filmLanguages(f.id);
   const local = locale !== "en" ? f.titleLocal[locale] : undefined;
+  const soon = f.status === "coming_soon";
+  const trailer = trailerEmbedUrl(f.trailerUrl);
+  const directors = f.crew.filter((c) => c.job === "Director").map((c) => c.name);
   const date = new Intl.DateTimeFormat(INTL_LOCALE[locale], {
     day: "numeric",
     month: "long",
     year: "numeric",
     timeZone: "Asia/Kolkata",
   });
-  const tagline = tr(t.data, f.tagline);
-  const soon = f.status === "coming_soon";
-  const facts: [string, React.ReactNode][] = [
-    [t.film.runtime, fmtRuntime(f.runtimeMin)],
+  const chips = [
+    f.certificate,
+    fmtRuntime(f.runtimeMin),
+    tr(t.langs, f.originalLanguage),
+    ...f.genres.slice(0, 2).map((g) => tr(t.genres, g)),
+  ];
+  const about: [string, string][] = [
     [
-      t.film.certificate,
-      <span key="c" className="border border-current px-1.5 py-0.5">
-        {f.certificate}
-      </span>,
+      soon ? t.film.releases : t.film.released,
+      date.format(new Date(`${f.releaseDate}T12:00:00+05:30`)),
     ],
+    [t.film.runtime, fmtRuntime(f.runtimeMin)],
     [
       t.film.languages,
       langs
         .map(
           (l) =>
-            `${tr(t.langs, l.language)}${l.dubbed ? ` (${t.film.dubbed})` : ""}${l.subtitles ? ` · ${fmt(t.film.subtitles, { lang: tr(t.langs, l.subtitles) })}` : ""}`,
+            `${tr(t.langs, l.language)}${l.dubbed ? ` (${t.film.dubbed})` : ""}${l.subtitles ? `, ${fmt(t.film.subtitles, { lang: tr(t.langs, l.subtitles) })}` : ""}`,
         )
-        .join(", "),
+        .join(" · "),
     ],
+    [t.film.certificate, f.certificate],
+    [t.film.genre, f.genres.map((g) => tr(t.genres, g)).join(", ")],
     [t.film.formats, f.formats.map((x) => t.formatNames[x]).join(" · ")],
-    [
-      soon ? t.film.releases : t.film.released,
-      date.format(new Date(`${f.releaseDate}T12:00:00+05:30`)),
-    ],
+    ...(directors.length ? [[t.film.director, directors.join(", ")] as [string, string]] : []),
     ...(f.rating ? [[t.film.rating, `${f.rating}%`] as [string, string]] : []),
   ];
+  const more = all.filter((x) => x.status === "now_showing" && x.id !== f.id);
 
   return (
-    <Container className="pt-6 md:pt-10">
-      <nav aria-label="Breadcrumb" className="micro text-ink-3 flex items-center gap-2">
-        <Link href={`/${locale}/movies`} className="hover:text-ink">
-          {t.film.allFilms}
-        </Link>
-        <span aria-hidden>/</span>
-        <span aria-current="page" className="text-ink">
-          {f.title}
-        </span>
-      </nav>
-
-      <div className="mt-6 grid gap-8 md:mt-10 md:grid-cols-12 md:gap-10">
-        <div className="md:col-span-4 lg:col-span-4">
-          <ViewTransition name={`poster-${f.slug}`} share="morph" default="none">
-            <Poster film={f} alt={f.title} className="shadow-lift w-full max-w-[420px]" />
-          </ViewTransition>
+    <>
+      {f.backdropUrl && <Spill src={f.backdropUrl.replace("/w1280/", "/w300/")} />}
+      <section className="relative isolate flex flex-col bg-[var(--spill)] md:block md:h-[max(560px,min(84svh,980px))] md:bg-transparent">
+        <div className="relative h-[62svh] min-h-[380px] overflow-hidden md:absolute md:inset-0 md:h-auto">
+          {f.backdropUrl && (
+            <Image
+              src={heroUrl(f)}
+              alt=""
+              fill
+              priority
+              sizes="100vw"
+              className="settle object-cover object-[60%_30%] md:object-[50%_25%]"
+            />
+          )}
+          <span
+            aria-hidden
+            className="absolute inset-0 bg-[linear-gradient(0deg,var(--spill)_0%,color-mix(in_oklab,var(--spill)_60%,transparent)_28%,transparent_60%),linear-gradient(180deg,rgb(10_10_9/0.5)_0%,transparent_22%)] md:bg-[linear-gradient(0deg,var(--spill)_0%,color-mix(in_oklab,var(--spill)_70%,transparent)_22%,transparent_55%),linear-gradient(90deg,rgb(10_10_9/0.75)_0%,rgb(10_10_9/0.2)_45%,rgb(10_10_9/0)_70%)]"
+          />
         </div>
-        <div className="flex flex-col md:col-span-8 lg:col-span-7 lg:col-start-6">
-          <p className="micro text-exit flex flex-wrap gap-x-3">
-            <span>{soon ? t.films.comingSoon : t.films.nowShowing}</span>
-            {f.isReRelease && <span>· {t.film.reRelease}</span>}
-          </p>
-          <h1 className="font-display text-display-xl mt-4">{f.title}</h1>
-          {local && <p className="text-title text-ink-3 mt-2">{local}</p>}
-          <p className="font-display mt-6 max-w-xl text-[26px] leading-snug italic md:text-[30px]">
-            {tagline}
-          </p>
-          <dl className="border-rule mt-10 grid grid-cols-2 gap-x-6 gap-y-6 border-t pt-6 sm:grid-cols-3">
-            {facts.map(([k, v]) => (
+        <div className="gutter relative z-[2] -mt-[110px] flex flex-col md:absolute md:inset-x-0 md:bottom-[clamp(36px,5vw,72px)] md:mt-0 md:flex-row md:items-end md:gap-[clamp(24px,3vw,48px)]">
+          <Lift className="hidden w-[clamp(170px,15vw,270px)] shrink-0 md:block">
+            <ViewTransition name={`poster-${f.slug}`} share="morph" default="none">
+              <Poster
+                film={f}
+                alt={`${f.title} poster`}
+                className="rounded-[inherit]"
+                sizes="270px"
+                priority
+              />
+            </ViewTransition>
+          </Lift>
+          <div className="max-w-[640px] min-w-0">
+            <h1 className="animate-rise mb-4 text-[clamp(38px,4.8vw,88px)] leading-[0.94] font-[800] tracking-[-0.04em] text-balance [overflow-wrap:anywhere] [font-stretch:125%]">
+              {f.title}
+            </h1>
+            {local && (
+              <p className="text-fg-2 animate-rise -mt-1.5 mb-4 text-[clamp(18px,1.6vw,24px)] font-[600]">
+                {local}
+              </p>
+            )}
+            <ul className="animate-rise mb-4 flex flex-wrap gap-2 [animation-delay:60ms]">
+              {f.rating != null && (
+                <li className="glass inline-flex h-[30px] items-center gap-[5px] rounded-full px-3 text-[13.5px] font-[580] tabular-nums">
+                  <Icon name="star" className="text-amber size-3.5" />
+                  {(f.rating / 10).toFixed(1)}
+                </li>
+              )}
+              {chips.map((c) => (
+                <li
+                  key={c}
+                  className="glass inline-flex h-[30px] items-center rounded-full px-3 text-[13.5px] font-[580]"
+                >
+                  {c}
+                </li>
+              ))}
+            </ul>
+            <p className="animate-rise mb-[26px] line-clamp-4 max-w-[56ch] text-[clamp(15.5px,1.05vw,17.5px)] text-[rgb(244_241_234/0.84)] [animation-delay:120ms]">
+              {f.synopsis[locale]}
+              {directors.length > 0 && (
+                <b className="text-fg font-[600]">
+                  {" "}
+                  {fmt(t.film.directedBy, { name: directors.join(", ") })}
+                </b>
+              )}
+            </p>
+            <div className="animate-rise flex flex-wrap gap-3 [animation-delay:180ms]">
+              <a href="#showtimes" className={`${btn} bg-fg text-[#0d0c0b] hover:bg-white`}>
+                <Icon name={soon ? "bell" : "ticket"} />
+                {soon ? t.home.remind : t.home.book}
+              </a>
+              {trailer && (
+                <TrailerButton
+                  embed={trailer}
+                  label={`${f.title} · ${t.film.trailer}`}
+                  close={t.film.trailerStop}
+                  className={`${btn} glass hover:bg-fg/22`}
+                >
+                  <Icon name="play" />
+                  {t.film.trailer}
+                </TrailerButton>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div className="bg-[linear-gradient(180deg,var(--spill)_0,var(--color-bg)_900px)] pb-px">
+        <section
+          id="showtimes"
+          aria-labelledby="showtimes-title"
+          className="gutter scroll-mt-[60px] pt-[clamp(40px,4vw,64px)]"
+        >
+          {soon ? (
+            <div className="bg-bg-1/70 rim max-w-2xl rounded-[22px] p-6 md:p-8">
+              <h2 id="showtimes-title" className="h2">
+                {t.film.showtimes}
+              </h2>
+              <p className="text-fg-2 mt-2">{t.film.comingSoonBody}</p>
+              <NotifyForm filmId={f.id} t={t.home} />
+            </div>
+          ) : (
+            <Suspense fallback={<MatrixSkeleton />}>
+              <Showtimes film={f} locale={locale} t={t} />
+            </Suspense>
+          )}
+        </section>
+
+        {f.cast.length > 0 && (
+          <Rail id="cast" title={t.film.cast} labels={t.home} itemWidth="clamp(104px,8.6vw,150px)">
+            {f.cast.map((c) => (
+              <li key={c.name + c.role}>
+                <figure className="group">
+                  <span
+                    aria-hidden
+                    className="bg-bg-2 rim text-fg-2 grid aspect-square w-full place-items-center rounded-full text-[clamp(22px,2vw,32px)] font-[700] [font-stretch:112%] transition-transform duration-600 ease-[var(--ease-out)] group-hover:scale-105"
+                  >
+                    {c.name
+                      .split(/\s+/)
+                      .slice(0, 2)
+                      .map((w) => w[0])
+                      .join("")}
+                  </span>
+                  <figcaption className="mt-3 text-center text-[14.5px] leading-[1.3] font-[600]">
+                    {c.name}
+                    <span className="text-fg-3 mt-0.5 line-clamp-2 block text-[13px] font-[450]">
+                      {c.role}
+                    </span>
+                  </figcaption>
+                </figure>
+              </li>
+            ))}
+          </Rail>
+        )}
+
+        <section aria-labelledby="about-title" className="gutter pt-[clamp(40px,5vw,72px)]">
+          <h2 id="about-title" className="h2 mb-[clamp(14px,1.4vw,22px)]">
+            {t.film.about}
+          </h2>
+          <dl className="grid grid-cols-2 gap-6 md:grid-cols-[repeat(auto-fit,minmax(160px,1fr))]">
+            {about.map(([k, v]) => (
               <div key={k}>
-                <dt className="micro text-ink-3">{k}</dt>
-                <dd className="text-ink tabular mt-1.5 font-mono text-[14px]">{v}</dd>
+                <dt className="text-fg-3 mb-1 text-[13.5px]">{k}</dt>
+                <dd className="text-[16px] font-[560]">{v}</dd>
               </div>
             ))}
           </dl>
-          <div className="mt-8 flex flex-wrap gap-2">
-            {f.genres.map((g) => (
-              <span
-                key={g}
-                className="micro border-rule-strong text-ink-2 rounded-xs border px-2.5 py-1.5"
-              >
-                {tr(t.genres, g)}
-              </span>
+        </section>
+
+        {more.length > 0 && (
+          <Rail id="more" title={t.film.more} labels={t.home} itemWidth="clamp(142px,15.2vw,268px)">
+            {more.map((x) => (
+              <li key={x.id}>
+                <FilmCard film={x} locale={locale} t={t} morph />
+              </li>
             ))}
-          </div>
-        </div>
-      </div>
-
-      <div className="mt-16 md:mt-24">
-        <Trailer
-          palette={f.palette}
-          label={`${f.title}: ${tagline}`}
-          play={t.film.trailer}
-          stop={t.film.trailerStop}
-          note={t.film.trailerNote}
-          teaser={{
-            lines: tagline.split(/(?<=[.।])\s+/).filter(Boolean),
-            title: f.title,
-            sub: `${f.certificate} · ${f.formats.map((x) => t.formatNames[x]).join(" · ")}`,
-          }}
-        />
-      </div>
-
-      <div className="mt-16 grid gap-12 md:mt-24 md:grid-cols-12">
-        <section aria-labelledby="story" className="md:col-span-6">
-          <h2 id="story" className="micro text-ink-3">
-            {t.film.synopsis}
-          </h2>
-          <p
-            className={cn(
-              "text-body-l text-ink mt-4 leading-relaxed",
-              locale === "en" &&
-                "first-letter:font-display first-letter:float-left first-letter:mr-2 first-letter:text-[64px] first-letter:leading-[0.85]",
-            )}
-          >
-            {f.synopsis[locale]}
-          </p>
-        </section>
-        <section
-          aria-label={`${t.film.cast}, ${t.film.crew}`}
-          className="grid grid-cols-2 gap-8 md:col-span-5 md:col-start-8"
-        >
-          <Credits title={t.film.cast} rows={f.cast.map((c) => [c.name, c.role])} />
-          <Credits title={t.film.crew} rows={f.crew.map((c) => [c.name, c.job])} />
-        </section>
-      </div>
-
-      <section
-        id="showtimes"
-        aria-labelledby="showtimes-title"
-        className="mt-20 scroll-mt-24 md:mt-32"
-      >
-        {soon ? (
-          <div className="border-ink grid gap-6 border-t pt-8 md:grid-cols-12">
-            <h2 id="showtimes-title" className="font-display text-display-m md:col-span-5">
-              {t.film.showtimes}
-            </h2>
-            <div className="md:col-span-6 md:col-start-7">
-              <p className="text-ink-2">{t.film.comingSoonBody}</p>
-              <NotifyForm filmId={f.id} t={t.home} />
-            </div>
-          </div>
-        ) : (
-          <Suspense fallback={<MatrixSkeleton />}>
-            <Showtimes film={f} locale={locale} t={t} />
-          </Suspense>
+          </Rail>
         )}
-      </section>
-    </Container>
+      </div>
+    </>
   );
 }
 
 function FilmSkeleton() {
   return (
-    <Container className="pt-6 md:pt-10" aria-busy="true">
-      <Skeleton className="h-3 w-40" />
-      <div className="mt-6 grid gap-8 md:mt-10 md:grid-cols-12 md:gap-10">
-        <Skeleton className="aspect-[2/3] w-full max-w-[420px] md:col-span-4" />
-        <div className="md:col-span-8 lg:col-span-7 lg:col-start-6">
-          <Skeleton className="h-3 w-28" />
-          <Skeleton className="mt-4 h-24 w-4/5 md:h-36" />
-          <Skeleton className="mt-6 h-8 w-3/5" />
-          <div className="border-rule mt-10 grid grid-cols-2 gap-6 border-t pt-6 sm:grid-cols-3">
-            {Array.from({ length: 6 }, (_, i) => (
-              <div key={i}>
-                <Skeleton className="h-3 w-16" />
-                <Skeleton className="mt-2 h-4 w-24" />
-              </div>
-            ))}
-          </div>
-        </div>
+    <div aria-busy="true">
+      <div className="bg-bg-1 h-[62svh] min-h-[380px] md:h-[max(560px,min(84svh,980px))]" />
+      <div className="gutter pt-12">
+        <MatrixSkeleton />
       </div>
-    </Container>
-  );
-}
-
-function Credits({ title, rows }: { title: string; rows: [string, string][] }) {
-  return (
-    <div>
-      <h2 className="micro text-ink-3">{title}</h2>
-      <ul className="mt-4 space-y-3">
-        {rows.map(([name, role]) => (
-          <li key={name + role}>
-            <span className="block font-medium">{name}</span>
-            <span className="micro text-ink-3">{role}</span>
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }
@@ -246,10 +279,10 @@ async function Showtimes({ film, locale, t }: { film: Film; locale: Locale; t: S
     return {
       id: c.id,
       href: `/${locale}/cinemas/${c.slug}`,
-      title: c.city.name[locale],
-      name: c.name,
+      title: c.name,
+      name: c.city.name[locale],
       citySlug: c.city.slug,
-      sub: `${c.shortCode} · ${tr(t.langs, s.language)}`,
+      sub: tr(t.langs, s.language),
     };
   });
   return (
@@ -259,12 +292,9 @@ async function Showtimes({ film, locale, t }: { film: Film; locale: Locale; t: S
       locale={locale}
       updated={istTime12(new Date())}
       title={
-        <div>
-          <h2 id="showtimes-title" className="font-display text-display-l">
-            {t.film.showtimes}
-          </h2>
-          <p className="text-ink-2 mt-3 max-w-lg">{t.film.showtimesLead}</p>
-        </div>
+        <h2 id="showtimes-title" className="h2">
+          {t.film.showtimes}
+        </h2>
       }
     />
   );
@@ -273,19 +303,18 @@ async function Showtimes({ film, locale, t }: { film: Film; locale: Locale; t: S
 function MatrixSkeleton() {
   return (
     <div aria-busy="true">
-      <Skeleton className="h-16 w-64" />
-      <Skeleton className="mt-3 h-4 w-96 max-w-full" />
-      <div className="border-rule mt-8 flex gap-px border-y">
+      <Skeleton className="h-8 w-48" />
+      <div className="mt-6 flex gap-2.5 overflow-hidden">
         {Array.from({ length: 7 }, (_, i) => (
-          <Skeleton key={i} className="h-24 flex-1 rounded-none" />
+          <Skeleton key={i} className="h-[82px] w-[72px] shrink-0 rounded-[18px]" />
         ))}
       </div>
       {Array.from({ length: 3 }, (_, i) => (
-        <div key={i} className="border-rule grid gap-4 border-b py-7 md:grid-cols-12">
-          <Skeleton className="h-9 w-40 md:col-span-3" />
-          <div className="flex flex-wrap gap-2.5 md:col-span-8 md:col-start-5">
-            {Array.from({ length: 5 }, (_, j) => (
-              <Skeleton key={j} className="h-[62px] w-[104px]" />
+        <div key={i} className="mt-7 grid gap-4 md:grid-cols-[320px_1fr]">
+          <Skeleton className="h-6 w-48" />
+          <div className="flex flex-wrap gap-2.5">
+            {Array.from({ length: 4 }, (_, j) => (
+              <Skeleton key={j} className="h-[70px] w-[124px] rounded-[14px]" />
             ))}
           </div>
         </div>

@@ -3,16 +3,17 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { cinema as getCinema, cinemas, films } from "@/components/site/data";
+import { cinema as getCinema, cinemas, directionsUrl, films } from "@/components/site/data";
 import { ShowtimesMatrix } from "@/components/site/film/showtimes";
-import { directionsUrl } from "@/components/site/gujarat-map";
+import { HallPlan } from "@/components/site/hall-plan";
+import { Icon } from "@/components/site/icons";
 import { Container, Page } from "@/components/site/page";
 import { buildDays } from "@/components/site/schedule";
 import { Skeleton } from "@/components/ui/skeleton";
 import { type Cinema, getShowtimes } from "@/lib/catalog";
+import { posterUrl } from "@/lib/catalog/urls";
 import { fmt, isLocale, type Locale } from "@/lib/i18n";
 import { istDateKey, istTime12 } from "@/lib/time";
-import type { FilmFormat } from "@/lib/types";
 import { getSiteMessages, tr, type SiteMessages } from "@/messages/site";
 
 export async function generateStaticParams() {
@@ -37,119 +38,119 @@ export default function CinemaPage({ params }: PageProps<"/[locale]/cinemas/[slu
   );
 }
 
+const btn =
+  "flex h-12 items-center justify-center gap-2.5 rounded-full px-6 text-[15.5px] font-[620] whitespace-nowrap transition-[background-color,transform] duration-300 active:scale-[0.96]";
+
 async function CinemaBody({ params }: { params: Promise<{ locale: string; slug: string }> }) {
   const { locale, slug } = await params;
   if (!isLocale(locale)) notFound();
   const [c, t] = await Promise.all([getCinema(slug), getSiteMessages(locale)]);
   if (!c) notFound();
-  const seats = new Intl.NumberFormat("en-IN");
-  const formats = [...new Set(c.screens.flatMap((s) => s.formats))] as FilmFormat[];
-  const block = (title: string, body: React.ReactNode) => (
-    <div className="border-rule border-t pt-5">
-      <h2 className="micro text-ink-3">{title}</h2>
-      <div className="text-ink mt-3">{body}</div>
-    </div>
-  );
+  const n = new Intl.NumberFormat("en-IN");
+  const main = [...c.screens].sort((a, b) => b.capacity - a.capacity)[0];
+  const info: [string, React.ReactNode][] = [
+    [
+      t.cinemas.hours,
+      <span key="h" className="tabular-nums">
+        {fmt(t.footer.open, c.openingHours)}
+      </span>,
+    ],
+    [t.cinemas.parking, tr(t.data, c.parking)],
+    [t.cinemas.fnb, tr(t.data, c.fnbNote)],
+    [t.cinemas.access, c.accessibility.map((a) => tr(t.data, a)).join(" · ")],
+  ];
   return (
-    <Container className="pt-6 md:pt-10">
-      <nav aria-label="Breadcrumb" className="micro text-ink-3 flex items-center gap-2">
-        <Link href={`/${locale}/cinemas`} className="hover:text-ink">
+    <Container>
+      <nav
+        aria-label="Breadcrumb"
+        className="text-fg-3 flex items-center gap-1.5 pt-8 text-[14px] font-[560] md:pt-12"
+      >
+        <Link href={`/${locale}/cinemas`} className="hover:text-fg transition-colors">
           {t.cinemas.allCinemas}
         </Link>
-        <span aria-hidden>/</span>
-        <span aria-current="page" className="text-ink">
+        <Icon name="right" className="size-3.5" />
+        <span aria-current="page" className="text-fg-2">
           {c.city.name[locale]}
         </span>
       </nav>
 
-      <div className="mt-8 grid gap-10 md:mt-12 lg:grid-cols-12">
-        <div className="lg:col-span-7">
-          <p className="micro text-exit">
-            {c.shortCode} · {c.name}
-          </p>
-          <h1 className="font-display text-display-xl mt-4">{c.city.name[locale]}</h1>
-          <p className="text-body-l text-ink-2 mt-4 max-w-lg">{c.address}</p>
-          <div className="mt-8 flex flex-wrap gap-3">
+      <div className="mt-6 grid items-end gap-10 lg:grid-cols-[1.2fr_1fr]">
+        <div className="animate-rise">
+          <p className="text-fg-2 mb-3 text-[15px] font-[600]">{c.city.name[locale]}</p>
+          <h1 className="font-display text-display-l">{c.name.replace(/^Interval /, "")}</h1>
+          <p className="text-fg-2 mt-4 max-w-lg text-[clamp(15.5px,1.1vw,18px)]">{c.address}</p>
+          <div className="mt-7 flex flex-wrap gap-3">
             <a
               href={directionsUrl(c.lat, c.lng)}
               target="_blank"
               rel="noopener noreferrer"
-              className="bg-ink text-paper hover:bg-ink-2 inline-flex h-11 items-center gap-2 rounded-xs px-5 text-[15px] font-medium transition-colors"
+              className={`${btn} bg-fg text-[#0d0c0b] hover:bg-white`}
             >
-              {t.cinemas.directions} ↗
+              <Icon name="pin" />
+              {t.cinemas.directions}
             </a>
             <a
               href={`tel:${c.phone.replace(/\s/g, "")}`}
-              className="border-ink hover:bg-ink hover:text-paper inline-flex h-11 items-center gap-2 rounded-xs border px-5 font-mono text-[14px] transition-colors"
+              className={`${btn} bg-fg/10 hover:bg-fg/18 tabular-nums`}
+              aria-label={`${t.cinemas.phone}: ${c.phone}`}
             >
+              <Icon name="phone" />
               {c.phone}
             </a>
           </div>
         </div>
-        <div aria-hidden className="hidden items-end justify-end lg:col-span-5 lg:flex">
-          <span className="font-mono text-[160px] leading-none font-medium tracking-tight text-transparent [-webkit-text-stroke:1px_var(--color-ink)]">
-            {c.shortCode}
-          </span>
-        </div>
-      </div>
-
-      <div className="mt-14 grid gap-x-10 gap-y-8 md:grid-cols-2 lg:grid-cols-4">
-        {block(
-          t.cinemas.hours,
-          <p className="tabular font-mono">{fmt(t.footer.open, c.openingHours)}</p>,
-        )}
-        {block(t.cinemas.parking, <p>{tr(t.data, c.parking)}</p>)}
-        {block(t.cinemas.fnb, <p>{tr(t.data, c.fnbNote)}</p>)}
-        {block(
-          t.cinemas.access,
-          <ul className="space-y-1">
-            {c.accessibility.map((a) => (
-              <li key={a}>{tr(t.data, a)}</li>
-            ))}
-          </ul>,
+        {main && (
+          <div className="group bg-bg-1 rim hidden rounded-[22px] p-8 lg:block">
+            <HallPlan layout={main.layout} />
+            <p className="text-fg-2 mt-5 text-[14px]">
+              {main.name} · {fmt(t.cinemas.seats, { n: n.format(main.capacity) })}
+            </p>
+          </div>
         )}
       </div>
 
-      <section aria-labelledby="screens" className="mt-16 md:mt-24">
-        <div className="flex items-end justify-between gap-4">
-          <h2 id="screens" className="font-display text-display-m">
+      <dl className="mt-12 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {info.map(([k, v]) => (
+          <div key={k} className="bg-bg-1 rim rounded-[18px] p-5">
+            <dt className="text-fg-3 text-[13.5px] font-[560]">{k}</dt>
+            <dd className="mt-2 text-[15px] leading-relaxed">{v}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <section aria-labelledby="screens" className="pt-[clamp(40px,5vw,72px)]">
+        <div className="mb-[clamp(14px,1.4vw,22px)] flex flex-wrap items-end justify-between gap-3">
+          <h2 id="screens" className="h2">
             {t.cinemas.screensTitle}
           </h2>
-          <p className="micro text-ink-3 tabular">
+          <p className="text-fg-2 text-[15px]">
             {fmt(t.cinemas.screens, { n: c.screens.length })} ·{" "}
-            {fmt(t.cinemas.seats, {
-              n: seats.format(c.screens.reduce((a, s) => a + s.capacity, 0)),
-            })}
+            {fmt(t.cinemas.seats, { n: n.format(c.screens.reduce((a, s) => a + s.capacity, 0)) })}
           </p>
         </div>
-        <ul className="border-rule bg-rule mt-6 grid gap-px border-y sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid gap-[clamp(12px,1.2vw,22px)] sm:grid-cols-2 lg:grid-cols-3">
           {c.screens.map((s) => (
-            <li key={s.id} className="bg-paper flex items-start justify-between gap-4 py-5 sm:px-5">
-              <div>
-                <p className="micro text-ink-3 tabular">SCR {String(s.number).padStart(2, "0")}</p>
-                <p className="font-display mt-1 text-[26px] leading-tight">{s.name}</p>
-                <p className="micro text-ink-2 mt-2">
-                  {s.formats.map((f) => t.formatNames[f]).join(" · ")}
-                </p>
+            <li
+              key={s.id}
+              className="group bg-bg-1 rim hover:bg-bg-2 rounded-[22px] p-[clamp(18px,1.6vw,26px)] transition-colors duration-400"
+            >
+              <HallPlan layout={s.layout} className="mb-5" />
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h3 className="text-[19px] font-[680] tracking-[-0.015em] [font-stretch:110%]">
+                    {s.name}
+                  </h3>
+                  <p className="text-fg-2 mt-0.5 text-[14px]">
+                    {s.formats.map((f) => t.formatNames[f]).join(" · ")}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="text-[15px] font-[600] tabular-nums">{n.format(s.capacity)}</p>
+                  {s.isPremium && (
+                    <p className="text-amber mt-0.5 text-[13px] font-[600]">{t.cinemas.premium}</p>
+                  )}
+                </div>
               </div>
-              <div className="text-right">
-                <p className="tabular font-mono text-[15px]">{seats.format(s.capacity)}</p>
-                {s.isPremium && <p className="micro text-exit mt-1">{t.cinemas.premium}</p>}
-              </div>
-            </li>
-          ))}
-        </ul>
-        <ul className="mt-6 flex flex-wrap gap-1.5">
-          {formats
-            .filter((f) => f !== "2d")
-            .map((f) => (
-              <li key={f} className="micro bg-ink text-paper rounded-xs px-2 py-1">
-                {t.formatNames[f]}
-              </li>
-            ))}
-          {c.amenities.map((a) => (
-            <li key={a} className="micro border-rule-strong text-ink-2 rounded-xs border px-2 py-1">
-              {tr(t.data, a)}
             </li>
           ))}
         </ul>
@@ -158,9 +159,9 @@ async function CinemaBody({ params }: { params: Promise<{ locale: string; slug: 
       <section
         id="schedule"
         aria-labelledby="schedule-title"
-        className="mt-20 scroll-mt-24 md:mt-32"
+        className="scroll-mt-20 pt-[clamp(40px,5vw,72px)]"
       >
-        <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+        <Suspense fallback={<Skeleton className="h-96 w-full rounded-[22px]" />}>
           <Schedule cinema={c} locale={locale} t={t} />
         </Suspense>
       </section>
@@ -190,11 +191,10 @@ async function Schedule({
       id: f.id,
       href: `/${locale}/movies/${f.slug}`,
       title: f.title,
-      name:
-        (locale !== "en" && f.titleLocal[locale]) ||
-        f.genres.map((g) => tr(t.genres, g)).join(" / "),
+      name: f.certificate,
       citySlug: "",
-      sub: `${f.certificate} · ${tr(t.langs, s.language)}`,
+      sub: tr(t.langs, s.language),
+      image: f.posterUrl?.startsWith("https://image.tmdb.org/") ? posterUrl(f) : null,
     };
   });
   return (
@@ -204,7 +204,7 @@ async function Schedule({
       locale={locale}
       updated={istTime12(new Date())}
       title={
-        <h2 id="schedule-title" className="font-display text-display-l">
+        <h2 id="schedule-title" className="h2">
           {t.cinemas.schedule}
         </h2>
       }
@@ -214,14 +214,13 @@ async function Schedule({
 
 function CinemaSkeleton() {
   return (
-    <Container className="pt-6 md:pt-10" aria-busy="true">
-      <Skeleton className="h-3 w-40" />
-      <Skeleton className="mt-12 h-3 w-48" />
-      <Skeleton className="mt-4 h-24 w-3/5 md:h-36" />
-      <Skeleton className="mt-4 h-6 w-2/5" />
-      <div className="mt-14 grid gap-10 md:grid-cols-2 lg:grid-cols-4">
+    <Container aria-busy="true">
+      <Skeleton className="mt-12 h-4 w-40" />
+      <Skeleton className="mt-8 h-20 w-3/5" />
+      <Skeleton className="mt-4 h-5 w-2/5" />
+      <div className="mt-12 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {Array.from({ length: 4 }, (_, i) => (
-          <Skeleton key={i} className="h-24" />
+          <Skeleton key={i} className="h-28 rounded-[18px]" />
         ))}
       </div>
     </Container>

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { isLocale } from "@/lib/i18n";
 import { STATES } from "@/messages/site/states";
-import { Container } from "./page";
+import { Icon } from "./icons";
 
 function useStates() {
   const { locale } = useParams<{ locale?: string }>();
@@ -23,38 +23,36 @@ function Frame({
   children: React.ReactNode;
 }) {
   return (
-    <main className="min-h-[70vh]">
-      <Container className="grid gap-10 py-20 md:grid-cols-12 md:py-32">
-        <div aria-hidden className="relative md:col-span-5">
-          <div className="bg-house relative aspect-[4/3] w-full overflow-hidden">
-            <span className="bg-house-ink/20 absolute inset-y-0 left-1/2 w-px" />
-            <span className="bg-house-ink/20 absolute inset-x-0 top-1/2 h-px" />
-            <span className="border-house-ink/40 absolute top-1/2 left-1/2 aspect-square h-[62%] -translate-x-1/2 -translate-y-1/2 rounded-full border" />
-            <span className="font-display text-house-ink absolute inset-0 grid place-items-center text-[clamp(4rem,10vw,8rem)] leading-none italic">
-              {code}
-            </span>
-            <span className="micro text-house-ink-3 absolute top-4 left-4">REEL ? · FR 00</span>
-            <span className="bg-exit absolute -right-3 bottom-[18%] h-[3px] w-1/2 rotate-[-8deg]" />
-          </div>
-        </div>
-        <div className="flex flex-col justify-center md:col-span-6 md:col-start-7">
-          <h1 className="font-display text-display-l">{title}</h1>
-          <p className="text-body-l text-ink-2 mt-4 max-w-md">{body}</p>
-          <div className="mt-8 flex flex-wrap gap-3">{children}</div>
-        </div>
-      </Container>
+    <main className="gutter relative isolate flex min-h-[86svh] flex-col justify-end overflow-hidden pt-28 pb-[clamp(72px,9vh,120px)]">
+      <span
+        aria-hidden
+        className="text-fg/[0.04] absolute top-1/2 right-[-0.06em] -z-10 -translate-y-1/2 text-[clamp(180px,34vw,560px)] leading-none font-[800] tracking-[-0.06em] [font-stretch:125%] select-none"
+      >
+        {code}
+      </span>
+      <h1 className="font-display text-display-l animate-rise max-w-[14ch]">{title}</h1>
+      <p className="text-fg-2 animate-rise mt-4 max-w-[46ch] text-[clamp(15.5px,1.1vw,18px)] [animation-delay:80ms]">
+        {body}
+      </p>
+      <div className="animate-rise mt-8 flex flex-wrap gap-3 [animation-delay:160ms]">
+        {children}
+      </div>
     </main>
   );
 }
 
 const btn =
-  "inline-flex h-11 items-center rounded-xs px-5 text-[15px] font-medium transition-colors";
+  "inline-flex h-[52px] items-center gap-2.5 rounded-full px-[26px] text-[16px] font-[620] transition-[background-color,transform] duration-300 active:scale-[0.96]";
 
 export function Lost() {
   const { l, s } = useStates();
   return (
     <Frame code="404" title={s.notFoundTitle} body={s.notFoundBody}>
-      <Link href={`/${l}`} className={`${btn} bg-ink text-paper hover:bg-ink-2`}>
+      <Link href={`/${l}/movies`} className={`${btn} bg-fg text-[#0d0c0b] hover:bg-white`}>
+        <Icon name="ticket" />
+        {s.films}
+      </Link>
+      <Link href={`/${l}`} className={`${btn} glass hover:bg-fg/22`}>
         {s.home}
       </Link>
     </Frame>
@@ -68,11 +66,11 @@ export function Snapped({ retry }: { retry: () => void }) {
       <button
         type="button"
         onClick={retry}
-        className={`${btn} bg-exit hover:bg-exit-ink text-white`}
+        className={`${btn} bg-fg text-[#0d0c0b] hover:bg-white`}
       >
         {s.retry}
       </button>
-      <Link href={`/${l}`} className={`${btn} border-ink hover:bg-ink hover:text-paper border`}>
+      <Link href={`/${l}`} className={`${btn} glass hover:bg-fg/22`}>
         {s.home}
       </Link>
     </Frame>

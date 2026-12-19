@@ -7,24 +7,14 @@ import { fmt, type Locale } from "@/lib/i18n";
 import { stagger } from "@/lib/motion";
 import type { PriceBreakdown } from "@/lib/types";
 import type { BookingMessages } from "@/messages/booking";
-import {
-  Button,
-  cn,
-  EmptyState,
-  Field,
-  Odometer,
-  ReelTimer,
-  Skeleton,
-  Stepper,
-  toast,
-  useStillCut,
-  type ButtonState,
-} from "@/components/ui";
-import { inr, mmss, PAPER_VARS, showDate, showTime, type ShowInfo } from "./format";
+import { cn, EmptyState, Field, toast, useStillCut, type ButtonState } from "@/components/ui";
+import { Counter } from "./counter";
+import { CountUp } from "./count-up";
+import { inr, mmss, type ShowInfo } from "./format";
+import { HoldTimer } from "./hold-timer";
 import { raiseHouseLights } from "./house-lights";
 import { PaymentSheet, type PendingPayment } from "./payment-sheet";
-import { Perforation } from "./perforation";
-import { ShowHeading } from "./seat-picker";
+import { BookBar, FilmMini, Spill } from "./seat-picker";
 
 export interface FnbItem {
   id: string;
@@ -60,48 +50,39 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const EXPIRED = new Set(["NO_SEATS_HELD", "HOLD_EXPIRED"]);
 
 function Section({
-  n,
   title,
   body,
   children,
 }: {
-  n: string;
   title: string;
   body?: string;
   children: React.ReactNode;
 }) {
   return (
-    <section className="border-t border-[var(--line)] pt-8 pb-12">
-      <div className="flex items-baseline gap-4">
-        <span className="micro text-exit tabular">{n}</span>
-        <h2 className="font-display text-title">{title}</h2>
-      </div>
-      {body && <p className="mt-2 max-w-xl pl-9 text-[var(--fg-3)]">{body}</p>}
-      <div className="mt-6">{children}</div>
+    <section className="bk-sec">
+      <h2>{title}</h2>
+      {body && <p>{body}</p>}
+      <div className="mt-5">{children}</div>
     </section>
   );
 }
 
-const Selected = ({ on }: { on: boolean }) => (
-  <span
-    aria-hidden
-    className={cn(
-      "bg-exit absolute inset-y-0 left-0 w-0.5 origin-top transition-transform duration-300",
-      on ? "scale-y-100" : "scale-y-0",
-    )}
-  />
-);
-
 const VegMark = ({ veg, t }: { veg: boolean; t: { veg: string; nonVeg: string } }) => (
   <span
-    aria-label={veg ? t.veg : t.nonVeg}
     role="img"
-    className={cn(
-      "grid size-3.5 shrink-0 place-items-center border",
-      veg ? "border-go" : "border-exit",
-    )}
+    aria-label={veg ? t.veg : t.nonVeg}
+    className="bk-veg"
+    data-veg={veg || undefined}
   >
-    <span className={cn("size-1.5 rounded-full", veg ? "bg-go" : "bg-exit")} />
+    <i />
+  </span>
+);
+
+const Dots = () => (
+  <span className="bk-dots" aria-hidden>
+    <i />
+    <i />
+    <i />
   </span>
 );
 
@@ -246,135 +227,157 @@ export function Checkout({
     setReload((n) => n + 1);
   };
 
+  const qtyCounter = (item: FnbItem) => (
+    <Counter
+      value={qty[item.id] ?? 0}
+      max={10}
+      label={fmt(c.quantity, { item: item.name })}
+      less={fmt(t.map.less, { what: fmt(c.quantity, { item: item.name }) })}
+      more={fmt(t.map.more, { what: fmt(c.quantity, { item: item.name }) })}
+      onChange={(v) => setQty((x) => ({ ...x, [item.id]: v }))}
+    />
+  );
+
   if (state === "expired")
     return (
-      <main id="main" className="mx-auto max-w-[1440px] px-5 md:px-16">
-        <ShowHeading show={show} locale={locale} t={t} step={3} backHref={seatsHref} />
-        <EmptyState
-          art="reel"
-          className="py-24"
-          title={c.expiredTitle}
-          body={c.expiredBody}
-          action={
-            <Link
-              href={seatsHref}
-              className="bg-exit hover:bg-exit-ink inline-flex h-14 items-center gap-2 rounded-xs px-7 font-medium text-white transition-colors"
-            >
-              {c.repick}
-            </Link>
-          }
-        />
-      </main>
+      <Spill color={show.film.spill}>
+        <BookBar show={show} locale={locale} t={t} step={3} backHref={seatsHref} />
+        <main id="main" className="bk-shell bk-solo">
+          <EmptyState
+            art="seats"
+            title={c.expiredTitle}
+            body={c.expiredBody}
+            action={
+              <Link href={seatsHref} className="bk-cta w-auto">
+                {c.repick}
+              </Link>
+            }
+          />
+        </main>
+      </Spill>
     );
 
   const total = b?.totalPaise ?? 0;
   const payLabel = fmt(c.pay, { amount: inr(total) });
-  const payButton = (big: boolean) => (
-    <Button
-      variant="accent"
-      size="lg"
-      magnetic={big}
-      className="w-full"
-      state={pay}
+  const payButton = (
+    <button
+      type="button"
+      className="bk-cta"
       disabled={!b || state !== "ready"}
-      onClick={submit}
+      aria-busy={pay === "loading" || undefined}
+      onClick={pay === "idle" ? submit : undefined}
     >
+      {pay === "loading" ? (
+        <Dots />
+      ) : pay === "success" ? (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden>
+          <path d="m5 12.5 4.5 4.5L19 7.5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      ) : null}
       {payLabel}
-    </Button>
+    </button>
   );
 
-  const line = (label: React.ReactNode, paise: number, tone?: string) => (
-    <div className="flex justify-between gap-4">
-      <dt className="text-ink-2">{label}</dt>
-      <dd className={cn("tabular font-mono", tone)}>
-        {paise < 0 ? `−${inr(-paise)}` : inr(paise)}
-      </dd>
+  const line = (label: React.ReactNode, paise: number, save?: boolean) => (
+    <div className={cn("bk-line", save && "bk-save")}>
+      <dt>{label}</dt>
+      <dd className="bk-num">{paise < 0 ? `−${inr(-paise)}` : inr(paise)}</dd>
     </div>
   );
+  const grow = {
+    initial: { opacity: 0, height: 0 },
+    animate: { opacity: 1, height: "auto" },
+    exit: { opacity: 0, height: 0 },
+  };
+  const secure =
+    pending?.payment.provider === "razorpay" || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID
+      ? c.secureRazorpay
+      : c.secureTest;
 
   return (
-    <main id="main" className="mx-auto max-w-[1440px] px-5 pb-36 md:px-16 lg:pb-24">
-      <ShowHeading show={show} locale={locale} t={t} step={3} backHref={seatsHref} />
+    <Spill color={show.film.spill}>
+      <BookBar
+        show={show}
+        locale={locale}
+        t={t}
+        step={3}
+        backHref={seatsHref}
+        aside={<HoldTimer expiresAt={quote?.holdExpiresAt ?? null} aria={t.heldAria} />}
+      />
 
-      <div className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-x-16 lg:grid-cols-[minmax(0,1fr)_380px]">
-        <div>
-          <p className="font-display text-display-m mb-10 max-w-2xl text-[var(--fg)]">{c.title}</p>
+      <main id="main" className="bk-shell">
+        <div className="min-w-0">
+          <h2 className="bk-title">{c.title}</h2>
 
-          <Section n="01" title={c.fnbTitle} body={c.fnbBody}>
-            <ul className="grid gap-px border border-[var(--line)] bg-[var(--line)] md:grid-cols-3">
-              {combos.map((item, i) => {
-                const q = qty[item.id] ?? 0;
-                return (
-                  <motion.li
-                    key={item.id}
-                    initial={still ? false : { opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: stagger(i), duration: 0.32, ease: [0.2, 0.7, 0.1, 1] }}
-                    className={cn(
-                      "relative flex flex-col gap-3 p-5 transition-colors duration-300 md:min-h-52",
-                      q ? "bg-house-2" : "bg-[var(--bg)]",
-                    )}
-                  >
-                    <Selected on={q > 0} />
-                    <div className="flex items-center gap-2">
-                      <VegMark veg={item.veg} t={c} />
-                      <span className="micro text-seat-prime">{c.combo}</span>
-                    </div>
-                    <div className="flex-1">
-                      <p className="font-display text-[1.6rem] leading-tight">{item.name}</p>
-                      <p className="mt-1 text-sm text-[var(--fg-3)]">{item.description}</p>
-                    </div>
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="tabular font-mono">{inr(item.pricePaise)}</span>
-                      <Stepper
-                        value={q}
-                        max={10}
-                        label={fmt(c.quantity, { item: item.name })}
-                        onChange={(v) => setQty((x) => ({ ...x, [item.id]: v }))}
-                      />
-                    </div>
-                  </motion.li>
-                );
-              })}
+          <Section title={c.fnbTitle} body={c.fnbBody}>
+            <ul className="bk-combos">
+              {combos.map((item, i) => (
+                <motion.li
+                  key={item.id}
+                  initial={still ? false : { opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: stagger(i), duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+                  className="bk-combo"
+                  data-on={(qty[item.id] ?? 0) > 0 || undefined}
+                >
+                  <div className="flex items-center gap-2">
+                    <VegMark veg={item.veg} t={c} />
+                    <span className="bk-tag">{c.combo}</span>
+                  </div>
+                  <div className="flex-1">
+                    <h3>{item.name}</h3>
+                    <p>{item.description}</p>
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="bk-num font-[650]">{inr(item.pricePaise)}</span>
+                    {qtyCounter(item)}
+                  </div>
+                </motion.li>
+              ))}
             </ul>
-            <ul className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-x-10 md:grid-cols-2">
-              {singles.map((item) => {
-                const q = qty[item.id] ?? 0;
-                return (
-                  <li
-                    key={item.id}
-                    className="relative flex items-center gap-4 border-b border-[var(--line)] py-3.5 pl-3"
-                  >
-                    <Selected on={q > 0} />
-                    <div className="min-w-0 flex-1">
-                      <p className="flex items-start gap-2 leading-snug font-medium [&>span:first-child]:mt-1">
-                        <VegMark veg={item.veg} t={c} />
-                        <span>{item.name}</span>
-                      </p>
-                      <p className="mt-0.5 truncate text-sm text-[var(--fg-3)]">
-                        {item.description}
-                      </p>
-                    </div>
-                    <span className="tabular font-mono text-sm">{inr(item.pricePaise)}</span>
-                    <Stepper
-                      value={q}
-                      max={10}
-                      label={fmt(c.quantity, { item: item.name })}
-                      onChange={(v) => setQty((x) => ({ ...x, [item.id]: v }))}
-                    />
-                  </li>
-                );
-              })}
+            <ul className="bk-snacks">
+              {singles.map((item) => (
+                <li key={item.id} data-on={(qty[item.id] ?? 0) > 0 || undefined}>
+                  <VegMark veg={item.veg} t={c} />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-[600]">{item.name}</p>
+                    <p className="text-fg-3 truncate text-sm">{item.description}</p>
+                  </div>
+                  <span className="bk-num text-sm font-[600]">{inr(item.pricePaise)}</span>
+                  {qtyCounter(item)}
+                </li>
+              ))}
             </ul>
           </Section>
 
-          <Section n="02" title={c.offerTitle}>
+          <Section title={c.offerTitle}>
+            {offers.length > 0 && (
+              <div className="mb-5">
+                <p className="text-fg-2 mb-3 text-[14px] font-[560]">{c.runningNow}</p>
+                <ul className="bk-offers">
+                  {offers.map((o) => (
+                    <li key={o.code}>
+                      <button
+                        type="button"
+                        aria-pressed={code === o.code}
+                        onClick={() => {
+                          setCodeInput(o.code);
+                          setCode(o.code);
+                        }}
+                      >
+                        <b>{o.code}</b>
+                        <span>{o.title}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <form
-              className="flex max-w-xl items-end gap-3"
+              className="flex max-w-xl items-end gap-2"
               onSubmit={(e) => {
                 e.preventDefault();
-                const v = codeInput.trim().toUpperCase();
-                setCode(v || null);
+                setCode(codeInput.trim().toUpperCase() || null);
               }}
             >
               <Field
@@ -397,55 +400,45 @@ export function Checkout({
                     ? offerMessage
                     : null
                 }
-                style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.08em" }}
+                style={{ letterSpacing: "0.06em", fontWeight: 600 }}
+                trailing={
+                  code && !quote?.offerError && b?.offer ? (
+                    <button
+                      type="button"
+                      className="bk-pill bk-sm"
+                      onClick={() => {
+                        setCode(null);
+                        setCodeInput("");
+                      }}
+                    >
+                      {c.remove}
+                    </button>
+                  ) : (
+                    <button type="submit" className="bk-pill bk-sm" disabled={!codeInput}>
+                      {c.apply}
+                    </button>
+                  )
+                }
               />
-              {code && !quote?.offerError && b?.offer ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => {
-                    setCode(null);
-                    setCodeInput("");
-                  }}
-                >
-                  {c.remove}
-                </Button>
-              ) : (
-                <Button type="submit" variant="outline" disabled={!codeInput}>
-                  {c.apply}
-                </Button>
-              )}
             </form>
 
             <AnimatePresence initial={false}>
               {code && b?.offer && !quote?.offerError && (
-                <motion.p
-                  key="ok"
-                  role="status"
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: "auto" }}
-                  exit={{ opacity: 0, height: 0 }}
-                  className="mt-3 flex items-center gap-2"
-                >
-                  <svg viewBox="0 0 16 16" className="text-go size-4" aria-hidden>
-                    <path
-                      d="M3 8.5l3 3L13 4.5"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.6"
-                    />
+                <motion.p key="ok" role="status" {...grow} className="bk-applied">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    aria-hidden
+                  >
+                    <path d="m5 12.5 4.5 4.5L19 7.5" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                   {fmt(c.applied, { code: b.offer.code, amount: inr(b.discountPaise) })}
                 </motion.p>
               )}
               {code && (needs === "card_required" || needs === "card_not_eligible" || bin) && (
-                <motion.div
-                  key="bin"
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: "auto" }}
-                  exit={{ opacity: 0, height: 0 }}
-                  className="max-w-xs overflow-hidden pt-5"
-                >
+                <motion.div key="bin" {...grow} className="max-w-xs overflow-hidden pt-5">
                   <Field
                     label={c.cardBin}
                     inputMode="numeric"
@@ -459,69 +452,25 @@ export function Checkout({
                         ? offerMessage
                         : null
                     }
-                    style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.12em" }}
+                    style={{ letterSpacing: "0.14em" }}
                   />
                 </motion.div>
               )}
               {code && idKind && (
-                <motion.label
-                  key="id"
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: "auto" }}
-                  exit={{ opacity: 0, height: 0 }}
-                  className="mt-5 flex min-h-11 cursor-pointer items-center gap-3 overflow-hidden"
-                >
+                <motion.label key="id" {...grow} className="bk-check">
                   <input
                     type="checkbox"
                     checked={idDeclared}
                     onChange={(e) => setIdDeclared(e.target.checked)}
-                    className="accent-exit size-5"
                   />
                   <span>{idKind === "student" ? c.idStudent : c.idSenior}</span>
                 </motion.label>
               )}
             </AnimatePresence>
-
-            {offers.length > 0 && (
-              <div className="mt-6">
-                <p className="micro text-[var(--fg-3)]">{c.runningNow}</p>
-                <ul className="mt-3 flex flex-wrap gap-2">
-                  {offers.map((o) => (
-                    <li key={o.code}>
-                      <button
-                        type="button"
-                        aria-pressed={code === o.code}
-                        onClick={() => {
-                          setCodeInput(o.code);
-                          setCode(o.code);
-                        }}
-                        className={cn(
-                          "group flex min-h-11 items-center gap-2.5 rounded-xs border px-3 text-left text-sm transition-colors",
-                          code === o.code
-                            ? "border-[var(--fg)] bg-[var(--fg)] text-[var(--bg)]"
-                            : "border-[var(--line)] hover:border-[var(--fg-3)]",
-                        )}
-                      >
-                        <span className="font-mono text-xs tracking-[0.08em]">{o.code}</span>
-                        <span
-                          className={cn(
-                            code === o.code
-                              ? "opacity-80"
-                              : "text-[var(--fg-3)] group-hover:text-[var(--fg)]",
-                          )}
-                        >
-                          {o.title}
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
           </Section>
 
-          <Section n="03" title={c.contactTitle} body={c.contactBody}>
-            <div className="grid max-w-2xl gap-6 sm:grid-cols-2">
+          <Section title={c.contactTitle} body={c.contactBody}>
+            <div className="grid max-w-2xl gap-5 sm:grid-cols-2">
               <Field
                 ref={phoneRef}
                 label={c.phone}
@@ -539,7 +488,7 @@ export function Checkout({
                 onBlur={() => setTouched((x) => ({ ...x, phone: true }))}
                 hint={c.phoneHint}
                 error={phoneErr ?? missing}
-                style={{ fontFamily: "var(--font-mono)" }}
+                className="bk-num"
               />
               <Field
                 ref={emailRef}
@@ -566,149 +515,110 @@ export function Checkout({
           </Section>
         </div>
 
-        <aside aria-label={c.orderTitle}>
-          <div style={PAPER_VARS} className="bg-paper text-ink shadow-float lg:sticky lg:top-8">
-            <div className="p-6">
-              <div className="flex min-h-10 items-start justify-between gap-4">
-                <p className="micro text-ink-3 pt-1">{c.orderTitle}</p>
-                <ReelTimer
-                  expiresAt={quote?.holdExpiresAt ?? null}
-                  onExpire={onExpire}
-                  label={t.heldFor}
-                  className="[&_.micro]:text-ink-3"
-                />
-              </div>
-              <p className="font-display mt-4 text-[1.75rem] leading-none">{show.film.title}</p>
-              <p className="text-ink-3 tabular mt-2 font-mono text-xs">
-                {showDate(show.startsAt, locale)} · {showTime(show.startsAt)} · {show.screen}
-              </p>
-              {b ? (
-                <ul className="mt-4 flex flex-wrap gap-1.5">
-                  {b.seats.map((s) => (
-                    <li
-                      key={s.seatId}
-                      className="bg-exit tabular rounded-xs px-2 py-1 font-mono text-[13px] font-semibold text-white"
-                    >
-                      {s.label}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <Skeleton className="bg-paper-2 mt-4 h-7 w-32" />
-              )}
-              {state === "error" ? (
-                <div role="alert" className="border-exit mt-6 border-l-2 pl-3 text-sm">
-                  <p>{c.loadError}</p>
-                  <button
-                    type="button"
-                    className="mt-2 font-medium underline underline-offset-4"
-                    onClick={() => setReload((n) => n + 1)}
-                  >
-                    {c.retry}
-                  </button>
-                </div>
-              ) : b ? (
-                <dl className="mt-6 flex flex-col gap-2 text-sm">
-                  {line(`${c.tickets} × ${b.seats.length}`, b.ticketsPaise)}
-                  <AnimatePresence initial={false}>
-                    {b.fnb.map((f) => (
-                      <motion.div
-                        key={f.label}
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: "auto" }}
-                        exit={{ opacity: 0, height: 0 }}
-                      >
-                        {line(`${f.label} × ${f.qty}`, f.totalPaise)}
-                      </motion.div>
-                    ))}
-                    {b.discountPaise > 0 && (
-                      <motion.div
-                        key="offer"
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: "auto" }}
-                        exit={{ opacity: 0, height: 0 }}
-                      >
-                        {line(
-                          `${c.discount} · ${b.offer?.code ?? ""}`,
-                          -b.discountPaise,
-                          "text-go",
-                        )}
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                  {line(c.convenience, b.convenienceFeePaise)}
-                  {line(c.gstOnFee, b.convenienceGstPaise)}
-                </dl>
-              ) : (
-                <div className="mt-6 flex flex-col gap-2.5">
-                  {[0, 1, 2].map((i) => (
-                    <Skeleton key={i} className="bg-paper-2 h-4" />
-                  ))}
-                </div>
-              )}
+        <aside className="bk-summary bk-order" aria-label={c.orderTitle}>
+          <FilmMini show={show} locale={locale} />
+          <div className="bk-picked">
+            <div className="bk-picked-head">
+              <h3>{c.orderTitle}</h3>
+              <HoldTimer
+                expiresAt={quote?.holdExpiresAt ?? null}
+                onExpire={onExpire}
+                aria={t.heldAria}
+              />
             </div>
-            <Perforation />
-            <div className="p-6">
-              <div className="flex items-end justify-between gap-4">
-                <p className="micro text-ink-3">{c.total}</p>
-                <Odometer
-                  value={total}
-                  format={(v) => inr(v)}
-                  className="font-mono text-[2rem] leading-none font-medium tracking-tight"
-                />
+            {b ? (
+              <ul className="bk-chips">
+                {b.seats.map((s) => (
+                  <li key={s.seatId} className="bk-chip bk-num">
+                    {s.label}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="bk-chips" aria-hidden>
+                <span className="bk-bone w-24" />
               </div>
-              {b && b.includedGstPaise > 0 && (
-                <p className="text-ink-3 mt-2 text-right text-xs">
-                  {fmt(c.includedGst, { amount: inr(b.includedGstPaise) })}
-                </p>
-              )}
-              <div className="mt-6 hidden lg:block">{payButton(true)}</div>
-              <p className="micro text-ink-3 mt-3 hidden items-center justify-center gap-2 lg:flex">
-                <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden>
-                  <rect
-                    x="3"
-                    y="7"
-                    width="10"
-                    height="7"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.3"
-                  />
-                  <path
-                    d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.3"
-                  />
-                </svg>
-                {pending?.payment.provider === "razorpay" || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID
-                  ? c.secureRazorpay
-                  : c.secureTest}
-              </p>
-            </div>
+            )}
           </div>
+          {state === "error" ? (
+            <div role="alert" className="bk-alert">
+              <p>{c.loadError}</p>
+              <button
+                type="button"
+                className="bk-pill bk-sm"
+                onClick={() => setReload((n) => n + 1)}
+              >
+                {c.retry}
+              </button>
+            </div>
+          ) : b ? (
+            <dl className="bk-lines">
+              {line(`${c.tickets} × ${b.seats.length}`, b.ticketsPaise)}
+              <AnimatePresence initial={false}>
+                {b.fnb.map((f) => (
+                  <motion.div key={f.label} {...grow} className="overflow-hidden">
+                    {line(`${f.label} × ${f.qty}`, f.totalPaise)}
+                  </motion.div>
+                ))}
+                {b.discountPaise > 0 && (
+                  <motion.div key="offer" {...grow} className="overflow-hidden">
+                    {line(`${c.discount} · ${b.offer?.code ?? ""}`, -b.discountPaise, true)}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+              {line(c.convenience, b.convenienceFeePaise)}
+              {line(c.gstOnFee, b.convenienceGstPaise)}
+            </dl>
+          ) : (
+            <div className="bk-lines" aria-hidden>
+              {[0, 1, 2].map((i) => (
+                <span key={i} className="bk-bone" />
+              ))}
+            </div>
+          )}
+          <div className="bk-total">
+            <span>{c.total}</span>
+            <b aria-live="polite">
+              <CountUp paise={total} className="bk-num" />
+            </b>
+          </div>
+          {b && b.includedGstPaise > 0 && (
+            <p className="bk-note -mt-2 mb-4 text-right">
+              {fmt(c.includedGst, { amount: inr(b.includedGstPaise) })}
+            </p>
+          )}
+          {payButton}
+          <p className="bk-note bk-secure">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              aria-hidden
+            >
+              <rect x="5" y="10.5" width="14" height="10" rx="2.5" />
+              <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" />
+            </svg>
+            {secure}
+          </p>
         </aside>
-      </div>
+      </main>
 
-      <div
-        style={PAPER_VARS}
-        className="bg-paper text-ink shadow-float fixed inset-x-0 bottom-0 z-40 lg:hidden"
-      >
-        <Perforation edge />
-        <div className="flex items-center gap-4 pt-3 pr-[92px] pb-[max(1rem,env(safe-area-inset-bottom))] pl-5 sm:pr-[100px]">
-          <div className="min-w-0 flex-1">
-            <p className="micro text-ink-3">{c.total}</p>
-            <Odometer
-              value={total}
-              format={(v) => inr(v)}
-              className="mt-1 block font-mono text-2xl leading-none font-medium"
-            />
+      <div className="bk-dock bk-material">
+        <div className="bk-info">
+          <div className="bk-seats-line">
+            {!b
+              ? c.orderTitle
+              : b.seats.length === 1
+                ? t.seats.countOne
+                : fmt(t.seats.count, { n: b.seats.length })}
           </div>
-          <div className="w-[52%] max-w-64">{payButton(false)}</div>
+          <b className="bk-seats-sum">{b?.seats.map((s) => s.label).join(", ")}</b>
         </div>
+        {payButton}
       </div>
 
       <PaymentSheet pending={pending} t={t} onPaid={leave} onFailed={failed} />
-    </main>
+    </Spill>
   );
 }

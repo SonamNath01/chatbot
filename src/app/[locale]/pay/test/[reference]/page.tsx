@@ -9,6 +9,7 @@ import { testGatewayEnabled } from "@/lib/booking/gateway";
 import { signBookingAccess } from "@/lib/booking/tickets";
 import { isLocale } from "@/lib/i18n";
 import { getBookingMessages } from "@/messages/booking";
+import "@/components/booking/booking.css";
 
 export const metadata: Metadata = { title: "Test payment", robots: { index: false } };
 

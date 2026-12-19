@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { fmt } from "@/lib/i18n";
 import type { BookingMessages } from "@/messages/booking";
 import { Button, Sheet, toast, type ButtonState } from "@/components/ui";
-import { inr, PAPER_VARS } from "./format";
+import { inr } from "./format";
 
 export interface PendingPayment {
   bookingId: string;
@@ -75,7 +75,7 @@ export function PaymentSheet(p: Props) {
           currency: "INR",
           name: "Interval",
           description: rzp.code,
-          theme: { color: "#C8231B" },
+          theme: { color: "#F3B65B" },
           handler: async (r: Record<string, string>) => {
             settled = true;
             const v = await post("/api/payments/verify", r);
@@ -133,54 +133,77 @@ function TestGateway({ pending, t, onPaid, onFailed }: Props & { pending: Pendin
   };
 
   return (
-    <div style={PAPER_VARS} className="md:pt-3">
+    <div className="bk-gw">
       <div className="flex items-baseline justify-between gap-4">
-        <p className="micro text-exit">Interval · {c.testTitle}</p>
-        <p className="micro text-ink-3 tabular">{pending.code}</p>
+        <p className="text-fg-2 text-[14px] font-[600]">Interval · {c.testTitle}</p>
+        <p className="text-fg-3 text-[13px] font-[560]">{pending.code}</p>
       </div>
-      <p className="micro text-ink-3 mt-6">{c.testAmount}</p>
-      <p className="tabular mt-1 font-mono text-[2.75rem] leading-none font-medium tracking-tight">
-        {amount}
-      </p>
+      <p className="text-fg-3 mt-6 text-[14px] font-[560]">{c.testAmount}</p>
+      <p className="bk-gw-amount">{amount}</p>
 
-      <div aria-hidden className="border-rule-strong text-ink-2 mt-6 border p-4 font-mono">
+      <div aria-hidden className="bk-card">
         <div className="flex items-center justify-between">
-          <span className="micro text-ink-3">{c.testCard}</span>
-          <svg viewBox="0 0 28 20" className="text-ink-3 h-5 w-7">
-            <rect x="0.5" y="0.5" width="27" height="19" fill="none" stroke="currentColor" />
+          <span className="text-fg-2 text-[13px] font-[600]">{c.testCard}</span>
+          <svg viewBox="0 0 32 24" className="h-6 w-8">
+            <rect
+              x="1"
+              y="1"
+              width="30"
+              height="22"
+              rx="5"
+              fill="var(--color-amber)"
+              opacity=".85"
+            />
             <path
-              d="M0.5 7h8M0.5 13h8M19.5 7h8M19.5 13h8M8.5 0.5v19M19.5 0.5v19"
+              d="M1 9h9m12 0h9M1 15h9m12 0h9M10 1v22m12-22v22"
+              stroke="#1d1407"
+              strokeOpacity=".35"
               fill="none"
-              stroke="currentColor"
             />
           </svg>
         </div>
-        <p className="tabular mt-5 text-lg tracking-[0.16em]">4111 1111 1111 1111</p>
-        <div className="micro text-ink-3 mt-2 flex justify-between">
+        <p className="mt-7 text-[19px] font-[620] tracking-[0.14em]">4111 1111 1111 1111</p>
+        <div className="text-fg-3 mt-2 flex justify-between text-[13px] font-[560]">
           <span>12 / 34</span>
           <span>CVV 123</span>
         </div>
       </div>
 
-      <dl className="border-rule mt-5 flex justify-between gap-4 border-t pt-4 text-sm">
-        <dt className="text-ink-3">{c.testOrder}</dt>
-        <dd className="text-ink-2 truncate font-mono text-xs">{pending.payment.orderId}</dd>
+      <dl className="bk-line mt-5 border-t border-[var(--line)] pt-4 text-sm">
+        <dt className="text-fg-3">{c.testOrder}</dt>
+        <dd className="text-fg-2 truncate text-xs">{pending.payment.orderId}</dd>
       </dl>
-      <p className="text-ink-2 mt-4 text-sm">{c.testNote}</p>
+      <p className="text-fg-2 mt-3 text-sm">{c.testNote}</p>
 
       <div className="mt-6 flex flex-col gap-2">
-        <Button
-          variant="accent"
-          size="lg"
-          className="w-full"
-          state={state}
+        <button
+          type="button"
+          className="bk-cta"
           disabled={declining}
-          onClick={() => complete("success")}
+          aria-busy={state === "loading" || undefined}
+          onClick={state === "idle" ? () => complete("success") : undefined}
         >
+          {state === "loading" ? (
+            <span className="bk-dots" aria-hidden>
+              <i />
+              <i />
+              <i />
+            </span>
+          ) : state === "success" ? (
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              aria-hidden
+            >
+              <path d="m5 12.5 4.5 4.5L19 7.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          ) : null}
           {fmt(c.testSucceed, { amount })}
-        </Button>
+        </button>
         <Button
-          variant="outline"
+          variant="ghost"
           className="w-full"
           state={declining ? "loading" : "idle"}
           disabled={state !== "idle"}

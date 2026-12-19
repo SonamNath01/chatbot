@@ -3,7 +3,6 @@
 import type { CardCinema } from "@/lib/types";
 import { useChatCtx } from "../context";
 import { ArrowIcon } from "../icons";
-import { CardShell } from "./primitives";
 
 const CITIES = [
   { name: "Ahmedabad", lat: 23.0225, lng: 72.5714 },
@@ -12,34 +11,46 @@ const CITIES = [
   { name: "Rajkot", lat: 22.3039, lng: 70.8022 },
 ];
 const B = { minLat: 20.7, maxLat: 23.6, minLng: 70.2, maxLng: 73.7 };
-const project = (lat: number, lng: number) => ({ x: ((lng - B.minLng) / (B.maxLng - B.minLng)) * 220 + 10, y: ((B.maxLat - lat) / (B.maxLat - B.minLat)) * 110 + 10 });
+const project = (lat: number, lng: number) => ({
+  x: ((lng - B.minLng) / (B.maxLng - B.minLng)) * 220 + 10,
+  y: ((B.maxLat - lat) / (B.maxLat - B.minLat)) * 110 + 10,
+});
 
-/** An abstract, original "route map" of our four cities with the cinema marked. */
+/** An abstract map of our four cities with the cinema marked. */
 function MiniMap({ cinema }: { cinema: CardCinema }) {
   const here = project(cinema.lat, cinema.lng);
   return (
-    <svg viewBox="0 0 240 130" className="h-[110px] w-full bg-paper-2" role="img" aria-label={`${cinema.name}, ${cinema.city}`}>
-      <defs>
-        <pattern id="ivl-grid" width="12" height="12" patternUnits="userSpaceOnUse">
-          <path d="M12 0H0V12" fill="none" stroke="var(--color-rule)" strokeWidth="0.6" />
-        </pattern>
-      </defs>
-      <rect width="240" height="130" fill="url(#ivl-grid)" />
-      <polyline points={CITIES.map((c) => { const p = project(c.lat, c.lng); return `${p.x},${p.y}`; }).join(" ")} fill="none" stroke="var(--color-rule-strong)" strokeDasharray="2 3" />
+    <svg viewBox="0 0 240 130" role="img" aria-label={`${cinema.name}, ${cinema.city}`}>
+      <polyline
+        points={CITIES.map((c) => {
+          const p = project(c.lat, c.lng);
+          return `${p.x},${p.y}`;
+        }).join(" ")}
+        fill="none"
+        stroke="rgba(244,241,234,0.18)"
+        strokeDasharray="2 4"
+        strokeLinecap="round"
+      />
       {CITIES.map((c) => {
         const p = project(c.lat, c.lng);
         const active = c.name === cinema.city;
         return (
           <g key={c.name}>
-            <circle cx={p.x} cy={p.y} r={active ? 0 : 2.5} fill="var(--color-ink-3)" />
-            <text x={p.x + 6} y={p.y - 5} fontSize="8" fontFamily="var(--font-mono)" fill={active ? "var(--color-ink)" : "var(--color-ink-3)"} letterSpacing="0.6">
-              {c.name.toUpperCase()}
+            {active ? null : <circle cx={p.x} cy={p.y} r={2.5} fill="rgba(244,241,234,0.4)" />}
+            <text
+              x={p.x + 7}
+              y={p.y - 6}
+              fontSize="9"
+              fontWeight={active ? 650 : 500}
+              fill={active ? "#f4f1ea" : "rgba(244,241,234,0.5)"}
+            >
+              {c.name}
             </text>
           </g>
         );
       })}
-      <circle cx={here.x} cy={here.y} r="9" fill="none" stroke="var(--color-exit)" strokeOpacity="0.35" />
-      <circle cx={here.x} cy={here.y} r="4" fill="var(--color-exit)" />
+      <circle cx={here.x} cy={here.y} r="10" fill="#f3b65b" fillOpacity="0.18" />
+      <circle cx={here.x} cy={here.y} r="4.5" fill="#f3b65b" />
     </svg>
   );
 }
@@ -47,19 +58,27 @@ function MiniMap({ cinema }: { cinema: CardCinema }) {
 export function CinemasCard({ cinemas }: { cinemas: CardCinema[] }) {
   const { t, chat, live } = useChatCtx();
   return (
-    <div className="space-y-3">
+    <div className="grid gap-2.5">
       {cinemas.map((c) => (
-        <CardShell key={c.id} label={<><span>{c.city}</span><span>Interval</span></>}>
+        <div key={c.id} className="c-card c-cine">
           <MiniMap cinema={c} />
-          <div className="space-y-2 px-3.5 py-3">
-            <p className="font-display text-[20px] leading-tight">{c.name}</p>
-            <p className="text-[13px] text-ink-2">{c.address}</p>
-            <div className="flex gap-2 pt-1">
+          <div className="in">
+            <p className="c-title">{c.name}</p>
+            <p className="c-sub">
+              {c.address} · {c.city}
+            </p>
+            <div className="c-row-btns">
               <button
                 type="button"
+                className="c-mini"
                 disabled={!live || chat.busy}
-                onClick={() => chat.send({ message: `Shows at ${c.name}`, display: `${t.seeShows} · ${c.name}`, action: { type: "select_cinema", payload: { cinemaId: c.id, slug: c.slug } } })}
-                className="h-9 rounded-xs bg-ink px-3 text-[13px] font-medium text-paper hover:bg-ink-2 disabled:opacity-45"
+                onClick={() =>
+                  chat.send({
+                    message: `Shows at ${c.name}`,
+                    display: `${t.seeShows} · ${c.name}`,
+                    action: { type: "select_cinema", payload: { cinemaId: c.id, slug: c.slug } },
+                  })
+                }
               >
                 {t.seeShows}
               </button>
@@ -67,13 +86,13 @@ export function CinemasCard({ cinemas }: { cinemas: CardCinema[] }) {
                 href={`https://www.google.com/maps/dir/?api=1&destination=${c.lat},${c.lng}`}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex h-9 items-center gap-1.5 rounded-xs border border-rule-strong px-3 text-[13px] hover:border-ink"
+                className="c-ghost"
               >
-                {t.directions} <ArrowIcon width={14} height={14} />
+                {t.directions} <ArrowIcon />
               </a>
             </div>
           </div>
-        </CardShell>
+        </div>
       ))}
     </div>
   );

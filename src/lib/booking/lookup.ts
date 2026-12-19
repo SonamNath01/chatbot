@@ -4,7 +4,7 @@ import { db, schema } from "@/db";
 import type { BookingStatus, CardCinema, CardFilm, CardShow, PriceBreakdown } from "@/lib/types";
 import { rateLimit } from "@/lib/http";
 import { normalisePhone } from "./checkout";
-import { posterUrl } from "@/lib/catalog/urls";
+import { backdropUrl, posterUrl } from "@/lib/catalog/urls";
 
 export interface BookingView {
   id: string;
@@ -14,7 +14,7 @@ export interface BookingView {
   channel: string;
   language: string;
   contact: { phone: string | null; email: string | null; name: string | null };
-  film: CardFilm;
+  film: CardFilm & { backdropUrl: string };
   cinema: CardCinema & { phone: string };
   show: CardShow & { endsAt: string };
   seats: { label: string; category: string; pricePaise: number }[];
@@ -53,7 +53,7 @@ export async function getBookingView(bookingId: string): Promise<BookingView | n
     channel: b.channel,
     language: b.language,
     contact: { phone: b.contactPhone, email: b.contactEmail, name: b.contactName },
-    film: { id: film.id, slug: film.slug, title: film.title, posterUrl: posterUrl(film), certificate: film.certificate, runtimeMin: film.runtimeMin, languages: langs.map((l) => l.language), genres: film.genres },
+    film: { id: film.id, slug: film.slug, title: film.title, posterUrl: posterUrl(film), backdropUrl: backdropUrl(film), certificate: film.certificate, runtimeMin: film.runtimeMin, languages: langs.map((l) => l.language), genres: film.genres },
     cinema: { id: cinema.id, slug: cinema.slug, name: cinema.name, city: city?.name.en ?? "", address: cinema.address, lat: Number(cinema.lat), lng: Number(cinema.lng), phone: cinema.phone },
     show: {
       id: show.id,

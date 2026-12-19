@@ -12,7 +12,11 @@ function useFocusTrap(open: boolean, onClose: () => void) {
     if (!open) return;
     const prev = document.activeElement as HTMLElement | null;
     const el = ref.current;
-    const focusables = () => [...(el?.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),input:not([disabled]),select,textarea,[tabindex]:not([tabindex="-1"])') ?? [])];
+    const focusables = () => [
+      ...(el?.querySelectorAll<HTMLElement>(
+        'a[href],button:not([disabled]),input:not([disabled]),select,textarea,[tabindex]:not([tabindex="-1"])',
+      ) ?? []),
+    ];
     requestAnimationFrame(() => (focusables()[0] ?? el)?.focus());
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -52,7 +56,15 @@ interface OverlayProps {
   hideTitle?: boolean;
 }
 
-export function Dialog({ open, onClose, title, description, children, className, hideTitle }: OverlayProps) {
+export function Dialog({
+  open,
+  onClose,
+  title,
+  description,
+  children,
+  className,
+  hideTitle,
+}: OverlayProps) {
   const ref = useFocusTrap(open, onClose);
   const id = useId();
   const still = useStillCut();
@@ -61,7 +73,14 @@ export function Dialog({ open, onClose, title, description, children, className,
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-[70] grid place-items-center p-4">
-          <motion.div className="absolute inset-0 bg-ink/45" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
+          <motion.div
+            className="absolute inset-0 bg-[rgb(5_5_4/0.6)]"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+            onClick={onClose}
+          />
           <motion.div
             ref={ref}
             role="dialog"
@@ -73,20 +92,36 @@ export function Dialog({ open, onClose, title, description, children, className,
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={still ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.99 }}
             transition={still ? { duration: 0.12 } : spring.panel}
-            className={cn("relative w-full max-w-md bg-paper p-6 text-ink shadow-float outline-none", className)}
+            className={cn(
+              "bg-bg-1 text-fg relative w-full max-w-md rounded-[22px] p-6 shadow-[inset_0_0_0_1px_var(--color-line),0_40px_120px_rgb(0_0_0/0.7)] outline-none md:p-7",
+              className,
+            )}
           >
-            <h2 id={`${id}-t`} className={cn("font-display text-title", hideTitle && "sr-only")}>
+            <h2 id={`${id}-t`} className={cn("h2 pr-10", hideTitle && "sr-only")}>
               {title}
             </h2>
             {description && (
-              <p id={`${id}-d`} className="mt-2 text-ink-2">
+              <p id={`${id}-d`} className="text-fg-2 mt-2">
                 {description}
               </p>
             )}
             <div className={cn(!hideTitle && "mt-5")}>{children}</div>
-            <button type="button" onClick={onClose} aria-label="Close" className="absolute top-3 right-3 grid size-9 place-items-center rounded-xs hover:bg-paper-3">
-              <svg viewBox="0 0 16 16" className="size-4" aria-hidden>
-                <path d="M3 3l10 10M13 3L3 13" stroke="currentColor" strokeWidth="1.4" />
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close"
+              className="bg-fg/8 hover:bg-fg/16 absolute top-4 right-4 grid size-10 place-items-center rounded-full transition-[background-color,transform] duration-200 active:scale-90"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                className="size-5"
+                aria-hidden
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+              >
+                <path d="M6 6l12 12M18 6 6 18" />
               </svg>
             </button>
           </motion.div>
@@ -98,7 +133,15 @@ export function Dialog({ open, onClose, title, description, children, className,
 }
 
 /** Bottom sheet on mobile, right-side panel from md up. */
-export function Sheet({ open, onClose, title, description, children, className, hideTitle }: OverlayProps) {
+export function Sheet({
+  open,
+  onClose,
+  title,
+  description,
+  children,
+  className,
+  hideTitle,
+}: OverlayProps) {
   const ref = useFocusTrap(open, onClose);
   const id = useId();
   const still = useStillCut();
@@ -107,7 +150,14 @@ export function Sheet({ open, onClose, title, description, children, className, 
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-[70]">
-          <motion.div className="absolute inset-0 bg-ink/45" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
+          <motion.div
+            className="absolute inset-0 bg-[rgb(5_5_4/0.6)]"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+            onClick={onClose}
+          />
           <motion.div
             ref={ref}
             role="dialog"
@@ -124,13 +174,19 @@ export function Sheet({ open, onClose, title, description, children, className, 
             onDragEnd={(_, i) => {
               if (i.offset.y > 120 || i.velocity.y > 600) onClose();
             }}
-            className={cn("absolute inset-x-0 bottom-0 max-h-[92dvh] overflow-y-auto bg-paper px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-ink shadow-float outline-none md:inset-x-auto md:right-6 md:bottom-6 md:w-[440px] md:px-6", className)}
+            className={cn(
+              "material text-fg absolute inset-x-0 bottom-0 max-h-[92dvh] overflow-y-auto rounded-t-[22px] px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-[inset_0_0_0_1px_var(--color-line-2),0_-20px_60px_rgb(0_0_0/0.5)] outline-none md:inset-x-auto md:right-6 md:bottom-6 md:w-[440px] md:rounded-[22px] md:px-6 md:pt-6",
+              className,
+            )}
           >
-            <span aria-hidden className="mx-auto mb-4 block h-1 w-10 rounded-full bg-rule-strong md:hidden" />
-            <h2 id={`${id}-t`} className={cn("font-display text-title", hideTitle && "sr-only")}>
+            <span
+              aria-hidden
+              className="bg-fg/25 mx-auto mb-4 block h-1 w-10 rounded-full md:hidden"
+            />
+            <h2 id={`${id}-t`} className={cn("h2 pr-10", hideTitle && "sr-only")}>
               {title}
             </h2>
-            {description && <p className="mt-1.5 text-ink-2">{description}</p>}
+            {description && <p className="text-fg-2 mt-1.5">{description}</p>}
             <div className={cn(!hideTitle && "mt-5")}>{children}</div>
           </motion.div>
         </div>

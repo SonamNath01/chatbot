@@ -30,7 +30,7 @@ export function AuditDiff({ before, after }: { before: unknown; after: unknown }
           : `${changed.length} ${changed.length === 1 ? "change" : "changes"}`}
       </summary>
       <div className="border-rule mt-2 overflow-x-auto border">
-        <table className="[&_td]:border-rule [&_th]:text-ink-3 w-full min-w-[480px] border-collapse font-mono text-[12px] [&_td]:border-t [&_td]:px-3 [&_td]:py-1.5 [&_td]:align-top [&_th]:px-3 [&_th]:py-1.5 [&_th]:text-left [&_th]:font-normal [&_th]:tracking-[0.08em] [&_th]:uppercase">
+        <table className="[&_td]:border-rule [&_th]:text-ink-3 w-full min-w-[480px] border-collapse font-mono text-[12px] [&_td]:border-t [&_td]:px-3 [&_td]:py-1.5 [&_td]:align-top [&_th]:px-3 [&_th]:py-1.5 [&_th]:text-left [&_th]:font-normal">
           <thead className="bg-paper-2">
             <tr>
               <th className="w-[22%]">Field</th>

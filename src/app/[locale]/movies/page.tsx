@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { cinemas, filmIndex, films } from "@/components/site/data";
 import { FilmBrowser } from "@/components/site/films/browser";
 import { FilmBrowserSkeleton } from "@/components/site/films/skeleton";
-import { Container, Page } from "@/components/site/page";
+import { Container, Page, PageHead } from "@/components/site/page";
 import { isLocale, type Locale } from "@/lib/i18n";
 import { addDaysKey, istDateKey } from "@/lib/time";
 import { getSiteMessages, type SiteMessages } from "@/messages/site";
@@ -25,13 +25,9 @@ export default async function MoviesPage({ params }: PageProps<"/[locale]/movies
   const t = await getSiteMessages(locale);
   return (
     <Page>
-      <Container className="pt-10 md:pt-16">
-        <p className="micro text-exit">{t.nav.films}</p>
-        <div className="mt-4 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <h1 className="font-display text-display-xl">{t.films.title}</h1>
-          <p className="text-ink-2 max-w-sm md:pb-4 md:text-right">{t.films.lead}</p>
-        </div>
-        <div className="mt-10 md:mt-14">
+      <Container>
+        <PageHead title={t.films.title} lead={t.films.lead} />
+        <div className="mt-8 md:mt-10">
           <Suspense fallback={<FilmBrowserSkeleton />}>
             <Browser locale={locale} t={t} />
           </Suspense>

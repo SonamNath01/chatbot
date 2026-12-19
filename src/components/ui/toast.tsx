@@ -22,17 +22,21 @@ let nextId = 1;
 
 /** Show a toast from anywhere on the client. A <Toaster/> must be mounted (SiteShell mounts one). */
 export function toast(t: ToastInput | string) {
-  const item: ToastItem = { ...(typeof t === "string" ? { title: t } : t), id: nextId++, at: new Date() };
+  const item: ToastItem = {
+    ...(typeof t === "string" ? { title: t } : t),
+    id: nextId++,
+    at: new Date(),
+  };
   listeners.forEach((l) => l(item));
   return item.id;
 }
 
 const TONE: Record<NonNullable<ToastInput["tone"]>, string> = {
-  neutral: "bg-ink",
-  success: "bg-go",
-  warning: "bg-caution",
-  error: "bg-exit",
-  live: "bg-exit",
+  neutral: "bg-fg",
+  success: "bg-sage",
+  warning: "bg-amber",
+  error: "bg-coral",
+  live: "bg-amber",
 };
 
 export function Toaster({ className }: { className?: string }) {
@@ -48,7 +52,14 @@ export function Toaster({ className }: { className?: string }) {
     };
   }, []);
   return (
-    <div aria-live="polite" aria-atomic="false" className={cn("pointer-events-none fixed bottom-4 left-4 z-[80] flex w-[min(360px,calc(100vw-2rem))] flex-col gap-2", className)}>
+    <div
+      aria-live="polite"
+      aria-atomic="false"
+      className={cn(
+        "pointer-events-none fixed bottom-4 left-4 z-[80] flex w-[min(360px,calc(100vw-2rem))] flex-col gap-2",
+        className,
+      )}
+    >
       <AnimatePresence initial={false}>
         {items.map((t) => (
           <motion.div
@@ -56,20 +67,37 @@ export function Toaster({ className }: { className?: string }) {
             layout
             initial={{ opacity: 0, y: 16, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, x: -24 }}
+            exit={{ opacity: 0, y: 12, scale: 0.98 }}
             transition={spring.panel}
             role={t.tone === "error" ? "alert" : "status"}
-            className="pointer-events-auto flex gap-3 bg-paper p-3.5 pr-4 text-ink shadow-float ring-1 ring-rule"
+            className="material text-fg pointer-events-auto flex gap-3 rounded-[18px] p-4 pr-5 shadow-[inset_0_0_0_1px_var(--color-line-2),0_18px_50px_rgb(0_0_0/0.45)]"
           >
-            <span aria-hidden className={cn("mt-1.5 block size-2 shrink-0 rounded-full", TONE[t.tone ?? "neutral"], t.tone === "live" && "animate-fast-fill")} />
+            <span
+              aria-hidden
+              className={cn(
+                "mt-1.5 block size-2 shrink-0 rounded-full",
+                TONE[t.tone ?? "neutral"],
+                t.tone === "live" && "animate-fast-fill",
+              )}
+            />
             <div className="min-w-0 flex-1">
               <div className="flex items-baseline justify-between gap-3">
-                <p className="text-[15px] font-medium leading-snug">{t.title}</p>
-                <time className="font-mono text-[11px] text-ink-3 tabular">{t.at.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false })}</time>
+                <p className="text-[15px] leading-snug font-[620]">{t.title}</p>
+                <time className="text-fg-3 text-[12px] tabular-nums">
+                  {t.at.toLocaleTimeString("en-IN", {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    hour12: false,
+                  })}
+                </time>
               </div>
-              {t.body && <p className="mt-0.5 text-sm text-ink-2">{t.body}</p>}
+              {t.body && <p className="text-fg-2 mt-0.5 text-sm">{t.body}</p>}
               {t.action && (
-                <button type="button" className="mt-2 text-sm font-medium underline underline-offset-4" onClick={t.action.onClick}>
+                <button
+                  type="button"
+                  className="bg-fg text-bg mt-2.5 h-8 rounded-full px-3.5 text-[13.5px] font-[620] transition-transform active:scale-95"
+                  onClick={t.action.onClick}
+                >
                   {t.action.label}
                 </button>
               )}

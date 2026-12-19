@@ -12,19 +12,18 @@ type Size = "sm" | "md" | "lg";
 export type ButtonState = "idle" | "loading" | "success";
 
 const base =
-  "relative inline-flex select-none items-center justify-center gap-2 whitespace-nowrap font-medium outline-offset-2 transition-colors disabled:cursor-not-allowed disabled:opacity-45";
+  "relative inline-flex select-none items-center justify-center gap-2.5 whitespace-nowrap rounded-full font-[620] outline-offset-3 transition-[background-color,color,box-shadow,opacity] duration-300 disabled:cursor-not-allowed disabled:opacity-40 [&_svg]:shrink-0";
 const variants: Record<Variant, string> = {
-  primary: "bg-[var(--fg)] text-[var(--bg)] hover:bg-ink-2 house:hover:bg-house-ink/85",
-  accent: "bg-exit text-white hover:bg-exit-ink",
-  ghost: "bg-transparent text-[var(--fg)] hover:bg-paper-3 house:hover:bg-house-2",
-  outline:
-    "border border-[var(--fg)]/80 bg-transparent text-[var(--fg)] hover:bg-[var(--fg)] hover:text-[var(--bg)]",
-  link: "bg-transparent px-0! text-[var(--fg)] underline decoration-1 underline-offset-4 hover:decoration-exit",
+  primary: "bg-fg text-[#0d0c0b] hover:bg-white",
+  accent: "bg-amber text-amber-ink hover:bg-[#f7c77c]",
+  ghost: "glass text-fg hover:bg-fg/22",
+  outline: "bg-transparent text-fg shadow-[inset_0_0_0_1px_var(--color-line-2)] hover:bg-fg/8",
+  link: "bg-transparent px-0! text-fg underline decoration-fg/40 decoration-1 underline-offset-4 hover:decoration-fg",
 };
 const sizes: Record<Size, string> = {
-  sm: "h-9 rounded-xs px-3.5 text-sm",
-  md: "h-11 rounded-xs px-5 text-[15px]",
-  lg: "h-14 rounded-xs px-7 text-base",
+  sm: "h-10 px-4 text-[14.5px]",
+  md: "h-12 px-6 text-[15.5px]",
+  lg: "h-[52px] px-[26px] text-base",
 };
 
 interface Common {
@@ -88,7 +87,7 @@ function Inner({ state = "idle", children }: { state?: ButtonState; children: Re
             fill="none"
             stroke="currentColor"
             strokeWidth={2.2}
-            strokeLinecap="square"
+            strokeLinecap="round"
             initial={{ pathLength: 0 }}
             animate={{ pathLength: 1 }}
             transition={{ duration: still ? 0 : 0.35, delay: 0.05 }}
@@ -133,7 +132,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
         else if (forwarded) forwarded.current = el;
       }}
       style={magnetic ? { x, y } : undefined}
-      whileTap={disabled || busy || still ? undefined : { scale: 0.965 }}
+      whileTap={disabled || busy || still ? undefined : { scale: 0.96 }}
       transition={spring.press}
       className={cn(base, variants[variant], sizes[size], className)}
       disabled={disabled}
@@ -173,7 +172,10 @@ export function ButtonLink({
   return (
     <Link
       href={href}
-      className={cn("group inline-flex", className)}
+      className={cn(
+        "group inline-flex rounded-full transition-transform duration-300 active:scale-[0.96]",
+        className,
+      )}
       onPointerMove={(e) => onPointerMove(e as never)}
       onPointerLeave={onPointerLeave}
       {...rest}

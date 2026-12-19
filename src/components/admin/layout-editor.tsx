@@ -27,8 +27,8 @@ const STROKE: Record<SeatCategory, string> = {
   classic: "#9C988F",
   prime: "#E2B65C",
   recliner: "#D88A7E",
-  wheelchair: "#1E7A46",
-  companion: "#1E7A46",
+  wheelchair: "#A6D3A0",
+  companion: "#A6D3A0",
 };
 const TOOLS: { id: Tool; label: string }[] = [
   { id: "classic", label: "Classic" },

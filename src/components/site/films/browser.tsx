@@ -9,6 +9,7 @@ import { Sheet } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Odometer } from "@/components/ui/odometer";
 import { useStillCut } from "@/components/ui/use-reduced-motion";
+import { Icon } from "../icons";
 import type { Film } from "@/lib/catalog";
 import { filmScore, SEARCH_THRESHOLD } from "@/lib/catalog/search";
 import { fmt, type Locale } from "@/lib/i18n";
@@ -115,14 +116,13 @@ export function FilmBrowser({
     Number(!!f.price);
 
   const groups = (
-    <div className="divide-rule flex flex-col divide-y">
+    <div className="flex flex-col">
       <Group label={tf.date}>
         {dates.map((d) => (
           <Chip
             key={d.key}
             selected={f.date === d.key}
             onClick={() => setF({ ...f, date: f.date === d.key ? null : d.key })}
-            className="font-mono text-[13px] uppercase"
           >
             {d.label}
           </Chip>
@@ -200,17 +200,13 @@ export function FilmBrowser({
   const grid = (list: Film[], label: string) =>
     list.length > 0 && (
       <section aria-label={label} className="mt-10 first:mt-0">
-        <h2 className="micro text-ink-3 flex items-center gap-3">
-          <span
-            aria-hidden
-            className={cn("size-1.5", label === tf.nowShowing ? "bg-exit" : "border-ink-3 border")}
-          />
+        <h2 className="h2 flex items-baseline gap-2.5">
           {label}
-          <span className="tabular">({list.length})</span>
+          <span className="text-fg-3 text-[15px] font-[560] tabular-nums">{list.length}</span>
         </h2>
         <motion.ul
           layout={!still}
-          className="mt-5 grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 md:gap-x-6 xl:grid-cols-4"
+          className="mt-5 grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 md:gap-x-5 xl:grid-cols-4 2xl:grid-cols-5"
         >
           <AnimatePresence mode="popLayout" initial={false}>
             {list.map((film) => {
@@ -236,7 +232,7 @@ export function FilmBrowser({
                     size="sm"
                     extra={
                       p != null && (
-                        <span className="text-ink-2 tabular mt-2 block font-mono text-[13px]">
+                        <span className="text-fg-2 mx-0.5 mt-1.5 block text-[13.5px] font-[560] tabular-nums">
                           {fmt(tf.from, { price: formatINR(p, { whole: true }) })}
                         </span>
                       )
@@ -252,14 +248,11 @@ export function FilmBrowser({
 
   return (
     <div>
-      <div className="border-ink flex items-end gap-4 border-b pb-3">
+      <div className="bg-fg/6 rim focus-within:bg-fg/10 flex h-14 items-center gap-3 rounded-full pr-2 pl-5 transition-[background-color,box-shadow] focus-within:shadow-[inset_0_0_0_1.5px_var(--color-fg)] md:h-16 md:pl-6">
         <label htmlFor={searchId} className="sr-only">
           {tf.search}
         </label>
-        <svg aria-hidden viewBox="0 0 24 24" className="mb-2 size-6 shrink-0 md:mb-3 md:size-7">
-          <circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" strokeWidth="1.4" />
-          <path d="M15.5 15.5L21 21" stroke="currentColor" strokeWidth="1.4" />
-        </svg>
+        <Icon name="search" className="text-fg-2 size-[22px] shrink-0" />
         <input
           id={searchId}
           type="search"
@@ -268,13 +261,13 @@ export function FilmBrowser({
           placeholder={tf.searchPlaceholder}
           autoComplete="off"
           spellCheck={false}
-          className="font-display placeholder:text-ink-3/60 md:text-display-m h-14 min-w-0 flex-1 bg-transparent text-[32px] outline-none md:h-20 [&::-webkit-search-cancel-button]:hidden"
+          className="placeholder:text-fg-3 h-full min-w-0 flex-1 bg-transparent text-[17px] font-[500] outline-none md:text-[19px] [&::-webkit-search-cancel-button]:hidden"
         />
         {q && (
           <button
             type="button"
             onClick={() => setQ("")}
-            className="micro text-ink-2 hover:bg-paper-3 mb-3 h-9 shrink-0 rounded-xs px-2 md:mb-5"
+            className="bg-fg/10 hover:bg-fg/18 h-10 shrink-0 rounded-full px-4 text-[14px] font-[560] transition-colors md:h-12"
           >
             {tf.clear}
           </button>
@@ -282,7 +275,7 @@ export function FilmBrowser({
       </div>
 
       <div className="mt-4 flex items-center justify-between gap-4">
-        <p className="micro text-ink-2 tabular" aria-live="polite">
+        <p className="text-fg-2 flex gap-1 text-[15px] font-[560] tabular-nums" aria-live="polite">
           <Odometer value={total} />{" "}
           <span>
             {total === 1 ? tf.oneResult.replace(/^1\s*/, "") : tf.results.replace("{n}", "").trim()}
@@ -293,7 +286,7 @@ export function FilmBrowser({
             <button
               type="button"
               onClick={() => setF(EMPTY)}
-              className="micro text-ink-2 decoration-rule-strong hover:decoration-exit h-9 rounded-xs px-2 underline underline-offset-4"
+              className="text-fg-2 hover:text-fg h-10 rounded-full px-3 text-[14.5px] font-[560] transition-colors"
             >
               {tf.clear}
             </button>
@@ -307,7 +300,7 @@ export function FilmBrowser({
           >
             {tf.showFilters}
             {active > 0 && (
-              <span className="bg-exit ml-1 grid size-5 place-items-center font-mono text-[11px] text-white">
+              <span className="bg-amber text-amber-ink grid size-5 place-items-center rounded-full text-[12px] font-[700]">
                 {active}
               </span>
             )}
@@ -336,7 +329,7 @@ export function FilmBrowser({
                   {tf.clear}
                 </Button>
               }
-              className="border-rule border"
+              className="bg-bg-1 rim rounded-[22px]"
             />
           ) : (
             <>
@@ -349,7 +342,7 @@ export function FilmBrowser({
 
       <Sheet open={sheet} onClose={() => setSheet(false)} title={tf.filters}>
         {groups}
-        <div className="border-rule bg-paper sticky bottom-0 -mx-5 mt-4 flex gap-3 border-t px-5 pt-4">
+        <div className="sticky bottom-0 -mx-5 mt-4 flex gap-3 bg-[rgb(22_21_19/0.92)] px-5 pt-4 shadow-[0_-1px_0_var(--color-line)]">
           <Button variant="ghost" className="flex-1" onClick={() => setF(EMPTY)}>
             {tf.clear}
           </Button>
@@ -364,8 +357,10 @@ export function FilmBrowser({
 
 function Group({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <fieldset className="py-5 first:pt-0">
-      <legend className="micro text-ink-3 float-left mb-3 w-full">{label}</legend>
+    <fieldset className="py-4 first:pt-0">
+      <legend className="text-fg-3 float-left mb-2.5 w-full text-[13.5px] font-[600]">
+        {label}
+      </legend>
       <div className="clear-left flex flex-wrap gap-2">{children}</div>
     </fieldset>
   );

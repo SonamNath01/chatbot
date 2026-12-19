@@ -1,9 +1,9 @@
 "use client";
 import { useEffect } from "react";
 
-const THEME = { down: "#0e0d0c", up: "#ffffff" };
+const THEME = { down: "#060605", up: "#0a0a09" };
 
-/** Dims the site to the auditorium while mounted (DESIGN.md §6.2). */
+/** Dims the site to the auditorium while mounted. */
 export function HouseLights({ state = "down" }: { state?: "down" | "up" }) {
   useEffect(() => {
     const html = document.documentElement;
