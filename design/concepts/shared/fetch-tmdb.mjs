@@ -20,7 +20,7 @@ if (!key) {
 
 const bearer = key.startsWith("eyJ");
 const get = async (path, params = {}) => {
-  const url = new URL("https://api.themoviedb.org/3" + path);
+  const url = new URL("https://api.tmdb.org/3" + path);
   for (const [k, v] of Object.entries({ ...params, ...(bearer ? {} : { api_key: key }) }))
     url.searchParams.set(k, v);
   const res = await fetch(url, { headers: bearer ? { Authorization: `Bearer ${key}` } : {} });
@@ -52,7 +52,9 @@ const LANG = {
 };
 
 const detail = async (id) => {
-  const d = await get(`/movie/${id}`, { append_to_response: "credits,videos,release_dates" });
+  const d = await get(`/movie/${id}`, {
+    append_to_response: "credits,videos,release_dates,translations",
+  });
   const inCert = d.release_dates.results
     .find((r) => r.iso_3166_1 === "IN")
     ?.release_dates.find((r) => r.certification)?.certification;
@@ -66,7 +68,11 @@ const detail = async (id) => {
       .replace(/^-|-$/g, "")}`,
     tmdbId: d.id,
     title: d.title,
-    local: {},
+    local: Object.fromEntries(
+      ["hi", "gu"]
+        .map((l) => [l, d.translations.translations.find((x) => x.iso_639_1 === l)?.data.title])
+        .filter(([, v]) => v),
+    ),
     tagline: d.tagline || "",
     overview: d.overview,
     genres: d.genres.map((g) => g.name).slice(0, 3),
@@ -90,8 +96,23 @@ const detail = async (id) => {
 };
 
 const usable = (r) => r.backdrop_path && r.poster_path && !r.adult;
-const now = (await get("/movie/now_playing", { region: "IN", language: "en-IN" })).results
-  .filter(usable)
+const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+const global = (
+  await get("/movie/now_playing", { region: "IN", language: "en-IN" })
+).results.filter(usable);
+const indian = (
+  await get("/discover/movie", {
+    region: "IN",
+    with_original_language: "hi|ta|te|ml|gu",
+    "release_date.gte": day(-60),
+    "release_date.lte": day(0),
+    sort_by: "popularity.desc",
+  })
+).results.filter(usable);
+const now = Array.from({ length: 5 }, (_, i) => [global[i], indian[i]])
+  .flat()
+  .filter(Boolean)
+  .filter((r, i, a) => a.findIndex((x) => x.id === r.id) === i)
   .slice(0, 10);
 const nowIds = new Set(now.map((r) => r.id));
 const soon = (await get("/movie/upcoming", { region: "IN", language: "en-IN" })).results
