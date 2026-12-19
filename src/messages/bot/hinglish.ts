@@ -71,6 +71,18 @@ const bot: BotMessages = {
     "{seats} aapke liye {minutes} minute hold hain. Ticket ke liye aapka phone number?",
   orderReady: "Aapka order ready hai. Total {total}. Payment karein?",
   seatsLeft: "{category}: {count} baaki",
+  refundReview:
+    "Is refund ko box office ek baar check karega. Maine bhej diya hai, woh yahin reply karenge.",
+  upsetSorry: "Sorry, aapko pareshani hui. Main abhi box office se kisi ko bula sakta hoon.",
+  groundingFallback: "Abhi jo available hai, woh yeh raha.",
+  chooseAsk: "Mood, genre ya language batao, main aapke liye films chunta hoon.",
+  chooseHere: "Aapki pasand ke hisaab se:",
+  planHere:
+    "Plan yeh raha: {film}, {time}, {cinema}. Seats {seats}, combo ke saath lagbhag {total}.",
+  planNone: "Koi sahi show nahi mila. Koi aur din ya time dekhein?",
+  personalAsk: "Aapki pichhli bookings dekh ke offers suggest karun? Aap mana bhi kar sakte hain.",
+  personalHere: "Aapki pichhli visits ke hisaab se aapke liye:",
+  personalNone: "Abhi aapke liye kuch khaas nahi, par yeh offers sabke liye chal rahe hain:",
   cats: {
     classic: "Classic",
     prime: "Prime",
@@ -108,6 +120,9 @@ const bot: BotMessages = {
     applyOffer: "Offer lagao",
     noThanks: "Nahi, thanks",
     more: "Aur films",
+    helpChoose: "Film chunne mein help",
+    planEvening: "Meri shaam plan karo",
+    yesSuggest: "Haan, offers batao",
   },
 };
 export default bot;

@@ -65,6 +65,16 @@ const bot: BotMessages = {
   heldAskContact: "{seats} તમારા માટે {minutes} મિનિટ હોલ્ડ છે. ટિકિટ માટે તમારો ફોન નંબર?",
   orderReady: "તમારો ઑર્ડર તૈયાર છે. ટોટલ {total}. પેમેન્ટ કરીએ?",
   seatsLeft: "{category}: {count} બાકી",
+  refundReview: "આ રિફંડ બોક્સ ઓફિસ એક વાર તપાસશે. મેં તેમને મોકલી દીધું છે, તેઓ અહીં જ જવાબ આપશે.",
+  upsetSorry: "માફ કરશો, તમને તકલીફ પડી. હું હમણાં જ બોક્સ ઓફિસમાંથી કોઈને બોલાવી શકું છું.",
+  groundingFallback: "હમણાં જે ઉપલબ્ધ છે તે આ રહ્યું.",
+  chooseAsk: "મૂડ, પ્રકાર કે ભાષા કહો, હું તમારા માટે ફિલ્મો પસંદ કરીશ.",
+  chooseHere: "તમારી પસંદ મુજબ:",
+  planHere: "આ રહ્યો પ્લાન: {film}, {time}, {cinema}. સીટ {seats}, કોમ્બો સાથે આશરે {total}.",
+  planNone: "યોગ્ય શો ન મળ્યો. બીજો દિવસ કે સમય જોઈએ?",
+  personalAsk: "તમારી અગાઉની બુકિંગ જોઈને તમારા માટે ઓફર સૂચવું? તમે ના પણ પાડી શકો.",
+  personalHere: "તમારી અગાઉની મુલાકાતો મુજબ તમારા માટે:",
+  personalNone: "હમણાં તમારા માટે ખાસ કંઈ નથી, પણ આ ઓફર બધા માટે ચાલુ છે:",
   cats: {
     classic: "ક્લાસિક",
     prime: "પ્રાઇમ",
@@ -102,6 +112,9 @@ const bot: BotMessages = {
     applyOffer: "ઑફર લગાવો",
     noThanks: "ના, આભાર",
     more: "બીજી ફિલ્મો",
+    helpChoose: "ફિલ્મ પસંદ કરવામાં મદદ",
+    planEvening: "મારી સાંજ પ્લાન કરો",
+    yesSuggest: "હા, ઓફર સૂચવો",
   },
 };
 export default bot;

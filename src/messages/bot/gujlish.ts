@@ -69,6 +69,17 @@ const bot: BotMessages = {
   heldAskContact: "{seats} tamara mate {minutes} minute hold che. Ticket mate tamaro phone number?",
   orderReady: "Tamaro order taiyaar che. Total {total}. Payment kariye?",
   seatsLeft: "{category}: {count} baaki",
+  refundReview:
+    "Aa refund box office ek vaar check karshe. Mein mokli didhu che, e loko ahiya j reply karshe.",
+  upsetSorry: "Sorry, tamne taklif padi. Hu hamna j box office mathi koi ne bolavi shaku chu.",
+  groundingFallback: "Hamna je available che e aa rahyu.",
+  chooseAsk: "Mood, genre ke language kaho, hu tamara mate films pasand karish.",
+  chooseHere: "Tamari pasand pramane:",
+  planHere: "Aa rahyo plan: {film}, {time}, {cinema}. Seats {seats}, combo sathe aashre {total}.",
+  planNone: "Barabar show na malyo. Bijo divas ke time joie?",
+  personalAsk: "Tamari aagal ni bookings joi ne offers suggest karu? Tame na pan padi shako.",
+  personalHere: "Tamari aagal ni visits pramane tamara mate:",
+  personalNone: "Hamna tamara mate khas kai nathi, pan aa offers badha mate chalu che:",
   cats: {
     classic: "Classic",
     prime: "Prime",
@@ -106,6 +117,9 @@ const bot: BotMessages = {
     applyOffer: "Offer lagavo",
     noThanks: "Na, aabhar",
     more: "Biji films",
+    helpChoose: "Film pasand karva ma madad",
+    planEvening: "Mari saanj plan karo",
+    yesSuggest: "Haa, offers batavo",
   },
 };
 export default bot;
