@@ -4,7 +4,7 @@ import config from "../../next.config";
 describe("security headers", () => {
   it("are sent on every route", async () => {
     const rules = await config.headers!();
-    const all = rules.find((r) => r.source === "/:path*");
+    const all = rules.find((r) => r.source.startsWith("/:path"));
     const h = Object.fromEntries(all!.headers.map((x) => [x.key.toLowerCase(), x.value]));
     expect(h["x-frame-options"]).toBe("DENY");
     expect(h["x-content-type-options"]).toBe("nosniff");
@@ -22,5 +22,18 @@ describe("security headers", () => {
       expect(csp).toContain(d);
     expect(csp).not.toMatch(/script-src[^;]*(tmdb|youtube)/);
     expect(config.poweredByHeader).toBe(false);
+  });
+
+  it("let only the chat embed be framed", async () => {
+    const rules = await config.headers!();
+    const embed = rules.find((r) => r.source === "/embed/:path*")!;
+    const h = Object.fromEntries(embed.headers.map((x) => [x.key.toLowerCase(), x.value]));
+    expect(h["x-frame-options"]).toBeUndefined();
+    expect(h["content-security-policy"]).toContain("frame-ancestors *");
+    const page = new RegExp(
+      `^${rules.find((r) => r.source.startsWith("/:path"))!.source.slice(7, -1)}$`,
+    );
+    expect(page.test("en/book/x")).toBe(true);
+    expect(page.test("embed/chat")).toBe(false);
   });
 });
