@@ -3,7 +3,7 @@ import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { ActionError, catalogChanged, runAction } from "@/lib/admin/guard";
-import { audit } from "@/lib/staff";
+import { audit, type StaffContext } from "@/lib/staff";
 
 const text = (max: number) => z.string().trim().max(max);
 const httpsUrl = z
@@ -73,9 +73,18 @@ const FilmInput = z.object({
 
 export type FilmInput = z.input<typeof FilmInput>;
 
+async function assertFilmScope(staff: StaffContext, filmId: string) {
+  if (staff.role === "super_admin") return;
+  const [{ n }] = (await db.execute(
+    sql`select count(*)::int as n from shows where film_id = ${filmId} and cinema_id is distinct from ${staff.cinemaId}`,
+  )) as unknown as { n: number }[];
+  if (n > 0) throw new ActionError("That film plays at other cinemas too. Ask a super admin.");
+}
+
 export async function saveFilm(input: FilmInput) {
   return runAction("catalog.write", async (staff) => {
     const { id, languages, formats, titleLocal, synopsis, ...v } = FilmInput.parse(input);
+    if (id) await assertFilmScope(staff, id);
     const clash = await db.query.films.findFirst({ where: eq(schema.films.slug, v.slug) });
     if (clash && clash.id !== id)
       throw new ActionError("Another film already uses that slug.", { slug: "Already taken." });
@@ -114,6 +123,7 @@ export async function removeFilm(id: string) {
     const filmId = z.uuid().parse(id);
     const film = await db.query.films.findFirst({ where: eq(schema.films.id, filmId) });
     if (!film) throw new ActionError("That film is gone.");
+    await assertFilmScope(staff, filmId);
     const [{ n }] = (await db.execute(
       sql`select count(*)::int as n from shows where film_id = ${filmId}`,
     )) as unknown as { n: number }[];

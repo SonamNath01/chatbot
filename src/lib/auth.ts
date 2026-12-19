@@ -5,6 +5,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { emailOTP, phoneNumber } from "better-auth/plugins";
 import { Resend } from "resend";
+import { eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { rateLimit } from "@/lib/http";
 import { sendOtpOnWhatsApp } from "@/lib/whatsapp/otp";
@@ -20,21 +21,62 @@ async function deliverOtp(kind: "phone" | "email", to: string, code: string) {
     });
     return;
   }
-  if (process.env.NODE_ENV !== "production") console.info(`[dev otp] ${kind} ${to.slice(0, 4)}… → ${code}`);
+  if (process.env.NODE_ENV !== "production")
+    console.info(`[dev otp] ${kind} ${to.slice(0, 4)}… → ${code}`);
 }
 
-const SEND = ["/phone-number/send-otp", "/email-otp/send-verification-otp", "/phone-number/request-password-reset", "/email-otp/request-password-reset", "/email-otp/request-email-change"];
-const VERIFY = ["/phone-number/verify", "/sign-in/phone-number", "/sign-in/email-otp", "/sign-in/email", "/email-otp/verify-email", "/email-otp/check-verification-otp", "/email-otp/reset-password", "/phone-number/reset-password"];
+const SEND = [
+  "/phone-number/send-otp",
+  "/email-otp/send-verification-otp",
+  "/phone-number/request-password-reset",
+  "/email-otp/request-password-reset",
+  "/email-otp/request-email-change",
+];
+const VERIFY = [
+  "/phone-number/verify",
+  "/sign-in/phone-number",
+  "/sign-in/email-otp",
+  "/sign-in/email",
+  "/email-otp/verify-email",
+  "/email-otp/check-verification-otp",
+  "/email-otp/reset-password",
+  "/phone-number/reset-password",
+];
+
+/** Staff sign in with their password only: an emailed customer code must not open the admin. */
+const STAFF_PASSWORD_ONLY = [
+  "/sign-in/email-otp",
+  "/email-otp/verify-email",
+  "/email-otp/reset-password",
+];
 
 /** Per phone/email limits in Postgres: Better Auth's own limiter is per IP and per instance, so it can't stop OTP brute force on its own. */
 const throttleByIdentity = createAuthMiddleware(async (ctx) => {
   const id = ctx.body?.phoneNumber ?? ctx.body?.email;
-  const [bucket, limit] = SEND.includes(ctx.path) ? ["auth-send", 5] : VERIFY.includes(ctx.path) ? ["auth-verify", 10] : [];
+  const [bucket, limit] = SEND.includes(ctx.path)
+    ? ["auth-send", 5]
+    : VERIFY.includes(ctx.path)
+      ? ["auth-verify", 10]
+      : [];
   if (!bucket || typeof id !== "string") return;
-  await rateLimit(bucket, limit!, 900, id.toLowerCase().replace(/[^a-z0-9@.+_-]/g, "")).catch((e: { status?: number }) => {
-    if (e?.status === 429) throw new APIError("TOO_MANY_REQUESTS", { message: "Too many attempts. Try again in 15 minutes." });
-    throw e;
-  });
+  await rateLimit(bucket, limit!, 900, id.toLowerCase().replace(/[^a-z0-9@.+_-]/g, "")).catch(
+    (e: { status?: number }) => {
+      if (e?.status === 429)
+        throw new APIError("TOO_MANY_REQUESTS", {
+          message: "Too many attempts. Try again in 15 minutes.",
+        });
+      throw e;
+    },
+  );
+  if (STAFF_PASSWORD_ONLY.includes(ctx.path) && typeof ctx.body?.email === "string") {
+    const [isStaff] = await db
+      .select({ id: schema.staff.userId })
+      .from(schema.staff)
+      .innerJoin(schema.user, eq(schema.user.id, schema.staff.userId))
+      .where(sql`lower(${schema.user.email}) = ${ctx.body.email.toLowerCase()}`)
+      .limit(1);
+    if (isStaff) throw new APIError("BAD_REQUEST", { message: "Invalid OTP", code: "INVALID_OTP" });
+  }
 });
 
 export const auth = betterAuth({
@@ -42,7 +84,12 @@ export const auth = betterAuth({
   secret: process.env.BETTER_AUTH_SECRET,
   database: drizzleAdapter(db, {
     provider: "pg",
-    schema: { user: schema.user, session: schema.session, account: schema.account, verification: schema.verification },
+    schema: {
+      user: schema.user,
+      session: schema.session,
+      account: schema.account,
+      verification: schema.verification,
+    },
   }),
   emailAndPassword: { enabled: true, disableSignUp: true, minPasswordLength: 10 },
   user: {
@@ -51,16 +98,32 @@ export const auth = betterAuth({
       preferredLanguage: { type: "string", required: false, input: true },
     },
   },
-  session: { expiresIn: 60 * 60 * 24 * 30, updateAge: 60 * 60 * 24, cookieCache: { enabled: true, maxAge: 300 } },
+  session: {
+    expiresIn: 60 * 60 * 24 * 30,
+    updateAge: 60 * 60 * 24,
+    cookieCache: { enabled: true, maxAge: 300 },
+  },
   hooks: { before: throttleByIdentity },
-  rateLimit: { enabled: true, window: 60, max: 30, customRules: { "/phone-number/send-otp": { window: 60, max: 3 }, "/email-otp/send-verification-otp": { window: 60, max: 3 }, "/sign-in/email": { window: 60, max: 5 } } },
+  rateLimit: {
+    enabled: process.env.RATE_LIMIT_DISABLED !== "1",
+    window: 60,
+    max: 30,
+    customRules: {
+      "/phone-number/send-otp": { window: 60, max: 3 },
+      "/email-otp/send-verification-otp": { window: 60, max: 3 },
+      "/sign-in/email": { window: 60, max: 5 },
+    },
+  },
   plugins: [
     phoneNumber({
       otpLength: 6,
       expiresIn: 300,
       allowedAttempts: 5,
       sendOTP: ({ phoneNumber: to, code }) => deliverOtp("phone", to, code),
-      signUpOnVerification: { getTempEmail: (p) => `${p.replace(/\D/g, "")}@phone.interval.local`, getTempName: () => "Guest" },
+      signUpOnVerification: {
+        getTempEmail: (p) => `${p.replace(/\D/g, "")}@phone.interval.local`,
+        getTempName: () => "Guest",
+      },
     }),
     emailOTP({
       otpLength: 6,

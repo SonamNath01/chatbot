@@ -70,7 +70,7 @@ export const POST = adminRoute("checkin", async (staff, req) => {
     staff.cinemaId &&
     staff.cinemaId !== show.cinemaId
   )
-    return reply("refused", `This ticket is for ${row.cinema}.`, booking);
+    return reply("refused", `This ticket is for ${row.cinema}.`);
   if (b.status === "checked_in")
     return reply(
       "already",
