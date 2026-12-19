@@ -1,4 +1,4 @@
-import { formatINR } from "@/lib/money";
+import { formatINR as inr } from "@/lib/money";
 import { fmtIST } from "@/lib/time";
 import type { ChatCard, ChatStreamEvent, Language, Locale, QuickReply } from "@/lib/types";
 
@@ -80,6 +80,9 @@ export type WABody = WAMessage & {
 
 export const envelope = (to: string, m: WAMessage): WABody =>
   ({ messaging_product: "whatsapp", recipient_type: "individual", to, ...m }) as WABody;
+
+/** "₹565.40", never "₹565.4". */
+const money = (p: number) => inr(p).replace(/\.(\d)$/, ".$10");
 
 const segmenter = new Intl.Segmenter("und", { granularity: "grapheme" });
 
@@ -476,7 +479,7 @@ export function cardMessages(card: ChatCard, o: MapOptions, lead?: string): WAMe
                 when(s.startsAt, l).split(",")[0],
                 s.language,
                 s.screenName,
-                s.minPricePaise ? `${t.from} ${formatINR(s.minPricePaise, { whole: true })}` : "",
+                s.minPricePaise ? `${t.from} ${inr(s.minPricePaise, { whole: true })}` : "",
                 s.occupancy >= 0.8 ? `${Math.round(s.occupancy * 100)}% ${t.full}` : "",
               ]
                 .filter(Boolean)
@@ -520,20 +523,18 @@ export function cardMessages(card: ChatCard, o: MapOptions, lead?: string): WAMe
         `${card.cinema.name}, ${card.cinema.city}`,
         `${t.seats}: *${seatLine(card.seats)}*`,
         "",
-        ...b.seats.map((s) => `${s.label} ${s.category}  ${formatINR(s.pricePaise)}`),
-        ...b.fnb.map((f) => `${f.qty} × ${f.label}  ${formatINR(f.totalPaise)}`),
-        ...(b.discountPaise
-          ? [`${b.offer?.code ?? ""} −${formatINR(b.discountPaise)}`.trim()]
-          : []),
+        ...b.seats.map((s) => `${s.label} ${s.category}  ${money(s.pricePaise)}`),
+        ...b.fnb.map((f) => `${f.qty} × ${f.label}  ${money(f.totalPaise)}`),
+        ...(b.discountPaise ? [`${b.offer?.code ?? ""} −${money(b.discountPaise)}`.trim()] : []),
         ...(b.convenienceFeePaise
-          ? [`${t.fee}  ${formatINR(b.convenienceFeePaise + b.convenienceGstPaise)}`]
+          ? [`${t.fee}  ${money(b.convenienceFeePaise + b.convenienceGstPaise)}`]
           : []),
-        `*${t.total}  ${formatINR(b.totalPaise)}*`,
+        `*${t.total}  ${money(b.totalPaise)}*`,
       ];
       return text([lead, lines.join("\n")].filter(Boolean).join("\n\n"));
     }
     case "payment": {
-      const amount = formatINR(card.amountPaise);
+      const amount = money(card.amountPaise);
       if (!card.paymentLinkUrl) return text(lead ?? fill(t.payBody, { amount }));
       return [
         cta({
@@ -566,7 +567,7 @@ export function cardMessages(card: ChatCard, o: MapOptions, lead?: string): WAMe
     case "refund_quote": {
       const q = card.quote;
       if (!q.allowed) return text([lead, q.policyText || t.noRefund].filter(Boolean).join("\n\n"));
-      const summary = `${t.code}: \`${card.code}\`\n${t.refund}: *${formatINR(q.refundPaise)}* (${q.percent}%)${q.feePaise ? `\n${t.fee}: ${formatINR(q.feePaise)}` : ""}`;
+      const summary = `${t.code}: \`${card.code}\`\n${t.refund}: *${money(q.refundPaise)}* (${q.percent}%)${q.feePaise ? `\n${t.fee}: ${money(q.feePaise)}` : ""}`;
       return [
         buttons({
           body: [lead, summary, q.policyText].filter(Boolean).join("\n\n"),
@@ -592,9 +593,9 @@ export function cardMessages(card: ChatCard, o: MapOptions, lead?: string): WAMe
         `${when(card.show.startsAt, l)} · ${card.show.screenName}`,
         card.cinema.name,
         `${t.seats}: ${seatLine(card.seats)}`,
-        `${t.total}: ${formatINR(card.totalPaise)} · ${t.status}: ${card.status}`,
+        `${t.total}: ${money(card.totalPaise)} · ${t.status}: ${card.status}`,
         ...(card.refund
-          ? [`${t.refund}: ${formatINR(card.refund.amountPaise)} (${card.refund.status})`]
+          ? [`${t.refund}: ${money(card.refund.amountPaise)} (${card.refund.status})`]
           : []),
       ].join("\n");
       const full = [lead, summary].filter(Boolean).join("\n\n");
