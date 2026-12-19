@@ -50,7 +50,9 @@ export async function SiteShell({
         <Footer locale={locale} t={t} />
       </HideOnBooking>
       <SmoothScroll />
-      <Toaster />
+      <HideOnBooking>
+        <Toaster />
+      </HideOnBooking>
     </>
   );
 }
