@@ -1385,7 +1385,7 @@ p.msg.bot {
   width: 9px;
   height: 8px;
   border-radius: 2px;
-  background: rgb(255 255 255 / 0.26);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.45) inset;
 }
 
 .mini .recliner i {
@@ -1393,11 +1393,13 @@ p.msg.bot {
 }
 
 .mini i.t {
-  background: rgb(255 255 255 / 0.08);
+  background: rgb(255 255 255 / 0.1);
+  box-shadow: none;
 }
 
 .mini i.p {
   background: var(--fm);
+  box-shadow: none;
   animation: pop-in 0.4s var(--cut) 0.9s both;
 }
 
@@ -1965,13 +1967,13 @@ p.msg.bot {
 
 .screen span {
   display: block;
-  height: 8px;
-  border-radius: 50% / 100% 100% 0 0;
-  background: var(--on);
+  height: 22px;
+  border-top: 5px solid var(--on);
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
 }
 
 .screen p {
-  margin-top: 10px;
+  margin-top: -6px;
   font-size: 14px;
   color: var(--on-2);
 }
@@ -2014,7 +2016,8 @@ p.msg.bot {
   height: calc(var(--s) * 0.92);
   border-radius: calc(var(--s) * 0.26) calc(var(--s) * 0.26) calc(var(--s) * 0.14)
     calc(var(--s) * 0.14);
-  background: rgb(255 255 255 / 0.24);
+  background: transparent;
+  box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.5) inset;
   overflow: hidden;
   display: grid;
   place-items: center;
@@ -2029,11 +2032,13 @@ p.msg.bot {
 }
 
 .seat.taken {
-  background: rgb(255 255 255 / 0.07);
+  background: rgb(255 255 255 / 0.1);
+  box-shadow: none;
 }
 
 .seat:not(.taken):hover {
-  background: rgb(255 255 255 / 0.42);
+  background: rgb(255 255 255 / 0.18);
+  box-shadow: 0 0 0 1.5px var(--on) inset;
 }
 
 .seat:active {
@@ -2101,7 +2106,7 @@ p.msg.bot {
 }
 
 .lg.a {
-  background: rgb(255 255 255 / 0.24);
+  box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.5) inset;
 }
 
 .lg.s {
@@ -2109,7 +2114,7 @@ p.msg.bot {
 }
 
 .lg.t {
-  background: rgb(255 255 255 / 0.07);
+  background: rgb(255 255 255 / 0.1);
 }
 
 .summary {

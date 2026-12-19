@@ -50,7 +50,7 @@
 
   const build = (c, h) => ({
     deep: `oklch(0.31 ${Math.min(c * 0.8, 0.09).toFixed(3)} ${h.toFixed(1)})`,
-    mid: `oklch(0.74 ${Math.min(c, 0.13).toFixed(3)} ${h.toFixed(1)})`,
+    mid: `oklch(0.75 ${(c < 0.02 ? c : Math.min(Math.max(c * 1.2, 0.07), 0.14)).toFixed(3)} ${h.toFixed(1)})`,
     light: `oklch(0.93 ${Math.min(c * 0.35, 0.04).toFixed(3)} ${h.toFixed(1)})`,
   });
   const hashPal = (f) => build(0.08, IV.hash(f.slug) * 360);
@@ -806,8 +806,15 @@
         const s = IV.shows(f.slug, c.slug, d.i).find((x) => x.id === id);
         if (s) return { s, c, d };
       }
-    const s = IV.shows(f.slug, cinema.slug, 0).find((x) => x.state !== "soldout");
-    return { s, c: cinema, d: IV.dates[0] };
+    const nowM = new Date().getHours() * 60 + new Date().getMinutes();
+    const ok = (x, d) => x.state !== "soldout" && (d > 0 || mins(x.time) > nowM);
+    for (const d of IV.dates.slice(0, 2)) {
+      const s =
+        IV.shows(f.slug, cinema.slug, d.i).find((x) => ok(x, d.i) && mins(x.time) >= 17 * 60) ||
+        IV.shows(f.slug, cinema.slug, d.i).find((x) => ok(x, d.i));
+      if (s) return { s, c: cinema, d };
+    }
+    return { s: IV.shows(f.slug, cinema.slug, 1)[0], c: cinema, d: IV.dates[1] };
   };
 
   const renderSeats = () => {
