@@ -87,7 +87,7 @@ export function Copy({
         } catch {}
       }}
     >
-      {children ?? value}
+      {children === undefined ? value : children}
       <span className="c-copy-i" aria-live="polite">
         {done ? <CheckIcon /> : <CopyIcon />}
       </span>

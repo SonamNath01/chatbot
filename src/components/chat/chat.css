@@ -324,6 +324,7 @@
 .c-id {
   flex: 1;
   min-width: 0;
+  overflow: hidden;
 }
 
 .c-id b {
@@ -2426,7 +2427,6 @@ html[data-motion="reduced"] .maxi * {
   }
 
   .ivl-chat .c-mapbox,
-  .ivl-chat .c-ticket,
   .ivl-chat .c-film .art {
     --c-ink: 244 241 234;
     --c-fg: #f4f1ea;
@@ -2437,6 +2437,11 @@ html[data-motion="reduced"] .maxi * {
 
   .ivl-chat .maxi {
     --mx-limb: #17150f;
+  }
+
+  .ivl-chat .c-mapbox {
+    border-radius: 14px;
+    background: #151412;
   }
 }
 
@@ -2568,6 +2573,7 @@ html[data-motion="reduced"] .maxi * {
   gap: 5px;
   min-height: 24px;
   font-size: 13px;
+  white-space: nowrap;
   color: var(--c-fg-3);
   transition: color 0.2s;
 }

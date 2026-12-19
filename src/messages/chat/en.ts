@@ -173,6 +173,8 @@ const chat = {
       faq: "FAQ",
       bookings: "My bookings",
     },
+    seeSeats: "See seats",
+    another: "Another time",
     askBook: "I want to book tickets",
     askOffers: "Show me today's offers",
     askBookings: "Find my booking",

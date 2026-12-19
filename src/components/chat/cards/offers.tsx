@@ -2,7 +2,6 @@
 
 import { useChatCtx } from "../context";
 import { fill } from "../format";
-import { Copy } from "./primitives";
 
 type Offer = { code: string; title: string; description: string; kind: string };
 
@@ -19,7 +18,6 @@ export function OffersCard({ offers }: { offers: Offer[] }) {
             <span className="kind capitalize">{o.kind.replace(/_/g, " ")}</span>
             <h4>{o.title}</h4>
             <p>{o.description}</p>
-            <Copy value={o.code} label={fill(t.mx.copyWhat, { what: t.mx.code })} />
             <button
               type="button"
               disabled={!live || chat.busy}

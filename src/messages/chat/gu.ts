@@ -173,6 +173,8 @@ const chat: ChatMessages = {
       faq: "સવાલ-જવાબ",
       bookings: "મારી બુકિંગ",
     },
+    seeSeats: "સીટ જુઓ",
+    another: "બીજો સમય",
     askBook: "મારે ટિકિટ બુક કરવી છે",
     askOffers: "આજની ઑફર બતાવો",
     askBookings: "મારી બુકિંગ શોધો",
