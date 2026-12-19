@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { player } from "@/lib/voice/client";
+import { player } from "@/lib/voice/player";
 import { CardView } from "./cards";
 import { CallbackForm } from "./cards/handoff";
 import { ChatCtx, useChatCtx } from "./context";

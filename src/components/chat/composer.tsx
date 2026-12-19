@@ -2,14 +2,8 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
-import {
-  canRecognise,
-  canRecord,
-  startRecording,
-  transcribe,
-  VoiceServiceUnavailable,
-  type Recording,
-} from "@/lib/voice/client";
+import type { Recording } from "@/lib/voice/client";
+import { VoiceServiceUnavailable } from "@/lib/voice/player";
 import { guessLanguage } from "@/lib/voice/text";
 import type { Language } from "@/lib/types";
 import { useChatCtx } from "./context";
@@ -43,7 +37,13 @@ export const Composer = forwardRef<
   const rec = useRef<Recording | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const started = useRef(0);
-  const micSupported = voiceEnabled && (canRecord() || canRecognise());
+  const [canMic] = useState(
+    () =>
+      (!!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== "undefined") ||
+      "SpeechRecognition" in window ||
+      "webkitSpeechRecognition" in window,
+  );
+  const micSupported = voiceEnabled && canMic;
 
   useImperativeHandle(ref, () => ({
     focus: () => area.current?.focus(),
@@ -118,6 +118,7 @@ export const Composer = forwardRef<
     let lang: Language | null = null;
     try {
       if (!blob) throw new VoiceServiceUnavailable();
+      const { transcribe } = await import("@/lib/voice/client");
       const out = await transcribe(blob, locale);
       result = out.text;
       lang = out.language;
@@ -140,6 +141,7 @@ export const Composer = forwardRef<
   const startMic = async () => {
     setMicError(null);
     try {
+      const { startRecording } = await import("@/lib/voice/client");
       rec.current = await startRecording(locale, () => void stopRecording());
       started.current = Date.now();
       setElapsed(0);

@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Locale } from "@/lib/i18n/config";
 import type { Language } from "@/lib/types";
-import { player } from "@/lib/voice/client";
+import { player } from "@/lib/voice/player";
 import { getChatMessages, type ChatMessages } from "@/messages/chat";
 import { Composer, type ComposerHandle } from "./composer";
 import { ChatCtx, type ChatCtxValue } from "./context";
