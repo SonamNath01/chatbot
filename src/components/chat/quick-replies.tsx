@@ -5,18 +5,17 @@ import { stagger } from "@/lib/motion";
 import { useChatCtx } from "./context";
 import type { ChatPage, QuickReply } from "./types";
 
-export function defaultReplies(
+export function pageReply(
   t: ReturnType<typeof useChatCtx>["t"],
   page: ChatPage,
-): QuickReply[] {
-  const here = page.showId
-    ? t.quick.thisShow
-    : page.filmSlug
-      ? t.quick.thisFilm
-      : page.cinemaSlug
-        ? t.quick.thisCinema
-        : null;
-  const base: QuickReply[] = [
+): (QuickReply & { prompt: string }) | null {
+  const kind = page.showId ? "Show" : page.filmSlug ? "Film" : page.cinemaSlug ? "Cinema" : null;
+  if (!kind) return null;
+  return { label: t.quick[`this${kind}`], value: "/page", prompt: t.quick[`prompt${kind}`] };
+}
+
+export function defaultReplies(t: ReturnType<typeof useChatCtx>["t"]): QuickReply[] {
+  return [
     { label: t.quick.tonight, value: t.quick.tonight },
     { label: t.quick.cheapest, value: t.quick.cheapest },
     { label: t.quick.recliners, value: t.quick.recliners },
@@ -24,14 +23,18 @@ export function defaultReplies(
     { label: t.quick.find, value: t.quick.find },
     { label: t.quick.cancel, value: t.quick.cancel },
   ];
-  return here ? [{ label: here, value: "/page" }, ...base.slice(0, 4)] : base;
 }
 
-export function QuickReplies({ replies }: { replies: QuickReply[] }) {
+export function QuickReplies({ replies, prompt }: { replies: QuickReply[]; prompt?: string }) {
   const { chat, reduced } = useChatCtx();
   if (!replies.length) return null;
   return (
     <div className="border-rule -mb-px [scrollbar-width:none] overflow-x-auto border-t px-4 py-2.5">
+      {prompt ? (
+        <p className="text-ink-2 mb-2 text-[13.5px]" role="status">
+          {prompt}
+        </p>
+      ) : null}
       <ul className="flex gap-2" aria-label="Suggestions">
         {replies.map((r, i) => (
           <motion.li

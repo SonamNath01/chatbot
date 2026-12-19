@@ -18,7 +18,7 @@ import { Composer, type ComposerHandle } from "./composer";
 import { ChatCtx, type ChatCtxValue } from "./context";
 import { CloseIcon, PersonIcon, RestartIcon, SpeakerIcon, StubIcon } from "./icons";
 import { MessageList } from "./messages";
-import { defaultReplies, QuickReplies } from "./quick-replies";
+import { defaultReplies, pageReply, QuickReplies } from "./quick-replies";
 import type { ChatConfig, ChatPage, ConvStatus, UiMessage } from "./types";
 import { useChat } from "./use-chat";
 
@@ -335,17 +335,25 @@ export default function ChatApp({
     };
   }, [open, mobile]);
 
+  const [nudgedOn, setNudgedOn] = useState<string | null>(null);
+  const lastRole = chat.messages[chat.messages.length - 1]?.role;
+  useEffect(() => {
+    if (lastRole === "user") setNudgedOn(pathRef.current);
+  }, [lastRole, chat.messages.length]);
+
   const ctx: ChatCtxValue = useMemo(
     () => ({ t, locale, chat, reduced, live: true }),
     [t, locale, chat, reduced],
   );
   const greeting = config.greeting[locale] || t.greetingFallback;
-  const page = parsePage(pathname);
-  const replies = chat.quickReplies.length
+  const here =
+    chat.status === "bot" && nudgedOn !== pathname ? pageReply(t, parsePage(pathname)) : null;
+  const base = chat.quickReplies.length
     ? chat.quickReplies
     : !chat.messages.length
-      ? defaultReplies(t, page)
+      ? defaultReplies(t)
       : [];
+  const replies = here ? [here, ...base.filter((r) => r.value !== "/page")] : base;
   const showCallback =
     !config.open &&
     config.handoffEnabled &&
@@ -586,7 +594,7 @@ export default function ChatApp({
                   showCallback={showCallback}
                   greeting={greeting}
                 />
-                <QuickReplies replies={replies} />
+                <QuickReplies replies={replies} prompt={here?.prompt} />
                 <Composer
                   ref={composer}
                   voiceEnabled={config.voiceEnabled}

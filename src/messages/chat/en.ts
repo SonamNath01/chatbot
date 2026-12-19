@@ -103,6 +103,9 @@ const chat = {
   poweredBy: "Answers come from live Interval data",
   dragToMinimise: "Drag down to minimise",
   quick: {
+    promptShow: "Want seats for this show?",
+    promptFilm: "Want showtimes for this film?",
+    promptCinema: "Want to see what's on here?",
     thisShow: "Seats for this show",
     thisFilm: "Showtimes for this film",
     thisCinema: "What's on here",

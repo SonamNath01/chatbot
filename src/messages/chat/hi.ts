@@ -104,6 +104,9 @@ const chat: ChatMessages = {
   poweredBy: "जवाब Interval के लाइव डेटा से आते हैं",
   dragToMinimise: "छोटा करने के लिए नीचे खींचें",
   quick: {
+    promptShow: "इस शो की सीटें देखें?",
+    promptFilm: "इस फ़िल्म के शो टाइम देखें?",
+    promptCinema: "यहाँ क्या चल रहा है, देखें?",
     thisShow: "इस शो की सीटें",
     thisFilm: "इस फ़िल्म के शो",
     thisCinema: "यहाँ क्या चल रहा है",
