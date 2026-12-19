@@ -273,7 +273,7 @@ export function Simulator({
 
   return (
     <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:gap-12 xl:gap-16">
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-4 self-start lg:sticky lg:top-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="micro text-ink-3">
             Test number{" "}
@@ -291,7 +291,7 @@ export function Simulator({
           aria-label="Simulated phone"
           className="border-ink bg-ink relative mx-auto w-full max-w-[420px] rounded-[38px] border p-[9px] shadow-[var(--shadow-float)]"
         >
-          <div className="bg-paper-2 relative flex h-[min(760px,calc(100dvh-200px))] min-h-[560px] flex-col overflow-hidden rounded-[30px]">
+          <div className="bg-paper-2 relative flex h-[min(740px,calc(100dvh-48px))] min-h-[560px] flex-col overflow-hidden rounded-[30px]">
             <header className="border-rule bg-paper flex items-center gap-3 border-b px-4 pt-5 pb-3">
               <span
                 aria-hidden
@@ -369,6 +369,7 @@ export function Simulator({
                     {items.map((i) => (
                       <motion.li
                         key={i.id}
+                        data-dir={i.dir}
                         layout={!reduced}
                         initial={reduced ? { opacity: 0 } : { opacity: 0, y: 10 }}
                         animate={{ opacity: 1, y: 0 }}
@@ -452,7 +453,7 @@ export function Simulator({
                 transition={spring.press}
                 type="submit"
                 disabled={!draft.trim() || !!awaiting}
-                aria-label="Send"
+                aria-label="Send message"
                 className="bg-ink text-paper hover:bg-ink-2 focus-visible:outline-ink disabled:bg-rule-strong grid size-11 shrink-0 place-items-center rounded-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
               >
                 <SendIcon />
@@ -705,6 +706,10 @@ function Inspector({
   copied: boolean;
   onCopy: (s: string) => void;
 }) {
+  const wire = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    wire.current?.scrollTo({ top: wire.current.scrollHeight });
+  }, [items.length]);
   return (
     <section aria-labelledby="wire-title" className="flex min-w-0 flex-col gap-6">
       <div>
@@ -715,7 +720,7 @@ function Inspector({
           <span className="micro text-ink-3">{items.length} frames</span>
         </div>
         {items.length ? (
-          <ol className="max-h-[260px] overflow-y-auto" aria-label="Payloads in order">
+          <ol ref={wire} className="max-h-[260px] overflow-y-auto" aria-label="Payloads in order">
             {items.map((i, n) => (
               <li key={i.id}>
                 <button
