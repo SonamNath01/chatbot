@@ -10,6 +10,7 @@ import { Trailer } from "@/components/site/film/trailer";
 import { NotifyForm } from "@/components/site/home/notify-form";
 import { Container, Page } from "@/components/site/page";
 import { buildDays } from "@/components/site/schedule";
+import { cn } from "@/components/ui/cn";
 import { Skeleton } from "@/components/ui/skeleton";
 import { type Film, getShowtimes } from "@/lib/catalog";
 import { fmt, INTL_LOCALE, isLocale, type Locale } from "@/lib/i18n";
@@ -148,7 +149,13 @@ async function FilmBody({ params }: { params: Promise<{ locale: string; slug: st
           <h2 id="story" className="micro text-ink-3">
             {t.film.synopsis}
           </h2>
-          <p className="text-body-l text-ink first-letter:font-display mt-4 leading-relaxed first-letter:float-left first-letter:mr-2 first-letter:text-[64px] first-letter:leading-[0.85]">
+          <p
+            className={cn(
+              "text-body-l text-ink mt-4 leading-relaxed",
+              locale === "en" &&
+                "first-letter:font-display first-letter:float-left first-letter:mr-2 first-letter:text-[64px] first-letter:leading-[0.85]",
+            )}
+          >
             {f.synopsis[locale]}
           </p>
         </section>
@@ -238,7 +245,9 @@ async function Showtimes({ film, locale, t }: { film: Film; locale: Locale; t: S
     const c = byId.get(s.cinemaId)!;
     return {
       id: c.id,
-      href: `/${locale}/cinemas/${c.slug}`, title: c.city.name[locale], name: c.name,
+      href: `/${locale}/cinemas/${c.slug}`,
+      title: c.city.name[locale],
+      name: c.name,
       citySlug: c.city.slug,
       sub: `${c.shortCode} · ${tr(t.langs, s.language)}`,
     };

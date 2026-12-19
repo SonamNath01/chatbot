@@ -147,7 +147,7 @@ export function Formats({
     <section
       ref={section}
       aria-labelledby="formats-title"
-      className="bg-paper lg:flex lg:h-dvh lg:items-center"
+      className={cn("bg-paper", !still && "lg:flex lg:h-dvh lg:items-center")}
     >
       <div className="mx-auto w-full max-w-[1440px] px-5 py-20 md:px-10 lg:py-0 xl:px-16">
         {slate}
@@ -158,7 +158,12 @@ export function Formats({
           <p className="text-ink-2 max-w-sm">{lead}</p>
         </div>
 
-        <div className="border-rule mt-12 hidden grid-cols-12 items-center gap-10 border-t pt-10 lg:grid">
+        <div
+          className={cn(
+            "border-rule mt-12 hidden grid-cols-12 items-center gap-10 border-t pt-10",
+            !still && "lg:grid",
+          )}
+        >
           <div className="col-span-5">
             <div className="micro text-ink-3 tabular flex items-center gap-3">
               FR {pad(i + 1)} / {pad(KEYS.length)}
@@ -223,7 +228,12 @@ export function Formats({
             </AnimatePresence>
           </div>
         </div>
-        <ol className="border-rule bg-rule mt-10 grid gap-px border-y sm:grid-cols-2 lg:hidden">
+        <ol
+          className={cn(
+            "border-rule bg-rule mt-10 grid gap-px border-y sm:grid-cols-2",
+            still ? "lg:grid-cols-4" : "lg:hidden",
+          )}
+        >
           {KEYS.map((x, n) => (
             <li key={x} className="bg-paper py-8 sm:p-8">
               <span className="micro text-ink-3 tabular">FR {pad(n + 1)}</span>

@@ -413,7 +413,7 @@ export function Projector({ palette, className, teaser, onTeaserEnd, label }: Pr
     io.observe(canvas);
     const ro = new ResizeObserver(() => {
       fit();
-      draw(performance.now());
+      draw(still && !teaser ? start + 4000 : performance.now());
     });
     ro.observe(canvas);
     if (still && !teaser) draw(start + 4000);
