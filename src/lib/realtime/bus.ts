@@ -1,38 +1,64 @@
 import "server-only";
 import { EventEmitter } from "node:events";
+import postgres from "postgres";
 import { getSql } from "@/db";
 
 /**
  * Realtime fan-out over Postgres LISTEN/NOTIFY.
  * Channels: `show:<showId>` (seat changes), `conv:<conversationId>` (chat), `inbox` (staff hand-off queue).
- * Every server instance LISTENs once on `interval_rt` and re-emits locally; SSE routes subscribe locally.
+ * Each server instance with open SSE streams holds one direct connection LISTENing on `interval_rt`
+ * and re-emits locally. NOTIFY payloads over ~8 KB stay on the publishing instance. See DEPLOY.md.
  */
 const PG_CHANNEL = "interval_rt";
 
 export type RealtimeEvent =
-  | { type: "seats"; showId: string; changes: { seatId: string; label: string; state: "available" | "held" | "booked" }[]; by?: string }
-  | { type: "message"; conversationId: string; message: { id: string; role: string; content: string; cards?: unknown[]; staffName?: string; createdAt: string } }
+  | {
+      type: "seats";
+      showId: string;
+      changes: { seatId: string; label: string; state: "available" | "held" | "booked" }[];
+      by?: string;
+    }
+  | {
+      type: "message";
+      conversationId: string;
+      message: {
+        id: string;
+        role: string;
+        content: string;
+        cards?: unknown[];
+        staffName?: string;
+        createdAt: string;
+      };
+    }
   | { type: "conversation"; conversationId: string; status: string; staffName?: string }
   | { type: "inbox"; conversationId: string; action: "new" | "updated" | "closed" }
   | { type: "typing"; conversationId: string; who: "staff" | "user" };
 
-const g = globalThis as unknown as { __rtEmitter?: EventEmitter; __rtListening?: Promise<void> };
-const emitter = (g.__rtEmitter ??= Object.assign(new EventEmitter(), {}).setMaxListeners(0));
+const g = globalThis as unknown as {
+  __rtEmitter?: EventEmitter;
+  __rtListener?: { sql: postgres.Sql; ready: Promise<unknown> };
+  __rtSubscribers?: number;
+};
+const emitter = (g.__rtEmitter ??= new EventEmitter().setMaxListeners(0));
 
-function ensureListening() {
-  if (process.env.REALTIME_DISABLED === "1") return Promise.resolve();
-  g.__rtListening ??= getSql()
+/** LISTEN needs a session, so it bypasses Neon's transaction-mode pooler. */
+const listenUrl = () =>
+  process.env.DATABASE_URL_UNPOOLED || (process.env.DATABASE_URL ?? "").replace("-pooler.", ".");
+
+function startListener() {
+  const sql = postgres(listenUrl(), { max: 1, onnotice: () => {} });
+  const ready = sql
     .listen(PG_CHANNEL, (payload) => {
       try {
         const { channel, event } = JSON.parse(payload) as { channel: string; event: RealtimeEvent };
         emitter.emit(channel, event);
       } catch {}
     })
-    .then(() => undefined)
     .catch(() => {
-      g.__rtListening = undefined;
+      if (g.__rtListener?.sql === sql) g.__rtListener = undefined;
+      void sql.end({ timeout: 0 });
     });
-  return g.__rtListening;
+  return { sql, ready };
 }
 
 export async function publish(channel: string, event: RealtimeEvent) {
@@ -44,16 +70,31 @@ export async function publish(channel: string, event: RealtimeEvent) {
   await getSql().notify(PG_CHANNEL, payload);
 }
 
+/** The direct connection is held only while this instance has SSE subscribers. */
 export async function subscribe(channel: string, fn: (e: RealtimeEvent) => void) {
-  await ensureListening();
   emitter.on(channel, fn);
-  return () => {
+  g.__rtSubscribers = (g.__rtSubscribers ?? 0) + 1;
+  let active = true;
+  const unsubscribe = () => {
+    if (!active) return;
+    active = false;
     emitter.off(channel, fn);
+    g.__rtSubscribers! -= 1;
+    const listener = g.__rtListener;
+    if (g.__rtSubscribers || !listener) return;
+    g.__rtListener = undefined;
+    void listener.sql.end({ timeout: 5 });
   };
+  if (process.env.REALTIME_DISABLED !== "1") await (g.__rtListener ??= startListener()).ready;
+  return unsubscribe;
 }
 
 /** Build a Server-Sent Events response that relays the given channels. */
-export function sseResponse(channels: string[], signal: AbortSignal, init?: (send: (e: unknown) => void) => Promise<void> | void) {
+export function sseResponse(
+  channels: string[],
+  signal: AbortSignal,
+  init?: (send: (e: unknown) => void) => Promise<void> | void,
+) {
   const enc = new TextEncoder();
   let cleanup: (() => void)[] = [];
   const stream = new ReadableStream({
@@ -72,13 +113,15 @@ export function sseResponse(channels: string[], signal: AbortSignal, init?: (sen
       }, 15000);
       cleanup.push(() => clearInterval(ping));
       await init?.(send);
-      signal.addEventListener("abort", () => {
+      const close = () => {
         cleanup.forEach((c) => c());
         cleanup = [];
         try {
           controller.close();
         } catch {}
-      });
+      };
+      if (signal.aborted) close();
+      else signal.addEventListener("abort", close, { once: true });
     },
     cancel() {
       cleanup.forEach((c) => c());
