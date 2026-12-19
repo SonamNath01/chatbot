@@ -2525,6 +2525,13 @@ html[data-motion="reduced"] .maxi * {
   background: var(--c-bg-1);
 }
 
+@media (max-width: 1023px) {
+  .ivl-chat .c-expand {
+    display: none;
+  }
+}
+
+.ivl-chat[data-lite] .c-play,
 .ivl-chat[data-lite] .art,
 .ivl-chat[data-lite] .poster,
 .ivl-chat[data-lite] .hero,

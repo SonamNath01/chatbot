@@ -120,7 +120,7 @@ export function ChatHeader(p: {
         {p.mobile ? null : (
           <button
             type="button"
-            className="c-ib"
+            className="c-ib c-expand"
             aria-label={p.expanded ? t.mx.collapse : t.mx.expand}
             aria-pressed={p.expanded}
             onClick={p.onExpand}
