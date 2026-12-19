@@ -5,6 +5,7 @@ import { getSeatMap } from "@/lib/booking/holds";
 import { runTurn, type TurnInput } from "@/lib/bot/engine";
 import type { ChatStreamEvent, Language } from "@/lib/types";
 import { transcribeAudio } from "@/lib/voice/server";
+import { accountReply } from "./account";
 import { downloadMedia, markRead } from "./client";
 import { extractMessages, maskPhone, type Inbound } from "./inbound";
 import { appUrl, capture, deliver, links } from "./outbound";
@@ -101,6 +102,9 @@ export async function handleMessage(m: Inbound, simulated: boolean) {
       message_id: m.id,
     });
   else markRead(m.id).catch(() => {});
+
+  const own = await accountReply(m, conv);
+  if (own) return deliver(m.from, own, simulated);
 
   const turn = await toTurn(m, conv.language);
   if (typeof turn === "string") return deliver(m.from, text(turn), simulated);
