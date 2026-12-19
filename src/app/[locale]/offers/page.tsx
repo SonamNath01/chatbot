@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CopyCode } from "@/components/site/copy-code";
 import { offers } from "@/components/site/data";
-import { Container, Page } from "@/components/site/page";
+import { Icon } from "@/components/site/icons";
+import { Container, Page, PageHead } from "@/components/site/page";
 import { EmptyState } from "@/components/ui/empty-state";
 import { fmt, isLocale } from "@/lib/i18n";
 import { formatINR } from "@/lib/money";
-import type { OfferEligibility } from "@/lib/types";
+import type { OfferBenefit, OfferEligibility } from "@/lib/types";
 import { getSiteMessages, type SiteMessages } from "@/messages/site";
 
 export async function generateMetadata({
@@ -46,73 +47,83 @@ function rules(e: OfferEligibility, perUser: number | null, t: SiteMessages) {
 }
 
 const ORDER = ["bank", "weekday", "student", "combo", "promo"] as const;
+const TONES = [
+  "var(--color-amber)",
+  "var(--color-sage)",
+  "var(--color-coral)",
+  "#e8dcc8",
+  "var(--color-amber)",
+];
+
+const big = (b: OfferBenefit) =>
+  b.type === "percent"
+    ? `${b.percent}%`
+    : b.type === "bogo"
+      ? "1+1"
+      : formatINR(b.type === "flat" ? b.amountPaise : b.pricePaise, { whole: true });
 
 export default async function OffersPage({ params }: PageProps<"/[locale]/offers">) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const [t, list] = await Promise.all([getSiteMessages(locale), offers()]);
-  const groups = ORDER.map((k) => ({
+  const groups = ORDER.map((k, gi) => ({
     k,
+    tone: TONES[gi],
     items: list.filter((o) =>
       k === "student" ? o.kind === "student" || o.kind === "senior" : o.kind === k,
     ),
   })).filter((g) => g.items.length);
   return (
     <Page>
-      <Container className="pt-10 md:pt-16">
-        <p className="micro text-exit">{t.nav.offers}</p>
-        <div className="mt-4 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <h1 className="font-display text-display-xl">{t.offers.title}</h1>
-          <p className="text-ink-2 max-w-sm md:pb-4 md:text-right">{t.offers.lead}</p>
-        </div>
+      <Container>
+        <PageHead title={t.offers.title} lead={t.offers.lead} />
         {groups.length === 0 && (
-          <EmptyState art="ticket" title={t.offers.empty} className="border-rule mt-12 border" />
+          <EmptyState
+            art="ticket"
+            title={t.offers.empty}
+            className="bg-bg-1 rim mt-10 rounded-[22px]"
+          />
         )}
-        {groups.map((g, gi) => (
-          <section key={g.k} aria-labelledby={`g-${g.k}`} className="mt-16 md:mt-24">
-            <div className="border-ink flex items-baseline gap-4 border-b pb-3">
-              <span className="micro text-ink-3 tabular">{String(gi + 1).padStart(2, "0")}</span>
-              <h2 id={`g-${g.k}`} className="font-display text-display-m">
-                {t.offers.kinds[g.k]}
-              </h2>
-            </div>
-            <ul className="mt-8 grid gap-6 lg:grid-cols-2">
+        {groups.map((g) => (
+          <section key={g.k} aria-labelledby={`g-${g.k}`} className="pt-[clamp(40px,5vw,72px)]">
+            <h2 id={`g-${g.k}`} className="h2 mb-[clamp(14px,1.4vw,22px)]">
+              {t.offers.kinds[g.k]}
+            </h2>
+            <ul className="grid gap-[clamp(12px,1.2vw,22px)] lg:grid-cols-2">
               {g.items.map((o) => (
-                <li key={o.id} id={o.code} className="scroll-mt-28">
-                  <article className="bg-paper-2 target:shadow-lift relative flex h-full transition-shadow duration-300">
-                    <div className="flex min-w-0 flex-1 flex-col p-6 md:p-8">
-                      <p className="micro text-exit">{t.offers.kinds[o.kind]}</p>
-                      <h3 className="font-display mt-3 text-[32px] leading-[1.05] md:text-[38px]">
+                <li key={o.id} id={o.code} className="flex scroll-mt-24">
+                  <article
+                    style={{ "--c": g.tone } as React.CSSProperties}
+                    className="flex w-full flex-col gap-6 rounded-[22px] bg-[color-mix(in_oklab,var(--c)_10%,var(--color-bg-1))] p-[clamp(20px,2vw,32px)] shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--c)_18%,transparent)] transition-shadow duration-500 target:shadow-[inset_0_0_0_2px_var(--c)] sm:flex-row"
+                  >
+                    <span className="shrink-0 text-[clamp(52px,5vw,84px)] leading-[0.9] font-[800] tracking-[-0.05em] text-[var(--c)] [font-stretch:125%] sm:min-w-[clamp(130px,11vw,190px)]">
+                      {big(o.benefit)}
+                    </span>
+                    <div className="flex min-w-0 flex-1 flex-col">
+                      <h3 className="text-[clamp(19px,1.5vw,24px)] leading-tight font-[680] tracking-[-0.015em] [font-stretch:110%]">
                         {o.title[locale]}
                       </h3>
-                      <p className="text-ink-2 mt-3 max-w-md">{o.description[locale]}</p>
-                      <div className="border-rule-strong mt-6 border-t border-dashed pt-5">
-                        <p className="micro text-ink-3">{t.offers.eligibility}</p>
-                        <ul className="mt-3 space-y-1.5">
-                          {rules(o.eligibility, o.perUserLimit, t).map((r) => (
-                            <li key={r} className="flex gap-3 text-[15px]">
-                              <span aria-hidden className="bg-ink mt-2 block size-1.5 shrink-0" />
-                              {r}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                      <div className="mt-auto flex flex-wrap items-center gap-4 pt-6">
+                      <p className="text-fg-2 mt-2 max-w-md">{o.description[locale]}</p>
+                      <h4 className="text-fg-3 mt-5 text-[13.5px] font-[600]">
+                        {t.offers.eligibility}
+                      </h4>
+                      <ul className="mt-2 space-y-1.5">
+                        {rules(o.eligibility, o.perUserLimit, t).map((r) => (
+                          <li key={r} className="flex gap-2.5 text-[15px]">
+                            <Icon
+                              name="check"
+                              className="mt-[3px] size-4 shrink-0 text-[var(--c)]"
+                            />
+                            {r}
+                          </li>
+                        ))}
+                      </ul>
+                      <div className="mt-auto flex flex-wrap items-center gap-3 pt-6">
                         <CopyCode code={o.code} copy={t.offers.copy} copied={t.offers.copied} />
-                        {o.autoApply && <span className="micro text-go">{t.offers.auto}</span>}
+                        {o.autoApply && (
+                          <span className="text-sage text-[14px] font-[560]">{t.offers.auto}</span>
+                        )}
                       </div>
-                    </div>
-                    <div
-                      aria-hidden
-                      className="border-rule-strong relative hidden w-0 border-l-2 border-dotted sm:block"
-                    >
-                      <span className="bg-paper absolute -top-2.5 -left-2.5 size-5 rounded-full" />
-                      <span className="bg-paper absolute -bottom-2.5 -left-2.5 size-5 rounded-full" />
-                    </div>
-                    <div aria-hidden className="hidden w-16 items-center justify-center sm:flex">
-                      <span className="micro text-ink-3 rotate-180 tracking-[0.2em] [writing-mode:vertical-rl]">
-                        ADMIT · {o.code}
-                      </span>
                     </div>
                   </article>
                 </li>

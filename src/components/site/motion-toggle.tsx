@@ -27,24 +27,24 @@ export function MotionToggle({ t }: { t: SiteMessages["footer"] }) {
     () => false,
   );
   return (
-    <div role="group" aria-label={t.motion} className="flex items-center gap-2">
-      <span className="micro text-ink-3">{t.motion}</span>
-      {[false, true].map((v) => (
-        <button
-          key={String(v)}
-          type="button"
-          aria-pressed={still === v}
-          onClick={() => setStill(v)}
-          className={cn(
-            "micro h-8 rounded-xs border px-2.5 transition-colors",
-            still === v
-              ? "border-ink bg-ink text-paper"
-              : "border-rule-strong text-ink-2 hover:border-ink",
-          )}
-        >
-          {v ? t.motionStill : t.motionFull}
-        </button>
-      ))}
+    <div role="group" aria-label={t.motion} className="flex items-center gap-3">
+      <span>{t.motion}</span>
+      <span className="bg-fg/8 flex gap-0.5 rounded-full p-[3px]">
+        {[false, true].map((v) => (
+          <button
+            key={String(v)}
+            type="button"
+            aria-pressed={still === v}
+            onClick={() => setStill(v)}
+            className={cn(
+              "h-8 rounded-full px-3 text-[13px] font-[560] transition-colors",
+              still === v ? "bg-fg text-bg" : "text-fg-2 hover:text-fg",
+            )}
+          >
+            {v ? t.motionStill : t.motionFull}
+          </button>
+        ))}
+      </span>
     </div>
   );
 }

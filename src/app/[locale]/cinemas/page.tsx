@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { CinemaDirectory } from "@/components/site/cinemas/directory";
+import { CinemaCard } from "@/components/site/cinema-card";
 import { cinemas } from "@/components/site/data";
-import { directionsUrl } from "@/components/site/gujarat-map";
-import { Container, Page } from "@/components/site/page";
+import { Container, Page, PageHead } from "@/components/site/page";
 import { fmt, isLocale } from "@/lib/i18n";
 import type { FilmFormat } from "@/lib/types";
 import { getSiteMessages, tr } from "@/messages/site";
@@ -21,39 +20,42 @@ export default async function CinemasPage({ params }: PageProps<"/[locale]/cinem
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const [t, list] = await Promise.all([getSiteMessages(locale), cinemas()]);
-  const seats = new Intl.NumberFormat("en-IN");
+  const n = new Intl.NumberFormat("en-IN");
   return (
     <Page>
-      <Container className="pt-10 md:pt-16">
-        <p className="micro text-exit">{t.nav.cinemas}</p>
-        <div className="mt-4 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <h1 className="font-display text-display-xl">{t.cinemas.title}</h1>
-          <p className="text-ink-2 max-w-sm md:pb-4 md:text-right">{t.cinemas.lead}</p>
-        </div>
-        <div className="mt-12 md:mt-16">
-          <CinemaDirectory
-            locale={locale}
-            mapLabel={t.cinemas.mapLabel}
-            regions={t.cinemas.regions}
-            view={t.cinemas.view}
-            directions={t.cinemas.directions}
-            cinemas={list.map((c) => ({
-              slug: c.slug,
-              code: c.shortCode,
-              label: c.city.name[locale],
-              lat: Number(c.lat),
-              lng: Number(c.lng),
-              name: c.name,
-              address: c.address,
-              stats: `${fmt(t.cinemas.screens, { n: c.screens.length })} · ${fmt(t.cinemas.seats, { n: seats.format(c.screens.reduce((a, s) => a + s.capacity, 0)) })}`,
-              formats: [...new Set(c.screens.flatMap((s) => s.formats))]
-                .filter((f) => f !== "2d")
-                .map((f) => t.formatNames[f as FilmFormat]),
-              amenities: c.amenities.map((a) => tr(t.data, a)),
-              directions: directionsUrl(c.lat, c.lng),
-            }))}
-          />
-        </div>
+      <Container>
+        <PageHead title={t.cinemas.title} lead={t.cinemas.lead} />
+        <ul className="mt-8 grid gap-[clamp(12px,1.2vw,22px)] sm:grid-cols-2 xl:grid-cols-4">
+          {list.map((c, i) => {
+            const main = [...c.screens].sort((a, b) => b.capacity - a.capacity)[0];
+            const formats = [...new Set(c.screens.flatMap((s) => s.formats))]
+              .filter((f) => f !== "2d")
+              .map((f) => t.formatNames[f as FilmFormat]);
+            return (
+              <li
+                key={c.id}
+                className="animate-rise flex"
+                style={{ animationDelay: `${i * 60}ms` }}
+              >
+                <CinemaCard
+                  href={`/${locale}/cinemas/${c.slug}`}
+                  near={t.home.nearest}
+                  className="w-full"
+                  c={{
+                    slug: c.slug,
+                    name: c.name.replace(/^Interval /, ""),
+                    area: `${c.city.name[locale]} · ${c.address}`,
+                    citySlug: c.city.slug,
+                    features: [...formats, ...c.amenities.map((a) => tr(t.data, a))].join(" · "),
+                    layout: main?.layout ?? null,
+                    foot: t.cinemas.view,
+                    meta: `${fmt(t.cinemas.screens, { n: c.screens.length })} · ${fmt(t.cinemas.seats, { n: n.format(c.screens.reduce((a, s) => a + s.capacity, 0)) })}`,
+                  }}
+                />
+              </li>
+            );
+          })}
+        </ul>
       </Container>
     </Page>
   );

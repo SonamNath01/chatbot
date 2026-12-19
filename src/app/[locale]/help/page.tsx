@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AskButton } from "@/components/site/ask-button";
 import { cinemas, faqs } from "@/components/site/data";
-import { Container, Page } from "@/components/site/page";
+import { Icon } from "@/components/site/icons";
+import { Container, Page, PageHead } from "@/components/site/page";
 import { isLocale } from "@/lib/i18n";
 import { getSiteMessages } from "@/messages/site";
 
@@ -23,74 +24,70 @@ export default async function HelpPage({ params }: PageProps<"/[locale]/help">) 
     { id: "tickets", title: t.help.tickets, items: list.filter((f) => !AT_CINEMA.has(f.topic)) },
     { id: "cinema", title: t.help.atCinema, items: list.filter((f) => AT_CINEMA.has(f.topic)) },
   ].filter((g) => g.items.length);
-  const link =
-    "micro underline decoration-rule-strong underline-offset-4 transition-colors hover:decoration-exit";
   return (
     <Page>
-      <Container className="pt-10 md:pt-16">
-        <p className="micro text-exit">{t.nav.help}</p>
-        <div className="mt-4 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <h1 className="font-display text-display-xl">{t.help.title}</h1>
-          <p className="text-ink-2 max-w-sm md:pb-4 md:text-right">{t.help.lead}</p>
-        </div>
-
-        <div className="mt-14 grid gap-12 lg:grid-cols-12">
-          <nav aria-label={t.help.topics} className="lg:col-span-3">
-            <div className="lg:sticky lg:top-24">
-              <p className="micro text-ink-3">{t.help.topics}</p>
-              <ol className="mt-4 space-y-2">
-                {groups.map((g, i) => (
-                  <li key={g.id}>
-                    <a
-                      href={`#${g.id}`}
-                      className="font-display hover:text-exit flex gap-3 text-[24px] leading-tight"
-                    >
-                      <span className="micro text-ink-3 tabular mt-2">
-                        {String(i + 1).padStart(2, "0")}
-                      </span>
-                      {g.title}
-                    </a>
-                  </li>
-                ))}
-              </ol>
-            </div>
+      <Container>
+        <PageHead title={t.help.title} lead={t.help.lead} />
+        <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(200px,280px)_1fr] lg:gap-16">
+          <nav aria-label={t.help.topics} className="lg:sticky lg:top-24 lg:self-start">
+            <p className="text-fg-3 text-[13.5px] font-[600]">{t.help.topics}</p>
+            <ul className="mt-3 flex flex-wrap gap-2 lg:flex-col lg:items-start">
+              {groups.map((g) => (
+                <li key={g.id}>
+                  <a
+                    href={`#${g.id}`}
+                    className="bg-fg/8 hover:bg-fg/14 inline-flex h-10 items-center rounded-full px-4 text-[15px] font-[560] transition-colors"
+                  >
+                    {g.title}
+                  </a>
+                </li>
+              ))}
+            </ul>
           </nav>
 
-          <div className="lg:col-span-8 lg:col-start-5">
+          <div className="min-w-0">
             {groups.map((g) => (
               <section
                 key={g.id}
                 id={g.id}
                 aria-labelledby={`${g.id}-t`}
-                className="mb-16 scroll-mt-24"
+                className="mb-14 scroll-mt-24"
               >
-                <h2
-                  id={`${g.id}-t`}
-                  className="border-ink font-display text-display-m border-b pb-3"
-                >
+                <h2 id={`${g.id}-t`} className="h2 mb-3">
                   {g.title}
                 </h2>
                 <ul>
                   {g.items.map((f) => (
-                    <li key={f.id} className="border-rule border-b">
+                    <li key={f.id} className="shadow-[0_1px_0_var(--color-line)]">
                       <details className="group">
-                        <summary className="flex cursor-pointer list-none items-start justify-between gap-6 py-6 text-[19px] leading-snug font-medium marker:hidden md:text-[21px] [&::-webkit-details-marker]:hidden">
+                        <summary className="hover:text-fg flex cursor-pointer list-none items-start justify-between gap-6 py-5 text-[17px] leading-snug font-[600] transition-colors marker:hidden md:text-[19px] [&::-webkit-details-marker]:hidden">
                           {f.question[locale]}
-                          <span aria-hidden className="relative mt-2 size-3.5 shrink-0">
-                            <span className="bg-ink absolute inset-x-0 top-1/2 h-px -translate-y-1/2" />
-                            <span className="bg-ink absolute inset-y-0 left-1/2 w-px -translate-x-1/2 transition-transform duration-300 group-open:scale-y-0" />
+                          <span
+                            aria-hidden
+                            className="bg-fg/8 grid size-8 shrink-0 place-items-center rounded-full transition-transform duration-400 ease-[var(--ease-out)] group-open:rotate-45"
+                          >
+                            <svg
+                              viewBox="0 0 24 24"
+                              className="size-4"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                            >
+                              <path d="M12 5v14M5 12h14" />
+                            </svg>
                           </span>
                         </summary>
-                        <div className="max-w-2xl pb-7">
-                          <p className="text-body-l text-ink-2 leading-relaxed">
+                        <div className="max-w-2xl pb-6">
+                          <p className="text-fg-2 text-[16px] leading-relaxed">
                             {f.answer[locale]}
                           </p>
                           <AskButton
                             text={f.question[locale]}
-                            className={`${link} mt-5 inline-flex items-center gap-2`}
+                            className="text-amber mt-4 inline-flex items-center gap-1.5 text-[14.5px] font-[600] transition-[gap] hover:gap-2.5"
                           >
-                            <span aria-hidden className="bg-exit size-1.5" />
-                            {t.help.ask} →
+                            {t.help.ask}
+                            <Icon name="arrow" className="size-4" />
                           </AskButton>
                         </div>
                       </details>
@@ -102,28 +99,26 @@ export default async function HelpPage({ params }: PageProps<"/[locale]/help">) 
 
             <section
               aria-labelledby="stuck"
-              className="bg-house text-house-ink p-8 md:p-12"
-              data-house="down"
+              className="bg-bg-1 rim rounded-[22px] p-[clamp(24px,3vw,44px)]"
             >
-              <h2 id="stuck" className="font-display text-display-m">
+              <h2 id="stuck" className="h2">
                 {t.help.stillStuck}
               </h2>
-              <p className="text-house-ink/80 mt-3 max-w-lg">{t.help.stillStuckBody}</p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <AskButton className="bg-exit hover:bg-exit-ink inline-flex h-11 items-center rounded-xs px-5 text-[15px] font-medium text-white transition-colors">
-                  {t.help.openChat}
-                </AskButton>
-              </div>
-              <p className="micro text-house-ink-3 mt-10">{t.help.call}</p>
-              <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+              <p className="text-fg-2 mt-2 max-w-lg">{t.help.stillStuckBody}</p>
+              <AskButton className="bg-fg mt-6 inline-flex h-12 items-center gap-2.5 rounded-full px-6 text-[15.5px] font-[620] text-[#0d0c0b] transition-[background-color,transform] hover:bg-white active:scale-[0.96]">
+                <Icon name="chat" />
+                {t.help.openChat}
+              </AskButton>
+              <p className="text-fg-3 mt-8 text-[13.5px] font-[600]">{t.help.call}</p>
+              <ul className="mt-3 grid gap-2 sm:grid-cols-2">
                 {cins.map((c) => (
                   <li key={c.id}>
                     <a
                       href={`tel:${c.phone.replace(/\s/g, "")}`}
-                      className="group flex items-baseline gap-3"
+                      className="hover:bg-fg/6 -mx-3 flex items-center justify-between gap-3 rounded-[12px] px-3 py-2.5 transition-colors"
                     >
-                      <span className="micro text-exit">{c.shortCode}</span>
-                      <span className="tabular font-mono group-hover:underline">{c.phone}</span>
+                      <span className="text-fg-2">{c.name.replace(/^Interval /, "")}</span>
+                      <span className="font-[600] tabular-nums">{c.phone}</span>
                     </a>
                   </li>
                 ))}

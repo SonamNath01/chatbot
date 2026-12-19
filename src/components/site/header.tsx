@@ -2,16 +2,23 @@
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { cn } from "@/components/ui/cn";
 import { useStillCut } from "@/components/ui/use-reduced-motion";
 import { LOCALE_COOKIE, LOCALES, type Locale } from "@/lib/i18n/config";
-import { ease, spring } from "@/lib/motion";
+import { ease } from "@/lib/motion";
 import type { SiteMessages } from "@/messages/site";
 import { setCity, useCity } from "./city";
+import { Icon } from "./icons";
 import { Wordmark } from "./wordmark";
 
 const FULL: Record<Locale, string> = { en: "English", gu: "ગુજરાતી", hi: "हिन्दी" };
+const SHORT: Record<Locale, string> = { en: "EN", gu: "ગુ", hi: "हि" };
+
+const onScroll = (cb: () => void) => {
+  addEventListener("scroll", cb, { passive: true });
+  return () => removeEventListener("scroll", cb);
+};
 
 export function Header({
   locale,
@@ -24,7 +31,12 @@ export function Header({
 }) {
   const pathname = usePathname() ?? `/${locale}`;
   const rest = pathname.replace(/^\/(en|gu|hi)(?=\/|$)/, "");
-  const light = /^\/(book|bookings|pay)(\/|$)/.test(rest);
+  const booking = /^\/(book|bookings|pay)(\/|$)/.test(rest);
+  const scrolled = useSyncExternalStore(
+    onScroll,
+    () => scrollY > 24,
+    () => false,
+  );
   const [menu, setMenu] = useState(false);
   const [menuPath, setMenuPath] = useState(pathname);
   if (menuPath !== pathname) {
@@ -38,40 +50,38 @@ export function Header({
     { href: "/help", label: t.help },
   ];
   const active = (href: string) => rest === href || rest.startsWith(`${href}/`);
+  const solid = booking || scrolled;
 
   return (
-    <header className="sticky top-0 z-50 border-b border-[var(--line)] bg-[var(--bg)] transition-colors duration-[900ms]">
-      <div className="mx-auto flex h-14 max-w-[1440px] items-center gap-6 px-5 md:h-16 md:px-10 xl:px-16">
-        <Link href={`/${locale}`} className="-mx-1 rounded-xs px-1" aria-label="Interval, home">
-          <Wordmark className="text-[26px] md:text-[30px]" />
+    <>
+      <header
+        data-solid={solid || undefined}
+        className={cn(
+          "gutter group/bar z-40 flex h-[60px] items-center gap-1.5 transition-[background-color,box-shadow,backdrop-filter] duration-400 lg:h-[68px] lg:gap-7",
+          booking ? "sticky top-0" : "fixed inset-x-0 top-0",
+          solid && "material shadow-[0_1px_0_var(--color-line)]",
+          "before:pointer-events-none before:absolute before:inset-[0_0_-40px] before:-z-10 before:bg-[linear-gradient(rgb(10_10_9/0.55),rgb(10_10_9/0))] before:transition-opacity before:duration-400 data-solid:before:opacity-0",
+        )}
+      >
+        <Link
+          href={`/${locale}`}
+          className="-mx-1.5 rounded-[10px] px-1.5 py-1.5 transition-transform active:scale-95"
+          aria-label="Interval, home"
+        >
+          <Wordmark className="text-[19px] lg:text-[21px]" />
         </Link>
 
-        {!light && (
-          <nav aria-label={t.primary} className="ml-6 hidden lg:block">
-            <ul className="flex items-center gap-1">
+        {!booking && (
+          <nav aria-label={t.primary} className="hidden lg:block">
+            <ul className="flex gap-1">
               {links.map((l) => (
                 <li key={l.href}>
                   <Link
                     href={`/${locale}${l.href}`}
                     aria-current={active(l.href) ? "page" : undefined}
-                    className={cn(
-                      "group relative flex h-10 items-center gap-2 rounded-xs px-3 text-[15px] transition-colors",
-                      active(l.href) ? "text-[var(--fg)]" : "text-ink-2 hover:text-[var(--fg)]",
-                    )}
+                    className="text-fg-2 hover:text-fg aria-[current=page]:bg-fg/10 aria-[current=page]:text-fg flex h-9 items-center rounded-full px-3.5 text-[15px] font-[540] transition-colors"
                   >
-                    {active(l.href) && (
-                      <motion.span
-                        layoutId="nav-mark"
-                        aria-hidden
-                        className="bg-exit block size-1.5"
-                        transition={spring.press}
-                      />
-                    )}
                     {l.label}
-                    <span
-                      aria-hidden
-                      className="absolute inset-x-3 bottom-1.5 h-px origin-left scale-x-0 bg-current transition-transform duration-300 ease-[var(--ease-out)] group-hover:scale-x-100"
-                    />
                   </Link>
                 </li>
               ))}
@@ -79,39 +89,44 @@ export function Header({
           </nav>
         )}
 
-        <div className="ml-auto flex items-center gap-1 md:gap-2">
-          {!light && <CityPicker t={t} cities={cities} className="hidden sm:flex" />}
-          <LanguageSwitch
-            locale={locale}
-            rest={rest}
-            label={t.language}
-            className={cn(light ? "flex" : "hidden md:flex")}
-          />
-          {!light && (
+        <span className="flex-1" />
+
+        {!booking && <CityPicker t={t} cities={cities} />}
+        <LanguageSwitch
+          locale={locale}
+          rest={rest}
+          label={t.language}
+          className={booking ? "flex" : "hidden lg:flex"}
+        />
+        {!booking && (
+          <>
+            <Link
+              href={`/${locale}/movies`}
+              aria-label={t.search}
+              className="hover:bg-fg/10 hidden size-11 place-items-center rounded-full transition-[background-color,transform] active:scale-90 sm:grid"
+            >
+              <Icon name="search" className="size-[22px]" />
+            </Link>
             <Link
               href={`/${locale}/bookings`}
-              className="text-ink-2 hidden h-10 items-center rounded-xs px-3 text-[15px] transition-colors hover:text-[var(--fg)] xl:flex"
+              aria-label={t.bookings}
+              className="hover:bg-fg/10 hidden size-11 place-items-center rounded-full transition-[background-color,transform] active:scale-90 sm:grid"
             >
-              {t.bookings}
+              <Icon name="user" className="size-[22px]" />
             </Link>
-          )}
-          {!light && (
             <button
               type="button"
               onClick={() => setMenu(true)}
               aria-expanded={menu}
               aria-controls="site-menu"
-              className="-mr-2 flex h-11 items-center gap-3 rounded-xs px-2 lg:hidden"
+              aria-label={t.menu}
+              className="hover:bg-fg/10 -mr-2 grid size-11 place-items-center rounded-full transition-[background-color,transform] active:scale-90 lg:hidden"
             >
-              <span className="micro">{t.menu}</span>
-              <span aria-hidden className="flex w-5 flex-col gap-[5px]">
-                <span className="h-px w-full bg-current" />
-                <span className="h-px w-3/5 bg-current" />
-              </span>
+              <Icon name="menu" className="size-6" />
             </button>
-          )}
-        </div>
-      </div>
+          </>
+        )}
+      </header>
       <MobileMenu
         open={menu}
         onClose={() => setMenu(false)}
@@ -122,18 +137,16 @@ export function Header({
         active={active}
         cities={cities}
       />
-    </header>
+    </>
   );
 }
 
 function CityPicker({
   t,
   cities,
-  className,
 }: {
   t: SiteMessages["nav"];
   cities: { slug: string; name: string }[];
-  className?: string;
 }) {
   const city = useCity();
   const [open, setOpen] = useState(false);
@@ -156,39 +169,30 @@ function CityPicker({
     };
   }, [open]);
   return (
-    <div ref={ref} className={cn("relative", className)}>
+    <div ref={ref} className="relative">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-haspopup="listbox"
         aria-label={`${t.city}: ${current?.name ?? t.allCities}`}
-        className="hover:bg-paper-3 house:hover:bg-house-2 flex h-10 items-center gap-2 rounded-xs px-3 transition-colors"
+        className="bg-fg/8 hover:bg-fg/14 flex h-10 max-w-[44vw] items-center gap-1.5 rounded-full pr-3.5 pl-3 text-[15px] font-[560] transition-[background-color,transform] active:scale-95"
       >
-        <PinIcon />
-        <span className="micro">{current?.name ?? t.allCities}</span>
-        <motion.svg
-          aria-hidden
-          viewBox="0 0 10 10"
-          className="size-2.5"
-          animate={{ rotate: open ? 180 : 0 }}
-          transition={spring.press}
-        >
-          <path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.2" />
-        </motion.svg>
+        <Icon name="pin" className="text-fg-2 size-[18px] shrink-0" />
+        <span className="truncate">{current?.name ?? t.allCities}</span>
       </button>
       <AnimatePresence>
         {open && (
           <motion.ul
             role="listbox"
             aria-label={t.chooseCity}
-            initial={still ? { opacity: 0 } : { opacity: 0, y: -6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: still ? 0 : -4 }}
-            transition={{ duration: 0.18, ease: ease.out }}
-            className="shadow-float absolute top-full right-0 mt-2 w-56 border border-[var(--line)] bg-[var(--bg)] py-2"
+            initial={still ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: still ? 0 : -6, scale: still ? 1 : 0.98 }}
+            transition={{ duration: 0.3, ease: ease.out }}
+            className="material absolute top-full right-0 mt-2 w-60 origin-top-right rounded-[18px] p-1.5 shadow-[inset_0_0_0_1px_var(--color-line-2),0_18px_50px_rgb(0_0_0/0.45)]"
           >
-            <li className="micro text-ink-3 px-4 pt-1 pb-2">{t.chooseCity}</li>
+            <li className="text-fg-3 px-3 pt-2 pb-1.5 text-[13px] font-[560]">{t.chooseCity}</li>
             {[{ slug: "", name: t.allCities }, ...cities].map((c) => (
               <li key={c.slug || "all"}>
                 <button
@@ -199,10 +203,10 @@ function CityPicker({
                     setCity(c.slug);
                     setOpen(false);
                   }}
-                  className="hover:bg-paper-2 house:hover:bg-house-2 flex w-full items-center justify-between px-4 py-2.5 text-left text-[15px] transition-colors"
+                  className="hover:bg-fg/10 flex h-11 w-full items-center justify-between rounded-[12px] px-3 text-left text-[15px] transition-colors"
                 >
                   {c.name}
-                  {city === c.slug && <span aria-hidden className="bg-exit size-1.5" />}
+                  {city === c.slug && <Icon name="check" className="text-amber size-[18px]" />}
                 </button>
               </li>
             ))}
@@ -217,18 +221,19 @@ function LanguageSwitch({
   locale,
   rest,
   label,
+  full,
   className,
 }: {
   locale: Locale;
   rest: string;
   label: string;
+  full?: boolean;
   className?: string;
 }) {
   return (
-    <ul aria-label={label} className={cn("items-center", className)}>
-      {LOCALES.map((l, i) => (
-        <li key={l} className="flex items-center">
-          {i > 0 && <span aria-hidden className="bg-rule-strong house:bg-house-3 h-3 w-px" />}
+    <ul aria-label={label} className={cn("bg-fg/8 gap-0.5 rounded-full p-[3px]", className)}>
+      {LOCALES.map((l) => (
+        <li key={l} className="flex">
           <Link
             href={`/${l}${rest}`}
             onClick={() => {
@@ -236,16 +241,15 @@ function LanguageSwitch({
             }}
             hrefLang={l}
             lang={l}
-            aria-label={l === "en" ? FULL.en : undefined}
+            aria-label={full ? undefined : FULL[l]}
             aria-current={l === locale ? "true" : undefined}
             className={cn(
-              "flex h-10 items-center justify-center rounded-xs px-2.5 text-[14px] transition-colors",
-              l === locale
-                ? "font-semibold text-[var(--fg)]"
-                : "text-ink-3 house:text-house-ink-3 hover:text-[var(--fg)]",
+              "flex h-[34px] min-w-9 items-center justify-center rounded-full px-2.5 text-[14px] font-[560] transition-colors",
+              l === locale ? "bg-fg text-bg" : "text-fg-2 hover:text-fg",
+              full && "h-10 px-4 text-[15px]",
             )}
           >
-            {l === "en" ? "EN" : FULL[l]}
+            {full ? FULL[l] : SHORT[l]}
           </Link>
         </li>
       ))}
@@ -274,6 +278,7 @@ function MobileMenu({
 }) {
   const still = useStillCut();
   const ref = useRef<HTMLDivElement>(null);
+  const city = useCity();
   useEffect(() => {
     if (!open) return;
     const prev = document.activeElement as HTMLElement | null;
@@ -287,6 +292,7 @@ function MobileMenu({
       prev?.focus?.();
     };
   }, [open, onClose]);
+  const items = [{ href: "", label: t.home }, ...links, { href: "/bookings", label: t.bookings }];
   return (
     <AnimatePresence>
       {open && (
@@ -296,115 +302,83 @@ function MobileMenu({
           role="dialog"
           aria-modal="true"
           aria-label={t.menu}
-          className="bg-paper text-ink fixed inset-0 z-[65] flex flex-col lg:hidden"
-          initial={still ? { opacity: 0 } : { clipPath: "inset(0 0 100% 0)" }}
-          animate={still ? { opacity: 1 } : { clipPath: "inset(0 0 0% 0)" }}
-          exit={still ? { opacity: 0 } : { clipPath: "inset(0 0 100% 0)" }}
-          transition={{ duration: still ? 0.12 : 0.5, ease: ease.reel }}
+          className="text-fg fixed inset-0 z-[65] flex flex-col bg-[rgb(10_10_9/0.86)] backdrop-blur-[28px] backdrop-saturate-150 lg:hidden"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: still ? 0.12 : 0.35, ease: ease.out }}
         >
-          <div className="border-rule flex h-14 items-center justify-between border-b px-5">
-            <Wordmark className="text-[26px]" />
+          <div className="gutter flex h-[60px] shrink-0 items-center justify-between">
+            <Wordmark className="text-[19px]" />
             <button
               type="button"
               onClick={onClose}
-              className="-mr-2 flex h-11 items-center gap-3 px-2"
+              aria-label={t.closeMenu}
+              className="bg-fg/10 -mr-1 grid size-11 place-items-center rounded-full transition-transform active:scale-90"
             >
-              <span className="micro">{t.closeMenu}</span>
-              <svg aria-hidden viewBox="0 0 16 16" className="size-4">
-                <path d="M3 3l10 10M13 3L3 13" stroke="currentColor" strokeWidth="1.2" />
-              </svg>
+              <Icon name="close" className="size-[22px]" />
             </button>
           </div>
-          <nav aria-label={t.primary} className="flex-1 overflow-y-auto px-5 pt-6">
-            <ol>
-              {[
-                { href: "", label: t.home },
-                ...links,
-                { href: "/bookings", label: t.bookings },
-              ].map((l, i) => (
-                <motion.li
-                  key={l.href}
-                  className="border-rule border-b"
-                  initial={still ? false : { opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.15 + i * 0.04, duration: 0.4, ease: ease.out }}
-                >
-                  <Link
-                    href={`/${locale}${l.href}`}
-                    aria-current={(l.href ? active(l.href) : rest === "") ? "page" : undefined}
-                    className="flex items-baseline gap-4 py-4"
+          <nav aria-label={t.primary} className="gutter flex-1 overflow-y-auto pt-6">
+            <ul className="flex flex-col gap-1">
+              {items.map((l, i) => {
+                const on = l.href ? active(l.href) : rest === "";
+                return (
+                  <motion.li
+                    key={l.href}
+                    initial={still ? false : { opacity: 0, y: 14 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.06 + i * 0.045, duration: 0.6, ease: ease.out }}
                   >
-                    <span className="micro text-ink-3 tabular w-6">
-                      {String(i + 1).padStart(2, "0")}
-                    </span>
-                    <span className="font-display text-[40px] leading-none">{l.label}</span>
-                    {(l.href ? active(l.href) : rest === "") && (
-                      <span aria-hidden className="bg-exit ml-auto size-2 self-center" />
-                    )}
-                  </Link>
-                </motion.li>
-              ))}
-            </ol>
+                    <Link
+                      href={`/${locale}${l.href}`}
+                      aria-current={on ? "page" : undefined}
+                      className={cn(
+                        "flex items-center justify-between py-2.5 text-[34px] leading-tight font-[780] tracking-[-0.03em] [font-stretch:118%] transition-colors",
+                        on ? "text-fg" : "text-fg-2 active:text-fg",
+                      )}
+                    >
+                      {l.label}
+                      {on && <span aria-hidden className="bg-amber size-2 rounded-full" />}
+                    </Link>
+                  </motion.li>
+                );
+              })}
+            </ul>
           </nav>
-          <div className="border-rule flex flex-col gap-4 border-t px-5 pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+          <div className="gutter flex flex-col gap-5 pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-[0_-1px_0_var(--color-line)]">
             <div>
-              <p className="micro text-ink-3">{t.city}</p>
-              <CityChips t={t} cities={cities} />
+              <p className="text-fg-3 text-[13.5px] font-[560]">{t.city}</p>
+              <div className="no-scrollbar -mx-[var(--gutter)] mt-2.5 flex gap-2 overflow-x-auto px-[var(--gutter)]">
+                {[{ slug: "", name: t.allCities }, ...cities].map((c) => (
+                  <button
+                    key={c.slug || "all"}
+                    type="button"
+                    aria-pressed={city === c.slug}
+                    onClick={() => setCity(c.slug)}
+                    className={cn(
+                      "h-10 shrink-0 rounded-full px-4 text-[15px] font-[560] transition-colors",
+                      city === c.slug ? "bg-fg text-bg" : "bg-fg/8 text-fg-2",
+                    )}
+                  >
+                    {c.name}
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="flex items-center justify-between">
-              <p className="micro text-ink-3">{t.language}</p>
+            <div>
+              <p className="text-fg-3 text-[13.5px] font-[560]">{t.language}</p>
               <LanguageSwitch
                 locale={locale}
                 rest={rest}
                 label={t.language}
-                className="-mr-2 flex"
+                full
+                className="mt-2.5 inline-flex"
               />
             </div>
           </div>
         </motion.div>
       )}
     </AnimatePresence>
-  );
-}
-
-function CityChips({
-  t,
-  cities,
-}: {
-  t: SiteMessages["nav"];
-  cities: { slug: string; name: string }[];
-}) {
-  const city = useCity();
-  return (
-    <div className="mt-2 flex flex-wrap gap-2">
-      {[{ slug: "", name: t.allCities }, ...cities].map((c) => (
-        <button
-          key={c.slug || "all"}
-          type="button"
-          aria-pressed={city === c.slug}
-          onClick={() => setCity(c.slug)}
-          className={cn(
-            "h-9 rounded-xs border px-3 text-sm transition-colors",
-            city === c.slug ? "border-ink bg-ink text-paper" : "border-rule-strong",
-          )}
-        >
-          {c.name}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function PinIcon() {
-  return (
-    <svg aria-hidden viewBox="0 0 12 14" className="h-3.5 w-3">
-      <path
-        d="M6 13s4.5-4.2 4.5-7.4A4.5 4.5 0 0 0 1.5 5.6C1.5 8.8 6 13 6 13z"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.1"
-      />
-      <circle cx="6" cy="5.6" r="1.5" fill="currentColor" />
-    </svg>
   );
 }

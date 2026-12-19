@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { Icon } from "./icons";
 
 export function CopyCode({ code, copy, copied }: { code: string; copy: string; copied: string }) {
   const [done, setDone] = useState(false);
@@ -11,13 +12,14 @@ export function CopyCode({ code, copy, copied }: { code: string; copy: string; c
         setDone(true);
         setTimeout(() => setDone(false), 1600);
       }}
-      className="group border-ink hover:bg-ink hover:text-paper inline-flex h-10 items-center gap-3 rounded-xs border border-dashed pr-1 pl-3 transition-colors"
+      className="bg-fg/8 hover:bg-fg/14 inline-flex h-11 items-center gap-3 rounded-full pr-1.5 pl-4 transition-[background-color,transform] active:scale-95"
     >
-      <span className="font-mono text-[15px] tracking-[0.12em]">{code}</span>
+      <span className="text-[15px] font-[650] tracking-[0.06em]">{code}</span>
       <span
         aria-live="polite"
-        className="micro bg-ink text-paper group-hover:bg-paper group-hover:text-ink rounded-xs px-2 py-1 transition-colors"
+        className="bg-fg text-bg inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-[620]"
       >
+        {done && <Icon name="check" className="size-3.5" />}
         {done ? copied : copy}
       </span>
     </button>
