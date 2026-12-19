@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { fulfilPayment, markPaymentFailed } from "@/lib/booking/fulfil";
 import { testGatewayEnabled } from "@/lib/booking/gateway";
+import { isShareOrder } from "@/lib/booking/orders";
 import { signBookingAccess } from "@/lib/booking/tickets";
 import { HttpError, ok, parseJson, rateLimit, route } from "@/lib/http";
 
@@ -26,5 +27,6 @@ export const POST = route(async (req: Request) => {
   });
   if (r.status === "unknown_order")
     throw new HttpError(404, "UNKNOWN_ORDER", "We couldn't find that order.");
+  if (await isShareOrder(orderId)) return ok({ status: r.status });
   return ok({ ...r, accessToken: signBookingAccess(r.bookingId) });
 });

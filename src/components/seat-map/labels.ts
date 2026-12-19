@@ -27,6 +27,26 @@ export interface SeatMapLabels {
   seatMapLabel: string;
   seatAria: string;
   seatStates: Record<"available" | "selected" | "held" | "booked" | "blocked", string>;
+  legendRecliner: string;
+  legendCouple: string;
+  legendCompanion: string;
+  rowBest: string;
+  undo: string;
+  clear: string;
+  undone: string;
+  cleared: string;
+  priceFilter: string;
+  priceAny: string;
+  priceUpTo: string;
+  overview: string;
+  deal: Record<string, string>;
+  details: string;
+  hints: Record<string, string>;
+  viewFromSeat: string;
+  viewTitle: string;
+  viewNote: string;
+  close: string;
+  keys: string;
 }
 
 export const DEFAULT_LABELS: SeatMapLabels = {
@@ -70,6 +90,35 @@ export const DEFAULT_LABELS: SeatMapLabels = {
     booked: "booked",
     blocked: "not available",
   },
+  legendRecliner: "Recliner",
+  legendCouple: "Couple seat",
+  legendCompanion: "Companion",
+  rowBest: "Best {count} in row {row}",
+  undo: "Undo",
+  clear: "Clear",
+  undone: "Removed {seat}",
+  cleared: "Seats cleared",
+  priceFilter: "Price",
+  priceAny: "Any price",
+  priceUpTo: "Up to {price}",
+  overview: "Hall overview. Tap to move there.",
+  deal: {
+    last_minute: "Last-minute deal: {pct}% off every seat",
+    quiet: "Quiet show: {pct}% off every seat",
+  },
+  details: "Seat details",
+  hints: {
+    great_view: "Great view",
+    close_to_screen: "Close to the screen",
+    back_row: "Back row",
+    aisle: "On the aisle",
+    side: "Side view",
+  },
+  viewFromSeat: "View from seat",
+  viewTitle: "The view from {seat}",
+  viewNote: "A drawing of the screen from this seat, worked out from where it sits in the hall.",
+  close: "Close",
+  keys: "Arrows move · Space picks · Enter continues",
 };
 
 export const fill = (s: string, v: Record<string, string | number>) =>

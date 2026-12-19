@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { intervalAt } from "@/lib/booking/config";
 import { fmt, type Locale } from "@/lib/i18n";
 import { stagger } from "@/lib/motion";
 import type { PriceBreakdown } from "@/lib/types";
@@ -10,10 +11,11 @@ import type { BookingMessages } from "@/messages/booking";
 import { cn, EmptyState, Field, toast, useStillCut, type ButtonState } from "@/components/ui";
 import { Counter } from "./counter";
 import { CountUp } from "./count-up";
-import { inr, mmss, type ShowInfo } from "./format";
+import { inr, showTime, type ShowInfo } from "./format";
 import { HoldTimer } from "./hold-timer";
 import { raiseHouseLights } from "./house-lights";
 import { PaymentSheet, type PendingPayment } from "./payment-sheet";
+import { ReviewSheet, type Method, type PayOptions } from "./review-sheet";
 import { BookBar, FilmMini, Spill } from "./seat-picker";
 
 export interface FnbItem {
@@ -27,6 +29,14 @@ export interface FnbItem {
 export interface OfferChip {
   code: string;
   title: string;
+}
+export interface CheckoutOptions extends PayOptions {
+  otp: boolean;
+  preShowMinutes: number;
+}
+interface Upgrades {
+  recliner: { seatIds: string[]; labels: string[]; extraPaise: number } | null;
+  quieter: { showId: string; startsAt: string; percent: number } | null;
 }
 interface Quote {
   breakdown: PriceBreakdown;
@@ -48,6 +58,8 @@ const post = async <T,>(url: string, body: unknown) => {
 const PHONE = /^(?:\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const EXPIRED = new Set(["NO_SEATS_HELD", "HOLD_EXPIRED"]);
+const GSTIN = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
+const SAVED = "mc.checkout.details";
 
 function Section({
   title,
@@ -92,12 +104,14 @@ export function Checkout({
   t,
   fnb,
   offers,
+  options,
 }: {
   show: ShowInfo;
   locale: Locale;
   t: BookingMessages;
   fnb: FnbItem[];
   offers: OfferChip[];
+  options: CheckoutOptions;
 }) {
   const c = t.checkout;
   const router = useRouter();
@@ -114,7 +128,26 @@ export function Checkout({
   const [pay, setPay] = useState<ButtonState>("idle");
   const [pending, setPending] = useState<PendingPayment | null>(null);
   const [reload, setReload] = useState(0);
+  const [otp, setOtp] = useState<{
+    phase: "idle" | "sent" | "verified";
+    code: string;
+    devCode?: string;
+    error?: string | null;
+    busy?: boolean;
+    resume?: boolean;
+  }>({ phase: "idle", code: "" });
+  const [remember, setRemember] = useState(false);
+  const [biz, setBiz] = useState({ on: false, company: "", gstin: "" });
+  const [pickup, setPickup] = useState<"arrival" | "interval">("arrival");
+  const [terms, setTerms] = useState(false);
+  const [review, setReview] = useState(false);
+  const [payFailed, setPayFailed] = useState(false);
+  const [upiFor, setUpiFor] = useState<PendingPayment | null>(null);
+  const [upgrades, setUpgrades] = useState<Upgrades | null>(null);
+  const [upgrading, setUpgrading] = useState(false);
   const phoneRef = useRef<HTMLInputElement>(null);
+  const otpRef = useRef<HTMLInputElement>(null);
+  const gstinRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   const seatsHref = `/${locale}/book/${show.id}`;
 
@@ -157,6 +190,25 @@ export function Checkout({
     };
   }, [order, reload]);
 
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      try {
+        const saved = JSON.parse(localStorage.getItem(SAVED) ?? "null") as typeof contact | null;
+        if (!saved) return;
+        setContact({ phone: saved.phone ?? "", email: saved.email ?? "", name: saved.name ?? "" });
+        setRemember(true);
+      } catch {}
+    });
+    return () => clearTimeout(timer);
+  }, []);
+
+  const loadUpgrades = useCallback(() => {
+    post<Upgrades>("/api/checkout/upgrades", { showId: show.id })
+      .then((r) => r.ok && setUpgrades(r.json))
+      .catch(() => {});
+  }, [show.id]);
+  useEffect(loadUpgrades, [loadUpgrades]);
+
   const phoneOk = PHONE.test(contact.phone.trim());
   const emailOk = EMAIL.test(contact.email.trim());
   const phoneErr =
@@ -191,23 +243,65 @@ export function Checkout({
     (dismissed = false) => {
       if (pay === "success") return;
       setPending(null);
+      setUpiFor(null);
       setPay("idle");
       setReload((n) => n + 1);
-      const left = quote ? new Date(quote.holdExpiresAt).getTime() - Date.now() : 0;
-      toast({
-        title: dismissed ? c.payDismissed : fmt(c.payFailed, { time: mmss(left) }),
-        tone: dismissed ? "neutral" : "error",
-      });
+      if (dismissed) return toast({ title: c.payDismissed, tone: "neutral" });
+      setPayFailed(true);
+      setReview(true);
     },
-    [quote, c, pay],
+    [c, pay],
   );
 
-  const submit = async () => {
+  const sendCode = async () => {
+    setOtp((o) => ({ ...o, busy: true, error: null }));
+    const r = await post<{ devCode?: string }>("/api/booking-otp/send", {
+      phone: contact.phone,
+    }).catch(() => null);
+    if (!r?.ok) {
+      setOtp((o) => ({ ...o, busy: false, error: r?.json.error?.message ?? c.loadError }));
+      return;
+    }
+    setOtp((o) => ({ ...o, phase: "sent", code: "", devCode: r.json.devCode, busy: false }));
+    setTimeout(() => otpRef.current?.focus(), 50);
+  };
+
+  const verifyCode = async () => {
+    if (!/^\d{6}$/.test(otp.code)) return otpRef.current?.focus();
+    setOtp((o) => ({ ...o, busy: true, error: null }));
+    const r = await post("/api/booking-otp/verify", { phone: contact.phone, code: otp.code }).catch(
+      () => null,
+    );
+    if (!r?.ok) {
+      const code = r?.json.error?.code;
+      setOtp((o) => ({
+        ...o,
+        busy: false,
+        error:
+          code === "OTP_EXPIRED" ? c.otpExpired : code === "OTP_WRONG" ? c.otpWrong : c.loadError,
+      }));
+      return;
+    }
+    const resume = otp.resume;
+    setOtp({ phase: "verified", code: "" });
+    if (resume) setReview(true);
+  };
+
+  const gstinOk = !biz.on || (biz.company.trim().length > 1 && GSTIN.test(biz.gstin));
+  const submit = () => {
     setTouched((x) => ({ ...x, submit: true }));
     if (!contact.phone && !contact.email) return phoneRef.current?.focus();
     if (contact.phone && !phoneOk) return phoneRef.current?.focus();
     if (contact.email && !emailOk) return emailRef.current?.focus();
-    setPay("loading");
+    if (!gstinOk) return gstinRef.current?.focus();
+    if (!terms) return document.getElementById("bk-terms")?.focus();
+    if (options.otp && contact.phone && otp.phase !== "verified" && otp.phase === "sent")
+      return otpRef.current?.focus();
+    setPayFailed(false);
+    setReview(true);
+  };
+
+  const start = async (method: Method, shares: number) => {
     const r = await post<PendingPayment>("/api/checkout", {
       ...order,
       offerCode: quote?.offerError ? null : code,
@@ -217,14 +311,68 @@ export function Checkout({
         name: contact.name || null,
       },
       language: locale,
+      payMode: method === "upi" ? "online" : method,
+      shares: method === "split" ? shares : undefined,
+      business: biz.on
+        ? { company: biz.company.trim(), gstin: biz.gstin.trim().toUpperCase() }
+        : null,
+      fnbPickup: fnbLines.length ? pickup : null,
     }).catch(() => null);
     if (!r?.ok) {
-      setPay("idle");
-      if (r && EXPIRED.has(r.json.error?.code ?? "")) return setState("expired");
-      return toast({ title: r?.json.error?.message ?? c.loadError, tone: "error" });
+      const err = r?.json.error?.code ?? "";
+      if (r && EXPIRED.has(err)) return setState("expired");
+      if (err === "OTP_REQUIRED") {
+        setReview(false);
+        setOtp({ phase: "idle", code: "", resume: true });
+        toast({ title: c.otpNeeded, tone: "warning" });
+        await sendCode();
+        return;
+      }
+      return void toast({
+        title: err === "LIMIT_REACHED" ? c.limitReached : (r?.json.error?.message ?? c.loadError),
+        tone: "error",
+      });
     }
-    setPending(r.json);
+    try {
+      if (remember) localStorage.setItem(SAVED, JSON.stringify(contact));
+      else localStorage.removeItem(SAVED);
+    } catch {}
     setReload((n) => n + 1);
+    if (method === "counter" || method === "split") {
+      setPay("success");
+      router.push(
+        `/${locale}/bookings/${r.json.bookingId}?t=${encodeURIComponent(r.json.accessToken)}`,
+      );
+      return;
+    }
+    setPay("loading");
+    if (method === "upi") return setUpiFor(r.json);
+    setReview(false);
+    setPending(r.json);
+  };
+
+  const upgrade = async () => {
+    const rec = upgrades?.recliner;
+    if (!rec || !b) return;
+    setUpgrading(true);
+    const old = b.seats.map((s) => s.seatId);
+    const json = (body: unknown, method: string) =>
+      fetch("/api/holds", {
+        method,
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    await json({ showId: show.id }, "DELETE").catch(() => null);
+    const r = await json({ showId: show.id, seatIds: rec.seatIds }, "POST").catch(() => null);
+    if (r?.ok)
+      toast({ title: fmt(c.upgradeDone, { seats: rec.labels.join(", ") }), tone: "success" });
+    else {
+      await json({ showId: show.id, seatIds: old }, "POST").catch(() => null);
+      toast({ title: c.upgradeFailed, tone: "warning" });
+    }
+    setUpgrading(false);
+    setReload((n) => n + 1);
+    loadUpgrades();
   };
 
   const qtyCounter = (item: FnbItem) => (
@@ -265,6 +413,7 @@ export function Checkout({
       className="bk-cta"
       disabled={!b || state !== "ready"}
       aria-busy={pay === "loading" || undefined}
+      aria-describedby={touched.submit && !terms ? "bk-terms-err" : undefined}
       onClick={pay === "idle" ? submit : undefined}
     >
       {pay === "loading" ? (
@@ -348,7 +497,78 @@ export function Checkout({
                 </li>
               ))}
             </ul>
+            <AnimatePresence initial={false}>
+              {fnbLines.length > 0 && (
+                <motion.fieldset key="pickup" {...grow} className="bk-pickup">
+                  <legend>{c.pickupTitle}</legend>
+                  <div className="bk-best-cats">
+                    {(["arrival", "interval"] as const).map((p) => (
+                      <button
+                        key={p}
+                        type="button"
+                        className="bk-pill"
+                        aria-pressed={pickup === p}
+                        onClick={() => setPickup(p)}
+                      >
+                        {p === "arrival"
+                          ? c.pickupArrival
+                          : fmt(c.pickupInterval, {
+                              time: showTime(
+                                intervalAt(
+                                  show.startsAt,
+                                  show.film.runtimeMin,
+                                  options.preShowMinutes,
+                                ).toISOString(),
+                              ),
+                            })}
+                      </button>
+                    ))}
+                  </div>
+                </motion.fieldset>
+              )}
+            </AnimatePresence>
           </Section>
+
+          {(upgrades?.recliner || upgrades?.quieter) && (
+            <Section title={c.upgradeTitle}>
+              <ul className="bk-upgrades">
+                {upgrades.recliner && (
+                  <li>
+                    <div>
+                      <h3>{c.upgradeRecliner}</h3>
+                      <p>
+                        {fmt(c.upgradeReclinerBody, {
+                          count: upgrades.recliner.seatIds.length,
+                          extra: inr(upgrades.recliner.extraPaise),
+                        })}{" "}
+                        <span className="bk-num">{upgrades.recliner.labels.join(", ")}</span>
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      className="bk-pill"
+                      aria-busy={upgrading || undefined}
+                      disabled={upgrading}
+                      onClick={upgrade}
+                    >
+                      {upgrading ? <Dots /> : c.upgradeDo}
+                    </button>
+                  </li>
+                )}
+                {upgrades.quieter && (
+                  <li>
+                    <div>
+                      <h3>{fmt(c.quieterTitle, { time: showTime(upgrades.quieter.startsAt) })}</h3>
+                      <p>{fmt(c.quieterBody, { pct: upgrades.quieter.percent })}</p>
+                    </div>
+                    <Link href={`/${locale}/book/${upgrades.quieter.showId}`} className="bk-pill">
+                      {c.quieterGo}
+                    </Link>
+                  </li>
+                )}
+              </ul>
+            </Section>
+          )}
 
           <Section title={c.offerTitle}>
             {offers.length > 0 && (
@@ -479,16 +699,48 @@ export function Checkout({
                 autoComplete="tel"
                 placeholder="98250 12345"
                 value={contact.phone}
-                onChange={(e) =>
+                onChange={(e) => {
                   setContact((x) => ({
                     ...x,
                     phone: e.target.value.replace(/[^\d+\s-]/g, "").slice(0, 16),
-                  }))
-                }
+                  }));
+                  setOtp((o) => (o.phase === "idle" && !o.error ? o : { phase: "idle", code: "" }));
+                }}
                 onBlur={() => setTouched((x) => ({ ...x, phone: true }))}
                 hint={c.phoneHint}
                 error={phoneErr ?? missing}
                 className="bk-num"
+                trailing={
+                  options.otp && phoneOk ? (
+                    otp.phase === "verified" ? (
+                      <span className="bk-verified">
+                        <svg
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2.2"
+                          aria-hidden
+                        >
+                          <path
+                            d="m5 12.5 4.5 4.5L19 7.5"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                        {c.verified}
+                      </span>
+                    ) : otp.phase === "idle" ? (
+                      <button
+                        type="button"
+                        className="bk-pill bk-sm"
+                        disabled={otp.busy}
+                        onClick={sendCode}
+                      >
+                        {otp.busy ? <Dots /> : c.verify}
+                      </button>
+                    ) : null
+                  ) : null
+                }
               />
               <Field
                 ref={emailRef}
@@ -512,7 +764,135 @@ export function Checkout({
                 onChange={(e) => setContact((x) => ({ ...x, name: e.target.value.slice(0, 80) }))}
               />
             </div>
+            <AnimatePresence initial={false}>
+              {(otp.phase === "sent" || otp.error) && otp.phase !== "verified" && (
+                <motion.form
+                  key="otp"
+                  {...grow}
+                  className="bk-otp"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    verifyCode();
+                  }}
+                >
+                  <Field
+                    ref={otpRef}
+                    label={c.codeLabel}
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    value={otp.code}
+                    onChange={(e) =>
+                      setOtp((o) => ({
+                        ...o,
+                        code: e.target.value.replace(/\D/g, "").slice(0, 6),
+                        error: null,
+                      }))
+                    }
+                    hint={
+                      otp.devCode
+                        ? fmt(c.codeDev, { code: otp.devCode })
+                        : fmt(c.codeSent, {
+                            phone: `•••••${contact.phone.replace(/\D/g, "").slice(-5)}`,
+                          })
+                    }
+                    error={otp.error}
+                    className="bk-num"
+                    style={{ letterSpacing: "0.3em", fontWeight: 650 }}
+                    trailing={
+                      <button
+                        type="submit"
+                        className="bk-pill bk-sm"
+                        disabled={otp.busy || otp.code.length !== 6}
+                      >
+                        {otp.busy ? <Dots /> : c.verify}
+                      </button>
+                    }
+                  />
+                  <button
+                    type="button"
+                    className="bk-link mt-2"
+                    onClick={sendCode}
+                    disabled={otp.busy}
+                  >
+                    {c.resendCode}
+                  </button>
+                </motion.form>
+              )}
+            </AnimatePresence>
+            <label className="bk-check">
+              <input
+                type="checkbox"
+                checked={remember}
+                onChange={(e) => setRemember(e.target.checked)}
+              />
+              <span>
+                {c.remember}
+                <span className="text-fg-3 block text-[13px]">{c.rememberHint}</span>
+              </span>
+            </label>
+            <label className="bk-check">
+              <input
+                type="checkbox"
+                checked={biz.on}
+                onChange={(e) => setBiz((x) => ({ ...x, on: e.target.checked }))}
+              />
+              <span>{c.business}</span>
+            </label>
+            <AnimatePresence initial={false}>
+              {biz.on && (
+                <motion.div key="biz" {...grow} className="overflow-hidden">
+                  <div className="grid max-w-2xl gap-5 pt-4 sm:grid-cols-2">
+                    <Field
+                      label={c.company}
+                      autoComplete="organization"
+                      value={biz.company}
+                      onChange={(e) =>
+                        setBiz((x) => ({ ...x, company: e.target.value.slice(0, 120) }))
+                      }
+                      error={touched.submit && biz.company.trim().length < 2 ? c.company : null}
+                    />
+                    <Field
+                      ref={gstinRef}
+                      label={c.gstin}
+                      autoCapitalize="characters"
+                      spellCheck={false}
+                      value={biz.gstin}
+                      placeholder="24ABCDE1234F1Z5"
+                      onChange={(e) =>
+                        setBiz((x) => ({
+                          ...x,
+                          gstin: e.target.value
+                            .toUpperCase()
+                            .replace(/[^0-9A-Z]/g, "")
+                            .slice(0, 15),
+                        }))
+                      }
+                      error={
+                        (touched.submit || biz.gstin.length === 15) && !GSTIN.test(biz.gstin)
+                          ? c.gstinInvalid
+                          : null
+                      }
+                      style={{ letterSpacing: "0.08em" }}
+                    />
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </Section>
+
+          <p className="bk-trust" role="note">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              aria-hidden
+            >
+              <path d="M12 3 4.5 6v5.5c0 4.4 3.2 8.3 7.5 9.5 4.3-1.2 7.5-5.1 7.5-9.5V6L12 3Z" />
+              <path d="m9 12 2 2 4-4" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            {c.neverAsk}
+          </p>
         </div>
 
         <aside className="bk-summary bk-order" aria-label={c.orderTitle}>
@@ -524,6 +904,7 @@ export function Checkout({
                 expiresAt={quote?.holdExpiresAt ?? null}
                 onExpire={onExpire}
                 aria={t.heldAria}
+                label={c.heldFor}
               />
             </div>
             {b ? (
@@ -568,6 +949,9 @@ export function Checkout({
               </AnimatePresence>
               {line(c.convenience, b.convenienceFeePaise)}
               {line(c.gstOnFee, b.convenienceGstPaise)}
+              {b.credits?.map((cr) => (
+                <div key={cr.kind}>{line(cr.label, -cr.paise, true)}</div>
+              ))}
             </dl>
           ) : (
             <div className="bk-lines" aria-hidden>
@@ -582,9 +966,40 @@ export function Checkout({
               <CountUp paise={total} className="bk-num" />
             </b>
           </div>
+          {b?.deal && (
+            <p className="bk-note bk-save-note -mt-2 mb-3 text-right">
+              {fmt(c.dealLine, { pct: b.deal.percent })} · −{inr(b.deal.savedPaise)}
+            </p>
+          )}
           {b && b.includedGstPaise > 0 && (
-            <p className="bk-note -mt-2 mb-4 text-right">
-              {fmt(c.includedGst, { amount: inr(b.includedGstPaise) })}
+            <details className="bk-tax -mt-2 mb-4">
+              <summary className="bk-note text-right">
+                {fmt(c.includedGst, { amount: inr(b.includedGstPaise) })}
+              </summary>
+              <dl className="bk-lines">
+                {!!b.ticketGstPaise && line(c.ticketGst, b.ticketGstPaise)}
+                {!!b.fnbGstPaise && line(c.fnbGst, b.fnbGstPaise)}
+              </dl>
+            </details>
+          )}
+          <label className="bk-check bk-terms">
+            <input
+              id="bk-terms"
+              type="checkbox"
+              checked={terms}
+              onChange={(e) => setTerms(e.target.checked)}
+              aria-invalid={(touched.submit && !terms) || undefined}
+            />
+            <span>
+              {c.terms}{" "}
+              <Link href={`/${locale}/help`} className="bk-link" target="_blank">
+                {c.termsLink}
+              </Link>
+            </span>
+          </label>
+          {touched.submit && !terms && (
+            <p id="bk-terms-err" className="bk-err" role="alert">
+              {c.termsNeeded}
             </p>
           )}
           {payButton}
@@ -619,6 +1034,25 @@ export function Checkout({
       </div>
 
       <PaymentSheet pending={pending} t={t} onPaid={leave} onFailed={failed} />
+      <ReviewSheet
+        open={review}
+        onClose={() => {
+          setReview(false);
+          setUpiFor(null);
+          setPay("idle");
+        }}
+        t={t}
+        locale={locale}
+        show={show}
+        b={b ?? null}
+        contact={[contact.name, contact.phone, contact.email].filter(Boolean).join(" · ")}
+        options={options}
+        failed={payFailed}
+        holdExpiresAt={quote?.holdExpiresAt ?? null}
+        onStart={start}
+        upiFor={upiFor}
+        onPaid={leave}
+      />
     </Spill>
   );
 }

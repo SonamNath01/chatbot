@@ -46,7 +46,8 @@ export function useSeatMap(
     setSelected(selectedRef.current);
   }, []);
   const rippleKey = useRef(0);
-  const { labels, maxSeats } = opts;
+  const { labels } = opts;
+  const maxSeats = Math.min(opts.maxSeats, map?.maxSeats ?? opts.maxSeats);
 
   const apply = useCallback(
     (m: SeatMapData) => {
@@ -213,7 +214,11 @@ export function useSeatMap(
   );
 
   const holdBest = useCallback(
-    async (count: number, category?: SeatCategory) => {
+    async (
+      count: number,
+      category?: SeatCategory,
+      opts: { row?: string; maxPricePaise?: number } = {},
+    ) => {
       if (!map) return false;
       const mine = new Set(selectedRef.current);
       const view = {
@@ -222,7 +227,7 @@ export function useSeatMap(
           mine.has(s.id) ? { ...s, state: "available" as const, mine: false } : s,
         ),
       };
-      const best = suggestBestSeats(view, Math.min(count, maxSeats), { category });
+      const best = suggestBestSeats(view, Math.min(count, maxSeats), { category, ...opts });
       if (!best.length) {
         toast({ title: fill(labels.noBlock, { count }), tone: "warning" });
         return false;
@@ -269,5 +274,14 @@ export function useSeatMap(
     [map, maxSeats, showId, labels, load, select],
   );
 
-  return { map, error, selected, expiresAt, ripples, busy, toggle, holdBest, reload: load };
+  const clear = useCallback(async () => {
+    const ids = selectedRef.current;
+    if (!ids.length) return;
+    select([]);
+    setSeatState(ids, { state: "available", mine: false });
+    setExpiresAt(null);
+    await api("/api/holds", { method: "DELETE", body: JSON.stringify({ showId }) }).catch(() => {});
+  }, [showId, select]);
+
+  return { map, error, selected, expiresAt, ripples, busy, toggle, holdBest, clear, reload: load };
 }

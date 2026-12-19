@@ -5,7 +5,7 @@ import { verifyWebhookSignature } from "@/lib/booking/gateway";
 import { applyRefundWebhook } from "@/lib/booking/refunds";
 
 type Entity = { id: string; order_id?: string; method?: string; error_description?: string; payment_id?: string; reference_id?: string };
-type Payload = { event: string; payload: { payment?: { entity: Entity }; refund?: { entity: Entity }; payment_link?: { entity: Entity & { reference_id?: string } } } };
+type Payload = { event: string; payload: { payment?: { entity: Entity }; refund?: { entity: Entity }; payment_link?: { entity: Entity & { reference_id?: string } }; qr_code?: { entity: Entity & { notes?: { orderId?: string } } } } };
 
 /** Razorpay webhooks: signature-verified, de-duplicated by event id, and idempotent. */
 export async function POST(req: Request) {
@@ -30,6 +30,11 @@ export async function POST(req: Request) {
         const p = await db.query.payments.findFirst({ where: eq(schema.payments.paymentLinkId, link.id) });
         if (p) await fulfilPayment({ orderId: p.providerOrderId, providerPaymentId: pay.id, method: pay.method ?? "payment_link", raw: pay });
       }
+      break;
+    }
+    case "qr_code.credited": {
+      const orderId = body.payload.qr_code?.entity.notes?.orderId;
+      if (orderId && pay) await fulfilPayment({ orderId, providerPaymentId: pay.id, method: "upi", raw: pay });
       break;
     }
     case "payment.failed":

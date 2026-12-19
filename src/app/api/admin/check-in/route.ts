@@ -63,6 +63,7 @@ export const POST = adminRoute("checkin", async (staff, req) => {
     count: b.seatCount,
     name: b.contactName,
     checkedInAt: b.checkedInAt?.toISOString() ?? null,
+    express: b.channel === "web" || b.channel === "whatsapp",
   };
 
   if (

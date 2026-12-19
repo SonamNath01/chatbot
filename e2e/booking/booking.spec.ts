@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
+import { verifyPhone } from "./helpers";
 
 const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
 test.afterAll(() => sql.end());
@@ -51,12 +52,17 @@ async function bookAndPay(page: Page, showId: string, contact = phone()) {
   await page.getByRole("button", { name: "Increase Interval Combo quantity" }).click();
   await expect(page.getByText("Interval Combo × 1")).toBeVisible();
   await page.getByLabel("Mobile number").fill(contact);
+  await verifyPhone(page);
+  await page.getByLabel(/I agree to the booking terms/).check();
   await page
     .getByRole("button", { name: /^Pay ₹/ })
     .filter({ visible: true })
     .first()
     .click();
-  const sheet = page.getByRole("dialog");
+  const review = page.getByRole("dialog", { name: "Check before you pay" });
+  await expect(review.getByText("How would you like to pay?")).toBeVisible();
+  await review.getByRole("button", { name: /^Pay ₹/ }).click();
+  const sheet = page.getByRole("dialog", { name: "Test payment" });
   await expect(sheet.getByText("Test card")).toBeVisible();
   await sheet.getByRole("button", { name: /^Pay ₹/ }).click();
   await page.waitForURL(/\/en\/bookings\/[0-9a-f-]{36}\?t=/);
@@ -177,7 +183,7 @@ test("seat map works from the keyboard with spoken labels", async ({ page }) => 
   await expect(page.locator('[data-seat-id][aria-checked="true"]')).toHaveCount(1);
   await expect(page.getByRole("timer").filter({ visible: true })).toHaveAttribute(
     "aria-label",
-    /^Seats held for [67] minutes/,
+    /^Seats held for [78] minutes/,
   );
   await page.keyboard.press("Space");
   await expect(page.locator('[data-seat-id][aria-checked="true"]')).toHaveCount(0);
