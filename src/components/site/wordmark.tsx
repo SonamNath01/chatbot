@@ -4,6 +4,7 @@ import { cn } from "@/components/ui/cn";
 export function Wordmark({ className, markOnly }: { className?: string; markOnly?: boolean }) {
   return (
     <span
+      data-brand-wordmark
       className={cn(
         "inline-flex items-center gap-[0.48em] text-[21px] leading-none font-[760] tracking-[-0.035em] [font-stretch:125%]",
         className,

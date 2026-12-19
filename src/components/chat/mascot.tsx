@@ -27,6 +27,7 @@ export function Maxi({
 }) {
   return (
     <svg
+      data-maxi-mascot
       viewBox="0 0 64 64"
       width={size}
       height={size}

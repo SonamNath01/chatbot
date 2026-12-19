@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { ActionError, runAction } from "@/lib/admin/guard";
+import { getAgentLanguages, putSetting } from "@/lib/settings";
 import { audit } from "@/lib/staff";
 
 const ROLES = ["super_admin", "manager", "box_office", "analyst"] as const;
@@ -27,6 +28,10 @@ const Create = Base.extend({
 const Update = Base.extend({
   userId: z.string().min(1),
   active: z.boolean(),
+  languages: z
+    .array(z.enum(["en", "hi", "gu"]))
+    .max(3)
+    .optional(),
   password: z
     .string()
     .min(10, "Use at least 10 characters.")
@@ -93,6 +98,10 @@ export async function updateStaff(input: z.input<typeof Update>) {
       if (!v.active || v.password)
         await tx.delete(schema.session).where(eq(schema.session.userId, v.userId));
     });
+    if (v.languages) {
+      const langs = await getAgentLanguages();
+      await putSetting("agent_languages", { ...langs, [v.userId]: v.languages }, actor.userId);
+    }
     await audit(
       actor,
       "staff.update",
@@ -106,8 +115,20 @@ export async function updateStaff(input: z.input<typeof Update>) {
       },
       {
         ...after,
+        languages: v.languages,
         passwordReset: !!v.password,
       },
     );
+  });
+}
+
+export async function resetTwoStep(userId: string) {
+  return runAction("staff.write", async (actor) => {
+    const id = z.string().min(1).parse(userId);
+    await db.transaction(async (tx) => {
+      await tx.delete(schema.staffTwoStep).where(eq(schema.staffTwoStep.userId, id));
+      await tx.delete(schema.session).where(eq(schema.session.userId, id));
+    });
+    await audit(actor, "two_step.reset", "staff", id);
   });
 }

@@ -3,7 +3,10 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { toast } from "@/components/ui/toast";
 import type { InboxItem, TranscriptMessage } from "@/lib/bot/handoff";
-import { LANG_LABEL } from "@/lib/admin/format";
+import type { CannedReplies } from "@/lib/admin/canned";
+import type { CustomerPanel } from "@/lib/admin/customer";
+import { LANG_LABEL, rupees } from "@/lib/admin/format";
+import { routedTo, type AgentLang } from "@/lib/admin/routing";
 import { fmtIST } from "@/lib/time";
 import { alertsEnabled, chime, setAlertsEnabled, subscribeAlerts } from "./alerts";
 import { Badge, Btn, EmptyState, Kbd, cx } from "./ui";
@@ -47,54 +50,8 @@ type Tab = (typeof TABS)[number]["id"];
 const SLA_WARN = 120;
 const SLA_BREACH = 300;
 
-const CANNED: Record<"en" | "hi" | "gu", { label: string; text: string }[]> = {
-  en: [
-    {
-      label: "Hello",
-      text: "Hi, this is {name} from the Max Cinema box office. I'm reading your chat now.",
-    },
-    { label: "One moment", text: "Give me one minute while I check that for you." },
-    {
-      label: "Refund sent",
-      text: "Done. Your refund is on its way and should reach your account in 5–7 working days.",
-    },
-    {
-      label: "Seats held",
-      text: "I've held those seats for you. Pay from the link in this chat within 7 minutes to keep them.",
-    },
-    {
-      label: "Call you",
-      text: "It'll be quicker on a call. Can I ring you on this number in the next few minutes?",
-    },
-    {
-      label: "Back to Maxi",
-      text: "I'll hand you back to Maxi now. Ask for me again any time.",
-    },
-  ],
-  hi: [
-    { label: "नमस्ते", text: "नमस्ते, मैं मैक्स सिनेमा बॉक्स ऑफ़िस से {name} बोल रही हूँ। आपकी बात पढ़ रही हूँ।" },
-    { label: "एक मिनट", text: "बस एक मिनट, मैं आपके लिए चेक कर रही हूँ।" },
-    { label: "रिफंड", text: "हो गया। आपका रिफंड भेज दिया है, 5–7 कामकाजी दिनों में खाते में आ जाएगा।" },
-    { label: "सीटें होल्ड", text: "आपकी सीटें होल्ड कर दी हैं। 7 मिनट के अंदर इसी चैट के लिंक से पेमेंट कर दीजिए।" },
-    { label: "कॉल", text: "फ़ोन पर जल्दी हो जाएगा। क्या मैं अगले कुछ मिनटों में इसी नंबर पर कॉल करूँ?" },
-    {
-      label: "मैक्सी",
-      text: "अब मैं आपको मैक्सी के पास वापस भेज रही हूँ। ज़रूरत हो तो फिर बुलाइए।",
-    },
-  ],
-  gu: [
-    { label: "નમસ્તે", text: "નમસ્તે, હું મેક્સ સિનેમા બોક્સ ઑફિસથી {name} બોલું છું. તમારી વાત વાંચી રહી છું." },
-    { label: "એક મિનિટ", text: "બસ એક મિનિટ, હું તમારા માટે ચેક કરું છું." },
-    { label: "રિફંડ", text: "થઈ ગયું. તમારું રિફંડ મોકલી દીધું છે, 5–7 કામકાજના દિવસમાં ખાતામાં આવી જશે." },
-    { label: "સીટ હોલ્ડ", text: "તમારી સીટ હોલ્ડ કરી દીધી છે. 7 મિનિટમાં આ જ ચેટની લિંકથી પેમેન્ટ કરી દો." },
-    { label: "કૉલ", text: "ફોન પર ઝડપથી પતી જશે. શું હું થોડી મિનિટમાં આ જ નંબર પર કૉલ કરું?" },
-    {
-      label: "મેક્સી",
-      text: "હવે હું તમને મેક્સી પાસે પાછા મોકલું છું. જરૂર પડે તો ફરી બોલાવજો.",
-    },
-  ],
-};
-const cannedFor = (lang: string) => CANNED[lang === "hi" || lang === "gu" ? lang : "en"];
+const cannedFor = (canned: CannedReplies, lang: string) =>
+  canned[lang === "hi" || lang === "gu" ? lang : "en"] ?? [];
 
 async function api<T>(url: string, body?: unknown): Promise<T> {
   const r = await fetch(
@@ -136,9 +93,13 @@ const clock = (s: number) => {
 export function Inbox({
   me,
   initial,
+  canned,
+  languages,
 }: {
   me: { userId: string; name: string };
   initial: InboxItem[];
+  canned: CannedReplies;
+  languages: Record<string, AgentLang[]>;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -185,6 +146,17 @@ export function Inbox({
   };
 
   const waiting = items.filter((i) => i.handoffStatus === "waiting").length;
+  const forYou = (i: InboxItem) =>
+    routedTo(
+      { language: i.language, waitingSeconds: now ? (now - Date.parse(i.requestedAt)) / 1000 : 0 },
+      me.userId,
+      languages,
+    );
+  const sorted = [...items].sort(
+    (a, b) =>
+      Number(b.handoffStatus === "waiting" && forYou(b)) -
+      Number(a.handoffStatus === "waiting" && forYou(a)),
+  );
   const toggleAlerts = async () => {
     const next = !alerts;
     setAlertsEnabled(next);
@@ -261,10 +233,11 @@ export function Inbox({
             loading && "opacity-60",
           )}
         >
-          {items.map((i) => (
+          {sorted.map((i) => (
             <ListItem
               key={i.conversationId}
               item={i}
+              forYou={i.handoffStatus === "waiting" && forYou(i)}
               now={now}
               active={i.conversationId === selected}
               mine={i.assignedStaffId === me.userId}
@@ -295,6 +268,7 @@ export function Inbox({
             key={selected}
             id={selected}
             me={me}
+            canned={canned}
             onBack={() => select(null)}
             onChanged={() => load()}
           />
@@ -343,12 +317,14 @@ function arc(f: number) {
 
 function ListItem({
   item,
+  forYou,
   now,
   active,
   mine,
   onSelect,
 }: {
   item: InboxItem;
+  forYou: boolean;
   now: number | null;
   active: boolean;
   mine: boolean;
@@ -393,6 +369,7 @@ function ListItem({
             {item.channel === "whatsapp" ? "WhatsApp" : "Web"} ·{" "}
             {LANG_LABEL[item.language] ?? item.language}
           </span>
+          {forYou && <Badge tone="go">Your language</Badge>}
         </span>
         <span className="text-ink-2 line-clamp-2 text-[13px]">
           <span className="text-ink-3">{item.reason}. </span>
@@ -409,11 +386,13 @@ function ListItem({
 function Thread({
   id,
   me,
+  canned,
   onBack,
   onChanged,
 }: {
   id: string;
   me: { userId: string; name: string };
+  canned: CannedReplies;
   onBack: () => void;
   onChanged: () => void;
 }) {
@@ -422,6 +401,7 @@ function Thread({
   const [typing, setTyping] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
+  const [showCustomer, setShowCustomer] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
   const lastTyping = useRef(0);
   const typingTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -597,220 +577,347 @@ function Thread({
     : 0;
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <header className="border-rule flex flex-wrap items-center gap-x-4 gap-y-3 border-b px-4 py-3 md:px-6">
-        <button
-          type="button"
-          onClick={onBack}
-          className="text-ink-2 hover:text-ink -ml-1 inline-flex min-h-10 items-center gap-1 text-[13px] lg:hidden"
-          aria-label="Back to conversations"
-        >
-          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden>
-            <path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" strokeWidth="1.5" />
-          </svg>
-          Inbox
-        </button>
-        <div className="min-w-0 flex-1">
-          <h2 className="font-display truncate text-[26px] leading-tight">{name}</h2>
-          <p className="micro text-ink-3 mt-0.5 truncate">
-            {c.channel === "whatsapp" ? "WhatsApp" : "Web chat"} ·{" "}
-            {LANG_LABEL[c.language] ?? c.language}
-            {c.usedVoice ? " · Used voice" : ""}{" "}
-            <span className="hidden sm:inline">
-              {" "}
-              · Started {fmtIST(c.createdAt, "d MMM HH:mm")}
-            </span>
+    <div className="flex h-full min-h-0">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <header className="border-rule flex flex-wrap items-center gap-x-4 gap-y-3 border-b px-4 py-3 md:px-6">
+          <button
+            type="button"
+            onClick={onBack}
+            className="text-ink-2 hover:text-ink -ml-1 inline-flex min-h-10 items-center gap-1 text-[13px] lg:hidden"
+            aria-label="Back to conversations"
+          >
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden>
+              <path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+            </svg>
+            Inbox
+          </button>
+          <div className="min-w-0 flex-1">
+            <h2 className="font-display truncate text-[26px] leading-tight">{name}</h2>
+            <p className="micro text-ink-3 mt-0.5 truncate">
+              {c.channel === "whatsapp" ? "WhatsApp" : "Web chat"} ·{" "}
+              {LANG_LABEL[c.language] ?? c.language}
+              {c.usedVoice ? " · Used voice" : ""}{" "}
+              <span className="hidden sm:inline">
+                {" "}
+                · Started {fmtIST(c.createdAt, "d MMM HH:mm")}
+              </span>
+              {open?.status === "waiting" && (
+                <span
+                  className={cx(
+                    "sm:hidden",
+                    waitedFor >= SLA_BREACH
+                      ? "text-exit"
+                      : waitedFor >= SLA_WARN
+                        ? "text-caution"
+                        : "",
+                  )}
+                >
+                  {" "}
+                  · Waiting {clock(waitedFor)}
+                </span>
+              )}
+            </p>
+          </div>
+          <div className="flex w-full items-center gap-2 sm:w-auto [&>button]:flex-1 sm:[&>button]:flex-none">
+            <Btn
+              variant="ghost"
+              onClick={() => setShowCustomer((v) => !v)}
+              aria-expanded={showCustomer}
+              aria-controls="customer-panel"
+              className="2xl:hidden"
+            >
+              Customer
+            </Btn>
             {open?.status === "waiting" && (
               <span
                 className={cx(
-                  "sm:hidden",
+                  "hidden font-mono text-[12px] tabular-nums sm:inline",
                   waitedFor >= SLA_BREACH
                     ? "text-exit"
                     : waitedFor >= SLA_WARN
                       ? "text-caution"
-                      : "",
+                      : "text-ink-2",
                 )}
               >
-                {" "}
-                · Waiting {clock(waitedFor)}
+                Waiting {clock(waitedFor)}
               </span>
             )}
-          </p>
-        </div>
-        <div className="flex w-full items-center gap-2 sm:w-auto [&>button]:flex-1 sm:[&>button]:flex-none">
-          {open?.status === "waiting" && (
-            <span
-              className={cx(
-                "hidden font-mono text-[12px] tabular-nums sm:inline",
-                waitedFor >= SLA_BREACH
-                  ? "text-exit"
-                  : waitedFor >= SLA_WARN
-                    ? "text-caution"
-                    : "text-ink-2",
-              )}
-            >
-              Waiting {clock(waitedFor)}
-            </span>
-          )}
-          {!mine && !closed && (
-            <Btn
-              variant="accent"
-              onClick={() => act("accept", "You're in. The customer can see you.")}
-              disabled={!!busy}
-            >
-              {busy === "accept" ? "Joining…" : someoneElse ? "Take over" : "Accept"}
-            </Btn>
-          )}
-          {(mine || someoneElse || c.status === "waiting_human") && (
-            <Btn onClick={() => act("return", "Handed back to the assistant.")} disabled={!!busy}>
-              {busy === "return" ? (
-                "Handing back…"
-              ) : (
-                <>
-                  <span className="sm:hidden">To bot</span>
-                  <span className="hidden sm:inline">Hand back to bot</span>
-                </>
-              )}
-            </Btn>
-          )}
-          {!closed && (
-            <Btn
-              variant="ghost"
-              onClick={() =>
-                act(
-                  "close",
-                  open?.status === "callback" ? "Marked as called back." : "Conversation closed.",
-                )
-              }
-              disabled={!!busy}
-            >
-              {open?.status === "callback" ? "Called back" : "Close"}
-            </Btn>
-          )}
-        </div>
-      </header>
+            {!mine && !closed && (
+              <Btn
+                variant="accent"
+                onClick={() => act("accept", "You're in. The customer can see you.")}
+                disabled={!!busy}
+              >
+                {busy === "accept" ? "Joining…" : someoneElse ? "Take over" : "Accept"}
+              </Btn>
+            )}
+            {(mine || someoneElse || c.status === "waiting_human") && (
+              <Btn onClick={() => act("return", "Handed back to the assistant.")} disabled={!!busy}>
+                {busy === "return" ? (
+                  "Handing back…"
+                ) : (
+                  <>
+                    <span className="sm:hidden">To bot</span>
+                    <span className="hidden sm:inline">Hand back to bot</span>
+                  </>
+                )}
+              </Btn>
+            )}
+            {!closed && (
+              <Btn
+                variant="ghost"
+                onClick={() =>
+                  act(
+                    "close",
+                    open?.status === "callback" ? "Marked as called back." : "Conversation closed.",
+                  )
+                }
+                disabled={!!busy}
+              >
+                {open?.status === "callback" ? "Called back" : "Close"}
+              </Btn>
+            )}
+          </div>
+        </header>
 
-      {open && (
-        <div className="border-rule bg-paper-2 flex flex-wrap items-center gap-x-6 gap-y-1 border-b px-4 py-2 text-[13px] md:px-6">
-          <span>
-            <span className="micro text-ink-3 mr-2">Why</span>
-            {open.reason}
-          </span>
-          {open.callbackPhone && (
-            <a
-              href={`tel:${open.callbackPhone}`}
-              className="decoration-rule-strong hover:decoration-ink font-mono underline underline-offset-4"
-            >
-              {open.callbackPhone}
-            </a>
+        {open && (
+          <div className="border-rule bg-paper-2 flex flex-wrap items-center gap-x-6 gap-y-1 border-b px-4 py-2 text-[13px] md:px-6">
+            <span>
+              <span className="micro text-ink-3 mr-2">Why</span>
+              {open.reason}
+            </span>
+            {open.callbackPhone && (
+              <a
+                href={`tel:${open.callbackPhone}`}
+                className="decoration-rule-strong hover:decoration-ink font-mono underline underline-offset-4"
+              >
+                {open.callbackPhone}
+              </a>
+            )}
+            {c.contact?.email && <span className="text-ink-2">{c.contact.email}</span>}
+            {c.lastBookingId && (
+              <a
+                href={`/admin/bookings/${c.lastBookingId}`}
+                className="text-ink-2 decoration-rule-strong hover:text-ink ml-auto underline underline-offset-4"
+              >
+                Last booking
+              </a>
+            )}
+          </div>
+        )}
+
+        <div
+          ref={scroller}
+          className="min-h-0 flex-1 overflow-y-auto px-4 py-6 md:px-6"
+          role="log"
+          aria-live="polite"
+          aria-label="Transcript"
+        >
+          <div className="mx-auto flex max-w-3xl flex-col gap-3">
+            {groups.map((g) => (
+              <div key={g.day} className="flex flex-col gap-3">
+                <p className="micro bg-paper text-ink-3 sticky top-0 z-[1] mx-auto px-3">{g.day}</p>
+                {g.items.map((m) => (
+                  <Bubble key={m.id} m={m} />
+                ))}
+              </div>
+            ))}
+            {typing && (
+              <div className="text-ink-3 flex items-center gap-2 text-[13px]" aria-live="polite">
+                <span className="flex gap-1" aria-hidden>
+                  {[0, 1, 2].map((i) => (
+                    <span
+                      key={i}
+                      className="bg-ink-3 size-1.5 animate-pulse rounded-full"
+                      style={{ animationDelay: `${i * 160}ms` }}
+                    />
+                  ))}
+                </span>
+                Customer is typing
+              </div>
+            )}
+          </div>
+        </div>
+
+        <footer className="border-rule border-t px-4 pt-3 pb-4 md:px-6">
+          {closed ? (
+            <p className="text-ink-3 py-2 text-center text-[13px]">
+              This conversation is closed. If the customer writes again, the assistant picks it up.
+            </p>
+          ) : (
+            <>
+              <div className="mb-3 flex gap-2 overflow-x-auto pb-1" aria-label="Canned replies">
+                {cannedFor(canned, c.language).map((r) => (
+                  <button
+                    key={r.label}
+                    type="button"
+                    onClick={() => setDraft(r.text.replace("{name}", me.name))}
+                    className="border-rule-strong text-ink-2 hover:border-ink hover:text-ink shrink-0 rounded-xs border px-2.5 py-1 text-[12px] transition-colors active:scale-[0.98]"
+                    lang={c.language === "hi" || c.language === "gu" ? c.language : undefined}
+                  >
+                    {r.label}
+                  </button>
+                ))}
+              </div>
+              <form
+                className="flex items-end gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  send();
+                }}
+              >
+                <label htmlFor="staff-reply" className="sr-only">
+                  Reply as {me.name}
+                </label>
+                <textarea
+                  id="staff-reply"
+                  value={draft}
+                  onChange={(e) => onType(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                      e.preventDefault();
+                      send();
+                    }
+                  }}
+                  rows={Math.min(5, Math.max(1, draft.split("\n").length))}
+                  maxLength={2000}
+                  placeholder={mine ? `Reply as ${me.name}…` : "Write to take over the chat…"}
+                  className="border-rule-strong bg-paper placeholder:text-ink-3 hover:border-ink-3 focus:border-ink min-h-11 flex-1 resize-none rounded-xs border px-3 py-2.5 text-[14px] leading-snug transition-colors focus:outline-none"
+                />
+                <Btn
+                  type="submit"
+                  variant="primary"
+                  disabled={!draft.trim() || busy === "reply"}
+                  className="min-h-11"
+                >
+                  {busy === "reply" ? "Sending…" : "Send"}
+                </Btn>
+              </form>
+              <p className="text-ink-3 mt-2 hidden text-[11px] md:block">
+                <Kbd>Enter</Kbd> to send · <Kbd>Shift</Kbd>+<Kbd>Enter</Kbd> for a new line ·{" "}
+                {mine ? "You're live with the customer." : "Sending a reply accepts the chat."}
+              </p>
+            </>
           )}
-          {c.contact?.email && <span className="text-ink-2">{c.contact.email}</span>}
-          {c.lastBookingId && (
-            <a
-              href={`/admin/bookings/${c.lastBookingId}`}
-              className="text-ink-2 decoration-rule-strong hover:text-ink ml-auto underline underline-offset-4"
-            >
-              Last booking
-            </a>
-          )}
+        </footer>
+      </div>
+      <CustomerAside id={id} open={showCustomer} onClose={() => setShowCustomer(false)} />
+    </div>
+  );
+}
+
+function CustomerAside({ id, open, onClose }: { id: string; open: boolean; onClose: () => void }) {
+  const [p, setP] = useState<CustomerPanel | null>(null);
+  const [error, setError] = useState(false);
+  useEffect(() => {
+    api<CustomerPanel>(`/api/admin/inbox/${id}/customer`).then(setP, () => setError(true));
+  }, [id]);
+  return (
+    <aside
+      id="customer-panel"
+      aria-label="Customer"
+      className={cx(
+        "border-rule bg-paper fixed inset-x-0 top-14 bottom-0 z-20 overflow-y-auto px-5 py-5 md:static md:z-auto md:w-[300px] md:shrink-0 md:border-l",
+        open ? "block" : "hidden 2xl:block",
+      )}
+    >
+      <div className="flex items-center justify-between">
+        <h3 className="text-[15px] font-semibold">Customer</h3>
+        <Btn size="sm" variant="ghost" onClick={onClose} className="2xl:hidden">
+          Close
+        </Btn>
+      </div>
+      {error ? (
+        <p className="text-exit-ink mt-4 text-[13px]">
+          Couldn&apos;t load the customer. Reopen the chat to retry.
+        </p>
+      ) : !p ? (
+        <div className="mt-4 flex flex-col gap-2" aria-busy>
+          {[0, 1, 2].map((i) => (
+            <span
+              key={i}
+              className="bg-paper-2 h-10 animate-pulse rounded-xs motion-reduce:animate-none"
+            />
+          ))}
+        </div>
+      ) : (
+        <div className="mt-4 flex flex-col gap-6 text-[13.5px]">
+          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5">
+            <dt className="text-ink-3">Name</dt>
+            <dd className="truncate">{p.name ?? "Not given"}</dd>
+            <dt className="text-ink-3">Mobile</dt>
+            <dd className="font-mono">{p.phone ?? "Not given"}</dd>
+            {p.email && (
+              <>
+                <dt className="text-ink-3">Email</dt>
+                <dd className="truncate">{p.email}</dd>
+              </>
+            )}
+            <dt className="text-ink-3">Writes in</dt>
+            <dd>{LANG_LABEL[p.language] ?? p.language}</dd>
+            {p.preferredLanguage && (
+              <>
+                <dt className="text-ink-3">Prefers</dt>
+                <dd>{LANG_LABEL[p.preferredLanguage] ?? p.preferredLanguage}</dd>
+              </>
+            )}
+            <dt className="text-ink-3">Account</dt>
+            <dd>{p.signedIn ? "Signed in" : "Guest"}</dd>
+            <dt className="text-ink-3">Chats</dt>
+            <dd className="font-mono tabular-nums">{p.chats}</dd>
+          </dl>
+          <section>
+            <h4 className="micro text-ink-2 mb-2">Bookings</h4>
+            {p.bookings.length === 0 ? (
+              <p className="text-ink-3">No bookings found for this customer.</p>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {p.bookings.map((b) => (
+                  <li key={b.id}>
+                    <a
+                      href={`/admin/bookings/${b.id}`}
+                      className="bg-paper-2 hover:bg-paper-3 block rounded-xs px-3 py-2 transition-colors"
+                    >
+                      <span className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-[13px] tracking-[0.04em]">{b.code}</span>
+                        <Badge tone={b.status === "paid" ? "go" : "neutral"}>
+                          {b.status.replace("_", " ")}
+                        </Badge>
+                      </span>
+                      <span className="mt-1 block truncate">{b.film}</span>
+                      <span className="text-ink-3 block font-mono text-[12px] tabular-nums">
+                        {fmtIST(b.startsAt, "d MMM HH:mm")} · {b.seats}{" "}
+                        {b.seats === 1 ? "seat" : "seats"} · {rupees(b.totalPaise)}
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+          <section>
+            <h4 className="micro text-ink-2 mb-2">Consent</h4>
+            <ul className="flex flex-col gap-2">
+              {p.consent.map((c) => (
+                <li key={c.purpose} className="flex items-start gap-2">
+                  <span
+                    aria-hidden
+                    className={cx(
+                      "mt-1.5 size-2 shrink-0 rounded-full",
+                      c.given ? "bg-go" : "bg-ink-3",
+                    )}
+                  />
+                  <span>
+                    {c.purpose}: {c.given ? "yes" : "no"}
+                    <span className="text-ink-3 block text-[12px]">{c.note}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
         </div>
       )}
-
-      <div
-        ref={scroller}
-        className="min-h-0 flex-1 overflow-y-auto px-4 py-6 md:px-6"
-        role="log"
-        aria-live="polite"
-        aria-label="Transcript"
-      >
-        <div className="mx-auto flex max-w-3xl flex-col gap-3">
-          {groups.map((g) => (
-            <div key={g.day} className="flex flex-col gap-3">
-              <p className="micro bg-paper text-ink-3 sticky top-0 z-[1] mx-auto px-3">{g.day}</p>
-              {g.items.map((m) => (
-                <Bubble key={m.id} m={m} />
-              ))}
-            </div>
-          ))}
-          {typing && (
-            <div className="text-ink-3 flex items-center gap-2 text-[13px]" aria-live="polite">
-              <span className="flex gap-1" aria-hidden>
-                {[0, 1, 2].map((i) => (
-                  <span
-                    key={i}
-                    className="bg-ink-3 size-1.5 animate-pulse rounded-full"
-                    style={{ animationDelay: `${i * 160}ms` }}
-                  />
-                ))}
-              </span>
-              Customer is typing
-            </div>
-          )}
-        </div>
-      </div>
-
-      <footer className="border-rule border-t px-4 pt-3 pb-4 md:px-6">
-        {closed ? (
-          <p className="text-ink-3 py-2 text-center text-[13px]">
-            This conversation is closed. If the customer writes again, the assistant picks it up.
-          </p>
-        ) : (
-          <>
-            <div className="mb-3 flex gap-2 overflow-x-auto pb-1" aria-label="Canned replies">
-              {cannedFor(c.language).map((r) => (
-                <button
-                  key={r.label}
-                  type="button"
-                  onClick={() => setDraft(r.text.replace("{name}", me.name))}
-                  className="border-rule-strong text-ink-2 hover:border-ink hover:text-ink shrink-0 rounded-xs border px-2.5 py-1 text-[12px] transition-colors active:scale-[0.98]"
-                  lang={c.language === "hi" || c.language === "gu" ? c.language : undefined}
-                >
-                  {r.label}
-                </button>
-              ))}
-            </div>
-            <form
-              className="flex items-end gap-2"
-              onSubmit={(e) => {
-                e.preventDefault();
-                send();
-              }}
-            >
-              <label htmlFor="staff-reply" className="sr-only">
-                Reply as {me.name}
-              </label>
-              <textarea
-                id="staff-reply"
-                value={draft}
-                onChange={(e) => onType(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                    e.preventDefault();
-                    send();
-                  }
-                }}
-                rows={Math.min(5, Math.max(1, draft.split("\n").length))}
-                maxLength={2000}
-                placeholder={mine ? `Reply as ${me.name}…` : "Write to take over the chat…"}
-                className="border-rule-strong bg-paper placeholder:text-ink-3 hover:border-ink-3 focus:border-ink min-h-11 flex-1 resize-none rounded-xs border px-3 py-2.5 text-[14px] leading-snug transition-colors focus:outline-none"
-              />
-              <Btn
-                type="submit"
-                variant="primary"
-                disabled={!draft.trim() || busy === "reply"}
-                className="min-h-11"
-              >
-                {busy === "reply" ? "Sending…" : "Send"}
-              </Btn>
-            </form>
-            <p className="text-ink-3 mt-2 hidden text-[11px] md:block">
-              <Kbd>Enter</Kbd> to send · <Kbd>Shift</Kbd>+<Kbd>Enter</Kbd> for a new line ·{" "}
-              {mine ? "You're live with the customer." : "Sending a reply accepts the chat."}
-            </p>
-          </>
-        )}
-      </footer>
-    </div>
+    </aside>
   );
 }
 

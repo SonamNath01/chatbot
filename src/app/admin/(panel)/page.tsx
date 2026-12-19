@@ -21,6 +21,7 @@ import {
   day,
   duration,
   num,
+  numShort,
   pct,
   rupees,
   rupeesShort,
@@ -82,11 +83,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/admin">["
     <div className="flex flex-col gap-10">
       <PageHeader
         eyebrow={`${cinemaName} · ${fmtIST(r.from, "d MMM")} – ${fmtIST(fromIST(r.toKey), "d MMM yyyy")}`}
-        title={
-          <>
-            The house report
-          </>
-        }
+        title={<>The house report</>}
         description="Takings, seats, films and the assistant, in one place. Times are IST; money is net of refunds unless it says gross."
         actions={
           <>
@@ -364,6 +361,42 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/admin">["
           foot={`Median pick-up ${duration(bot.handoffs.medianSeconds)} · p90 ${duration(bot.handoffs.p90Seconds)}`}
         />
         <Kpi label="Voice share" value={pct(bot.voiceShare)} foot="Chats that used the mic" />
+        <Kpi
+          label="Ratings"
+          value={
+            bot.ratings && bot.ratings.up + bot.ratings.down
+              ? pct(bot.ratings.up / (bot.ratings.up + bot.ratings.down), 0)
+              : "None yet"
+          }
+          foot={
+            bot.ratings
+              ? `${num(bot.ratings.up)} up · ${num(bot.ratings.down)} down on answers`
+              : "Thumbs up or down on answers"
+          }
+        />
+        <Kpi
+          label="AI cost"
+          value={rupees(bot.aiCostPaise)}
+          foot={`${numShort(bot.tokens)} tokens · ₹${(bot.conversations ? bot.aiCostPaise / bot.conversations / 100 : 0).toFixed(2)} a chat`}
+        />
+        <div className="border-rule col-span-2 flex flex-col gap-3 border-r border-b p-4 md:col-span-1 md:p-5 xl:col-span-3">
+          <span className="micro text-ink-3">Chat booking funnel</span>
+          <ol className="mt-3 grid grid-cols-3 gap-3">
+            {bot.chatFunnel.map((f, i) => (
+              <li key={f.label}>
+                <span className="block font-mono text-[22px] leading-none tracking-[-0.02em] tabular-nums">
+                  {num(f.count)}
+                </span>
+                <span className="text-ink-3 mt-2 block text-[12px]">
+                  {f.label}
+                  {i > 0 && bot.chatFunnel[0].count
+                    ? ` · ${pct(f.count / bot.chatFunnel[0].count)}`
+                    : ""}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </div>
       </section>
 
       <div className="grid gap-10 xl:grid-cols-2">
@@ -477,7 +510,10 @@ function Reel({
       <header className="border-rule mb-5 flex flex-wrap items-end justify-between gap-3 border-b pb-3">
         <div className="flex min-w-0 items-baseline gap-3">
           {tone === "exit" ? <span className="bg-exit size-2 self-center rounded-full" /> : null}
-          <h2 id={`reel-${n}`} className="text-[22px] leading-none font-semibold tracking-[-0.01em]">
+          <h2
+            id={`reel-${n}`}
+            className="text-[22px] leading-none font-semibold tracking-[-0.01em]"
+          >
             {title}
           </h2>
           {meta && <span className="micro text-ink-3 hidden truncate sm:inline">{meta}</span>}

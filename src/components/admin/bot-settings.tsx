@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { saveBotSettings } from "@/app/admin/(panel)/bot/actions";
+import { saveBotSettings, setAiEnabled } from "@/app/admin/(panel)/bot/actions";
 import type { BotSettings } from "@/lib/types";
 import { DayPicker } from "./pricing-manager";
 import { Switch } from "./pricing-switch";
@@ -221,5 +221,44 @@ function Toggle({
         onClick={() => onChange(!checked)}
       />
     </li>
+  );
+}
+
+export function AiSwitch({ on, canWrite }: { on: boolean; canWrite: boolean }) {
+  const { run, pending } = useAction();
+  return (
+    <section
+      aria-labelledby="ai-switch"
+      className={cx(
+        "rounded-card flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between",
+        on ? "bg-paper-2" : "bg-exit-wash",
+      )}
+    >
+      <div className="flex flex-col gap-1.5">
+        <h2 id="ai-switch" className="flex items-center gap-2 text-[17px] font-semibold">
+          <span aria-hidden className={cx("size-2.5 rounded-full", on ? "bg-go" : "bg-exit")} />
+          {on ? "AI answers are on" : "AI answers are off"}
+        </h2>
+        <p className="text-ink-2 max-w-2xl text-[14px]">
+          {on
+            ? "Maxi uses the AI model for free-text questions. Turn it off if answers go wrong or costs spike: quick-help mode keeps buttons, FAQ answers, bookings and hand-offs working."
+            : "Maxi is in quick-help mode. Guests still get buttons, FAQ answers, bookings, cancellations and the box office. No AI calls are made."}
+        </p>
+      </div>
+      {canWrite && (
+        <Btn
+          variant={on ? "danger" : "primary"}
+          disabled={pending}
+          className="shrink-0"
+          onClick={() =>
+            run(() => setAiEnabled(!on), {
+              success: on ? "AI is off. Quick-help mode is answering." : "AI is back on.",
+            })
+          }
+        >
+          {pending ? "Switching…" : on ? "Turn AI off" : "Turn AI back on"}
+        </Btn>
+      )}
+    </section>
   );
 }

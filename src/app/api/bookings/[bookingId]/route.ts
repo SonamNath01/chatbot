@@ -12,8 +12,13 @@ export const GET = route(async (req: Request, ctx: RouteContext<"/api/bookings/[
   const view = await getBookingView(bookingId);
   if (!view) throw new HttpError(404, "NOT_FOUND", "Booking not found.");
   const [qr, cancellation] = await Promise.all([
-    view.status === "paid" || view.status === "checked_in" ? ticketQrDataUrl(view.id, view.code) : null,
+    view.status === "paid" || view.status === "checked_in"
+      ? ticketQrDataUrl(view.id, view.code)
+      : null,
     quoteBookingCancellation(bookingId),
   ]);
-  return ok({ booking: view, qrDataUrl: qr, cancellation }, { headers: { "cache-control": "no-store" } });
+  return ok(
+    { booking: view, qrDataUrl: qr, cancellation },
+    { headers: { "cache-control": "no-store" } },
+  );
 });

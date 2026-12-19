@@ -1,5 +1,5 @@
 {
-  "id": "231de550-db5a-4d27-af76-7d3fc75ecbd3",
+  "id": "0b58d047-9bb8-4a6d-b0b0-329e1524fc3e",
   "prevId": "e7145cb9-f754-43c8-9ab9-fb51a6c9d7b4",
   "version": "7",
   "dialect": "postgresql",
@@ -3996,8 +3996,8 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.site_cinema_alerts": {
-      "name": "site_cinema_alerts",
+    "public.booking_changes": {
+      "name": "booking_changes",
       "schema": "",
       "columns": {
         "id": {
@@ -4010,24 +4010,6 @@
         "booking_id": {
           "name": "booking_id",
           "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "cinema_id": {
-          "name": "cinema_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "screen": {
-          "name": "screen",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "seats": {
-          "name": "seats",
-          "type": "text",
           "primaryKey": false,
           "notNull": true
         },
@@ -4037,31 +4019,71 @@
           "primaryKey": false,
           "notNull": true
         },
-        "note": {
-          "name": "note",
-          "type": "text",
+        "from_show_id": {
+          "name": "from_show_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "to_show_id": {
+          "name": "to_show_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "seats_out": {
+          "name": "seats_out",
+          "type": "jsonb",
           "primaryKey": false,
           "notNull": true,
-          "default": "''"
+          "default": "'[]'::jsonb"
         },
-        "status": {
-          "name": "status",
-          "type": "text",
+        "seats_in": {
+          "name": "seats_in",
+          "type": "jsonb",
           "primaryKey": false,
           "notNull": true,
-          "default": "'open'"
+          "default": "'[]'::jsonb"
         },
-        "resolved_by": {
-          "name": "resolved_by",
+        "fee_paise": {
+          "name": "fee_paise",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "charge_paise": {
+          "name": "charge_paise",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "refund_paise": {
+          "name": "refund_paise",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "provider_refund_id": {
+          "name": "provider_refund_id",
           "type": "text",
           "primaryKey": false,
           "notNull": false
         },
-        "resolved_at": {
-          "name": "resolved_at",
-          "type": "timestamp with time zone",
+        "refund_status": {
+          "name": "refund_status",
+          "type": "text",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true,
+          "default": "'none'"
+        },
+        "initiated_by": {
+          "name": "initiated_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
         },
         "created_at": {
           "name": "created_at",
@@ -4072,17 +4094,11 @@
         }
       },
       "indexes": {
-        "site_cinema_alerts_status": {
-          "name": "site_cinema_alerts_status",
+        "booking_changes_booking": {
+          "name": "booking_changes_booking",
           "columns": [
             {
-              "expression": "status",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
+              "expression": "booking_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -4095,9 +4111,9 @@
         }
       },
       "foreignKeys": {
-        "site_cinema_alerts_booking_id_bookings_id_fk": {
-          "name": "site_cinema_alerts_booking_id_bookings_id_fk",
-          "tableFrom": "site_cinema_alerts",
+        "booking_changes_booking_id_bookings_id_fk": {
+          "name": "booking_changes_booking_id_bookings_id_fk",
+          "tableFrom": "booking_changes",
           "tableTo": "bookings",
           "columnsFrom": [
             "booking_id"
@@ -4107,19 +4123,6 @@
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
-        },
-        "site_cinema_alerts_cinema_id_cinemas_id_fk": {
-          "name": "site_cinema_alerts_cinema_id_cinemas_id_fk",
-          "tableFrom": "site_cinema_alerts",
-          "tableTo": "cinemas",
-          "columnsFrom": [
-            "cinema_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -4128,38 +4131,51 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.site_film_flags": {
-      "name": "site_film_flags",
+    "public.booking_extras": {
+      "name": "booking_extras",
       "schema": "",
       "columns": {
-        "film_id": {
-          "name": "film_id",
+        "booking_id": {
+          "name": "booking_id",
           "type": "uuid",
           "primaryKey": true,
           "notNull": true
         },
-        "audio_description": {
-          "name": "audio_description",
-          "type": "boolean",
+        "pay_mode": {
+          "name": "pay_mode",
+          "type": "text",
           "primaryKey": false,
           "notNull": true,
-          "default": false
+          "default": "'online'"
         },
-        "summary": {
-          "name": "summary",
+        "fnb_pickup": {
+          "name": "fnb_pickup",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "business": {
+          "name": "business",
           "type": "jsonb",
           "primaryKey": false,
           "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
         }
       },
       "indexes": {},
       "foreignKeys": {
-        "site_film_flags_film_id_films_id_fk": {
-          "name": "site_film_flags_film_id_films_id_fk",
-          "tableFrom": "site_film_flags",
-          "tableTo": "films",
+        "booking_extras_booking_id_bookings_id_fk": {
+          "name": "booking_extras_booking_id_bookings_id_fk",
+          "tableFrom": "booking_extras",
+          "tableTo": "bookings",
           "columnsFrom": [
-            "film_id"
+            "booking_id"
           ],
           "columnsTo": [
             "id"
@@ -4174,8 +4190,8 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.site_reviews": {
-      "name": "site_reviews",
+    "public.booking_orders": {
+      "name": "booking_orders",
       "schema": "",
       "columns": {
         "id": {
@@ -4191,45 +4207,61 @@
           "primaryKey": false,
           "notNull": true
         },
-        "film_id": {
-          "name": "film_id",
-          "type": "uuid",
+        "kind": {
+          "name": "kind",
+          "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "rating": {
-          "name": "rating",
-          "type": "smallint",
+        "provider": {
+          "name": "provider",
+          "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "body": {
-          "name": "body",
+        "provider_order_id": {
+          "name": "provider_order_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "provider_payment_id": {
+          "name": "provider_payment_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "amount_paise": {
+          "name": "amount_paise",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
-          "default": "''"
+          "default": "'created'"
         },
-        "name": {
-          "name": "name",
+        "label": {
+          "name": "label",
           "type": "text",
           "primaryKey": false,
-          "notNull": true,
-          "default": "''"
+          "notNull": false
         },
-        "language": {
-          "name": "language",
-          "type": "text",
+        "payload": {
+          "name": "payload",
+          "type": "jsonb",
           "primaryKey": false,
           "notNull": true,
-          "default": "'en'"
+          "default": "'{}'::jsonb"
         },
-        "hidden": {
-          "name": "hidden",
-          "type": "boolean",
+        "paid_at": {
+          "name": "paid_at",
+          "type": "timestamp with time zone",
           "primaryKey": false,
-          "notNull": true,
-          "default": false
+          "notNull": false
         },
         "created_at": {
           "name": "created_at",
@@ -4240,17 +4272,11 @@
         }
       },
       "indexes": {
-        "site_reviews_film": {
-          "name": "site_reviews_film",
+        "booking_orders_booking": {
+          "name": "booking_orders_booking",
           "columns": [
             {
-              "expression": "film_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
+              "expression": "booking_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -4263,25 +4289,12 @@
         }
       },
       "foreignKeys": {
-        "site_reviews_booking_id_bookings_id_fk": {
-          "name": "site_reviews_booking_id_bookings_id_fk",
-          "tableFrom": "site_reviews",
+        "booking_orders_booking_id_bookings_id_fk": {
+          "name": "booking_orders_booking_id_bookings_id_fk",
+          "tableFrom": "booking_orders",
           "tableTo": "bookings",
           "columnsFrom": [
             "booking_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "site_reviews_film_id_films_id_fk": {
-          "name": "site_reviews_film_id_films_id_fk",
-          "tableFrom": "site_reviews",
-          "tableTo": "films",
-          "columnsFrom": [
-            "film_id"
           ],
           "columnsTo": [
             "id"
@@ -4292,11 +4305,11 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
-        "site_reviews_booking_id_unique": {
-          "name": "site_reviews_booking_id_unique",
+        "booking_orders_provider_order_id_unique": {
+          "name": "booking_orders_provider_order_id_unique",
           "nullsNotDistinct": false,
           "columns": [
-            "booking_id"
+            "provider_order_id"
           ]
         }
       },
@@ -4304,8 +4317,94 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.site_lost_items": {
-      "name": "site_lost_items",
+    "public.booking_otps": {
+      "name": "booking_otps",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "phone": {
+          "name": "phone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "session_id": {
+          "name": "session_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "code_hash": {
+          "name": "code_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "attempts": {
+          "name": "attempts",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "verified_at": {
+          "name": "verified_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "booking_otps_phone_session": {
+          "name": "booking_otps_phone_session",
+          "columns": [
+            {
+              "expression": "phone",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "session_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.sales_enquiries": {
+      "name": "sales_enquiries",
       "schema": "",
       "columns": {
         "id": {
@@ -4321,30 +4420,17 @@
           "primaryKey": false,
           "notNull": true
         },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
         "cinema_id": {
           "name": "cinema_id",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": true
-        },
-        "item": {
-          "name": "item",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "details": {
-          "name": "details",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "lost_on": {
-          "name": "lost_on",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "name": {
           "name": "name",
@@ -4352,31 +4438,55 @@
           "primaryKey": false,
           "notNull": true
         },
-        "mobile": {
-          "name": "mobile",
+        "phone": {
+          "name": "phone",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "consent": {
-          "name": "consent",
-          "type": "boolean",
+        "email": {
+          "name": "email",
+          "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
+        },
+        "company": {
+          "name": "company",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "gstin": {
+          "name": "gstin",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "date": {
+          "name": "date",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "guests": {
+          "name": "guests",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "message": {
+          "name": "message",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
         },
         "status": {
           "name": "status",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
-          "default": "'reported'"
-        },
-        "timeline": {
-          "name": "timeline",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
+          "default": "'new'"
         },
         "created_at": {
           "name": "created_at",
@@ -4384,42 +4494,29 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
         }
       },
       "indexes": {
-        "site_lost_items_status": {
-          "name": "site_lost_items_status",
+        "sales_enquiries_ref": {
+          "name": "sales_enquiries_ref",
           "columns": [
             {
-              "expression": "status",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
+              "expression": "ref",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
             }
           ],
-          "isUnique": false,
+          "isUnique": true,
           "concurrently": false,
           "method": "btree",
           "with": {}
         }
       },
       "foreignKeys": {
-        "site_lost_items_cinema_id_cinemas_id_fk": {
-          "name": "site_lost_items_cinema_id_cinemas_id_fk",
-          "tableFrom": "site_lost_items",
+        "sales_enquiries_cinema_id_cinemas_id_fk": {
+          "name": "sales_enquiries_cinema_id_cinemas_id_fk",
+          "tableFrom": "sales_enquiries",
           "tableTo": "cinemas",
           "columnsFrom": [
             "cinema_id"
@@ -4432,29 +4529,20 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "site_lost_items_ref_unique": {
-          "name": "site_lost_items_ref_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "ref"
-          ]
-        }
-      },
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.site_alerts": {
-      "name": "site_alerts",
+    "public.show_events": {
+      "name": "show_events",
       "schema": "",
       "columns": {
-        "id": {
-          "name": "id",
+        "show_id": {
+          "name": "show_id",
           "type": "uuid",
           "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
+          "notNull": true
         },
         "kind": {
           "name": "kind",
@@ -4462,59 +4550,21 @@
           "primaryKey": false,
           "notNull": true
         },
-        "film_id": {
-          "name": "film_id",
-          "type": "uuid",
+        "host": {
+          "name": "host",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
-        },
-        "mobile": {
-          "name": "mobile",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "consent": {
-          "name": "consent",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "consent_text": {
-          "name": "consent_text",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "language": {
-          "name": "language",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'en'"
-        },
-        "sent_at": {
-          "name": "sent_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
         }
       },
       "indexes": {},
       "foreignKeys": {
-        "site_alerts_film_id_films_id_fk": {
-          "name": "site_alerts_film_id_films_id_fk",
-          "tableFrom": "site_alerts",
-          "tableTo": "films",
+        "show_events_show_id_shows_id_fk": {
+          "name": "show_events_show_id_shows_id_fk",
+          "tableFrom": "show_events",
+          "tableTo": "shows",
           "columnsFrom": [
-            "film_id"
+            "show_id"
           ],
           "columnsTo": [
             "id"
@@ -4524,17 +4574,7 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "site_alerts_kind_film_mobile": {
-          "name": "site_alerts_kind_film_mobile",
-          "nullsNotDistinct": true,
-          "columns": [
-            "kind",
-            "film_id",
-            "mobile"
-          ]
-        }
-      },
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false

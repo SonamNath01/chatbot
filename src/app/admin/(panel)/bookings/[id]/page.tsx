@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { db, schema } from "@/db";
 import { BookingActions } from "@/components/admin/booking-actions";
+import { CounterSettle } from "@/components/admin/counter-settle";
 import { TicketStub } from "@/components/ticket";
 import { BOOKING_LABEL, BOOKING_TONE, Badge, Denied, Panel, Skeleton } from "@/components/admin/ui";
 import { LANG_LABEL, rupees, when } from "@/lib/admin/format";
@@ -223,6 +224,11 @@ async function Detail({ params }: { params: PageProps<"/admin/bookings/[id]">["p
         </div>
 
         <aside className="order-2 flex flex-col gap-6">
+          {view.status === "pending" &&
+            view.payment?.provider === "counter" &&
+            can(staff.role, "bookings.manage") && (
+              <CounterSettle bookingId={view.id} totalPaise={view.totalPaise} />
+            )}
           <BookingActions
             bookingId={view.id}
             code={view.code}
