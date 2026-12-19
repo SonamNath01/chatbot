@@ -31,8 +31,6 @@ const site = {
     motion: "Motion",
     motionFull: "Full",
     motionStill: "Still",
-    fictional:
-      "Max Cinema is a fictional cinema chain. Every film, poster and name here is invented.",
     rights: "© 2026 Max Cinema",
     open: "Open {open}–{close}",
   },

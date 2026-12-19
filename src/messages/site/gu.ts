@@ -33,7 +33,6 @@ const site: SiteMessages = {
     motion: "એનિમેશન",
     motionFull: "પૂરું",
     motionStill: "સ્થિર",
-    fictional: "મેક્સ સિનેમા એક કાલ્પનિક સિનેમા ચેઇન છે. અહીંની દરેક ફિલ્મ, પોસ્ટર અને નામ નવું રચેલું છે.",
     rights: "© 2026 મેક્સ સિનેમા",
     open: "ખુલ્લું {open}–{close}",
   },

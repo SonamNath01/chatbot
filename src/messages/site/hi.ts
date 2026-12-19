@@ -33,7 +33,6 @@ const site: SiteMessages = {
     motion: "एनिमेशन",
     motionFull: "पूरा",
     motionStill: "स्थिर",
-    fictional: "मैक्स सिनेमा एक काल्पनिक सिनेमा चेन है। यहाँ की हर फ़िल्म, पोस्टर और नाम नया गढ़ा गया है।",
     rights: "© 2026 मैक्स सिनेमा",
     open: "खुला {open}–{close}",
   },
