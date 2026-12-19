@@ -69,12 +69,12 @@ test("admin creates a show and it appears on the site", async ({ browser }, info
     );
     const [h, m] = placed!.time.split(":").map(Number);
     const twelve = `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")}`;
-    const dateTab = page
-      .getByRole("tab", {
-        name: new RegExp(new Date(`${tomorrow}T12:00:00Z`).getUTCDate().toString()),
-      })
-      .first();
-    await dateTab.click();
+    const day = new RegExp(`\\b${new Date(`${tomorrow}T12:00:00Z`).getUTCDate()} `);
+    const dateTab = page.getByRole("tab", { name: day }).first();
+    await expect(async () => {
+      await dateTab.click();
+      await expect(dateTab).toHaveAttribute("aria-selected", "true", { timeout: 1000 });
+    }).toPass();
     await expect(
       page.getByText(new RegExp(`${placed!.time}|${twelve}\\s?(am|pm)`, "i")).first(),
     ).toBeVisible();

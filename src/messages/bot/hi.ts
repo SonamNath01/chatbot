@@ -49,6 +49,7 @@ const bot: BotMessages = {
   filmsHere: "अभी चल रही फ़िल्में:",
   cinemasHere: "हमारे सिनेमा:",
   offersHere: "अभी के ऑफ़र:",
+  showStarted: "वह शो शुरू हो चुका है, अब बुक नहीं हो सकता।",
   pageShow: "इस शो की सीटें देखें?",
   pageFilm: "{film} के शो टाइम देखें?",
   pageCinema: "{cinema} में क्या चल रहा है, देखें?",

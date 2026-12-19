@@ -229,6 +229,13 @@ const booking = {
     error: "Something went wrong on our side. Please try again.",
   },
   mine: {
+    signIn: "Or sign in to see every booking",
+    signInContact: "Phone or email",
+    sendCode: "Send code",
+    otp: "Code sent to {to}",
+    verify: "Sign in",
+    otpInvalid: "Enter the 6-digit code.",
+    otpWrong: "That code didn't match. Check it and try again.",
     eyebrow: "My bookings",
     title: "Your tickets.",
     upcoming: "Coming up",

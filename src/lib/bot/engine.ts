@@ -13,6 +13,7 @@ import {
   card,
   executeCancel,
   executePayment,
+  exactFaq,
   guided,
   handoff,
   looksLikeInjection,
@@ -353,6 +354,7 @@ async function turn(input: TurnInput, emit: (e: ChatStreamEvent) => void) {
       if (ctx.awaitingConfirm.action === "pay") await executePayment(s);
       else await executeCancel(s, ctx.awaitingConfirm.bookingId);
     } else if (ctx.awaitingConfirm && isNegative(freeText)) await action(s, "decline", {});
+    else if (await exactFaq(s, freeText)) delete ctx.awaitingConfirm;
     else {
       delete ctx.awaitingConfirm;
       const slotAnswer =

@@ -104,6 +104,13 @@ describe("Gemini orchestration (stubbed)", () => {
     ).toBe("paid");
   });
 
+  it("answers a FAQ asked word for word from the table, without the model", async () => {
+    const llm = stubLLM(() => ({ text: "should not run" }));
+    setLLMForTesting(llm);
+    expect((await chat().say("Is there parking?")).text).toBe("Yes, free parking for 3 hours.");
+    expect(llm.requests).toHaveLength(0);
+  });
+
   it("blocks obvious prompt injection before it reaches the model", async () => {
     const llm = stubLLM(() => ({ text: "should not run" }));
     setLLMForTesting(llm);

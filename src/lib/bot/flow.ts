@@ -1,7 +1,7 @@
 import "server-only";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { getCinema, getFilm, getShow, listCities, toCardFilm } from "@/lib/catalog";
+import { getCinema, getFilm, getShow, listCities, listFaqs, toCardFilm } from "@/lib/catalog";
 import { createBooking, normalisePhone } from "@/lib/booking/checkout";
 import { isBookingError } from "@/lib/booking/errors";
 import { createPaymentLink } from "@/lib/booking/gateway";
@@ -201,6 +201,7 @@ export async function advanceBooking(s: TurnState): Promise<void> {
 
   const show = await getShow(ctx.showId);
   if (!show || show.show.startsAt.getTime() < Date.now() - 15 * 60_000) {
+    if (show) say(s, t.showStarted);
     delete ctx.showId;
     return advanceBooking(s);
   }
@@ -870,6 +871,23 @@ const BOOK_WORDS =
 const RESEND_WORDS = /resend|send (it|ticket) again|dobara bhej|fari mokl|ફરી મોકલ|दोबारा भेज/i;
 
 /** The guided flow's reading of free text: slots via parse.ts, then the next step. */
+/** A FAQ question sent word for word (e.g. from /help) gets its vetted answer. */
+export async function exactFaq(s: TurnState, text: string) {
+  const norm = (v: string) =>
+    v
+      .toLowerCase()
+      .replace(/[\s?.!।]+/g, " ")
+      .trim();
+  const asked = (await listFaqs()).find((f) =>
+    Object.values(f.question).some((q) => norm(q) === norm(text)),
+  );
+  if (!asked) return false;
+  s.intent = "faq";
+  say(s, asked.answer[localeOf(s.tc.language)] ?? asked.answer.en);
+  s.replies = menuReplies(s.t);
+  return true;
+}
+
 export async function guided(s: TurnState, text: string): Promise<void> {
   const { ctx } = s.tc;
   const t = s.t;
@@ -914,6 +932,8 @@ export async function guided(s: TurnState, text: string): Promise<void> {
     await action(s, "decline", {});
     return;
   }
+
+  if (await exactFaq(s, text)) return;
 
   if (wantsCancellation(text)) return startLookup(s, "cancel");
   if (RESEND_WORDS.test(text) && ctx.lastBookingId) {

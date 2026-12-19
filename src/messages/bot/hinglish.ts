@@ -53,6 +53,7 @@ const bot: BotMessages = {
   filmsHere: "Abhi chal rahi films:",
   cinemasHere: "Hamare cinemas:",
   offersHere: "Abhi ke offers:",
+  showStarted: "Woh show shuru ho chuka hai, ab book nahi ho sakta.",
   pageShow: "Is show ki seats dekhein?",
   pageFilm: "{film} ke show timings dekhein?",
   pageCinema: "{cinema} mein kya chal raha hai, dekhein?",

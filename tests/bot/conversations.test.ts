@@ -149,11 +149,49 @@ describe("guided booking (no model)", () => {
     expect(t.text).toMatch(/How many tickets/);
   });
 
+  it("EN: a show that has already started says so instead of silently restarting", async () => {
+    const startsAt = new Date(Date.now() - 3600_000);
+    const [past] = await db
+      .insert(schema.shows)
+      .values({
+        filmId: fx.film.id,
+        screenId: fx.screen.id,
+        cinemaId: fx.cinema.id,
+        startsAt,
+        endsAt: new Date(startsAt.getTime() + 2.5 * 3600_000),
+        language: "Hindi",
+        format: "2d",
+      })
+      .returning();
+    const page = { path: `/en/book/${past.id}`, showId: past.id };
+    const t = await chat().say("/page", { page, display: "Seats for this show" });
+    expect(t.text).toMatch(/already started/);
+  });
+
   it("EN: offers, cinemas and FAQs come from the database", async () => {
     const c = chat();
     expect((await c.say("any offers today?")).cards[0]).toMatchObject({ kind: "offers" });
     expect((await c.say("where are your cinemas?")).cards[0]).toMatchObject({ kind: "cinemas" });
     expect((await c.say("is there parking?")).text).toBe("Yes, free parking for 3 hours.");
+  });
+
+  it("GU: a FAQ asked word for word from /help gets its answer, even when it sounds like a task", async () => {
+    await db.insert(schema.faqs).values({
+      topic: "cancellation",
+      keywords: ["refund policy"],
+      question: {
+        en: "Can I cancel my tickets?",
+        hi: "क्या टिकट कैंसल हो सकते हैं?",
+        gu: "શું ટિકિટ કેન્સલ થાય?",
+      },
+      answer: {
+        en: "Yes, up to 4 hours before.",
+        hi: "हाँ, 4 घंटे पहले तक।",
+        gu: "હા, 4 કલાક પહેલાં સુધી.",
+      },
+    });
+    expect((await chat().say("Can I cancel my tickets?")).text).toBe("Yes, up to 4 hours before.");
+    expect((await chat().say("શું ટિકિટ કેન્સલ થાય?")).text).toBe("હા, 4 કલાક પહેલાં સુધી.");
   });
 });
 

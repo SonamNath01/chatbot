@@ -229,6 +229,13 @@ const booking: BookingMessages = {
     error: "અમારી બાજુ કંઈક ગરબડ થઈ. ફરી પ્રયાસ કરો.",
   },
   mine: {
+    signIn: "અથવા સાઇન ઇન કરો અને બધી બુકિંગ જુઓ",
+    signInContact: "ફોન અથવા ઇમેઇલ",
+    sendCode: "કોડ મોકલો",
+    otp: "{to} પર કોડ મોકલ્યો",
+    verify: "સાઇન ઇન",
+    otpInvalid: "6 અંકનો કોડ લખો.",
+    otpWrong: "કોડ મેળ ખાતો નથી. ફરી તપાસીને પ્રયાસ કરો.",
     eyebrow: "મારી બુકિંગ",
     title: "તમારી ટિકિટ.",
     upcoming: "આવનારા શો",

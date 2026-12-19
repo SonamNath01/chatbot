@@ -53,6 +53,7 @@ const bot: BotMessages = {
   filmsHere: "Atyare chalti films:",
   cinemasHere: "Amara cinemas:",
   offersHere: "Atyare ni offers:",
+  showStarted: "E show sharu thai gayo che, etle have book na thai.",
   pageShow: "Aa show ni seats joie?",
   pageFilm: "{film} na show timings joie?",
   pageCinema: "{cinema} ma shu chale che, joie?",

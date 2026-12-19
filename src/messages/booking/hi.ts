@@ -230,6 +230,13 @@ const booking: BookingMessages = {
     error: "हमारी तरफ़ कुछ गड़बड़ हुई। फिर कोशिश करें।",
   },
   mine: {
+    signIn: "या साइन इन करके सारी बुकिंग देखें",
+    signInContact: "फ़ोन या ईमेल",
+    sendCode: "कोड भेजें",
+    otp: "{to} पर कोड भेजा गया",
+    verify: "साइन इन",
+    otpInvalid: "6 अंकों का कोड लिखें।",
+    otpWrong: "कोड मेल नहीं खाया। जाँचकर फिर कोशिश करें।",
     eyebrow: "मेरी बुकिंग",
     title: "आपके टिकट।",
     upcoming: "आने वाले शो",

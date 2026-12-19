@@ -18,7 +18,7 @@ import { Composer, type ComposerHandle } from "./composer";
 import { ChatCtx, type ChatCtxValue } from "./context";
 import { CloseIcon, PersonIcon, RestartIcon, SpeakerIcon, StubIcon } from "./icons";
 import { MessageList } from "./messages";
-import { defaultReplies, QuickReplies } from "./quick-replies";
+import { defaultReplies, pageReply, QuickReplies } from "./quick-replies";
 import type { ChatConfig, ChatPage, ConvStatus, UiMessage } from "./types";
 import { useChat } from "./use-chat";
 
@@ -173,7 +173,10 @@ export default function ChatApp({
   }, []);
 
   useEffect(() => {
-    if (startOpen) track("chat_open", { path: pathRef.current });
+    if (!startOpen) return;
+    sessionStorage.setItem(OPEN, "1");
+    localStorage.setItem(GREETED, "1");
+    track("chat_open", { path: pathRef.current });
   }, [startOpen]);
 
   const pendingAskRef = useRef(pendingAsk);
@@ -246,37 +249,7 @@ export default function ChatApp({
               ],
         );
       } else if (ev.type === "conversation" && ev.status) {
-        const st = ev.status as ConvStatus;
-        setStatus(st);
-        const card =
-          st === "human"
-            ? "joined"
-            : st === "bot"
-              ? "returned"
-              : st === "waiting_human"
-                ? "waiting"
-                : null;
-        if (card)
-          setMessages((ms) => {
-            const last = ms[ms.length - 1];
-            if (
-              last?.role === "system" &&
-              last.cards[0]?.kind === "handoff" &&
-              last.cards[0].status === card
-            )
-              return ms;
-            return [
-              ...ms,
-              {
-                id: `sys-${Date.now()}`,
-                role: "system",
-                text: "",
-                cards: [{ kind: "handoff", status: card, staffName: ev.staffName }],
-                status: "done",
-                createdAt: new Date().toISOString(),
-              },
-            ];
-          });
+        setStatus(ev.status as ConvStatus);
       } else if (ev.type === "typing" && ev.who === "staff") {
         setStaffTyping(true);
         clearTimeout(typingTimer);
@@ -335,17 +308,25 @@ export default function ChatApp({
     };
   }, [open, mobile]);
 
+  const [nudgedOn, setNudgedOn] = useState<string | null>(null);
+  const lastRole = chat.messages[chat.messages.length - 1]?.role;
+  useEffect(() => {
+    if (lastRole === "user") setNudgedOn(pathRef.current);
+  }, [lastRole, chat.messages.length]);
+
   const ctx: ChatCtxValue = useMemo(
     () => ({ t, locale, chat, reduced, live: true }),
     [t, locale, chat, reduced],
   );
   const greeting = config.greeting[locale] || t.greetingFallback;
-  const page = parsePage(pathname);
-  const replies = chat.quickReplies.length
+  const here =
+    chat.status === "bot" && nudgedOn !== pathname ? pageReply(t, parsePage(pathname)) : null;
+  const base = chat.quickReplies.length
     ? chat.quickReplies
     : !chat.messages.length
-      ? defaultReplies(t, page)
+      ? defaultReplies(t)
       : [];
+  const replies = here ? [here, ...base.filter((r) => r.value !== "/page")] : base;
   const showCallback =
     !config.open &&
     config.handoffEnabled &&
@@ -586,7 +567,7 @@ export default function ChatApp({
                   showCallback={showCallback}
                   greeting={greeting}
                 />
-                <QuickReplies replies={replies} />
+                <QuickReplies replies={replies} prompt={here?.prompt} />
                 <Composer
                   ref={composer}
                   voiceEnabled={config.voiceEnabled}

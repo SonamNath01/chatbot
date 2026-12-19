@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import en from "../../src/messages/chat/en";
 import gu from "../../src/messages/chat/gu";
+import { asRole, desktopOnly } from "../admin/helpers";
 
 test.describe.configure({ mode: "serial" });
 test.setTimeout(120_000);
@@ -184,4 +185,60 @@ test("asks for a person", async ({ page }) => {
     panel.getByText(new RegExp(`${en.handoffWaiting}|${en.callbackTitle}`)).first(),
   ).toBeVisible(WAIT);
   await shot(page, "handoff");
+});
+
+test("knows the page: offers seats for the show being viewed", async ({ page }) => {
+  await page.addInitScript(() => {
+    sessionStorage.setItem("interval:opened", "1");
+    localStorage.setItem("ivl:chat:greeted", "1");
+  });
+  await page.goto("/en/movies");
+  await page.locator('main a[href^="/en/movies/"]').first().click();
+  const chip = page.locator('#showtimes a[href^="/en/book/"]').first();
+  await chip.scrollIntoViewIfNeeded();
+  await chip.click();
+  await expect(page).toHaveURL(/\/en\/book\/[0-9a-f-]{36}$/);
+  const panel = page.locator("[data-chat-panel]");
+  await page.locator("[data-chat-launcher]").first().click();
+  await expect(panel.getByText(en.quick.promptShow)).toBeVisible(WAIT);
+  await tap(panel, en.quick.thisShow);
+  await expect(panel.getByText("How many tickets?").last()).toBeVisible(WAIT);
+  await expect(panel.getByText(en.quick.promptShow)).toBeHidden();
+});
+
+test("hand-off round trip: staff joins, replies live and hands back", async ({
+  page,
+  browser,
+}, info) => {
+  test.skip(desktopOnly(info), "staff sign-in runs once, on desktop");
+  const panel = await openChat(page);
+  await say(panel, "hi");
+  await expect(panel.getByRole("button", { name: "Find my booking" })).toBeVisible(WAIT);
+  await panel.getByRole("banner").getByRole("button", { name: en.talkToHuman }).click();
+  await expect(
+    panel.getByText(new RegExp(`${en.handoffWaiting}|${en.callbackTitle}`)).first(),
+  ).toBeVisible(WAIT);
+  test.skip(await panel.getByText(en.callbackTitle).isVisible(), "box office is closed");
+  await expect(panel.getByRole("log").getByText(en.handoffWaiting)).toHaveCount(1);
+
+  const log = panel.getByRole("log");
+  const id = await page.evaluate(() => localStorage.getItem("ivl:chat:conversation"));
+  const staff = await asRole(browser, "priya", info);
+  const post = (data: object) =>
+    staff.page.request.post(`/api/admin/inbox/${id}`, {
+      data,
+      headers: { origin: new URL(page.url()).origin },
+    });
+  expect((await post({ action: "accept" })).ok()).toBe(true);
+  await expect(log.getByText(/Priya from Box Office joined/)).toHaveCount(1, WAIT);
+  expect((await post({ action: "reply", text: "Priya here, how can I help?" })).ok()).toBe(true);
+  await expect(log.getByText("Priya here, how can I help?")).toBeVisible(WAIT);
+
+  await page.reload();
+  await expect(log.getByText(/Priya from Box Office joined/)).toHaveCount(1, WAIT);
+  await expect(log.getByText("Priya here, how can I help?")).toBeVisible();
+
+  expect((await post({ action: "return" })).ok()).toBe(true);
+  await expect(log.getByText(/back with the Interval Assistant/)).toBeVisible(WAIT);
+  await staff.ctx.close();
 });

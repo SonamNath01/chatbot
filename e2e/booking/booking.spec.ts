@@ -182,3 +182,27 @@ test("seat map works from the keyboard with spoken labels", async ({ page }) => 
   await page.keyboard.press("Space");
   await expect(page.locator('[data-seat-id][aria-checked="true"]')).toHaveCount(0);
 });
+
+test("signing in with a phone OTP lists the bookings made with that number", async ({
+  page,
+  browser,
+}) => {
+  await quiet(page);
+  const { contact, url } = await bookAndPay(page, await freshShow(page));
+  const id = new URL(url).pathname.split("/").pop();
+  const ctx = await browser.newContext();
+  const me = await ctx.newPage();
+  await me.goto("/en/bookings");
+  await me.getByLabel("Phone or email", { exact: true }).fill(contact);
+  await me.getByRole("button", { name: "Send code" }).click();
+  const otp = me.getByLabel(/Code sent to/);
+  await expect(otp).toBeVisible();
+  const [v] = await sql<{ value: string }[]>`
+    select value from verification where identifier = ${`phone-number-otp-+91${contact}`}
+    order by created_at desc limit 1`;
+  await otp.fill(v.value.split(":")[0]);
+  await me.getByRole("button", { name: "Sign in" }).click();
+  await expect(me.getByRole("heading", { name: "Your tickets." })).toBeVisible();
+  await expect(me.locator(`main a[href^="/en/bookings/${id}"]`)).toBeVisible();
+  await ctx.close();
+});
