@@ -1,4 +1,4 @@
-import type { FilmFormat, FilmPalette, LayoutSpec, OfferBenefit, OfferEligibility, SeatCategory } from "./seed-types";
+import type { FilmFormat, FilmPalette, LayoutSpec, OfferBenefit, OfferEligibility } from "./seed-types";
 
 export const CITIES = [
   { slug: "ahmedabad", name: { en: "Ahmedabad", hi: "अहमदाबाद", gu: "અમદાવાદ" }, lat: "23.0225", lng: "72.5714", sort: 0 },

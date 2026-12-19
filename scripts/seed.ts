@@ -175,7 +175,7 @@ async function main() {
   }
   const shows: (typeof schema.shows.$inferSelect & { capacity: number })[] = [];
   await chunked(showRows, 500, async (c) => {
-    const ins = await db.insert(schema.shows).values(c.map(({ capacity: _c, ...r }) => r)).returning();
+    const ins = await db.insert(schema.shows).values(c.map((row) => { const { capacity, ...r } = row; void capacity; return r; })).returning();
     ins.forEach((s, i) => shows.push({ ...s, capacity: c[i].capacity }));
   });
   console.log(`  ${filmRecords.length} films, ${shows.length} shows`);

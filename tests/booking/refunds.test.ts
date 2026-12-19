@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { db, schema } from "@/db";
 import { createBooking } from "@/lib/booking/checkout";
 import { fulfilPayment } from "@/lib/booking/fulfil";
