@@ -173,7 +173,10 @@ export default function ChatApp({
   }, []);
 
   useEffect(() => {
-    if (startOpen) track("chat_open", { path: pathRef.current });
+    if (!startOpen) return;
+    sessionStorage.setItem(OPEN, "1");
+    localStorage.setItem(GREETED, "1");
+    track("chat_open", { path: pathRef.current });
   }, [startOpen]);
 
   const pendingAskRef = useRef(pendingAsk);
