@@ -1,4 +1,4 @@
-# Interval — Architecture
+# Max Cinema — Architecture
 
 One Next.js 16 app (App Router, TypeScript strict) serves the public cinema website, the chat widget,
 the WhatsApp bot and the admin panel. Postgres (Drizzle) is the single source of truth. The booking

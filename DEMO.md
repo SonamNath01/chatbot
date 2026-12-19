@@ -1,4 +1,4 @@
-# Interval demo script
+# Max Cinema demo script
 
 About 12 minutes. Run it on the deployed URL, or locally with `pnpm dev`. Use a fresh private
 window so the opening sequence and the chat greeting both play.
@@ -29,16 +29,16 @@ window so the opening sequence and the chat greeting both play.
 8. **Cancel.** Open the booking, tap Cancel, and show the exact refund before confirming. The
    stub is stamped CANCELLED and the refund timeline appears.
 
-## 2. The Interval Assistant (5 min)
+## 2. Maxi, the AI assistant (5 min)
 
 1. **Page awareness.** On any show page, open the chat. It asks "Want seats for this show?".
    Tap it and the booking starts on that show.
-2. **Gujarati by text.** Start over and type `kal raat ni show ma 2 recliner seats che?`. The
-   assistant replies in Gujlish, shows showtime chips and a compact seat map in the chat. Tap
+2. **Gujarati by text.** Start over and type `kal raat ni show ma 2 recliner seats che?`. Maxi
+   replies in Gujlish, shows showtime chips and a compact seat map in the chat. Tap
    seats, add a phone number, confirm, and pay inside the panel. The e-ticket arrives with its QR.
 3. **Voice.** Turn on "Read replies aloud", tap the mic and ask in Gujarati or Hindi. Edit the
    transcript before sending. The reply is spoken in the same language.
-4. **Help page.** On `/help`, open any question and tap "Ask the assistant": the chat opens with
+4. **Help page.** On `/help`, open any question and tap "Ask Maxi": the chat opens with
    the same answer.
 5. **Cancel by chat.** Type "cancel my booking", give the booking ID and phone. The refund
    calculator card shows the amount; confirm to cancel.
