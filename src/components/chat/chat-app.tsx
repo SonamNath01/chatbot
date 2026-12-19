@@ -450,7 +450,7 @@ export default function ChatApp({
               onDragEnd={(_, info) => {
                 if (info.offset.y > 140 || info.velocity.y > 700) closePanel();
               }}
-              className="border-rule bg-paper text-ink shadow-float fixed inset-0 z-[60] flex flex-col overflow-hidden sm:inset-auto sm:right-6 sm:bottom-6 sm:h-[min(680px,calc(100dvh-48px))] sm:w-[420px] sm:border"
+              className="border-rule bg-paper text-ink shadow-float fixed inset-0 z-[60] flex flex-col overflow-clip sm:inset-auto sm:right-6 sm:bottom-6 sm:h-[min(680px,calc(100dvh-48px))] sm:w-[420px] sm:border"
               data-chat-panel
             >
               <motion.div

@@ -315,7 +315,6 @@ export function useChat(opts: {
   const reset = useCallback(async () => {
     abortRef.current?.abort();
     const id = conversationId;
-    if (id) await fetch(`/api/chat/${id}/reset`, { method: "POST" }).catch(() => null);
     try {
       localStorage.removeItem(CONV_KEY);
       localStorage.removeItem(CACHE_KEY);
@@ -326,6 +325,7 @@ export function useChat(opts: {
     setStatus("bot");
     setLanguage(null);
     setError(null);
+    if (id) await fetch(`/api/chat/${id}/reset`, { method: "POST" }).catch(() => null);
   }, [conversationId]);
 
   const requestHandoff = useCallback(
