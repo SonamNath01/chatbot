@@ -2,6 +2,10 @@ export interface SeatMapLabels {
   screen: string;
   bestAvailable: string;
   seatsFor: string;
+  bestIn: string;
+  less: string;
+  more: string;
+  hint: string;
   anyCategory: string;
   zoomIn: string;
   zoomOut: string;
@@ -26,9 +30,13 @@ export interface SeatMapLabels {
 }
 
 export const DEFAULT_LABELS: SeatMapLabels = {
-  screen: "Screen this way",
+  screen: "Screen",
   bestAvailable: "Best available",
   seatsFor: "Seats",
+  bestIn: "Best available in",
+  less: "Decrease {what}",
+  more: "Increase {what}",
+  hint: "Tap a section to zoom in. Pinch to adjust.",
   anyCategory: "Any",
   zoomIn: "Zoom in",
   zoomOut: "Zoom out",
