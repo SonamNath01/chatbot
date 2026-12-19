@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ChatCard, ChatStreamEvent, Language, QuickReply } from "@/lib/types";
-import { mockStream, useMockChat } from "./mock";
 import { ChatHttpError, streamChat, TokenSmoother } from "./stream";
 import type { ChatPage, ConvStatus, SendInput, UiMessage } from "./types";
 
@@ -10,7 +9,10 @@ const CONV_KEY = "ivl:chat:conversation";
 const CACHE_KEY = "ivl:chat:cache";
 const CACHE_MAX = 60;
 
-const uid = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`);
+const uid = () =>
+  typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random()}`;
 
 interface Cached {
   conversationId: string;
@@ -48,16 +50,38 @@ export interface ChatError {
   offline?: boolean;
 }
 
-export function useChat(opts: { locale: "en" | "gu" | "hi"; getPage: () => ChatPage; reducedMotion: boolean; onAssistantDone?: (m: UiMessage) => void }) {
+export function useChat(opts: {
+  locale: "en" | "gu" | "hi";
+  getPage: () => ChatPage;
+  reducedMotion: boolean;
+  onAssistantDone?: (m: UiMessage) => void;
+}) {
   const [initial] = useState(() => {
     const cached = readCache();
     const id = typeof window !== "undefined" ? localStorage.getItem(CONV_KEY) : null;
-    return cached ?? (id ? ({ conversationId: id, status: "bot", language: null, messages: [], quickReplies: [] } satisfies Cached) : null);
+    return (
+      cached ??
+      (id
+        ? ({
+            conversationId: id,
+            status: "bot",
+            language: null,
+            messages: [],
+            quickReplies: [],
+          } satisfies Cached)
+        : null)
+    );
   });
-  const [conversationId, setConversationId] = useState<string | null>(initial?.conversationId ?? null);
+  const [conversationId, setConversationId] = useState<string | null>(
+    initial?.conversationId ?? null,
+  );
   const [status, setStatus] = useState<ConvStatus>(initial?.status ?? "bot");
   const [language, setLanguage] = useState<Language | null>(initial?.language ?? null);
-  const [messages, setMessages] = useState<UiMessage[]>(() => (initial?.messages ?? []).map((m) => (m.status === "streaming" ? { ...m, status: "done" as const } : m)));
+  const [messages, setMessages] = useState<UiMessage[]>(() =>
+    (initial?.messages ?? []).map((m) =>
+      m.status === "streaming" ? { ...m, status: "done" as const } : m,
+    ),
+  );
   const [quickReplies, setQuickReplies] = useState<QuickReply[]>(initial?.quickReplies ?? []);
   const [busy, setBusy] = useState(false);
   const [thinking, setThinking] = useState(false);
@@ -69,20 +93,27 @@ export function useChat(opts: { locale: "en" | "gu" | "hi"; getPage: () => ChatP
   useEffect(() => {
     optsRef.current = opts;
   });
-  const mock = useMockChat();
 
   useEffect(() => {
     if (!hydrated || !conversationId) return;
     try {
       localStorage.setItem(CONV_KEY, conversationId);
       const settled = messages.filter((m) => m.status !== "streaming").slice(-CACHE_MAX);
-      localStorage.setItem(CACHE_KEY, JSON.stringify({ conversationId, status, language, messages: settled, quickReplies } satisfies Cached));
+      localStorage.setItem(
+        CACHE_KEY,
+        JSON.stringify({
+          conversationId,
+          status,
+          language,
+          messages: settled,
+          quickReplies,
+        } satisfies Cached),
+      );
     } catch {}
   }, [hydrated, conversationId, status, language, messages, quickReplies]);
 
   /** Pulls the authoritative transcript (e.g. after staff replied while the tab was closed). */
   const syncHistory = useCallback(async (id: string) => {
-    if (mock) return;
     try {
       const res = await fetch(`/api/chat/${id}`, { cache: "no-store" });
       if (res.status === 404) {
@@ -93,14 +124,23 @@ export function useChat(opts: { locale: "en" | "gu" | "hi"; getPage: () => ChatP
         return;
       }
       if (!res.ok) return;
-      const j = (await res.json()) as { conversation?: { status?: ConvStatus; language?: Language }; status?: ConvStatus; messages?: HistoryMessage[]; quickReplies?: QuickReply[] };
+      const j = (await res.json()) as {
+        conversation?: { status?: ConvStatus; language?: Language };
+        status?: ConvStatus;
+        messages?: HistoryMessage[];
+        quickReplies?: QuickReply[];
+      };
       const st = j.conversation?.status ?? j.status;
       if (st) setStatus(st);
       if (j.conversation?.language) setLanguage(j.conversation.language);
       if (j.messages) {
         setMessages(
           j.messages
-            .filter((m) => m.role !== "tool" && ((m.content ?? m.text ?? "").trim() || (m.cards?.length ?? 0) > 0))
+            .filter(
+              (m) =>
+                m.role !== "tool" &&
+                ((m.content ?? m.text ?? "").trim() || (m.cards?.length ?? 0) > 0),
+            )
             .map((m) => ({
               id: m.id,
               role: m.role as UiMessage["role"],
@@ -116,9 +156,10 @@ export function useChat(opts: { locale: "en" | "gu" | "hi"; getPage: () => ChatP
       }
       if (j.quickReplies) setQuickReplies(j.quickReplies);
     } catch {}
-  }, [mock]);
+  }, []);
 
-  const patch = (id: string, fn: (m: UiMessage) => UiMessage) => setMessages((ms) => ms.map((m) => (m.id === id ? fn(m) : m)));
+  const patch = (id: string, fn: (m: UiMessage) => UiMessage) =>
+    setMessages((ms) => ms.map((m) => (m.id === id ? fn(m) : m)));
 
   const send = useCallback(
     async (input: SendInput) => {
@@ -128,17 +169,41 @@ export function useChat(opts: { locale: "en" | "gu" | "hi"; getPage: () => ChatP
       setQuickReplies([]);
       const now = new Date().toISOString();
       if (!input.silent && (text || input.display)) {
-        setMessages((ms) => [...ms, { id: uid(), role: "user", text: input.display ?? text, cards: [], viaVoice: input.viaVoice, status: "done", createdAt: now }]);
+        setMessages((ms) => [
+          ...ms,
+          {
+            id: uid(),
+            role: "user",
+            text: input.display ?? text,
+            cards: [],
+            viaVoice: input.viaVoice,
+            status: "done",
+            createdAt: now,
+          },
+        ]);
       }
       const assistantId = uid();
       let created = false;
       const ensureAssistant = () => {
         if (created) return;
         created = true;
-        setMessages((ms) => [...ms, { id: assistantId, role: "assistant", text: "", cards: [], status: "streaming", createdAt: new Date().toISOString() }]);
+        setMessages((ms) => [
+          ...ms,
+          {
+            id: assistantId,
+            role: "assistant",
+            text: "",
+            cards: [],
+            status: "streaming",
+            createdAt: new Date().toISOString(),
+          },
+        ]);
       };
       let finalId = assistantId;
-      const smoother = new TokenSmoother((t) => patch(assistantId, (m) => ({ ...m, text: t })), optsRef.current.reducedMotion);
+      const smoother = new TokenSmoother(
+        (t) => patch(assistantId, (m) => ({ ...m, text: t })),
+        optsRef.current.reducedMotion,
+      );
       const ctrl = new AbortController();
       abortRef.current = ctrl;
       setBusy(true);
@@ -152,11 +217,12 @@ export function useChat(opts: { locale: "en" | "gu" | "hi"; getPage: () => ChatP
         page: optsRef.current.getPage(),
         viaVoice: !!input.viaVoice,
         action: input.action,
+        display: input.display,
       };
       let gotDone = false;
       let gotContent = false;
       try {
-        const events: AsyncIterable<ChatStreamEvent> = mock ? mockStream(body, ctrl.signal) : streamChat(body, ctrl.signal);
+        const events: AsyncIterable<ChatStreamEvent> = streamChat(body, ctrl.signal);
         for await (const ev of events) {
           switch (ev.type) {
             case "meta":
@@ -178,7 +244,14 @@ export function useChat(opts: { locale: "en" | "gu" | "hi"; getPage: () => ChatP
               ensureAssistant();
               gotContent = true;
               patch(assistantId, (m) => ({ ...m, cards: [...m.cards, ev.card] }));
-              if (ev.card.kind === "handoff") setStatus(ev.card.status === "joined" ? "human" : ev.card.status === "returned" ? "bot" : "waiting_human");
+              if (ev.card.kind === "handoff")
+                setStatus(
+                  ev.card.status === "joined"
+                    ? "human"
+                    : ev.card.status === "returned"
+                      ? "bot"
+                      : "waiting_human",
+                );
               break;
             case "quick_replies":
               setQuickReplies(ev.replies);
@@ -188,7 +261,13 @@ export function useChat(opts: { locale: "en" | "gu" | "hi"; getPage: () => ChatP
               finalId = ev.messageId || assistantId;
               setLanguage(ev.language);
               await smoother.finish();
-              patch(assistantId, (m) => ({ ...m, id: finalId, status: "done", language: ev.language, fallback: ev.fallback }));
+              patch(assistantId, (m) => ({
+                ...m,
+                id: finalId,
+                status: "done",
+                language: ev.language,
+                fallback: ev.fallback,
+              }));
               break;
             case "error":
               throw new ChatHttpError(500, ev.message);
@@ -201,7 +280,8 @@ export function useChat(opts: { locale: "en" | "gu" | "hi"; getPage: () => ChatP
         if (created) {
           setMessages((ms) => {
             const done = ms.find((m) => m.id === finalId);
-            if (done && (gotContent || done.text)) queueMicrotask(() => optsRef.current.onAssistantDone?.(done));
+            if (done && (gotContent || done.text))
+              queueMicrotask(() => optsRef.current.onAssistantDone?.(done));
             return ms;
           });
         }
@@ -210,10 +290,16 @@ export function useChat(opts: { locale: "en" | "gu" | "hi"; getPage: () => ChatP
         if (ctrl.signal.aborted) {
           if (created) patch(assistantId, (m) => ({ ...m, status: "done" }));
         } else {
-          setMessages((ms) => ms.filter((m) => !(m.id === assistantId && !m.text && !m.cards.length)));
+          setMessages((ms) =>
+            ms.filter((m) => !(m.id === assistantId && !m.text && !m.cards.length)),
+          );
           if (created) patch(assistantId, (m) => ({ ...m, status: "done" }));
           const offline = typeof navigator !== "undefined" && !navigator.onLine;
-          setError({ message: e instanceof ChatHttpError ? e.message : "", retry: { ...input, silent: true }, offline });
+          setError({
+            message: e instanceof ChatHttpError ? e.message : "",
+            retry: { ...input, silent: true },
+            offline,
+          });
         }
       } finally {
         abortRef.current = null;
@@ -221,7 +307,7 @@ export function useChat(opts: { locale: "en" | "gu" | "hi"; getPage: () => ChatP
         setThinking(false);
       }
     },
-    [conversationId, language, mock],
+    [conversationId, language],
   );
 
   const stop = useCallback(() => abortRef.current?.abort(), []);
@@ -229,7 +315,7 @@ export function useChat(opts: { locale: "en" | "gu" | "hi"; getPage: () => ChatP
   const reset = useCallback(async () => {
     abortRef.current?.abort();
     const id = conversationId;
-    if (id && !mock) await fetch(`/api/chat/${id}/reset`, { method: "POST" }).catch(() => null);
+    if (id) await fetch(`/api/chat/${id}/reset`, { method: "POST" }).catch(() => null);
     try {
       localStorage.removeItem(CONV_KEY);
       localStorage.removeItem(CACHE_KEY);
@@ -240,7 +326,7 @@ export function useChat(opts: { locale: "en" | "gu" | "hi"; getPage: () => ChatP
     setStatus("bot");
     setLanguage(null);
     setError(null);
-  }, [conversationId, mock]);
+  }, [conversationId]);
 
   const requestHandoff = useCallback(
     async (reason: string, callbackPhone?: string) => {
@@ -256,10 +342,30 @@ export function useChat(opts: { locale: "en" | "gu" | "hi"; getPage: () => ChatP
       if (!res?.ok) return { ok: false };
       const j = (await res.json().catch(() => ({}))) as { status?: string };
       if (j.status === "callback" || callbackPhone) {
-        setMessages((ms) => [...ms, { id: uid(), role: "system", text: "", cards: [{ kind: "handoff", status: "callback" }], status: "done", createdAt: new Date().toISOString() }]);
+        setMessages((ms) => [
+          ...ms,
+          {
+            id: uid(),
+            role: "system",
+            text: "",
+            cards: [{ kind: "handoff", status: "callback" }],
+            status: "done",
+            createdAt: new Date().toISOString(),
+          },
+        ]);
       } else {
         setStatus("waiting_human");
-        setMessages((ms) => [...ms, { id: uid(), role: "system", text: "", cards: [{ kind: "handoff", status: "waiting" }], status: "done", createdAt: new Date().toISOString() }]);
+        setMessages((ms) => [
+          ...ms,
+          {
+            id: uid(),
+            role: "system",
+            text: "",
+            cards: [{ kind: "handoff", status: "waiting" }],
+            status: "done",
+            createdAt: new Date().toISOString(),
+          },
+        ]);
       }
       return { ok: true };
     },
@@ -267,12 +373,53 @@ export function useChat(opts: { locale: "en" | "gu" | "hi"; getPage: () => ChatP
   );
 
   const addLocal = useCallback((m: Omit<UiMessage, "id" | "createdAt" | "status">) => {
-    setMessages((ms) => [...ms, { ...m, id: uid(), status: "done", createdAt: new Date().toISOString() }]);
+    setMessages((ms) => [
+      ...ms,
+      { ...m, id: uid(), status: "done", createdAt: new Date().toISOString() },
+    ]);
   }, []);
 
   return useMemo(
-    () => ({ conversationId, status, setStatus, language, messages, setMessages, quickReplies, busy, thinking, error, setError, staffTyping, setStaffTyping, hydrated, mock, send, stop, reset, syncHistory, requestHandoff, addLocal }),
-    [conversationId, status, language, messages, quickReplies, busy, thinking, error, staffTyping, hydrated, mock, send, stop, reset, syncHistory, requestHandoff, addLocal],
+    () => ({
+      conversationId,
+      status,
+      setStatus,
+      language,
+      messages,
+      setMessages,
+      quickReplies,
+      busy,
+      thinking,
+      error,
+      setError,
+      staffTyping,
+      setStaffTyping,
+      hydrated,
+      send,
+      stop,
+      reset,
+      syncHistory,
+      requestHandoff,
+      addLocal,
+    }),
+    [
+      conversationId,
+      status,
+      language,
+      messages,
+      quickReplies,
+      busy,
+      thinking,
+      error,
+      staffTyping,
+      hydrated,
+      send,
+      stop,
+      reset,
+      syncHistory,
+      requestHandoff,
+      addLocal,
+    ],
   );
 }
 
