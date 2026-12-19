@@ -29,7 +29,9 @@ import { suggestBestSeats } from "@/lib/booking/seat-rules";
 import { resendTicket } from "@/lib/notify";
 import { fmtIST, istDateKey } from "@/lib/time";
 import type { CardFilm, ChatCard } from "@/lib/types";
-import { bookingCard, showBundle, ticketCard } from "./cards";
+import { bookingCard, showBundle, ticketCard, whenLabel } from "./cards";
+import { fmt } from "@/lib/i18n";
+import { botMessages } from "@/messages/bot";
 import { requestHandoff } from "./handoff";
 import { localeOf } from "./language";
 import { parseBookingCode, parseCity, parseDate, parseTime } from "./parse";
@@ -181,7 +183,12 @@ async function seatMapCard(
 
 export async function orderSummary(
   tc: ToolContext,
-): Promise<{ card: ChatCard; totalPaise: number; offerError: string | null } | null> {
+): Promise<{
+  card: ChatCard;
+  totalPaise: number;
+  offerError: string | null;
+  prompt: string;
+} | null> {
   const showId = tc.ctx.showId;
   if (!showId) return null;
   const holds = await getSessionHolds(showId, tc.sessionId);
@@ -208,6 +215,12 @@ export async function orderSummary(
       holdExpiresAt: q.holdExpiresAt,
     },
     totalPaise: q.breakdown.totalPaise,
+    prompt: fmt(botMessages(tc.language).confirmPay, {
+      film: b.film.title,
+      when: whenLabel(b.show.startsAt, tc.language),
+      seats: q.breakdown.seats.map((x) => x.label).join(", "),
+      total: rupees(q.breakdown.totalPaise),
+    }),
     offerError: q.offerError?.message ?? null,
   };
 }
@@ -679,7 +692,10 @@ export const TOOLS = {
           total: rupees(o.totalPaise),
           seats: (o.card as { seats: string[] }).seats,
         },
-        cards: [o.card, { kind: "confirm", action: "pay", bookingId: tc.ctx.showId!, prompt: "" }],
+        cards: [
+          o.card,
+          { kind: "confirm", action: "pay", bookingId: tc.ctx.showId!, prompt: o.prompt },
+        ],
       };
     },
   }),

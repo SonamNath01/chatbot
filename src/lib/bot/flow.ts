@@ -301,10 +301,11 @@ async function orderStep(s: TurnState, justHeld = false) {
   const r = await runTool(s, "create_payment", {});
   if (r.data.error) return advanceBooking(s);
   ctx.flow = "confirm_pay";
-  say(s, fmt(t.orderReady, { total: r.data.total as string }));
+  if (!justHeld) say(s, fmt(t.orderReady, { total: r.data.total as string }));
+  const web = s.tc.channel === "web";
   s.replies = [
-    reply(fmt(t.qr.pay, { total: r.data.total as string }), "/pay"),
-    reply(t.qr.addCombo, "/food combo"),
+    ...(web ? [] : [reply(fmt(t.qr.pay, { total: r.data.total as string }), "/pay")]),
+    ...(s.tc.ctx.fnb?.length ? [] : [reply(t.qr.addCombo, "/food combo")]),
     reply(t.qr.changeSeats, "/seats"),
   ];
 }
@@ -514,7 +515,10 @@ export async function quoteCancel(s: TurnState, bookingId: string) {
   s.tc.ctx.flow = "cancel_confirm";
   say(s, fmt(t.cancelQuote, { amount: r.data.refund as string, policy: "" }).replace(/\s+/g, " "));
   for (const c of r.cards ?? []) card(s, c);
-  s.replies = [reply(t.qr.yesCancel, "/confirm-cancel"), reply(t.qr.keep, "/keep")];
+  s.replies =
+    s.tc.channel === "web"
+      ? []
+      : [reply(t.qr.yesCancel, "/confirm-cancel"), reply(t.qr.keep, "/keep")];
 }
 
 async function startLookupFresh(s: TurnState) {

@@ -81,7 +81,7 @@ describe("guided booking (no model)", () => {
     expect(c.card("order_summary").breakdown.discountPaise).toBe(5000);
     await c.tap("/food");
     expect(c.card("order_summary").breakdown.fnbPaise).toBe(42000);
-    await c.tap("/pay");
+    await c.act("confirm_payment");
     await pay(c);
     const [b] = await bookingsOf(c.id);
     expect(b.offerCode).toBe("FLAT50");
@@ -97,7 +97,7 @@ describe("guided booking (no model)", () => {
     await c.tap("/cat prime");
     await c.tap("/hold");
     await c.say("9876543210");
-    await c.tap("/pay");
+    await c.act("confirm_payment");
     let t = await pay(c, "failure");
     expect(t.text).toMatch(/didn't go through/);
     t = await pay(c, "success");
@@ -255,7 +255,7 @@ describe("languages", () => {
     t = await c.tap("/hold");
     expect(t.text).toMatch(/ફોન નંબર/);
     t = await c.say("૯૮૭૬૫ ૪૩૨૧૦");
-    expect(t.text).toMatch(/પેમેન્ટ કરીએ/);
+    expect(c.card("confirm").prompt).toMatch(/પેમેન્ટ કરીએ/);
     t = await c.say("હા");
     expect(c.card("payment").amountPaise).toBeGreaterThan(0);
     t = await pay(c);
@@ -288,7 +288,7 @@ describe("languages", () => {
     let t = await c.tap("/hold");
     expect(t.text).toMatch(/phone number/);
     t = await c.say("mera number 9876543210 hai");
-    expect(t.text).toMatch(/Payment karein/);
+    expect(c.card("confirm").prompt).toMatch(/Payment kariye|Payment karein/);
     t = await c.say("haan");
     expect(c.card("payment")).toBeTruthy();
     t = await pay(c);
@@ -378,7 +378,7 @@ describe("hand-off", () => {
     await c.tap("/cat classic");
     await c.tap("/hold");
     await c.say("9876543210");
-    await c.tap("/pay");
+    await c.act("confirm_payment");
     await pay(c, "failure");
     const t = await pay(c, "failure");
     expect(t.text).toMatch(/stubborn/);

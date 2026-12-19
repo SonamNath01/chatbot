@@ -23,15 +23,13 @@ export async function setup() {
       status: "now_showing",
     })
     .where(eq(schema.films.id, fx.film.id));
-  await db
-    .insert(schema.cities)
-    .values({
-      slug: "surat",
-      name: { en: "Surat", hi: "सूरत", gu: "સુરત" },
-      lat: "21",
-      lng: "72",
-      sort: 2,
-    });
+  await db.insert(schema.cities).values({
+    slug: "surat",
+    name: { en: "Surat", hi: "सूरत", gu: "સુરત" },
+    lat: "21",
+    lng: "72",
+    sort: 2,
+  });
   const startsAt = fromIST(addDaysKey(istDateKey(), 1), "21:00");
   const [night] = await db
     .insert(schema.shows)
@@ -45,18 +43,16 @@ export async function setup() {
       format: "2d",
     })
     .returning();
-  await db
-    .insert(schema.faqs)
-    .values({
-      topic: "parking",
-      keywords: ["parking", "park", "car"],
-      question: { en: "Is there parking?", hi: "क्या पार्किंग है?", gu: "પાર્કિંગ છે?" },
-      answer: {
-        en: "Yes, free parking for 3 hours.",
-        hi: "हाँ, 3 घंटे फ्री पार्किंग।",
-        gu: "હા, 3 કલાક ફ્રી પાર્કિંગ.",
-      },
-    });
+  await db.insert(schema.faqs).values({
+    topic: "parking",
+    keywords: ["parking", "park", "car"],
+    question: { en: "Is there parking?", hi: "क्या पार्किंग है?", gu: "પાર્કિંગ છે?" },
+    answer: {
+      en: "Yes, free parking for 3 hours.",
+      hi: "हाँ, 3 घंटे फ्री पार्किंग।",
+      gu: "હા, 3 કલાક ફ્રી પાર્કિંગ.",
+    },
+  });
   const now = new Date();
   await db.insert(schema.offers).values({
     code: "FLAT50",
@@ -198,7 +194,7 @@ export async function bookByButtons(
     await c.tap(`/cat ${opts.category ?? "prime"}`);
   await c.tap("/hold");
   if (!c.last.cards.some((x) => x.kind === "confirm")) await c.say(opts.phone ?? "98765 43210");
-  await c.tap("/pay");
+  await c.act("confirm_payment");
   return pay(c);
 }
 
