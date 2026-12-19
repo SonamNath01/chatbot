@@ -7,6 +7,7 @@ import * as schema from "../src/db/schema";
 import { DEFAULT_CANCELLATION_POLICY } from "../src/lib/booking/cancellation";
 import { buildBreakdown, priceSeat, type PriceRuleLike } from "../src/lib/booking/pricing";
 import { buildLayout, layoutCapacity, seatsFromLayout } from "../src/lib/layouts";
+import { TURNAROUND_MIN } from "../src/lib/admin/schedule";
 import { addDaysKey, fromIST, istDateKey, istDayOfWeek, istMinuteOfDay } from "../src/lib/time";
 import type { FilmFormat, Language, SeatCategory } from "../src/lib/types";
 import snapshot from "./films.snapshot.json";
@@ -162,7 +163,7 @@ async function main() {
     for (const screen of screenRecords) {
       const pool = nowShowing.filter((f) => (screen.formats.includes("vistara") ? f.seed.formats.includes("vistara") : f.seed.formats.some((fm) => screen.formats.includes(fm))) && f.opensIn <= d);
       if (!pool.length) continue;
-      const offset = (screen.number - 1) * 10;
+      let cursor = 0;
       SLOTS.forEach((slot, si) => {
         if (screen.capacity < 120 && si === 0 && rand() < 0.5) return;
         const film = weighted(pool, (f) => f.seed.weight * (si === 0 && f.seed.genres.includes("Animation") ? 3 : 1) * (si >= 3 && f.seed.genres.includes("Animation") ? 0.2 : 1));
@@ -171,7 +172,9 @@ async function main() {
         const langs = film.seed.languages;
         const language = langs.length > 1 && rand() < 0.45 ? langs[int(1, langs.length - 1)].language : langs[0].language;
         const [h, m] = slot.split(":").map(Number);
-        const startMin = h * 60 + m + offset;
+        const startMin = Math.max(h * 60 + m + (screen.number - 1) * 10, Math.ceil(cursor / 5) * 5);
+        if (startMin > 23 * 60 + 15) return;
+        cursor = startMin + film.seed.runtimeMin + 25 + TURNAROUND_MIN;
         const time = `${String(Math.floor(startMin / 60) % 24).padStart(2, "0")}:${String(startMin % 60).padStart(2, "0")}`;
         const startsAt = fromIST(dateKey, time);
         const endsAt = new Date(startsAt.getTime() + (film.seed.runtimeMin + 25) * 60_000);
