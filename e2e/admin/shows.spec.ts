@@ -70,11 +70,11 @@ test("admin creates a show and it appears on the site", async ({ browser }, info
     const [h, m] = placed!.time.split(":").map(Number);
     const twelve = `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")}`;
     const dateTab = page
-      .getByRole("button", {
+      .getByRole("tab", {
         name: new RegExp(new Date(`${tomorrow}T12:00:00Z`).getUTCDate().toString()),
       })
       .first();
-    if (await dateTab.isVisible().catch(() => false)) await dateTab.click();
+    await dateTab.click();
     await expect(
       page.getByText(new RegExp(`${placed!.time}|${twelve}\\s?(am|pm)`, "i")).first(),
     ).toBeVisible();
