@@ -54,8 +54,8 @@ export interface SchedShow {
   bookings: number;
 }
 
-const AXIS_START = 8;
-const AXIS_HOURS = 18;
+/** The business day runs 06:00 to 06:00; the axis shows 08:00 to 02:00 unless a show falls outside it. */
+const AXIS = { start: 8, end: 26, min: 6, max: 30 };
 const ROW_H = 76;
 const SNAP = 5;
 
@@ -292,6 +292,15 @@ function Gantt({
     };
   }, []);
   const labelW = width < 640 ? 88 : 168;
+  const day0 = fromIST(date, "00:00").getTime();
+  const hourOf = (iso: string) => (new Date(iso).getTime() - day0) / 3_600_000;
+  const AXIS_START = Math.max(
+    AXIS.min,
+    Math.min(AXIS.start, ...shows.map((s) => Math.floor(hourOf(s.startsAt)))),
+  );
+  const AXIS_HOURS =
+    Math.min(AXIS.max, Math.max(AXIS.end, ...shows.map((s) => Math.ceil(hourOf(s.endsAt))))) -
+    AXIS_START;
   const hourW = Math.max(64, (width - labelW) / AXIS_HOURS);
   const trackW = hourW * AXIS_HOURS;
   const origin = fromIST(date, `${String(AXIS_START).padStart(2, "0")}:00`).getTime();
