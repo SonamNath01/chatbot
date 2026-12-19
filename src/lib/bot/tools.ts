@@ -735,7 +735,7 @@ export const TOOLS = {
         return { data: { found: false, error: "too_many_attempts" } };
       const code = parseBookingCode(booking_code) ?? booking_code.toUpperCase();
       const wa = tc.channel === "whatsapp" && tc.conv.externalId ? tc.conv.externalId : null;
-      const contact = phone || wa;
+      const contact = wa || phone;
       if (!contact) return { data: { found: false, needs_phone: true } };
       const b = await findBookingByCodeAndContact(code, contact).catch((e: { code?: string }) =>
         e?.code === "RATE_LIMITED" ? ("limited" as const) : Promise.reject(e),
