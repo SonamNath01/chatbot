@@ -27,3 +27,8 @@ export const monthYear = (d: Date | string | number, l: Loc = "en") =>
 export const weekday = (d: Date | string | number, l: Loc = "en") =>
   dtf(INTL[l], { weekday: "short" }).format(asDate(d));
 export const count = (n: number) => new Intl.NumberFormat("en-IN").format(n);
+/** "21:30" → "9:30 pm". */
+export const clock12 = (hhmm: string) => {
+  const [h, m] = hhmm.split(":").map(Number);
+  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`;
+};

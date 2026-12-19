@@ -13,7 +13,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { type Cinema, getShowtimes } from "@/lib/catalog";
 import { posterUrl } from "@/lib/catalog/urls";
 import { fmt, isLocale, type Locale } from "@/lib/i18n";
-import { istDateKey, istTime12 } from "@/lib/time";
+import { clock12, time12 } from "@/lib/catalog/format";
+import { istDateKey } from "@/lib/time";
 import { getSiteMessages, tr, type SiteMessages } from "@/messages/site";
 
 export async function generateStaticParams() {
@@ -52,7 +53,10 @@ async function CinemaBody({ params }: { params: Promise<{ locale: string; slug: 
     [
       t.cinemas.hours,
       <span key="h" className="tabular-nums">
-        {fmt(t.footer.open, c.openingHours)}
+        {fmt(t.footer.open, {
+          open: clock12(c.openingHours.open),
+          close: clock12(c.openingHours.close),
+        })}
       </span>,
     ],
     [t.cinemas.parking, tr(t.data, c.parking)],
@@ -202,7 +206,7 @@ async function Schedule({
       days={days}
       t={t}
       locale={locale}
-      updated={istTime12(new Date())}
+      updated={time12(new Date())}
       title={
         <h2 id="schedule-title" className="h2">
           {t.cinemas.schedule}

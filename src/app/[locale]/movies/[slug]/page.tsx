@@ -8,7 +8,12 @@ import { Lift } from "@/components/poster/lift";
 import { cinemas, film as getFilm, filmLanguages, films } from "@/components/site/data";
 import { ShowtimesMatrix } from "@/components/site/film/showtimes";
 import { Spill } from "@/components/site/film/spill";
+import Link from "next/link";
 import { AlertForm } from "@/components/site/alert-form";
+import { filmFlags, liveTags, reviewSummary } from "@/components/site/extras";
+import { TagChip } from "@/components/site/films/tags";
+import { Stars } from "@/components/site/stars";
+import { dayMonth, dayMonthYear, time12 } from "@/lib/catalog/format";
 import { Icon } from "@/components/site/icons";
 import { Page } from "@/components/site/page";
 import { Rail } from "@/components/site/rail";
@@ -17,8 +22,8 @@ import { TrailerButton } from "@/components/site/trailer";
 import { Skeleton } from "@/components/ui/skeleton";
 import { type Film, getShowtimes } from "@/lib/catalog";
 import { heroUrl, trailerEmbedUrl } from "@/lib/catalog/urls";
-import { fmt, INTL_LOCALE, isLocale, type Locale } from "@/lib/i18n";
-import { istDateKey, istTime12 } from "@/lib/time";
+import { fmt, isLocale, type Locale } from "@/lib/i18n";
+import { istDateKey } from "@/lib/time";
 import { getSiteMessages, tr, type SiteMessages } from "@/messages/site";
 
 export async function generateStaticParams() {
@@ -52,28 +57,22 @@ async function FilmBody({ params }: { params: Promise<{ locale: string; slug: st
   if (!isLocale(locale)) notFound();
   const [f, t, all] = await Promise.all([getFilm(slug), getSiteMessages(locale), films()]);
   if (!f) notFound();
-  const langs = await filmLanguages(f.id);
+  const [langs, flags] = await Promise.all([filmLanguages(f.id), filmFlags()]);
+  const flag = flags[f.id];
+  const summary = flag?.summary?.[locale];
   const local = locale !== "en" ? f.titleLocal[locale] : undefined;
   const soon = f.status === "coming_soon";
   const trailer = trailerEmbedUrl(f.trailerUrl);
   const directors = f.crew.filter((c) => c.job === "Director").map((c) => c.name);
-  const date = new Intl.DateTimeFormat(INTL_LOCALE[locale], {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "Asia/Kolkata",
-  });
   const chips = [
     f.certificate,
     fmtRuntime(f.runtimeMin),
     tr(t.langs, f.originalLanguage),
     ...f.genres.slice(0, 2).map((g) => tr(t.genres, g)),
+    ...(flag?.audioDescription ? [t.more.films.audio] : []),
   ];
   const about: [string, string][] = [
-    [
-      soon ? t.film.releases : t.film.released,
-      date.format(new Date(`${f.releaseDate}T12:00:00+05:30`)),
-    ],
+    [soon ? t.film.releases : t.film.released, dayMonthYear(f.releaseDate, locale)],
     [t.film.runtime, fmtRuntime(f.runtimeMin)],
     [
       t.film.languages,
@@ -149,8 +148,13 @@ async function FilmBody({ params }: { params: Promise<{ locale: string; slug: st
                 </li>
               ))}
             </ul>
+            {!soon && (
+              <Suspense fallback={<div className="mb-4 h-7" />}>
+                <LiveTags filmId={f.id} locale={locale} t={t} />
+              </Suspense>
+            )}
             <p className="animate-rise mb-[26px] line-clamp-4 max-w-[56ch] text-[clamp(15.5px,1.05vw,17.5px)] text-[rgb(244_241_234/0.84)] [animation-delay:120ms]">
-              {f.synopsis[locale]}
+              {summary ?? f.synopsis[locale]}
               {directors.length > 0 && (
                 <b className="text-fg font-[600]">
                   {" "}
@@ -210,24 +214,29 @@ async function FilmBody({ params }: { params: Promise<{ locale: string; slug: st
           <Rail id="cast" title={t.film.cast} labels={t.home} itemWidth="clamp(104px,8.6vw,150px)">
             {f.cast.map((c) => (
               <li key={c.name + c.role}>
-                <figure className="group">
-                  <span
-                    aria-hidden
-                    className="bg-bg-2 rim text-fg-2 grid aspect-square w-full place-items-center rounded-full text-[clamp(22px,2vw,32px)] font-[700] [font-stretch:112%] transition-transform duration-600 ease-[var(--ease-out)] group-hover:scale-105"
-                  >
-                    {c.name
-                      .split(/\s+/)
-                      .slice(0, 2)
-                      .map((w) => w[0])
-                      .join("")}
-                  </span>
-                  <figcaption className="mt-3 text-center text-[14.5px] leading-[1.3] font-[600]">
-                    {c.name}
-                    <span className="text-fg-3 mt-0.5 line-clamp-2 block text-[13px] font-[450]">
-                      {c.role}
+                <Link
+                  href={`/${locale}/movies?q=${encodeURIComponent(c.name)}`}
+                  className="group block rounded-[14px]"
+                >
+                  <figure>
+                    <span
+                      aria-hidden
+                      className="bg-bg-2 rim text-fg-2 grid aspect-square w-full place-items-center rounded-full text-[clamp(22px,2vw,32px)] font-[700] [font-stretch:112%] transition-transform duration-600 ease-[var(--ease-out)] group-hover:scale-105"
+                    >
+                      {c.name
+                        .split(/\s+/)
+                        .slice(0, 2)
+                        .map((w) => w[0])
+                        .join("")}
                     </span>
-                  </figcaption>
-                </figure>
+                    <figcaption className="mt-3 text-center text-[14.5px] leading-[1.3] font-[600]">
+                      {c.name}
+                      <span className="text-fg-3 mt-0.5 line-clamp-2 block text-[13px] font-[450]">
+                        {c.role}
+                      </span>
+                    </figcaption>
+                  </figure>
+                </Link>
               </li>
             ))}
           </Rail>
@@ -237,6 +246,9 @@ async function FilmBody({ params }: { params: Promise<{ locale: string; slug: st
           <h2 id="about-title" className="h2 mb-[clamp(14px,1.4vw,22px)]">
             {t.film.about}
           </h2>
+          <p className="text-fg-2 mb-8 max-w-[68ch] text-[16px] leading-relaxed">
+            {f.synopsis[locale]}
+          </p>
           <dl className="grid grid-cols-2 gap-6 md:grid-cols-[repeat(auto-fit,minmax(160px,1fr))]">
             {about.map(([k, v]) => (
               <div key={k}>
@@ -246,6 +258,12 @@ async function FilmBody({ params }: { params: Promise<{ locale: string; slug: st
             ))}
           </dl>
         </section>
+
+        {!soon && (
+          <Suspense fallback={<Skeleton className="gutter mt-16 h-40" />}>
+            <Reviews filmId={f.id} locale={locale} t={t} />
+          </Suspense>
+        )}
 
         {more.length > 0 && (
           <Rail id="more" title={t.film.more} labels={t.home} itemWidth="clamp(142px,15.2vw,268px)">
@@ -296,7 +314,7 @@ async function Showtimes({ film, locale, t }: { film: Film; locale: Locale; t: S
       days={days}
       t={t}
       locale={locale}
-      updated={istTime12(new Date())}
+      updated={time12(new Date())}
       title={
         <h2 id="showtimes-title" className="h2">
           {t.film.showtimes}
@@ -326,5 +344,72 @@ function MatrixSkeleton() {
         </div>
       ))}
     </div>
+  );
+}
+
+async function LiveTags({
+  filmId,
+  locale,
+  t,
+}: {
+  filmId: string;
+  locale: Locale;
+  t: SiteMessages;
+}) {
+  await connection();
+  const [tags, cins] = await Promise.all([liveTags(), cinemas()]);
+  const list = tags[filmId] ?? [];
+  if (!list.length) return null;
+  const cities = Object.fromEntries(cins.map((c) => [c.city.slug, c.city.name[locale]]));
+  return (
+    <ul className="animate-rise mb-4 flex flex-wrap gap-2 [animation-delay:90ms]">
+      {list.map((tag, i) => (
+        <li key={i}>
+          <TagChip tag={tag} t={t.more.films} cities={cities} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+async function Reviews({ filmId, locale, t }: { filmId: string; locale: Locale; t: SiteMessages }) {
+  await connection();
+  const r = await reviewSummary(filmId);
+  const m = t.more.reviews;
+  return (
+    <section aria-labelledby="reviews-title" className="gutter pt-[clamp(40px,5vw,72px)]">
+      <div className="mb-[clamp(14px,1.4vw,22px)] flex flex-wrap items-end justify-between gap-3">
+        <h2 id="reviews-title" className="h2">
+          {m.title}
+        </h2>
+        {r.avg != null && (
+          <p className="text-fg-2 flex items-center gap-2 text-[15px]">
+            <Stars value={r.avg} />
+            {fmt(r.count === 1 ? m.one : m.summary, { avg: r.avg.toFixed(1), n: r.count })}
+          </p>
+        )}
+      </div>
+      {r.list.length === 0 ? (
+        <p className="text-fg-2 bg-bg-1 rim max-w-2xl rounded-[18px] p-5 text-[15px]">{m.empty}</p>
+      ) : (
+        <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          {r.list.map((x) => (
+            <li key={x.id} className="bg-bg-1 rim rounded-[18px] p-5">
+              <div className="flex items-center justify-between gap-3">
+                <Stars value={x.rating} />
+                <span className="text-sage inline-flex items-center gap-1.5 text-[13px] font-[620]">
+                  <Icon name="check" className="size-3.5" />
+                  {m.verified}
+                </span>
+              </div>
+              {x.body && <p className="mt-3 text-[15px] leading-relaxed">{x.body}</p>}
+              <p className="text-fg-3 mt-3 text-[13.5px]">
+                {x.name || m.anon} · {dayMonth(x.createdAt, locale)}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

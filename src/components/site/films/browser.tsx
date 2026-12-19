@@ -1,5 +1,6 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
+import { useSearchParams } from "next/navigation";
 import { useDeferredValue, useId, useState } from "react";
 import { FilmCard } from "@/components/poster/film-card";
 import { Button } from "@/components/ui/button";
@@ -100,7 +101,8 @@ export function FilmBrowser({
   t: SiteMessages;
   locale: Locale;
 }) {
-  const [q, setQ] = useState("");
+  const params = useSearchParams();
+  const [q, setQ] = useState(params.get("q") ?? "");
   const query = useDeferredValue(q.trim());
   const [f, setF] = useState<Filters>(EMPTY);
   const [tab, setTab] = useState<"now" | "soon">("now");

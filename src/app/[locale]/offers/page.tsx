@@ -6,7 +6,7 @@ import { Icon } from "@/components/site/icons";
 import { Container, Page, PageHead } from "@/components/site/page";
 import { EmptyState } from "@/components/ui/empty-state";
 import { fmt, isLocale } from "@/lib/i18n";
-import { formatINR } from "@/lib/money";
+import { inr } from "@/lib/catalog/format";
 import type { OfferBenefit, OfferEligibility } from "@/lib/types";
 import { getSiteMessages, type SiteMessages } from "@/messages/site";
 
@@ -38,7 +38,7 @@ function rules(e: OfferEligibility, perUser: number | null, t: SiteMessages) {
   if (e.cardBins?.length) out.push(fmt(r.cards, { list: e.cardBins.join(", ") }));
   if (e.requiresId === "student") out.push(r.student);
   if (e.requiresId === "senior") out.push(r.senior);
-  if (e.minSubtotalPaise) out.push(fmt(r.minSubtotal, { amount: formatINR(e.minSubtotalPaise) }));
+  if (e.minSubtotalPaise) out.push(fmt(r.minSubtotal, { amount: inr(e.minSubtotalPaise) }));
   if (e.newCustomersOnly) out.push(r.newCustomers);
   if (e.channels?.length)
     out.push(fmt(r.channels, { list: e.channels.map((c) => t.channels[c]).join(", ") }));
@@ -60,7 +60,7 @@ const big = (b: OfferBenefit) =>
     ? `${b.percent}%`
     : b.type === "bogo"
       ? "1+1"
-      : formatINR(b.type === "flat" ? b.amountPaise : b.pricePaise, { whole: true });
+      : inr(b.type === "flat" ? b.amountPaise : b.pricePaise);
 
 export default async function OffersPage({ params }: PageProps<"/[locale]/offers">) {
   const { locale } = await params;

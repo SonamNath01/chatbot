@@ -13,9 +13,9 @@ import { Page } from "@/components/site/page";
 import { Rail } from "@/components/site/rail";
 import { getShowtimes, type Showtime } from "@/lib/catalog";
 import { backdropUrl, heroUrl, trailerEmbedUrl } from "@/lib/catalog/urls";
-import { INTL_LOCALE, isLocale, type Locale } from "@/lib/i18n";
-import { formatINR } from "@/lib/money";
-import { istDateKey, istTime12 } from "@/lib/time";
+import { dayMonth, inr, time12 } from "@/lib/catalog/format";
+import { isLocale, type Locale } from "@/lib/i18n";
+import { istDateKey } from "@/lib/time";
 import type { OfferBenefit } from "@/lib/types";
 import { getSiteMessages, tr, type SiteMessages } from "@/messages/site";
 
@@ -31,7 +31,7 @@ const big = (b: OfferBenefit) =>
     ? `${b.percent}%`
     : b.type === "bogo"
       ? "1+1"
-      : formatINR(b.type === "flat" ? b.amountPaise : b.pricePaise, { whole: true });
+      : inr(b.type === "flat" ? b.amountPaise : b.pricePaise);
 
 const OFFER_TONES = ["var(--color-amber)", "var(--color-sage)", "var(--color-coral)", "#e8dcc8"];
 
@@ -59,17 +59,12 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
       const s = list.find((x) => x.filmId === f.id && !x.soldOut);
       if (s)
         out[f.slug] = {
-          time: istTime12(s.startsAt),
+          time: time12(s.startsAt),
           cinema: cinemaName.get(s.cinemaId) ?? "",
           tomorrow: s.dateKey !== today,
         };
     }
     return out;
-  });
-  const date = new Intl.DateTimeFormat(INTL_LOCALE[locale], {
-    day: "numeric",
-    month: "long",
-    timeZone: "Asia/Kolkata",
   });
 
   return (
@@ -151,8 +146,7 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
                     </Link>
                   </h3>
                   <p className="text-fg-2 text-[14.5px]">
-                    {date.format(new Date(`${f.releaseDate}T12:00:00+05:30`))} ·{" "}
-                    {tr(t.langs, f.originalLanguage)}
+                    {dayMonth(f.releaseDate, locale)} · {tr(t.langs, f.originalLanguage)}
                   </p>
                 </div>
                 <RemindButton
@@ -271,7 +265,7 @@ async function Starting({
       title: f.title,
       backdrop: f.backdropUrl?.replace("/w1280/", "/w780/") ?? null,
       startsAt: s.startsAt.getTime(),
-      time: istTime12(s.startsAt),
+      time: time12(s.startsAt),
       tomorrow: s.dateKey !== today,
       cinema: shortName(c.name),
       citySlug: c.city.slug,
