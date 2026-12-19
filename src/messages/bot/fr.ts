@@ -78,6 +78,21 @@ const bot: BotMessages = {
     "J'ai bloqué {seats} pendant {minutes} minutes. Votre numéro de téléphone pour le billet ?",
   orderReady: "Voici votre commande. Total {total}. Je vous emmène au paiement ?",
   seatsLeft: "{category} : plus que {count}",
+  refundReview:
+    "Celle-ci doit être vérifiée rapidement par la billetterie avant le remboursement. Je leur ai transmis, ils vous répondront ici.",
+  upsetSorry:
+    "Désolé, je comprends que ce soit agaçant. Je peux faire venir quelqu'un de la billetterie tout de suite.",
+  groundingFallback: "Voici exactement ce qui est disponible en ce moment.",
+  chooseAsk: "Donnez-moi une humeur, un genre ou une langue, et je vous choisis des films.",
+  chooseHere: "Ceux-ci correspondent à votre demande :",
+  planHere:
+    "Voici un plan : {film} à {time}, {cinema}. Places {seats}, environ {total} avec un menu.",
+  planNone:
+    "Je n'ai pas trouvé de séance qui convienne. On essaie un autre jour ou un autre horaire ?",
+  personalAsk:
+    "Je peux m'appuyer sur vos réservations passées pour vous proposer des offres ? Vous pouvez refuser.",
+  personalHere: "Choisies pour vous d'après vos visites passées :",
+  personalNone: "Rien de personnalisé pour l'instant, mais voici les offres pour tout le monde :",
   cats: {
     classic: "Classique",
     prime: "Prime",
@@ -115,6 +130,9 @@ const bot: BotMessages = {
     applyOffer: "Appliquer une offre",
     noThanks: "Non merci",
     more: "Plus de films",
+    helpChoose: "Aide-moi à choisir",
+    planEvening: "Organiser ma soirée",
+    yesSuggest: "Oui, propose des offres",
   },
 };
 export default bot;
