@@ -116,7 +116,7 @@ export function ShowtimesMatrix({
                 href={`/${locale}/book/${s.id}`}
                 time={s.time}
                 meridiem={s.meridiem}
-                format={`${s.format} · ${s.screen}`}
+                format={s.screen === s.format ? s.screen : `${s.format} · ${s.screen}`}
                 occupancy={s.occupancy}
                 soldOut={s.soldOut}
                 fastFilling={s.fastFilling}

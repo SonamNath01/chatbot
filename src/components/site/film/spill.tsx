@@ -19,7 +19,7 @@ export function Spill({ src }: { src: string }) {
   useEffect(() => {
     const root = document.documentElement;
     const img = new Image();
-    img.src = `/_next/image?url=${encodeURIComponent(src)}&w=32&q=50`;
+    img.src = `/_next/image?url=${encodeURIComponent(src)}&w=32&q=75`;
     img.onload = () => {
       const c = document.createElement("canvas");
       c.width = 12;
