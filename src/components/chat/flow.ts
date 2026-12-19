@@ -14,13 +14,16 @@ const STEP: Partial<Record<ChatCard["kind"], number>> = {
 export function bookingStep(messages: UiMessage[]) {
   for (let i = messages.length - 1, seen = 0; i >= 0 && seen < 8; i--, seen++) {
     const m = messages[i];
+    if (m.cards.some((c) => c.kind === "showtimes" || c.kind === "films")) return null;
     const steps = m.cards
       .filter((c) => !(c.kind === "confirm" && c.action !== "pay"))
       .map((c) => STEP[c.kind])
       .filter((s): s is number => s !== undefined);
     if (!steps.length) continue;
-    const step = Math.max(...steps);
-    if (step === 3 && messages.length - 1 - i > 1) return null;
+    let step = Math.max(...steps);
+    const after = messages.length - 1 - i;
+    if (step === 3 && after > 1) return null;
+    if (step === 0 && messages.slice(i + 1).some((x) => x.role === "assistant")) step = 1;
     let holdExpiresAt: string | null = null;
     if (step < 3)
       for (let j = i; j >= 0 && !holdExpiresAt; j--)
@@ -77,7 +80,7 @@ type Smart = { seeSeats: string; another: string; offers: string; bookings: stri
 
 /** Next-step chips for an answer that came without any of its own. */
 export function smartReplies(m: UiMessage | undefined, s: Smart): QuickReply[] {
-  if (!m || m.role === "user") return [];
+  if (!m || m.role === "user" || m.text.trim().endsWith("?")) return [];
   const kinds = new Set(m.cards.map((c) => c.kind));
   if (kinds.has("showtimes") || kinds.has("films"))
     return [

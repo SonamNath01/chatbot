@@ -451,7 +451,7 @@ export default function ChatApp({
   };
   const closedNote = !config.open ? (
     <div className="c-closed">
-      <p>{fill(t.mx.closedNow, { open: config.opensAt })}</p>
+      <p>{fill(t.mx.closedNow, { open: config.opensAt.replace(/^0/, "") })}</p>
       {config.boxOffice.length ? (
         <ul aria-label={t.mx.boxOffice}>
           {config.boxOffice.map((b) => (
@@ -470,13 +470,13 @@ export default function ChatApp({
     ? chat.quickReplies
     : !chat.messages.length
       ? []
-      : chat.busy || chat.status !== "bot"
+      : chat.busy || chat.status !== "bot" || step
         ? []
         : smartReplies(lastMsg, {
             seeSeats: t.mx.seeSeats,
             another: t.mx.another,
-            offers: t.mx.askOffers,
-            bookings: t.mx.askBookings,
+            offers: t.mx.actions.offers,
+            bookings: t.mx.actions.bookings,
           });
   const replies = here ? [here, ...base.filter((r) => r.value !== "/page")] : base;
   const showCallback =

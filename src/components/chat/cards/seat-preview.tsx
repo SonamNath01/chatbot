@@ -68,7 +68,7 @@ export function SeatPreviewCard(p: Props) {
               cx={s.x - minX + 0.5}
               cy={s.y - minY + 0.5}
               r={0.36}
-              data-s={s.mine ? "mine" : s.state}
+              data-s={s.mine || p.suggested.includes(s.label) ? "mine" : s.state}
             />
           ))}
         </svg>

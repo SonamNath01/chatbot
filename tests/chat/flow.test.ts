@@ -40,6 +40,13 @@ describe("booking progress", () => {
     expect(bookingStep([seats, order, msg([{ kind: "ticket" }])])?.step).toBe(3);
   });
 
+  it("moves to Details once seats are held, and new showtimes end the flow", () => {
+    const seats = msg([{ kind: "seat_map" }]);
+    const user = msg([], { role: "user", text: "Book these" });
+    expect(bookingStep([seats, user, msg([], { text: "Your phone number?" })])?.step).toBe(1);
+    expect(bookingStep([seats, msg([{ kind: "showtimes" }])])).toBeNull();
+  });
+
   it("a cancel confirmation is not a booking step, and the bar clears after the ticket", () => {
     expect(bookingStep([msg([{ kind: "confirm", action: "cancel" }])])).toBeNull();
     expect(bookingStep([msg([{ kind: "ticket" }]), msg(), msg()])).toBeNull();
@@ -81,6 +88,7 @@ describe("smart replies and search", () => {
     expect(smartReplies(msg(), s).map((r) => r.label)).toEqual(["See seats", "Offers"]);
     expect(smartReplies(msg([{ kind: "showtimes" }]), s)[0].label).toBe("Another time");
     expect(smartReplies(msg([], { role: "user" }), s)).toEqual([]);
+    expect(smartReplies(msg([], { text: "Your phone number?" }), s)).toEqual([]);
   });
 
   it("finds booking codes and addresses inside cards, newest first", () => {
