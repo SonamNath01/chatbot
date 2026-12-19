@@ -50,8 +50,12 @@ export interface BotContext {
   idDeclared?: "student" | "senior";
   contact?: { phone?: string | null; email?: string | null; name?: string | null };
   pendingBookingId?: string;
-  awaitingConfirm?: { action: "pay"; showId: string; turn: number } | { action: "cancel"; bookingId: string; turn: number };
+  awaitingConfirm?:
+    | { action: "pay"; showId: string; turn: number }
+    | { action: "cancel"; bookingId: string; turn: number };
   verifiedBookingIds?: string[];
+  lookupFails?: number;
+  lookupCode?: string;
   lastBookingId?: string;
   flow?: FlowStep;
   /** After the intent (book / lookup / cancel) the flow is pursuing. */
