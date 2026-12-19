@@ -1,6 +1,7 @@
 import "server-only";
 import { sql } from "drizzle-orm";
 import { cookies, headers } from "next/headers";
+import { unstable_rethrow } from "next/navigation";
 import { NextResponse } from "next/server";
 import { ZodError, type ZodType } from "zod";
 import { db } from "@/db";
@@ -35,6 +36,7 @@ export class HttpError extends Error {
 export const ok = <T>(data: T, init?: ResponseInit) => NextResponse.json(data, init);
 
 export function fail(e: unknown) {
+  unstable_rethrow(e);
   if (e instanceof HttpError)
     return NextResponse.json(
       { error: { code: e.code, message: e.message, details: e.details } },
