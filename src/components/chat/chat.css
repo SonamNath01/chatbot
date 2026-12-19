@@ -474,6 +474,10 @@
   letter-spacing: 0.02em;
 }
 
+.c-text[data-streaming] > p:last-of-type {
+  display: inline;
+}
+
 .c-caret {
   display: inline-block;
   width: 2px;

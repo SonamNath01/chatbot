@@ -105,7 +105,11 @@ function Message({
           ) : (
             <span className="sr-only">{t.assistant}: </span>
           )}
-          <div className="c-text" aria-hidden={m.status === "streaming"}>
+          <div
+            className="c-text"
+            aria-hidden={m.status === "streaming"}
+            data-streaming={m.status === "streaming" ? "" : undefined}
+          >
             <RichText text={m.text} />
             {m.status === "streaming" && !reduced ? <span className="c-caret" aria-hidden /> : null}
           </div>
