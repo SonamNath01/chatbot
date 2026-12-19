@@ -6,6 +6,7 @@ import { auth } from "@/lib/auth";
 import { getSessionId } from "@/lib/http";
 import { getStaff } from "@/lib/staff";
 import { normalisePhone } from "./checkout";
+import { verifyShareToken } from "./orders";
 import { verifyBookingAccess } from "./tickets";
 
 /**
@@ -30,4 +31,20 @@ export async function canAccessBooking(bookingId: string, token?: string | null)
   }
   if (await getStaff(h)) return { booking: b, allowed: true };
   return { booking: b, allowed: false };
+}
+
+/** Who may pay an order: anyone who can see its booking, or a friend holding a split-share link. */
+export async function canPayOrder(orderId: string, token?: string | null) {
+  const share = await db.query.bookingOrders.findFirst({
+    where: eq(schema.bookingOrders.providerOrderId, orderId),
+  });
+  if (share?.kind === "share" && verifyShareToken(share.id, token))
+    return { bookingId: share.bookingId, allowed: true };
+  const bookingId =
+    share?.bookingId ??
+    (await db.query.payments.findFirst({ where: eq(schema.payments.providerOrderId, orderId) }))
+      ?.bookingId;
+  if (!bookingId) return { bookingId: null, allowed: false };
+  const { allowed } = await canAccessBooking(bookingId, token);
+  return { bookingId, allowed };
 }

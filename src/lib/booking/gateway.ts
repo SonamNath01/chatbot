@@ -130,3 +130,50 @@ export async function refundPayment(
     status: (r.status === "processed" ? "processed" : "processing") as "processed" | "processing",
   };
 }
+
+/**
+ * A UPI intent for one order. With Razorpay it is a single-use UPI QR (its payment arrives as a
+ * `qr_code.credited` webhook carrying the order id in notes); in test mode it points at the configured VPA.
+ */
+export async function upiIntent(args: {
+  orderId: string;
+  amountPaise: number;
+  note: string;
+  vpa: string;
+  payee: string;
+}): Promise<{ uri: string | null; imageUrl: string | null }> {
+  if (gatewayName() === "razorpay") {
+    const qr = await rzp().qrCode.create({
+      type: "upi_qr",
+      name: args.payee,
+      usage: "single_use",
+      fixed_amount: true,
+      payment_amount: args.amountPaise,
+      description: args.note.slice(0, 100),
+      close_by: Math.floor(Date.now() / 1000) + 15 * 60,
+      notes: { orderId: args.orderId },
+    });
+    const content = (qr as unknown as { image_content?: string }).image_content ?? null;
+    return { uri: content?.startsWith("upi://") ? content : null, imageUrl: qr.image_url ?? null };
+  }
+  const q = new URLSearchParams({
+    pa: args.vpa,
+    pn: args.payee,
+    am: (args.amountPaise / 100).toFixed(2),
+    cu: "INR",
+    tn: args.note.slice(0, 60),
+    tr: args.orderId,
+  });
+  return { uri: `upi://pay?${q.toString().replace(/\+/g, "%20")}`, imageUrl: null };
+}
+
+/** App-specific deep links so one tap opens GPay, PhonePe or Paytm with the amount filled in. */
+export function upiAppLinks(uri: string) {
+  const query = uri.slice(uri.indexOf("?"));
+  return [
+    { id: "gpay", name: "Google Pay", href: `tez://upi/pay${query}` },
+    { id: "phonepe", name: "PhonePe", href: `phonepe://pay${query}` },
+    { id: "paytm", name: "Paytm", href: `paytmmp://pay${query}` },
+    { id: "any", name: "Any UPI app", href: uri },
+  ];
+}
