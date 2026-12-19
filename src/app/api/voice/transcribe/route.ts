@@ -9,12 +9,17 @@ const Hint = z.enum(["en", "hi", "gu", "hinglish", "gujlish"]).optional();
 export const POST = route(async (req: Request) => {
   const sessionId = await getSessionId();
   await rateLimit("voice-stt", 20, 60, sessionId);
+  await rateLimit("voice-stt-ip", 60, 60);
+  if (Number(req.headers.get("content-length") ?? 0) > MAX_BYTES + 64_000)
+    throw new HttpError(413, "TOO_LONG", "That recording is a bit long. Keep it under a minute.");
   const form = await req.formData().catch(() => null);
   const audio = form?.get("audio");
   if (!(audio instanceof Blob) || audio.size === 0)
     throw new HttpError(400, "NO_AUDIO", "No audio received.");
   if (audio.size > MAX_BYTES)
     throw new HttpError(413, "TOO_LONG", "That recording is a bit long. Keep it under a minute.");
+  if (audio.type && !audio.type.startsWith("audio/"))
+    throw new HttpError(415, "NOT_AUDIO", "That doesn't look like a voice recording.");
   const hint = Hint.safeParse(form?.get("hint") ?? undefined);
   try {
     const result = await transcribeAudio(

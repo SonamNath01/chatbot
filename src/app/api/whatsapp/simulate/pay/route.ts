@@ -4,7 +4,7 @@ import { z } from "zod";
 import { db, schema } from "@/db";
 import { adminRoute } from "@/lib/admin/guard";
 import { fulfilPayment, markPaymentFailed } from "@/lib/booking/fulfil";
-import { gatewayName } from "@/lib/booking/gateway";
+import { testGatewayEnabled } from "@/lib/booking/gateway";
 import { HttpError, parseJson } from "@/lib/http";
 import { audit } from "@/lib/staff";
 import { isSimulated } from "@/lib/whatsapp/outbound";
@@ -13,7 +13,7 @@ const Body = z.object({ url: z.string().url().max(500), outcome: z.enum(["succes
 
 /** Built-in test gateway for payment links opened inside the simulator. */
 export const POST = adminRoute("inbox", async (staff, req) => {
-  if (gatewayName() !== "test")
+  if (!testGatewayEnabled())
     throw new HttpError(404, "NOT_FOUND", "Live Razorpay is configured; open the link instead.");
   const { url, outcome } = await parseJson(req, Body);
   const payment = await db.query.payments.findFirst({

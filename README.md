@@ -53,6 +53,7 @@ Password: `interval-demo-2026` (override with `SEED_STAFF_PASSWORD` before seedi
 | `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` | yes | Secret: 32+ random bytes (`openssl rand -hex 32`). |
 | `TICKET_SIGNING_SECRET` | yes | HMAC key for QR codes and guest booking links. |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `NEXT_PUBLIC_RAZORPAY_KEY_ID` | optional | Test-mode keys. Blank = built-in test gateway. |
+| `ALLOW_TEST_GATEWAY` | demo prod | The keyless test gateway lets anyone "pay" without money, so it is on outside production (set `0` to turn it off) and off in production unless this is `1`. Set `1` only on a demo deploy with blank Razorpay keys. |
 | `RAZORPAY_WEBHOOK_SECRET` | with Razorpay | Webhook URL: `/api/webhooks/razorpay`. Events: `payment.captured`, `order.paid`, `payment.failed`, `payment_link.paid`, `refund.processed`, `refund.failed`. |
 | `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_TTS_MODEL` | optional | Without a key the assistant uses guided flows; voice falls back to the browser. |
 | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET` | optional | Webhook URL: `/api/whatsapp/webhook`. Message templates: `src/lib/whatsapp/TEMPLATES.md`. The admin simulator works without them. |
@@ -80,6 +81,8 @@ Never commit `.env`. Secrets are read only from the environment and never logged
 3. **Vercel**: import the GitHub repo and set every variable above for Production (use the pooled URL
    for `DATABASE_URL` and the direct URL for `DATABASE_URL_UNPOOLED`). Set `NEXT_PUBLIC_APP_URL` and
    `BETTER_AUTH_URL` to the deployment URL. `vercel.json` registers the 5-minute maintenance cron.
+   For a demo without Razorpay keys, also set `ALLOW_TEST_GATEWAY=1`; remove it before taking real
+   bookings.
 4. **Razorpay** (test mode): add the webhook `https://<domain>/api/webhooks/razorpay` with the secret
    and the events listed above.
 5. **WhatsApp Cloud API**: set the webhook to `https://<domain>/api/whatsapp/webhook` with

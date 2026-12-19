@@ -1,16 +1,29 @@
 import "server-only";
 import { createHmac, randomBytes } from "node:crypto";
 import Razorpay from "razorpay";
+import { BookingError } from "./errors";
 import { hmac, safeEqual } from "./tickets";
 
 export type GatewayName = "razorpay" | "test";
 
 export const gatewayName = (): GatewayName => (process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET ? "razorpay" : "test");
 
+/** The keyless test gateway runs outside production unless ALLOW_TEST_GATEWAY=0, and in production only with ALLOW_TEST_GATEWAY=1. */
+export function testGatewayEnabled() {
+  if (gatewayName() !== "test") return false;
+  const flag = process.env.ALLOW_TEST_GATEWAY;
+  return flag ? flag === "1" : process.env.NODE_ENV !== "production";
+}
+
+export function assertPaymentsAvailable() {
+  if (gatewayName() === "test" && !testGatewayEnabled()) throw new BookingError("PAYMENT_INVALID", "Online payments aren't available right now. Please book at the box office.");
+}
+
 let client: Razorpay | null = null;
 const rzp = () => (client ??= new Razorpay({ key_id: process.env.RAZORPAY_KEY_ID!, key_secret: process.env.RAZORPAY_KEY_SECRET! }));
 
 export async function createOrder(args: { amountPaise: number; receipt: string; notes: Record<string, string> }) {
+  assertPaymentsAvailable();
   if (gatewayName() === "test") return { id: `order_test_${randomBytes(9).toString("hex")}`, provider: "test" as const };
   const order = await rzp().orders.create({ amount: args.amountPaise, currency: "INR", receipt: args.receipt.slice(0, 40), notes: args.notes });
   return { id: order.id, provider: "razorpay" as const };
@@ -26,9 +39,10 @@ export async function createPaymentLink(args: {
   expireBy: Date;
   notes: Record<string, string>;
 }) {
+  assertPaymentsAvailable();
   if (gatewayName() === "test") {
-    const id = `plink_test_${randomBytes(8).toString("hex")}`;
-    return { id, url: `${args.callbackUrl.split("/api/")[0]}/pay/test/${encodeURIComponent(args.reference)}` };
+    const id = `plink_test_${randomBytes(16).toString("hex")}`;
+    return { id, url: `${args.callbackUrl.split("/api/")[0]}/pay/test/${id}` };
   }
   const link = await rzp().paymentLink.create({
     amount: args.amountPaise,

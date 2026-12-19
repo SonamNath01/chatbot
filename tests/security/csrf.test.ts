@@ -1,0 +1,62 @@
+import { NextRequest } from "next/server";
+import { afterEach, describe, expect, it } from "vitest";
+import { proxy } from "@/proxy";
+
+const post = (path: string, headers: Record<string, string> = {}) =>
+  proxy(
+    new NextRequest(`http://localhost:3106${path}`, {
+      method: "POST",
+      headers: { host: "localhost:3106", ...headers },
+    }),
+  );
+
+describe("proxy CSRF check", () => {
+  afterEach(() => {
+    delete process.env.VERCEL;
+  });
+
+  it("allows same-origin requests", () => {
+    expect(post("/api/holds", { origin: "http://localhost:3106" }).status).not.toBe(403);
+  });
+
+  it.each([
+    ["no Origin", {}],
+    ["cross origin", { origin: "https://evil.example" }],
+    ["Origin: null", { origin: "null" }],
+    ["garbage Origin", { origin: "::::" }],
+    [
+      "spoofed x-forwarded-host",
+      { origin: "https://evil.example", "x-forwarded-host": "evil.example" },
+    ],
+  ])("blocks %s", (_, headers) => {
+    expect(post("/api/holds", headers).status).toBe(403);
+  });
+
+  it("trusts x-forwarded-host only on Vercel", () => {
+    process.env.VERCEL = "1";
+    expect(
+      post("/api/holds", {
+        origin: "https://interval.example",
+        "x-forwarded-host": "interval.example",
+      }).status,
+    ).not.toBe(403);
+  });
+
+  it.each([
+    "/api/webhooks/razorpay",
+    "/api/whatsapp/webhook",
+    "/api/auth/sign-in/email",
+    "/api/cron/maintenance",
+  ])("exempts %s (verified by the route itself)", (path) => {
+    expect(post(path, { origin: "https://evil.example" }).status).not.toBe(403);
+  });
+
+  it.each([
+    "/api/whatsapp/webhooks-x",
+    "/api/authx",
+    "/api/whatsapp/simulate",
+    "/api/webhooksx/holds",
+  ])("does not exempt look-alike path %s", (path) => {
+    expect(post(path, { origin: "https://evil.example" }).status).toBe(403);
+  });
+});

@@ -7,7 +7,10 @@ const Body = z.object({
   cinemaId: z.uuid().optional(),
   filmId: z.uuid().optional(),
   showId: z.uuid().optional(),
-  props: z.record(z.string(), z.union([z.string().max(200), z.number(), z.boolean()])).optional(),
+  props: z
+    .record(z.string().max(40), z.union([z.string().max(200), z.number(), z.boolean()]))
+    .refine((p) => Object.keys(p).length <= 20, "Too many properties")
+    .optional(),
 });
 
 /** First-party funnel events (visit → showtime → seats → checkout → paid). */

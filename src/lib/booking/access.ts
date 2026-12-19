@@ -13,6 +13,7 @@ import { verifyBookingAccess } from "./tickets";
  * (from the e-ticket link or a successful code+phone look-up), the signed-in owner, or staff.
  */
 export async function canAccessBooking(bookingId: string, token?: string | null) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(bookingId)) return { booking: null, allowed: false };
   const b = await db.query.bookings.findFirst({ where: eq(schema.bookings.id, bookingId) });
   if (!b) return { booking: null, allowed: false };
   if (verifyBookingAccess(token, bookingId)) return { booking: b, allowed: true };

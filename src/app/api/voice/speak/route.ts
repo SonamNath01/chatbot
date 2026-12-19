@@ -11,6 +11,7 @@ const Body = z.object({
 export const POST = route(async (req: Request) => {
   const sessionId = await getSessionId();
   await rateLimit("voice-tts", 40, 60, sessionId);
+  await rateLimit("voice-tts-ip", 120, 60);
   const { text, language } = await parseJson(req, Body);
   try {
     const { wav, key } = await synthesizeSpeech(text, language);

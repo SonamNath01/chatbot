@@ -8,6 +8,7 @@ const Release = z.object({ showId: z.uuid(), seatIds: z.array(z.uuid()).max(10).
 export const POST = route(async (req: Request) => {
   const sessionId = await getSessionId();
   await rateLimit("holds", 60, 60, sessionId);
+  await rateLimit("holds-ip", 120, 60);
   const body = await parseJson(req, Hold);
   const result = await holdSeats({ ...body, sessionId });
   return ok(result, { status: result.ok ? 200 : 409 });

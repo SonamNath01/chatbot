@@ -1,6 +1,7 @@
 import "server-only";
 import { and, eq, gt, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { errorMessage } from "@/lib/http";
 import { publish } from "@/lib/realtime/bus";
 import { afterBookingPaid } from "@/lib/notify";
 import { refundPayment } from "./gateway";
@@ -104,7 +105,7 @@ export async function fulfilPayment(args: { orderId: string; providerPaymentId: 
       showId: outcome.showId!,
       changes: outcome.seats!.map((s) => ({ seatId: s.seatId, label: s.label, state: "booked" as const })),
     }).catch(() => {});
-    afterBookingPaid(outcome.bookingId).catch((e) => console.error("[notify] failed", e instanceof Error ? e.message : e));
+    afterBookingPaid(outcome.bookingId).catch((e) => console.error("[notify] failed", errorMessage(e)));
   }
   if (outcome.status === "fulfilled") return { status: "fulfilled", bookingId: outcome.bookingId, already: outcome.already };
   return outcome;

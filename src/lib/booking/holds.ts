@@ -176,7 +176,6 @@ export async function holdSeats(args: { showId: string; seatIds: string[]; sessi
     publish(`show:${args.showId}`, {
       type: "seats",
       showId: args.showId,
-      by: args.sessionId.slice(0, 6),
       changes: result.map((s) => ({ seatId: s.id, label: s.label, state: "held" as const })),
     }).catch(() => {});
     return { ok: true, seatIds, expiresAt: expiresAt.toISOString() };

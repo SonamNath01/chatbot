@@ -2,6 +2,7 @@ import "server-only";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { BookingStatus, CardCinema, CardFilm, CardShow, PriceBreakdown } from "@/lib/types";
+import { rateLimit } from "@/lib/http";
 import { normalisePhone } from "./checkout";
 import { posterUrl } from "@/lib/catalog/urls";
 
@@ -82,12 +83,17 @@ export async function getBookingView(bookingId: string): Promise<BookingView | n
   };
 }
 
-/** Booking look-up for guests: the code AND the matching phone (or email) must both match. */
+/**
+ * Booking look-up for guests: the code AND the matching phone (or email) must both match.
+ * Throttled per code and per contact, so rotating IPs, sessions or chats can't brute-force either half.
+ */
 export async function findBookingByCodeAndContact(code: string, contact: string) {
   const c = code.trim().toUpperCase().replace(/\s+/g, "");
   const phone = normalisePhone(contact);
   const email = contact.includes("@") ? contact.trim().toLowerCase() : null;
   if (!phone && !email) return null;
+  await rateLimit("lookup-code", 10, 600, c);
+  await rateLimit("lookup-contact", 10, 600, phone ?? email!);
   const b = await db.query.bookings.findFirst({
     where: and(eq(schema.bookings.code, c), phone ? eq(schema.bookings.contactPhone, phone) : eq(schema.bookings.contactEmail, email!)),
   });
