@@ -20,7 +20,7 @@ export const GET = route(
     const H = 99;
     const stubX = 148;
     const doc = new jsPDF({ unit: "mm", format: [H, W], orientation: "landscape" });
-    doc.setProperties({ title: `Interval e-ticket ${b.code}`, author: "Interval Cinemas" });
+    doc.setProperties({ title: `Max Cinema e-ticket ${b.code}`, author: "Max Cinema" });
 
     const micro = (
       text: string,
@@ -33,7 +33,7 @@ export const GET = route(
       doc.text(text.toUpperCase(), x, y, { align, charSpace: align === "left" ? 0.4 : 0 });
     };
 
-    micro(`Interval · Admit ${b.seats.length}`, 12, 14, EXIT);
+    micro(`Max Cinema · Admit ${b.seats.length}`, 12, 14, EXIT);
     micro(b.serial.replace(/·/g, "-"), stubX - 8, 14, INK3, "right");
 
     doc.setFont("times", "normal").setFontSize(26).setTextColor(INK);
@@ -104,7 +104,7 @@ export const GET = route(
     return new Response(doc.output("arraybuffer"), {
       headers: {
         "content-type": "application/pdf",
-        "content-disposition": `attachment; filename="interval-${b.code}.pdf"`,
+        "content-disposition": `attachment; filename="maxcinema-${b.code}.pdf"`,
         "cache-control": "private, no-store",
       },
     });

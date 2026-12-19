@@ -109,7 +109,7 @@ export async function GET(req: Request, ctx: RouteContext<"/api/whatsapp/ticket/
                 color: C.ink,
               }}
             >
-              Interval
+              Max Cinema
             </span>
             <span style={{ ...micro, color: C.exit }}>
               Admit {v.seats.length} · {v.show.format}

@@ -128,5 +128,5 @@ export const GET = adminRoute("analytics.read", async (staff, req) => {
     cinemaId: r.cinemaId,
     rows: rows.length,
   });
-  return csvResponse(`interval-${section}-${r.fromKey}-to-${r.toKey}.csv`, toCsv(rows));
+  return csvResponse(`maxcinema-${section}-${r.fromKey}-to-${r.toKey}.csv`, toCsv(rows));
 });
