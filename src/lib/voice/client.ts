@@ -11,7 +11,11 @@ type SpeechRecognitionLike = {
   lang: string;
   continuous: boolean;
   interimResults: boolean;
-  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null;
+  onresult:
+    | ((e: {
+        results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }>;
+      }) => void)
+    | null;
   onerror: ((e: unknown) => void) | null;
   onend: (() => void) | null;
   start(): void;
@@ -21,11 +25,17 @@ type SpeechRecognitionLike = {
 
 function speechRecognitionCtor(): (new () => SpeechRecognitionLike) | null {
   if (typeof window === "undefined") return null;
-  const w = window as unknown as { SpeechRecognition?: new () => SpeechRecognitionLike; webkitSpeechRecognition?: new () => SpeechRecognitionLike };
+  const w = window as unknown as {
+    SpeechRecognition?: new () => SpeechRecognitionLike;
+    webkitSpeechRecognition?: new () => SpeechRecognitionLike;
+  };
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
 
-export const canRecord = () => typeof window !== "undefined" && !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== "undefined";
+export const canRecord = () =>
+  typeof window !== "undefined" &&
+  !!navigator.mediaDevices?.getUserMedia &&
+  typeof MediaRecorder !== "undefined";
 export const canRecognise = () => !!speechRecognitionCtor();
 
 let serverSttDown = false;
@@ -41,14 +51,22 @@ const MAX_MS = 60_000;
 
 /** Starts the mic. Records audio for server STT and, where supported, runs Web Speech as a live backup. */
 export async function startRecording(lang: Language, onAutoStop: () => void): Promise<Recording> {
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } });
-  const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"].find((m) => MediaRecorder.isTypeSupported(m));
-  const recorder = serverSttDown ? null : new MediaRecorder(stream, mime ? { mimeType: mime, audioBitsPerSecond: 32000 } : undefined);
+  const stream = await navigator.mediaDevices.getUserMedia({
+    audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 },
+  });
+  const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"].find(
+    (m) => MediaRecorder.isTypeSupported(m),
+  );
+  const recorder = serverSttDown
+    ? null
+    : new MediaRecorder(stream, mime ? { mimeType: mime, audioBitsPerSecond: 32000 } : undefined);
   const chunks: Blob[] = [];
   recorder?.addEventListener("dataavailable", (e) => e.data.size && chunks.push(e.data));
   recorder?.start(250);
 
-  const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+  const Ctx =
+    window.AudioContext ??
+    (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
   const ctx = new Ctx();
   const source = ctx.createMediaStreamSource(stream);
   const analyser = ctx.createAnalyser();
@@ -106,7 +124,9 @@ export async function startRecording(lang: Language, onAutoStop: () => void): Pr
       new Promise((resolve) => {
         const finish = () => {
           teardown();
-          const blob = chunks.length ? new Blob(chunks, { type: recorder?.mimeType || mime || "audio/webm" }) : null;
+          const blob = chunks.length
+            ? new Blob(chunks, { type: recorder?.mimeType || mime || "audio/webm" })
+            : null;
           setTimeout(() => resolve({ blob, backupTranscript: backup }), recognition ? 350 : 0);
           try {
             recognition?.stop();
@@ -127,7 +147,10 @@ export async function startRecording(lang: Language, onAutoStop: () => void): Pr
   };
 }
 
-export async function transcribe(blob: Blob, hint: Language): Promise<{ text: string; language: Language }> {
+export async function transcribe(
+  blob: Blob,
+  hint: Language,
+): Promise<{ text: string; language: Language }> {
   const form = new FormData();
   form.set("audio", blob, "voice.webm");
   form.set("hint", hint);
@@ -136,7 +159,11 @@ export async function transcribe(blob: Blob, hint: Language): Promise<{ text: st
     serverSttDown = true;
     throw new VoiceServiceUnavailable();
   }
-  if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: { message?: string } }).error?.message ?? "Transcription failed");
+  if (!res.ok)
+    throw new Error(
+      ((await res.json().catch(() => ({}))) as { error?: { message?: string } }).error?.message ??
+        "Transcription failed",
+    );
   return res.json();
 }
 
@@ -157,6 +184,7 @@ const set = (s: PlayerState) => {
 };
 
 export const player = {
+  rate: 1.02,
   subscribe(l: () => void) {
     listeners.add(l);
     return () => listeners.delete(l);
@@ -181,7 +209,11 @@ export const player = {
       try {
         let url = urls.get(id);
         if (!url) {
-          const res = await fetch("/api/voice/speak", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: speak, language }) });
+          const res = await fetch("/api/voice/speak", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ text: speak, language }),
+          });
           if (res.status === 503) throw new VoiceServiceUnavailable();
           if (!res.ok) throw new Error("tts");
           url = URL.createObjectURL(await res.blob());
@@ -189,13 +221,15 @@ export const player = {
         }
         if (mine !== token) return;
         audio = new Audio(url);
+        audio.playbackRate = Math.min(1, player.rate);
         audio.onended = () => mine === token && set({ id: null, status: "idle" });
         audio.onerror = () => mine === token && set({ id: null, status: "idle" });
         await audio.play();
         return set({ id, status: "playing" });
       } catch (e) {
         if (e instanceof VoiceServiceUnavailable) serverTtsDown = true;
-        else if (mine === token && e instanceof DOMException && e.name === "NotAllowedError") return set({ id: null, status: "idle" });
+        else if (mine === token && e instanceof DOMException && e.name === "NotAllowedError")
+          return set({ id: null, status: "idle" });
       }
     }
     if (mine !== token) return;
@@ -203,9 +237,11 @@ export const player = {
     if (!synth) return set({ id: null, status: "idle" });
     const u = new SpeechSynthesisUtterance(speak);
     u.lang = BCP47[language];
-    const voice = synth.getVoices().find((v) => v.lang === u.lang) ?? synth.getVoices().find((v) => v.lang.startsWith(u.lang.slice(0, 2)));
+    const voice =
+      synth.getVoices().find((v) => v.lang === u.lang) ??
+      synth.getVoices().find((v) => v.lang.startsWith(u.lang.slice(0, 2)));
     if (voice) u.voice = voice;
-    u.rate = 1.02;
+    u.rate = player.rate;
     u.onend = () => mine === token && set({ id: null, status: "idle" });
     synth.speak(u);
     set({ id, status: "playing" });

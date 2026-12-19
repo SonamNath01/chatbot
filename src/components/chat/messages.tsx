@@ -1,12 +1,15 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { player } from "@/lib/voice/client";
 import { CardView } from "./cards";
 import { CallbackForm } from "./cards/handoff";
 import { ChatCtx, useChatCtx } from "./context";
-import { DownIcon, MicIcon, PauseIcon, PlayIcon } from "./icons";
+import { Feedback, SourceTag } from "./feedback";
+import { BadgeIcon, DownIcon, MicIcon, PauseIcon, PersonIcon, PlayIcon } from "./icons";
+import { Maxi } from "./mascot";
+import { usePrefs } from "./prefs";
 import { RichText } from "./rich-text";
 import type { UiMessage } from "./types";
 
@@ -55,14 +58,18 @@ function Message({
   isLast,
   voice,
   delay,
+  hit,
+  onAgent,
 }: {
   m: UiMessage;
   isLast: boolean;
   voice: boolean;
   delay: number;
+  hit: boolean;
+  onAgent: () => void;
 }) {
   const ctx = useChatCtx();
-  const { t, reduced } = ctx;
+  const { t, reduced, chat } = ctx;
   const enter = {
     initial: reduced ? { opacity: 0 } : { opacity: 0, y: 14 },
     animate: { opacity: 1, y: 0 },
@@ -70,7 +77,13 @@ function Message({
   };
   if (m.role === "user") {
     return (
-      <motion.li {...enter} className="c-msg me">
+      <motion.li
+        {...enter}
+        className="c-msg me"
+        data-hit={hit ? "" : undefined}
+        data-msg={m.id}
+        data-queued={m.queued ? "" : undefined}
+      >
         <span className="sr-only">{t.you}: </span>
         {m.viaVoice ? (
           <span className="via">
@@ -79,6 +92,7 @@ function Message({
           </span>
         ) : null}
         <span className="block whitespace-pre-wrap">{m.text}</span>
+        {m.queued ? <span className="c-queued">{t.mx.queued}</span> : null}
       </motion.li>
     );
   }
@@ -100,7 +114,11 @@ function Message({
         <div>
           {staff ? (
             <span className="who">
-              {name} · {t.staff}
+              {name}
+              <span className="c-badge">
+                <BadgeIcon />
+                {t.mx.staffBadge}
+              </span>
             </span>
           ) : (
             <span className="sr-only">{t.assistant}: </span>
@@ -115,6 +133,17 @@ function Message({
           </div>
           {voice && !staff && m.status === "done" && m.text ? (
             <PlayButton m={m} label={isLast} />
+          ) : null}
+        </div>
+      ) : null}
+      {m.unsure && m.status === "done" ? (
+        <div className="c-unsure">
+          <p>{t.mx.unsure}</p>
+          {chat.status === "bot" ? (
+            <button type="button" className="c-mini" onClick={onAgent}>
+              <PersonIcon />
+              {t.mx.askPerson}
+            </button>
           ) : null}
         </div>
       ) : null}
@@ -139,10 +168,27 @@ function Message({
           </div>
         </ChatCtx.Provider>
       ) : null}
+      {m.status === "done" && !staff ? <SourceTag m={m} /> : null}
+      {m.status === "done" && !staff && m.text && chat.conversationId ? <Feedback m={m} /> : null}
+      {isLast && m.mood === "upset" && chat.status === "bot" ? (
+        <div className="c-unsure" data-tone="care">
+          <p>{t.mx.upset}</p>
+          <button type="button" className="c-mini" onClick={onAgent}>
+            <PersonIcon />
+            {t.mx.askPerson}
+          </button>
+        </div>
+      ) : null}
     </>
   );
   return (
-    <motion.li {...enter} className={staff ? "c-msg c-staff" : "c-msg"}>
+    <motion.li
+      {...enter}
+      className={staff ? "c-msg c-staff" : "c-msg"}
+      data-hit={hit ? "" : undefined}
+      data-last={isLast ? "" : undefined}
+      data-msg={m.id}
+    >
       {staff ? (
         <>
           <i aria-hidden>{name.charAt(0)}</i>
@@ -159,13 +205,27 @@ export function MessageList({
   voice,
   showCallback,
   greeting,
+  hits,
+  onAgent,
+  onFaq,
 }: {
   voice: boolean;
   showCallback: boolean;
   greeting: string;
+  hits: string[];
+  onAgent: () => void;
+  onFaq: () => void;
 }) {
   const ctx = useChatCtx();
   const { chat, t, reduced } = ctx;
+  const prefs = usePrefs();
+  const hitSet = new Set(hits);
+  useEffect(() => {
+    if (!hits[0]) return;
+    scroller.current
+      ?.querySelector(`[data-msg="${CSS.escape(hits[0])}"]`)
+      ?.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
+  }, [hits, reduced]);
   const scroller = useRef<HTMLDivElement>(null);
   const [stuck, setStuck] = useState(true);
   const [intro] = useState(() => chat.messages.length);
@@ -204,10 +264,62 @@ export function MessageList({
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: reduced ? 0.12 : 0.7, ease: EASE, delay: reduced ? 0 : 0.2 }}
           >
+            {chat.messages.length || prefs.lite ? null : (
+              <Maxi mood="wave" size={84} className="c-hero" />
+            )}
             <div className="c-text">
               <p>{greeting}</p>
             </div>
             <p className="c-note">{t.poweredBy}</p>
+            {chat.messages.length ? null : (
+              <div className="c-start">
+                <div className="c-actions">
+                  {(
+                    [
+                      [
+                        t.mx.actions.book,
+                        () => chat.send({ message: t.mx.askBook, display: t.mx.actions.book }),
+                      ],
+                      [
+                        t.mx.actions.offers,
+                        () => chat.send({ message: t.mx.askOffers, display: t.mx.actions.offers }),
+                      ],
+                      [t.mx.actions.faq, onFaq],
+                      [
+                        t.mx.actions.bookings,
+                        () =>
+                          chat.send({ message: t.mx.askBookings, display: t.mx.actions.bookings }),
+                      ],
+                      [t.mx.agent, onAgent],
+                    ] as const
+                  ).map(([label, go]) => (
+                    <button
+                      key={label}
+                      type="button"
+                      className="c-action"
+                      disabled={chat.busy}
+                      onClick={go}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <p className="c-mh">{t.mx.suggestTitle}</p>
+                <ul className="c-asks">
+                  {t.mx.suggestions.map((q) => (
+                    <li key={q}>
+                      <button
+                        type="button"
+                        disabled={chat.busy}
+                        onClick={() => chat.send({ message: q })}
+                      >
+                        {q}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </motion.li>
           {chat.messages.map((m, i) => (
             <Message
@@ -216,6 +328,8 @@ export function MessageList({
               isLast={i === lastAssistantIdx}
               voice={voice}
               delay={delayOf(i)}
+              hit={hitSet.has(m.id)}
+              onAgent={onAgent}
             />
           ))}
           {showCallback ? (

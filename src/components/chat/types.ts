@@ -37,6 +37,9 @@ export interface ChatConfig {
   voiceEnabled: boolean;
   handoffEnabled: boolean;
   open: boolean;
+  ai: boolean;
+  boxOffice: { name: string; phone: string }[];
+  opensAt: string;
 }
 
 export interface SendInput {

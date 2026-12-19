@@ -23,7 +23,15 @@ export function CardView({ card }: { card: ChatCard }) {
     case "cinemas":
       return <CinemasCard cinemas={card.cinemas} />;
     case "seat_map":
-      return <SeatMapCard showId={card.showId} show={card.show} film={card.film} suggested={card.suggested} count={card.count} />;
+      return (
+        <SeatMapCard
+          showId={card.showId}
+          show={card.show}
+          film={card.film}
+          suggested={card.suggested}
+          count={card.count}
+        />
+      );
     case "order_summary":
       return <OrderSummaryCard {...card} />;
     case "payment":
@@ -40,6 +48,19 @@ export function CardView({ card }: { card: ChatCard }) {
       return <HandoffCard status={card.status} staffName={card.staffName} />;
     case "confirm":
       return <ConfirmCard action={card.action} bookingId={card.bookingId} prompt={card.prompt} />;
+    case "faq":
+      return (
+        <ul className="c-card c-faq">
+          {card.items.map((f) => (
+            <li key={f.q}>
+              <details>
+                <summary>{f.q}</summary>
+                <p>{f.a}</p>
+              </details>
+            </li>
+          ))}
+        </ul>
+      );
     default:
       return null;
   }
