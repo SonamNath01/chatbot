@@ -8,7 +8,10 @@ export interface NavItem {
 }
 
 export const NAV: { group: string; items: NavItem[] }[] = [
-  { group: "Overview", items: [{ href: "/admin", label: "Dashboard", permission: "analytics.read" }] },
+  {
+    group: "Overview",
+    items: [{ href: "/admin", label: "Dashboard", permission: "analytics.read" }],
+  },
   {
     group: "Box office",
     items: [
@@ -38,6 +41,7 @@ export const NAV: { group: string; items: NavItem[] }[] = [
     items: [
       { href: "/admin/bot", label: "Bot settings & FAQ", permission: "analytics.read" },
       { href: "/admin/whatsapp", label: "WhatsApp simulator", permission: "inbox" },
+      { href: "/admin/reports", label: "Answer reports", permission: "inbox" },
     ],
   },
   {
@@ -49,4 +53,9 @@ export const NAV: { group: string; items: NavItem[] }[] = [
   },
 ];
 
-export const ROLE_LABEL: Record<string, string> = { super_admin: "Super admin", manager: "Cinema manager", box_office: "Box office", analyst: "Analyst" };
+export const ROLE_LABEL: Record<string, string> = {
+  super_admin: "Super admin",
+  manager: "Cinema manager",
+  box_office: "Box office",
+  analyst: "Analyst",
+};

@@ -1,13 +1,20 @@
 import { formatINR } from "@/lib/money";
-import { fmtIST } from "@/lib/time";
 
 export const inr = (p: number) => formatINR(p).replace(/\.(\d)$/, ".$10");
-export const time12 = (iso: string) => fmtIST(iso, "h:mm a");
+const T12 = new Intl.DateTimeFormat("en-IN", {
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+  timeZone: "Asia/Kolkata",
+});
+const DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" });
+const dayKey = (d: Date) => DAY.format(d);
+export const time12 = (iso: string) => T12.format(new Date(iso)).toUpperCase().replace(/\s/g, " ");
 export const dayLabel = (iso: string, locale: string) => {
   const d = new Date(iso);
-  const today = fmtIST(new Date(), "yyyy-MM-dd");
-  const tomorrow = fmtIST(new Date(Date.now() + 86400000), "yyyy-MM-dd");
-  const key = fmtIST(d, "yyyy-MM-dd");
+  const today = dayKey(new Date());
+  const tomorrow = dayKey(new Date(Date.now() + 86400000));
+  const key = dayKey(d);
   const rel = new Intl.RelativeTimeFormat(locale === "en" ? "en-IN" : `${locale}-IN`, {
     numeric: "auto",
   });

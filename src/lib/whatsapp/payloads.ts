@@ -631,6 +631,10 @@ export function cardMessages(card: ChatCard, o: MapOptions, lead?: string): WAMe
           ],
         }),
       ];
+    case "faq":
+      return text(
+        [lead, card.items.map((f) => `*${f.q}*\n${f.a}`).join("\n\n")].filter(Boolean).join("\n\n"),
+      );
     case "confirm":
       return [
         buttons({

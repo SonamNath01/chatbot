@@ -190,7 +190,8 @@ export type ChatCard =
   | { kind: "booking"; bookingId: string; code: string; film: CardFilm; show: CardShow; cinema: CardCinema; seats: string[]; status: BookingStatus; totalPaise: number; refund?: { amountPaise: number; status: string } | null }
   | { kind: "offers"; offers: { code: string; title: string; description: string; kind: string }[] }
   | { kind: "handoff"; status: "waiting" | "joined" | "returned" | "callback"; staffName?: string }
-  | { kind: "confirm"; action: "pay" | "cancel"; bookingId: string; prompt: string };
+  | { kind: "confirm"; action: "pay" | "cancel"; bookingId: string; prompt: string }
+  | { kind: "faq"; items: { q: string; a: string }[] };
 
 export interface CardFilm {
   id: string;
@@ -240,5 +241,17 @@ export type ChatStreamEvent =
   | { type: "token"; text: string }
   | { type: "card"; card: ChatCard }
   | { type: "quick_replies"; replies: QuickReply[] }
-  | { type: "done"; messageId: string; language: Language; fallback?: boolean }
+  | {
+      type: "done";
+      messageId: string;
+      language: Language;
+      fallback?: boolean;
+      /** The answer isn't backed by data or policy: the widget offers a person. */
+      unsure?: boolean;
+      /** Set when the customer sounds upset: the widget offers a person sooner. */
+      mood?: "upset";
+      /** Data source and read time behind the facts in this answer. */
+      source?: "seats" | "shows" | "prices" | "offers" | "booking";
+      asOf?: string;
+    }
   | { type: "error"; message: string };
