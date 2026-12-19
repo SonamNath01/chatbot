@@ -19,16 +19,12 @@ async function openChat(page: Page, locale: "en" | "gu" = "en") {
     sessionStorage.setItem("interval:opened", "1");
     localStorage.setItem("ivl:chat:greeted", "1");
   });
-  if (process.env.DEBUG_CHAT)
-    page.on(
-      "response",
-      (r) =>
-        r.url().includes("/api/chat") && console.log(r.status(), r.request().method(), r.url()),
-    );
   await page.goto(`/${locale}`);
-  await page.locator("[data-chat-launcher]").first().click();
   const panel = page.locator("[data-chat-panel]");
-  await expect(panel).toBeVisible(WAIT);
+  await expect(async () => {
+    await page.locator("[data-chat-launcher]").first().click();
+    await expect(panel).toBeVisible({ timeout: 2000 });
+  }).toPass(WAIT);
   return panel;
 }
 
