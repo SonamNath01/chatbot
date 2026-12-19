@@ -12,6 +12,7 @@ import { addDaysKey, fromIST, istDateKey, istDayOfWeek, istMinuteOfDay } from ".
 import type { FilmFormat, Language, SeatCategory } from "../src/lib/types";
 import snapshot from "./films.snapshot.json";
 import { CINEMAS, CITIES, FAQS, FNB, OFFERS, PEOPLE_NAMES } from "./seed-data";
+import { seedSite } from "./seed-site";
 import type { SnapshotFilm } from "./seed-types";
 
 const FILMS = snapshot as SnapshotFilm[];
@@ -198,6 +199,7 @@ async function main() {
     .values(OFFERS.map((o) => ({ ...o, validFrom, validTo, usageLimit: o.usageLimit ?? null, perUserLimit: o.perUserLimit ?? null })))
     .returning();
   await db.insert(schema.faqs).values(FAQS.map((f, i) => ({ ...f, sort: i })));
+  await seedSite(db, filmRecords.map((f) => ({ id: f.id, slug: f.seed.slug })));
   await db.insert(schema.settings).values([
     { key: "cancellation_policy", value: DEFAULT_CANCELLATION_POLICY },
     {
