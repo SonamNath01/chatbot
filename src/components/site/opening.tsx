@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { SiteMessages } from "@/messages/site";
 
-export const OPENING_SCRIPT = `try{var d=document.documentElement;if(localStorage.getItem('ivl:motion')==='reduced')d.dataset.motion='reduced';if(sessionStorage.getItem('interval:opened')||d.dataset.motion||matchMedia('(prefers-reduced-motion: reduce)').matches||/^\\/[a-z]{2}\\/(book|bookings)(\\/|$)/.test(location.pathname))d.dataset.opened='1';else d.dataset.opening='playing'}catch(e){}`;
+export const OPENING_SCRIPT = `try{var d=document.documentElement;if(localStorage.getItem('ivl:motion')==='reduced')d.dataset.motion='reduced';if(sessionStorage.getItem('interval:opened')||d.dataset.motion||matchMedia('(prefers-reduced-motion: reduce)').matches||/^\\/[a-z]{2}\\/(book|bookings|pay)(\\/|$)/.test(location.pathname))d.dataset.opened='1';else d.dataset.opening='playing'}catch(e){}`;
 
 const SPECKS = [
   [12, 18, 1.2],

@@ -7,7 +7,7 @@ import { useStillCut } from "@/components/ui/use-reduced-motion";
 export function SmoothScroll() {
   const pathname = usePathname() ?? "";
   const still = useStillCut();
-  const off = still || /^\/[a-z]{2}\/(book|bookings)(\/|$)/.test(pathname);
+  const off = still || /^\/[a-z]{2}\/(book|bookings|pay)(\/|$)/.test(pathname);
   useEffect(() => {
     if (off) return;
     const lenis = new Lenis({

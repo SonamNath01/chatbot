@@ -140,10 +140,15 @@ export default function ChatApp({
   }, []);
 
   useEffect(() => {
-    if (open || localStorage.getItem(GREETED)) return;
+    if (
+      open ||
+      localStorage.getItem(GREETED) ||
+      /^\/[a-z]{2}\/(book|bookings|pay)(\/|$)/.test(pathname)
+    )
+      return;
     const id = setTimeout(() => setGreet(true), 4000);
     return () => clearTimeout(id);
-  }, [open]);
+  }, [open, pathname]);
 
   const openPanel = useCallback(() => {
     restoreFocus.current = document.activeElement as HTMLElement | null;

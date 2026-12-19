@@ -24,7 +24,7 @@ export function Header({
 }) {
   const pathname = usePathname() ?? `/${locale}`;
   const rest = pathname.replace(/^\/(en|gu|hi)(?=\/|$)/, "");
-  const light = /^\/(book|bookings)(\/|$)/.test(rest);
+  const light = /^\/(book|bookings|pay)(\/|$)/.test(rest);
   const [menu, setMenu] = useState(false);
   const [menuPath, setMenuPath] = useState(pathname);
   if (menuPath !== pathname) {
