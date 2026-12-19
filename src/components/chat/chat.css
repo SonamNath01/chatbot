@@ -3504,3 +3504,13 @@ html[data-motion="reduced"] .maxi * {
 .c-mini-map circle[data-s="mine"] {
   fill: var(--c-tungsten);
 }
+
+.ivl-chat[data-embed] {
+  inset: 0;
+  width: auto;
+  border-radius: 0;
+}
+
+.ivl-chat[data-embed] .c-grab {
+  display: none;
+}

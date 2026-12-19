@@ -94,11 +94,13 @@ export default function ChatApp({
   t: pageT,
   startOpen,
   pendingAsk,
+  embed = false,
 }: {
   locale: Locale;
   t: ChatMessages;
   startOpen: boolean;
   pendingAsk: string | null;
+  embed?: boolean;
 }) {
   const reducedPref = useReducedMotion();
   const [reducedSite] = useState(() => document.documentElement.dataset.motion === "reduced");
@@ -183,7 +185,7 @@ export default function ChatApp({
   }, []);
 
   useEffect(() => {
-    if (open || localStorage.getItem(GREETED) || isBookingPath(pathname)) return;
+    if (embed || open || localStorage.getItem(GREETED) || isBookingPath(pathname)) return;
     const id = setTimeout(() => setGreet(true), 4000);
     return () => clearTimeout(id);
   }, [open, pathname]);
@@ -206,7 +208,7 @@ export default function ChatApp({
   }, [waving]);
 
   useEffect(() => {
-    if (open || !isBookingPath(pathname) || sessionStorage.getItem(HELLO)) return;
+    if (embed || open || !isBookingPath(pathname) || sessionStorage.getItem(HELLO)) return;
     const id = setTimeout(() => {
       sessionStorage.setItem(HELLO, "1");
       setHello(true);
@@ -366,6 +368,10 @@ export default function ChatApp({
     };
   }, [open, mobile]);
 
+  useEffect(() => {
+    if (embed) parent.postMessage({ maxi: open ? "open" : "close" }, "*");
+  }, [embed, open]);
+
   const panelState = useRef<Panel>(null);
   useEffect(() => {
     panelState.current = panel;
@@ -524,13 +530,13 @@ export default function ChatApp({
       <AskBar
         ref={launcherRef}
         t={t}
-        corner={isBookingPath(pathname)}
+        corner={embed || isBookingPath(pathname)}
         hidden={open}
         wiggle={hello && !reduced}
         onOpen={openPanel}
       />
       <AnimatePresence>
-        {open ? (
+        {open && !embed ? (
           <motion.div
             key="scrim"
             className="ivl-scrim"
@@ -563,6 +569,7 @@ export default function ChatApp({
               if (info.offset.y > 140 || info.velocity.y > 700) closePanel();
             }}
             data-chat-panel
+            data-embed={embed ? "" : undefined}
             data-expanded={expanded && !mobile ? "" : undefined}
             data-senior={prefs.senior ? "" : undefined}
             data-easy={prefs.easy ? "" : undefined}

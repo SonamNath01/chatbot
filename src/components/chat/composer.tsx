@@ -51,10 +51,15 @@ export const Composer = forwardRef<
   }));
 
   useEffect(() => {
-    const el = area.current;
-    if (!el) return;
-    el.style.height = "0px";
-    el.style.height = `${Math.min(120, el.scrollHeight)}px`;
+    const fit = () => {
+      const el = area.current;
+      if (!el) return;
+      el.style.height = "0px";
+      el.style.height = `${Math.min(120, el.scrollHeight)}px`;
+    };
+    fit();
+    addEventListener("resize", fit);
+    return () => removeEventListener("resize", fit);
   }, [text]);
 
   useEffect(() => () => rec.current?.cancel(), []);
