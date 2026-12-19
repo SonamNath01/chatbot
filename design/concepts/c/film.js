@@ -104,12 +104,12 @@ function renderVenues() {
       });
     }),
   );
-  $$(".time").forEach((b) => b.addEventListener("click", () => pick(b)));
+  $$("#venues .time").forEach((b) => b.addEventListener("click", () => pick(b)));
 }
 
 function pick(b) {
   picked = b.dataset.id;
-  $$(".time").forEach((x) => x.setAttribute("aria-pressed", x === b));
+  $$("#venues .time").forEach((x) => x.setAttribute("aria-pressed", x === b));
   const d = days[day];
   const when = `${day ? DOW[d.getDay()] + " " + d.getDate() + " " + MON[d.getMonth()] : "Today"}, ${b.dataset.label}`;
   $("#pick").innerHTML = `${esc(b.dataset.cinema)} · ${esc(b.dataset.screen)}<b>${when}</b>`;
