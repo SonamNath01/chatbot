@@ -60,7 +60,7 @@ function Cell({ label, value, grow }: { label: string; value: string; grow?: boo
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8, flexGrow: grow ? 1 : 0 }}>
       <span style={micro}>{label}</span>
-      <span style={{ fontFamily: mono, fontSize: 34, color: C.ink }}>{value}</span>
+      <span style={{ fontFamily: mono, fontSize: 30, color: C.ink }}>{value}</span>
     </div>
   );
 }
@@ -129,7 +129,14 @@ export async function GET(req: Request, ctx: RouteContext<"/api/whatsapp/ticket/
             {v.cinema.name} · {v.cinema.city}
           </span>
           <div
-            style={{ display: "flex", gap: 40, borderTop: `1px solid ${C.rule}`, paddingTop: 24 }}
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              columnGap: 36,
+              rowGap: 20,
+              borderTop: `1px solid ${C.rule}`,
+              paddingTop: 24,
+            }}
           >
             <Cell label="Date" value={fmtIST(v.show.startsAt, "EEE d MMM")} />
             <Cell label="Time" value={fmtIST(v.show.startsAt, "h:mm a")} />
