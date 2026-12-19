@@ -180,7 +180,7 @@ export interface ChatToolCall {
  */
 export type ChatCard =
   | { kind: "films"; films: CardFilm[] }
-  | { kind: "showtimes"; film: CardFilm | null; groups: { cinema: CardCinema; date: string; shows: CardShow[] }[] }
+  | { kind: "showtimes"; film: CardFilm | null; groups: { cinema: CardCinema; date: string; shows: CardShow[]; film?: CardFilm }[] }
   | { kind: "cinemas"; cinemas: CardCinema[] }
   | { kind: "seat_map"; showId: string; show: CardShow; film: CardFilm; suggested: string[]; count: number }
   | { kind: "order_summary"; bookingId: string; film: CardFilm; show: CardShow; cinema: CardCinema; seats: string[]; breakdown: PriceBreakdown; holdExpiresAt: string | null }

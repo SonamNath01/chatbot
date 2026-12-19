@@ -1,6 +1,12 @@
 "use client";
 
-import { AnimatePresence, LayoutGroup, motion, useDragControls, useReducedMotion } from "motion/react";
+import {
+  AnimatePresence,
+  LayoutGroup,
+  motion,
+  useDragControls,
+  useReducedMotion,
+} from "motion/react";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Locale } from "@/lib/i18n/config";
@@ -32,7 +38,12 @@ export function parsePage(pathname: string): ChatPage {
 }
 
 const track = (name: string, props?: Record<string, string | number | boolean>) =>
-  fetch("/api/track", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name, props }), keepalive: true }).catch(() => {});
+  fetch("/api/track", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ name, props }),
+    keepalive: true,
+  }).catch(() => {});
 
 function useIsMobile() {
   const [m, setM] = useState(false);
@@ -54,7 +65,17 @@ function inHours(open = "09:00", close = "23:00") {
   return m >= oh * 60 + om && m < ch * 60 + cm;
 }
 
-export default function ChatApp({ locale, t, startOpen, pendingAsk }: { locale: Locale; t: ChatMessages; startOpen: boolean; pendingAsk: string | null }) {
+export default function ChatApp({
+  locale,
+  t,
+  startOpen,
+  pendingAsk,
+}: {
+  locale: Locale;
+  t: ChatMessages;
+  startOpen: boolean;
+  pendingAsk: string | null;
+}) {
   const reducedPref = useReducedMotion();
   const [reducedSite] = useState(() => document.documentElement.dataset.motion === "reduced");
   const reduced = !!reducedPref || reducedSite;
@@ -67,7 +88,12 @@ export default function ChatApp({ locale, t, startOpen, pendingAsk }: { locale: 
   const [open, setOpen] = useState(startOpen);
   const [greet, setGreet] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
-  const [config, setConfig] = useState<ChatConfig>({ greeting: { en: "", hi: "", gu: "" }, voiceEnabled: true, handoffEnabled: true, open: inHours() });
+  const [config, setConfig] = useState<ChatConfig>({
+    greeting: { en: "", hi: "", gu: "" },
+    voiceEnabled: true,
+    handoffEnabled: true,
+    open: inHours(),
+  });
   const [autoSpeak, setAutoSpeak] = useState(() => localStorage.getItem(AUTOSPEAK) === "1");
   const lastVoiceLang = useRef<Language | null>(null);
   const autoSpeakRef = useRef(autoSpeak);
@@ -87,20 +113,29 @@ export default function ChatApp({ locale, t, startOpen, pendingAsk }: { locale: 
     player.play(m.id, m.text, m.language ?? spoke ?? "en");
   }, []);
 
-  const chat = useChat({ locale, getPage: () => parsePage(pathRef.current), reducedMotion: reduced, onAssistantDone });
+  const chat = useChat({
+    locale,
+    getPage: () => parsePage(pathRef.current),
+    reducedMotion: reduced,
+    onAssistantDone,
+  });
 
   useEffect(() => {
     fetch("/api/chat/config", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((c: Partial<ChatConfig> & { workingHours?: { open: string; close: string } } | null) => {
-        if (!c) return;
-        setConfig((p) => ({
-          greeting: { ...p.greeting, ...(c.greeting ?? {}) },
-          voiceEnabled: c.voiceEnabled ?? p.voiceEnabled,
-          handoffEnabled: c.handoffEnabled ?? p.handoffEnabled,
-          open: c.open ?? (c.workingHours ? inHours(c.workingHours.open, c.workingHours.close) : p.open),
-        }));
-      })
+      .then(
+        (c: (Partial<ChatConfig> & { workingHours?: { open: string; close: string } }) | null) => {
+          if (!c) return;
+          setConfig((p) => ({
+            greeting: { ...p.greeting, ...(c.greeting ?? {}) },
+            voiceEnabled: c.voiceEnabled ?? p.voiceEnabled,
+            handoffEnabled: c.handoffEnabled ?? p.handoffEnabled,
+            open:
+              c.open ??
+              (c.workingHours ? inHours(c.workingHours.open, c.workingHours.close) : p.open),
+          }));
+        },
+      )
       .catch(() => {});
   }, []);
 
@@ -124,7 +159,12 @@ export default function ChatApp({ locale, t, startOpen, pendingAsk }: { locale: 
     setConfirmReset(false);
     sessionStorage.removeItem(OPEN);
     player.stop();
-    requestAnimationFrame(() => (restoreFocus.current && document.contains(restoreFocus.current) ? restoreFocus.current : launcherRef.current)?.focus());
+    requestAnimationFrame(() =>
+      (restoreFocus.current && document.contains(restoreFocus.current)
+        ? restoreFocus.current
+        : launcherRef.current
+      )?.focus(),
+    );
   }, []);
 
   useEffect(() => {
@@ -155,13 +195,26 @@ export default function ChatApp({ locale, t, startOpen, pendingAsk }: { locale: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, chat.hydrated]);
 
-  const { conversationId, status, setStatus, setMessages, setStaffTyping, mock } = chat;
+  const { conversationId, status, setStatus, setMessages, setStaffTyping } = chat;
   useEffect(() => {
-    if (!conversationId || mock || (!open && status === "bot")) return;
+    if (!conversationId || (!open && status === "bot")) return;
     const es = new EventSource(`/api/chat/${conversationId}/live`);
     let typingTimer: ReturnType<typeof setTimeout> | undefined;
     es.onmessage = (e) => {
-      let ev: { type: string; message?: { id: string; role: string; content: string; cards?: unknown[]; staffName?: string; createdAt: string }; status?: string; staffName?: string; who?: string };
+      let ev: {
+        type: string;
+        message?: {
+          id: string;
+          role: string;
+          content: string;
+          cards?: unknown[];
+          staffName?: string;
+          createdAt: string;
+        };
+        status?: string;
+        staffName?: string;
+        who?: string;
+      };
       try {
         ev = JSON.parse(e.data);
       } catch {
@@ -174,17 +227,50 @@ export default function ChatApp({ locale, t, startOpen, pendingAsk }: { locale: 
         setMessages((ms) =>
           ms.some((x) => x.id === m.id)
             ? ms
-            : [...ms, { id: m.id, role: m.role === "staff" ? "staff" : m.role === "system" ? "system" : "assistant", text: m.content, cards: (m.cards ?? []) as UiMessage["cards"], staffName: m.staffName, status: "done", createdAt: m.createdAt }],
+            : [
+                ...ms,
+                {
+                  id: m.id,
+                  role: m.role === "staff" ? "staff" : m.role === "system" ? "system" : "assistant",
+                  text: m.content,
+                  cards: (m.cards ?? []) as UiMessage["cards"],
+                  staffName: m.staffName,
+                  status: "done",
+                  createdAt: m.createdAt,
+                },
+              ],
         );
       } else if (ev.type === "conversation" && ev.status) {
         const st = ev.status as ConvStatus;
         setStatus(st);
-        const card = st === "human" ? "joined" : st === "bot" ? "returned" : st === "waiting_human" ? "waiting" : null;
+        const card =
+          st === "human"
+            ? "joined"
+            : st === "bot"
+              ? "returned"
+              : st === "waiting_human"
+                ? "waiting"
+                : null;
         if (card)
           setMessages((ms) => {
             const last = ms[ms.length - 1];
-            if (last?.role === "system" && last.cards[0]?.kind === "handoff" && last.cards[0].status === card) return ms;
-            return [...ms, { id: `sys-${Date.now()}`, role: "system", text: "", cards: [{ kind: "handoff", status: card, staffName: ev.staffName }], status: "done", createdAt: new Date().toISOString() }];
+            if (
+              last?.role === "system" &&
+              last.cards[0]?.kind === "handoff" &&
+              last.cards[0].status === card
+            )
+              return ms;
+            return [
+              ...ms,
+              {
+                id: `sys-${Date.now()}`,
+                role: "system",
+                text: "",
+                cards: [{ kind: "handoff", status: card, staffName: ev.staffName }],
+                status: "done",
+                createdAt: new Date().toISOString(),
+              },
+            ];
           });
       } else if (ev.type === "typing" && ev.who === "staff") {
         setStaffTyping(true);
@@ -196,7 +282,7 @@ export default function ChatApp({ locale, t, startOpen, pendingAsk }: { locale: 
       clearTimeout(typingTimer);
       es.close();
     };
-  }, [conversationId, mock, open, status, setStatus, setMessages, setStaffTyping]);
+  }, [conversationId, open, status, setStatus, setMessages, setStaffTyping]);
 
   useEffect(() => {
     if (!open) return;
@@ -209,7 +295,11 @@ export default function ChatApp({ locale, t, startOpen, pendingAsk }: { locale: 
         return;
       }
       if (e.key !== "Tab" || !panelRef.current) return;
-      const f = [...panelRef.current.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])')].filter((el) => el.offsetParent !== null);
+      const f = [
+        ...panelRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])',
+        ),
+      ].filter((el) => el.offsetParent !== null);
       if (!f.length) return;
       const first = f[0];
       const last = f[f.length - 1];
@@ -240,11 +330,24 @@ export default function ChatApp({ locale, t, startOpen, pendingAsk }: { locale: 
     };
   }, [open, mobile]);
 
-  const ctx: ChatCtxValue = useMemo(() => ({ t, locale, chat, reduced, live: true }), [t, locale, chat, reduced]);
+  const ctx: ChatCtxValue = useMemo(
+    () => ({ t, locale, chat, reduced, live: true }),
+    [t, locale, chat, reduced],
+  );
   const greeting = config.greeting[locale] || t.greetingFallback;
   const page = parsePage(pathname);
-  const replies = chat.quickReplies.length ? chat.quickReplies : !chat.messages.length ? defaultReplies(t, page) : [];
-  const showCallback = !config.open && config.handoffEnabled && chat.status === "waiting_human" && !chat.messages.some((m) => m.cards.some((c) => c.kind === "handoff" && c.status === "callback"));
+  const replies = chat.quickReplies.length
+    ? chat.quickReplies
+    : !chat.messages.length
+      ? defaultReplies(t, page)
+      : [];
+  const showCallback =
+    !config.open &&
+    config.handoffEnabled &&
+    chat.status === "waiting_human" &&
+    !chat.messages.some((m) =>
+      m.cards.some((c) => c.kind === "handoff" && c.status === "callback"),
+    );
   const panelTransition = reduced ? { duration: 0.12 } : spring.panel;
 
   return (
@@ -252,7 +355,11 @@ export default function ChatApp({ locale, t, startOpen, pendingAsk }: { locale: 
       <LayoutGroup id="ivl-chat">
         <AnimatePresence>
           {!open ? (
-            <motion.div key="launcher" className="fixed right-5 bottom-5 z-[60] flex flex-col items-end gap-3 sm:right-6 sm:bottom-6" exit={{ opacity: 1 }}>
+            <motion.div
+              key="launcher"
+              className="fixed right-5 bottom-5 z-[60] flex flex-col items-end gap-3 sm:right-6 sm:bottom-6"
+              exit={{ opacity: 1 }}
+            >
               <AnimatePresence>
                 {greet ? (
                   <motion.div
@@ -260,12 +367,16 @@ export default function ChatApp({ locale, t, startOpen, pendingAsk }: { locale: 
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 6 }}
                     transition={reduced ? { duration: 0.12 } : spring.panel}
-                    className="relative w-[272px] origin-bottom-right border border-rule bg-paper p-4 pr-9 shadow-float"
+                    className="border-rule bg-paper shadow-float relative w-[272px] origin-bottom-right border p-4 pr-9"
                     role="dialog"
                     aria-label={t.title}
                   >
                     <p className="micro text-exit">{t.title}</p>
-                    <button type="button" onClick={openPanel} className="mt-1.5 text-left text-[14px] leading-snug text-ink hover:underline hover:underline-offset-4">
+                    <button
+                      type="button"
+                      onClick={openPanel}
+                      className="text-ink mt-1.5 text-left text-[14px] leading-snug hover:underline hover:underline-offset-4"
+                    >
                       {greeting}
                     </button>
                     <button
@@ -275,11 +386,14 @@ export default function ChatApp({ locale, t, startOpen, pendingAsk }: { locale: 
                         localStorage.setItem(GREETED, "1");
                       }}
                       aria-label={t.dismiss}
-                      className="absolute top-2.5 right-2.5 grid h-7 w-7 place-items-center text-ink-3 hover:text-ink"
+                      className="text-ink-3 hover:text-ink absolute top-2.5 right-2.5 grid h-7 w-7 place-items-center"
                     >
                       <CloseIcon width={14} height={14} />
                     </button>
-                    <span className="absolute -bottom-[7px] right-6 h-3 w-3 rotate-45 border-r border-b border-rule bg-paper" aria-hidden />
+                    <span
+                      className="border-rule bg-paper absolute right-6 -bottom-[7px] h-3 w-3 rotate-45 border-r border-b"
+                      aria-hidden
+                    />
                   </motion.div>
                 ) : null}
               </AnimatePresence>
@@ -295,17 +409,27 @@ export default function ChatApp({ locale, t, startOpen, pendingAsk }: { locale: 
                 whileHover={reduced ? undefined : { scale: 1.04 }}
                 whileTap={{ scale: 0.94 }}
                 style={{ borderRadius: 999 }}
-                className="group relative grid h-[60px] w-[60px] place-items-center bg-ink text-paper shadow-float outline-offset-4"
+                className="group bg-ink text-paper shadow-float relative grid h-[60px] w-[60px] place-items-center outline-offset-4"
                 data-chat-launcher
               >
                 <motion.span
                   className="grid place-items-center"
-                  animate={reduced ? undefined : { rotate: [0, 0, -9, 4, 0, 0], y: [0, 0, -1, 0, 0, 0] }}
-                  transition={{ repeat: Infinity, duration: 7, times: [0, 0.72, 0.78, 0.84, 0.9, 1], ease: "easeInOut" }}
+                  animate={
+                    reduced ? undefined : { rotate: [0, 0, -9, 4, 0, 0], y: [0, 0, -1, 0, 0, 0] }
+                  }
+                  transition={{
+                    repeat: Infinity,
+                    duration: 7,
+                    times: [0, 0.72, 0.78, 0.84, 0.9, 1],
+                    ease: "easeInOut",
+                  }}
                 >
                   <StubIcon />
                 </motion.span>
-                <span className="absolute top-[13px] right-[13px] h-2 w-2 rounded-full border-2 border-ink bg-exit" aria-hidden />
+                <span
+                  className="border-ink bg-exit absolute top-[13px] right-[13px] h-2 w-2 rounded-full border-2"
+                  aria-hidden
+                />
               </motion.button>
             </motion.div>
           ) : (
@@ -326,24 +450,47 @@ export default function ChatApp({ locale, t, startOpen, pendingAsk }: { locale: 
               onDragEnd={(_, info) => {
                 if (info.offset.y > 140 || info.velocity.y > 700) closePanel();
               }}
-              className="fixed inset-0 z-[60] flex flex-col overflow-hidden border-rule bg-paper text-ink shadow-float sm:inset-auto sm:right-6 sm:bottom-6 sm:h-[min(680px,calc(100dvh-48px))] sm:w-[420px] sm:border"
+              className="border-rule bg-paper text-ink shadow-float fixed inset-0 z-[60] flex flex-col overflow-clip sm:inset-auto sm:right-6 sm:bottom-6 sm:h-[min(680px,calc(100dvh-48px))] sm:w-[420px] sm:border"
               data-chat-panel
             >
-              <motion.div className="flex min-h-0 flex-1 flex-col" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: reduced ? 0 : 0.12, duration: 0.2 }}>
+              <motion.div
+                className="flex min-h-0 flex-1 flex-col"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: reduced ? 0 : 0.12, duration: 0.2 }}
+              >
                 {mobile ? (
-                  <div className="flex touch-none justify-center pt-2 pb-1" onPointerDown={(e) => drag.start(e)} aria-hidden>
-                    <span className="h-1 w-10 rounded-full bg-rule-strong" title={t.dragToMinimise} />
+                  <div
+                    className="flex touch-none justify-center pt-2 pb-1"
+                    onPointerDown={(e) => drag.start(e)}
+                    aria-hidden
+                  >
+                    <span
+                      className="bg-rule-strong h-1 w-10 rounded-full"
+                      title={t.dragToMinimise}
+                    />
                   </div>
                 ) : null}
-                <header className="flex items-center gap-3 border-b border-rule px-4 py-3">
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-ink text-paper" aria-hidden>
+                <header className="border-rule flex items-center gap-3 border-b px-4 py-3">
+                  <span
+                    className="bg-ink text-paper hidden h-9 w-9 shrink-0 place-items-center rounded-full min-[400px]:grid"
+                    aria-hidden
+                  >
                     <StubIcon width={20} height={20} />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-display text-[21px] leading-none">{t.title}</p>
-                    <p className="micro mt-1 flex items-center gap-1.5 truncate text-ink-3">
-                      <span className={`h-1.5 w-1.5 rounded-full ${chat.status === "human" ? "bg-go" : chat.status === "waiting_human" ? "bg-caution" : "bg-exit"}`} />
-                      {chat.status === "human" ? t.staff : chat.status === "waiting_human" ? t.handoffWaiting : t.online}
+                    <p className="font-display truncate text-[21px] leading-none">{t.title}</p>
+                    <p className="micro text-ink-3 mt-1 flex items-center gap-1.5">
+                      <span
+                        className={`h-1.5 w-1.5 shrink-0 rounded-full ${chat.status === "human" ? "bg-go" : chat.status === "waiting_human" ? "bg-caution" : "bg-exit"}`}
+                      />
+                      <span className="truncate">
+                        {chat.status === "human"
+                          ? t.staff
+                          : chat.status === "waiting_human"
+                            ? t.handoffWaiting
+                            : t.online}
+                      </span>
                     </p>
                   </div>
                   {config.voiceEnabled ? (
@@ -358,7 +505,7 @@ export default function ChatApp({ locale, t, startOpen, pendingAsk }: { locale: 
                       aria-pressed={autoSpeak}
                       aria-label={t.autoSpeak}
                       title={t.autoSpeak}
-                      className={`grid h-9 w-9 place-items-center rounded-xs transition-colors hover:bg-paper-2 ${autoSpeak ? "text-exit" : "text-ink-3"}`}
+                      className={`hover:bg-paper-2 grid h-9 w-9 place-items-center rounded-xs transition-colors ${autoSpeak ? "text-exit" : "text-ink-3"}`}
                     >
                       <SpeakerIcon on={autoSpeak} />
                     </button>
@@ -369,25 +516,47 @@ export default function ChatApp({ locale, t, startOpen, pendingAsk }: { locale: 
                       onClick={() => chat.requestHandoff("Customer asked for a person")}
                       aria-label={t.talkToHuman}
                       title={t.talkToHuman}
-                      className="grid h-9 w-9 place-items-center rounded-xs text-ink-3 transition-colors hover:bg-paper-2 hover:text-ink"
+                      className="text-ink-3 hover:bg-paper-2 hover:text-ink grid h-9 w-9 place-items-center rounded-xs transition-colors"
                       disabled={chat.busy}
                     >
                       <PersonIcon />
                     </button>
                   ) : null}
-                  <button type="button" onClick={() => setConfirmReset(true)} aria-label={t.startOver} title={t.startOver} className="grid h-9 w-9 place-items-center rounded-xs text-ink-3 transition-colors hover:bg-paper-2 hover:text-ink">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmReset(true)}
+                    aria-label={t.startOver}
+                    title={t.startOver}
+                    className="text-ink-3 hover:bg-paper-2 hover:text-ink grid h-9 w-9 place-items-center rounded-xs transition-colors"
+                  >
                     <RestartIcon />
                   </button>
-                  <button type="button" onClick={closePanel} aria-label={mobile ? t.minimise : t.close} className="grid h-9 w-9 place-items-center rounded-xs text-ink transition-colors hover:bg-paper-2">
+                  <button
+                    type="button"
+                    onClick={closePanel}
+                    aria-label={mobile ? t.minimise : t.close}
+                    className="text-ink hover:bg-paper-2 grid h-9 w-9 place-items-center rounded-xs transition-colors"
+                  >
                     <CloseIcon />
                   </button>
                 </header>
                 <AnimatePresence>
                   {confirmReset ? (
-                    <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden border-b border-rule bg-paper-2" role="alertdialog" aria-label={t.startOverConfirm}>
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: "auto", opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      className="border-rule bg-paper-2 overflow-hidden border-b"
+                      role="alertdialog"
+                      aria-label={t.startOverConfirm}
+                    >
                       <div className="flex flex-wrap items-center gap-2 px-4 py-3">
                         <p className="mr-auto text-[13.5px]">{t.startOverConfirm}</p>
-                        <button type="button" onClick={() => setConfirmReset(false)} className="h-8 rounded-xs px-3 text-[13px] hover:bg-paper-3">
+                        <button
+                          type="button"
+                          onClick={() => setConfirmReset(false)}
+                          className="hover:bg-paper-3 h-8 rounded-xs px-3 text-[13px]"
+                        >
                           {t.cancel}
                         </button>
                         <button
@@ -399,7 +568,7 @@ export default function ChatApp({ locale, t, startOpen, pendingAsk }: { locale: 
                             await chat.reset();
                             composer.current?.focus();
                           }}
-                          className="h-8 rounded-xs bg-ink px-3 text-[13px] font-medium text-paper"
+                          className="bg-ink text-paper h-8 rounded-xs px-3 text-[13px] font-medium"
                         >
                           {t.yes}
                         </button>
@@ -407,10 +576,20 @@ export default function ChatApp({ locale, t, startOpen, pendingAsk }: { locale: 
                     </motion.div>
                   ) : null}
                 </AnimatePresence>
-                <MessageList voice={config.voiceEnabled} showCallback={showCallback} greeting={greeting} />
+                <MessageList
+                  voice={config.voiceEnabled}
+                  showCallback={showCallback}
+                  greeting={greeting}
+                />
                 <QuickReplies replies={replies} />
-                <Composer ref={composer} voiceEnabled={config.voiceEnabled} onVoiceUsed={(l) => (lastVoiceLang.current = l)} />
-                <p className="micro border-t border-rule px-4 py-1.5 text-center text-[10px] text-ink-3 max-sm:pb-[max(6px,env(safe-area-inset-bottom))]">{t.poweredBy}</p>
+                <Composer
+                  ref={composer}
+                  voiceEnabled={config.voiceEnabled}
+                  onVoiceUsed={(l) => (lastVoiceLang.current = l)}
+                />
+                <p className="micro border-rule text-ink-3 border-t px-4 py-1.5 text-center text-[10px] max-sm:pb-[max(6px,env(safe-area-inset-bottom))]">
+                  {t.poweredBy}
+                </p>
               </motion.div>
             </motion.div>
           )}

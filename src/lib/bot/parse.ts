@@ -3,17 +3,48 @@ import { addDaysKey, istDateKey, istDayOfWeek, fromIST } from "@/lib/time";
 
 /** Gujarati (૦-૯) and Devanagari (०-९) digits → ASCII. */
 export function normaliseDigits(s: string) {
-  return s.replace(/[\u0AE6-\u0AEF]/g, (d) => String(d.charCodeAt(0) - 0x0ae6)).replace(/[\u0966-\u096F]/g, (d) => String(d.charCodeAt(0) - 0x0966));
+  return s
+    .replace(/[\u0AE6-\u0AEF]/g, (d) => String(d.charCodeAt(0) - 0x0ae6))
+    .replace(/[\u0966-\u096F]/g, (d) => String(d.charCodeAt(0) - 0x0966));
 }
 
 const lower = (s: string) => normaliseDigits(s).toLowerCase().normalize("NFC");
-const has = (text: string, words: string[]) => words.some((w) => (/^[a-z ]+$/.test(w) ? new RegExp(`(^|[^a-z])${w}([^a-z]|$)`).test(text) : text.includes(w)));
+const has = (text: string, words: string[]) =>
+  words.some((w) =>
+    /^[a-z ]+$/.test(w) ? new RegExp(`(^|[^a-z])${w}([^a-z]|$)`).test(text) : text.includes(w),
+  );
 
 /* ---------- Dates ---------- */
 
 const TODAY = ["today", "tonight", "aaj", "aaje", "aje", "aaj raat", "આજે", "આજ", "आज"];
-const TOMORROW = ["tomorrow", "tmrw", "tmr", "kal", "kale", "kaale", "aavtikale", "avtikale", "aavti kale", "kaal", "કાલે", "આવતીકાલે", "કાલ", "कल"];
-const DAY_AFTER = ["day after tomorrow", "parso", "parson", "parsho", "parmdivase", "param divase", "પરમ દિવસે", "પરમદિવસે", "परसों", "परसो"];
+const TOMORROW = [
+  "tomorrow",
+  "tmrw",
+  "tmr",
+  "kal",
+  "kale",
+  "kaale",
+  "aavtikale",
+  "avtikale",
+  "aavti kale",
+  "kaal",
+  "કાલે",
+  "આવતીકાલે",
+  "કાલ",
+  "कल",
+];
+const DAY_AFTER = [
+  "day after tomorrow",
+  "parso",
+  "parson",
+  "parsho",
+  "parmdivase",
+  "param divase",
+  "પરમ દિવસે",
+  "પરમદિવસે",
+  "परसों",
+  "परसो",
+];
 
 const WEEKDAYS: [number, string[]][] = [
   [0, ["sunday", "sun", "ravivar", "itvaar", "itwar", "રવિવાર", "रविवार"]],
@@ -50,8 +81,14 @@ export function parseDate(input: string, today = istDateKey()): ParsedDate | nul
     }
   }
   const [y, m] = today.split("-").map(Number);
-  const dm = t.match(/\b(\d{1,2})(?:st|nd|rd|th)?\s*(?:of\s+)?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*/) ?? null;
-  const md = t.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+(\d{1,2})(?:st|nd|rd|th)?\b/) ?? null;
+  const dm =
+    t.match(
+      /\b(\d{1,2})(?:st|nd|rd|th)?\s*(?:of\s+)?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*/,
+    ) ?? null;
+  const md =
+    t.match(
+      /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+(\d{1,2})(?:st|nd|rd|th)?\b/,
+    ) ?? null;
   const slash = t.match(/\b(\d{1,2})[/-](\d{1,2})(?:[/-](\d{2,4}))?\b/);
   let day: number | null = null;
   let month: number | null = null;
@@ -59,12 +96,14 @@ export function parseDate(input: string, today = istDateKey()): ParsedDate | nul
   else if (md) [day, month] = [Number(md[2]), MONTHS.indexOf(md[1]) + 1];
   else if (slash) [day, month] = [Number(slash[1]), Number(slash[2])];
   else {
-    const th = t.match(/\b(\d{1,2})(st|nd|rd|th)\b/) ?? t.match(/\b(\d{1,2})\s*(tarikh|tarik|તારીખ|तारीख)/);
+    const th =
+      t.match(/\b(\d{1,2})(st|nd|rd|th)\b/) ?? t.match(/\b(\d{1,2})\s*(tarikh|tarik|તારીખ|तारीख)/);
     if (th) [day, month] = [Number(th[1]), m];
   }
   if (day && month && day >= 1 && day <= 31 && month >= 1 && month <= 12) {
     let year = y;
-    const key = (yy: number) => `${yy}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    const key = (yy: number) =>
+      `${yy}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
     if (key(year) < today) year += 1;
     return { dateKey: key(year), kind: "explicit" };
   }
@@ -82,10 +121,30 @@ export interface TimeWindow {
 }
 
 const PERIODS: [TimeWindow["label"], string[], number, number][] = [
-  ["morning", ["morning", "subah", "savare", "savar", "સવારે", "સવાર", "सुबह", "matinee"], 6 * 60, 12 * 60],
-  ["afternoon", ["afternoon", "dopahar", "dupahar", "bapore", "bapor", "બપોરે", "બપોર", "दोपहर"], 12 * 60, 16 * 60],
-  ["evening", ["evening", "shaam", "sham", "saanje", "sanje", "saanj", "સાંજે", "સાંજ", "शाम"], 16 * 60, 20 * 60],
-  ["night", ["night", "tonight", "raat", "raate", "રાત્રે", "રાતે", "રાત", "रात", "late show", "late night"], 19 * 60, 24 * 60],
+  [
+    "morning",
+    ["morning", "subah", "savare", "savar", "સવારે", "સવાર", "सुबह", "matinee"],
+    6 * 60,
+    12 * 60,
+  ],
+  [
+    "afternoon",
+    ["afternoon", "dopahar", "dupahar", "bapore", "bapor", "બપોરે", "બપોર", "दोपहर"],
+    12 * 60,
+    16 * 60,
+  ],
+  [
+    "evening",
+    ["evening", "shaam", "sham", "saanje", "sanje", "saanj", "સાંજે", "સાંજ", "शाम"],
+    16 * 60,
+    20 * 60,
+  ],
+  [
+    "night",
+    ["night", "tonight", "raat", "raate", "રાત્રે", "રાતે", "રાત", "रात", "late show", "late night"],
+    19 * 60,
+    24 * 60,
+  ],
 ];
 
 export function parseTime(input: string): TimeWindow | null {
@@ -109,30 +168,95 @@ export function parseTime(input: string): TimeWindow | null {
       else if (!p && h >= 1 && h <= 8) h += 12;
     }
     const at = h * 60 + min;
-    if (/\b(after|baad|pachhi|pachi|પછી|बाद)\b/.test(t)) return { fromMinute: at, toMinute: 24 * 60, atMinute: at, label: "after" };
-    if (/\b(before|pehle|pahle|pela|pehla|પહેલા|पहले)\b/.test(t)) return { fromMinute: 6 * 60, toMinute: at, atMinute: at, label: "before" };
-    return { fromMinute: Math.max(0, at - 60), toMinute: Math.min(24 * 60, at + 90), atMinute: at, label: "exact" };
+    if (/\b(after|baad|pachhi|pachi|પછી|बाद)\b/.test(t))
+      return { fromMinute: at, toMinute: 24 * 60, atMinute: at, label: "after" };
+    if (/\b(before|pehle|pahle|pela|pehla|પહેલા|पहले)\b/.test(t))
+      return { fromMinute: 6 * 60, toMinute: at, atMinute: at, label: "before" };
+    return {
+      fromMinute: Math.max(0, at - 60),
+      toMinute: Math.min(24 * 60, at + 90),
+      atMinute: at,
+      label: "exact",
+    };
   }
   return period ? toWindow(period) : null;
 }
 
-const toWindow = (p: (typeof PERIODS)[number]): TimeWindow => ({ fromMinute: p[2], toMinute: p[3], label: p[0] });
+const toWindow = (p: (typeof PERIODS)[number]): TimeWindow => ({
+  fromMinute: p[2],
+  toMinute: p[3],
+  label: p[0],
+});
 
 /* ---------- Numbers, counts, money ---------- */
 
 const NUMBER_WORDS: Record<string, number> = {
-  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
-  ek: 1, do: 2, teen: 3, char: 4, chaar: 4, paanch: 5, panch: 5, chhah: 6, saat: 7, aath: 8, aat: 8, nau: 9, nav: 9, das: 10,
-  be: 2, bey: 2, tran: 3, tranh: 3, cha: 6, chha: 6,
-  "એક": 1, "બે": 2, "ત્રણ": 3, "ચાર": 4, "પાંચ": 5, "છ": 6, "સાત": 7, "આઠ": 8, "નવ": 9, "દસ": 10,
-  "एक": 1, "दो": 2, "तीन": 3, "चार": 4, "पांच": 5, "पाँच": 5, "छह": 6, "छः": 6, "सात": 7, "आठ": 8, "नौ": 9, "दस": 10,
+  one: 1,
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  six: 6,
+  seven: 7,
+  eight: 8,
+  nine: 9,
+  ten: 10,
+  ek: 1,
+  do: 2,
+  teen: 3,
+  char: 4,
+  chaar: 4,
+  paanch: 5,
+  panch: 5,
+  chhah: 6,
+  saat: 7,
+  aath: 8,
+  aat: 8,
+  nau: 9,
+  nav: 9,
+  das: 10,
+  be: 2,
+  bey: 2,
+  tran: 3,
+  tranh: 3,
+  cha: 6,
+  chha: 6,
+  એક: 1,
+  બે: 2,
+  ત્રણ: 3,
+  ચાર: 4,
+  પાંચ: 5,
+  છ: 6,
+  સાત: 7,
+  આઠ: 8,
+  નવ: 9,
+  દસ: 10,
+  एक: 1,
+  दो: 2,
+  तीन: 3,
+  चार: 4,
+  पांच: 5,
+  पाँच: 5,
+  छह: 6,
+  छः: 6,
+  सात: 7,
+  आठ: 8,
+  नौ: 9,
+  दस: 10,
 };
-const COUNT_NOUNS = "(?:tickets?|tikit|tikat|seats?|jan|jana|jane|log|logo|people|persons?|adults?|ppl|recliners?|prime|classic|ટિકિટ|ટિકીટ|સીટ|સીટો|જણ|જણા|લોકો|टिकट|टिकटें|सीट|सीटें|लोग|लोगों)";
+const COUNT_NOUNS =
+  "(?:tickets?|tikit|tikat|seats?|jan|jana|jane|log|logo|people|persons?|adults?|ppl|recliners?|prime|classic|ટિકિટ|ટિકીટ|સીટ|સીટો|જણ|જણા|લોકો|टिकट|टिकटें|सीट|सीटें|लोग|लोगों)";
 
 export function parseCount(input: string): number | null {
   const t = lower(input);
-  const word = Object.keys(NUMBER_WORDS).sort((a, b) => b.length - a.length).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
-  const re = new RegExp(`(?:^|[^\\p{L}\\d])(\\d{1,2}|${word})\\s*(?:\\p{L}+\\s+)?${COUNT_NOUNS}`, "u");
+  const word = Object.keys(NUMBER_WORDS)
+    .sort((a, b) => b.length - a.length)
+    .map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+    .join("|");
+  const re = new RegExp(
+    `(?:^|[^\\p{L}\\d])(\\d{1,2}|${word})\\s*(?:\\p{L}+\\s+)?${COUNT_NOUNS}`,
+    "u",
+  );
   const m = t.match(re);
   if (m) {
     const n = /^\d+$/.test(m[1]) ? Number(m[1]) : NUMBER_WORDS[m[1]];
@@ -149,9 +273,13 @@ export function parseCount(input: string): number | null {
 /** "so rupiya", "do sau", "₹300", "500 rs", "paanch so" → paise. */
 export function parseMoney(input: string): number | null {
   const t = lower(input);
-  const num = t.match(/(?:₹|rs\.?|inr)\s*(\d[\d,]*)/) ?? t.match(/(\d[\d,]*)\s*(?:₹|rs\b|rupees?|rupiya|rupaye|rupiye|rupya|રૂપિયા|रुपये|रुपए)/);
+  const num =
+    t.match(/(?:₹|rs\.?|inr)\s*(\d[\d,]*)/) ??
+    t.match(/(\d[\d,]*)\s*(?:₹|rs\b|rupees?|rupiya|rupaye|rupiye|rupya|રૂપિયા|रुपये|रुपए)/);
   if (num) return Number(num[1].replace(/,/g, "")) * 100;
-  const w = t.match(/(?:(\p{L}+)\s+)?(so|sau|sow|સો|सौ|hazaar|hazar|hajar|હજાર|हज़ार|हजार)\s*(?:rupiya|rupaye|rupees?|rupya|rs|રૂપિયા|रुपये)?/u);
+  const w = t.match(
+    /(?:(\p{L}+)\s+)?(so|sau|sow|સો|सौ|hazaar|hazar|hajar|હજાર|हज़ार|हजार)\s*(?:rupiya|rupaye|rupees?|rupya|rs|રૂપિયા|रुपये)?/u,
+  );
   if (w) {
     const mult = /^(so|sau|sow|સો|सौ)$/.test(w[2]) ? 100 : 1000;
     const k = w[1] && NUMBER_WORDS[w[1]] ? NUMBER_WORDS[w[1]] : 1;
@@ -204,9 +332,8 @@ export function parseLanguagePref(input: string): string | null {
 }
 
 export function parsePhone(input: string): string | null {
-  const digits = normaliseDigits(input).replace(/[^\d+]/g, " ");
-  const m = digits.replace(/\s+/g, "").match(/(?:\+?91)?([6-9]\d{9})/);
-  return m ? `+91${m[1]}` : null;
+  const m = normaliseDigits(input).match(/(?<![\w+])(?:\+?91[\s-]*)?([6-9](?:[\s-]*\d){9})(?!\d)/);
+  return m ? `+91${m[1].replace(/\D/g, "")}` : null;
 }
 
 export function parseEmail(input: string): string | null {
@@ -214,23 +341,41 @@ export function parseEmail(input: string): string | null {
 }
 
 export function parseBookingCode(input: string): string | null {
-  return normaliseDigits(input).toUpperCase().match(/\bIV[A-HJ-NP-Z2-9]{5,6}\b/)?.[0] ?? null;
+  return (
+    normaliseDigits(input)
+      .toUpperCase()
+      .match(/\bIV[A-HJ-NP-Z2-9]{5,6}\b/)?.[0] ?? null
+  );
 }
 
 export function isAffirmative(input: string) {
   const t = lower(input).trim();
-  return /^(y|yes|yeah|yep|yup|sure|ok|okay|confirm|confirmed|go ahead|proceed|do it|pay|haan|ha|haa|han|hanji|haanji|ji|ji haan|theek hai|thik hai|kar do|kardo|chalo|barabar|bilkul|જી|હા|હાં|ચાલો|બરાબર|हाँ|हां|जी|ठीक है|कर दो)(?=$|[\s,.!?।])/u.test(t);
+  return /^(y|yes|yeah|yep|yup|sure|ok|okay|confirm|confirmed|go ahead|proceed|do it|pay|haan|ha|haa|han|hanji|haanji|ji|ji haan|theek hai|thik hai|kar do|kardo|chalo|barabar|bilkul|જી|હા|હાં|ચાલો|બરાબર|हाँ|हां|जी|ठीक है|कर दो)(?=$|[\s,.!?।])/u.test(
+    t,
+  );
 }
 
 export function isNegative(input: string) {
   const t = lower(input).trim();
-  return /^(n|no|nope|nah|cancel that|stop|nahi|nahin|na|naa|nai|mat|rehne do|rehvado|rehva do|ના|નહીં|नहीं|ना)(?=$|[\s,.!?।])/u.test(t);
+  return /^(n|no|nope|nah|cancel that|stop|nahi|nahin|na|naa|nai|mat|rehne do|rehvado|rehva do|ના|નહીં|नहीं|ना)(?=$|[\s,.!?।])/u.test(
+    t,
+  );
 }
 
 /** Wants to cancel a booking (not "cancel that"). */
-export const wantsCancellation = (input: string) => /cancel|refund|radd|રદ|रद्द|કેન્સલ|कैंसल|paisa wapas|paise wapas|paisa pachha|પૈસા પાછા|पैसे वापस/.test(lower(input));
+export const wantsCancellation = (input: string) =>
+  /cancel|refund|radd|રદ|रद्द|કેન્સલ|कैंसल|paisa wapas|paise wapas|paisa pachha|પૈસા પાછા|पैसे वापस/.test(
+    lower(input),
+  );
 export const wantsHuman = (input: string) =>
-  /\b(human|agent|person|staff|manager|customer care|box office|real person|talk to someone|insaan|koi aadmi|manas|maanas)\b|માણસ|स्टाफ|इंसान|बॉक्स ऑफिस|કર્મચારી/.test(lower(input));
-export const wantsStartOver = (input: string) => /^(start over|restart|reset|new chat|shuru se|fari thi|શરૂઆતથી|फिर से शुरू)/.test(lower(input).trim());
+  /\b(human|agent|person|staff|manager|customer care|box office|real person|talk to someone|insaan|koi aadmi|manas|maanas)\b|માણસ|स्टाफ|इंसान|बॉक्स ऑफिस|કર્મચારી/.test(
+    lower(input),
+  );
+export const wantsStartOver = (input: string) =>
+  /^(start over|restart|reset|new chat|shuru se|fari thi|શરૂઆતથી|फिर से शुरू)/.test(
+    lower(input).trim(),
+  );
 export const mentionsDispute = (input: string) =>
-  /dispute|chargeback|fraud|scam|cheat|complaint|not (yet )?refunded|refund (not|nahi|nathi) (received|aaya|aavyu|mila)|refund nahi|consumer court|legal/.test(lower(input));
+  /dispute|chargeback|fraud|scam|cheat|complaint|not (yet )?refunded|refund (not|nahi|nathi) (received|aaya|aavyu|mila)|refund nahi|consumer court|legal/.test(
+    lower(input),
+  );

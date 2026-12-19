@@ -1,17 +1,21 @@
 import type { BotMessages } from "./en";
 const bot: BotMessages = {
-  greeting: "Kem cho! Hu Interval Assistant chhu. Ticket, show timing, seat ke refund — kai pan pucho.",
+  greeting:
+    "Kem cho! Hu Interval Assistant chhu. Ticket, show timing, seat ke refund — kai pan pucho.",
   menuPrompt: "Bolo, shu kari aapu?",
   aiDown: "Atyare hu simple button mode ma chhu, pan booking puri thai jashe.",
   askCity: "Kaya city ma film jovi che?",
   askFilm: "Kai film jovi che?",
   askDate: "Kayo divas faavse?",
   askShow: "Aa rahya shows. Time pasand karo.",
+  nextShows: "E divase show nathi, aa pachhi na shows che.",
   noShows: "Aama kai na malyu. Bijo divas ke cinema jovu che?",
   askCount: "Ketli tickets?",
   askCategory: "Kai seats? Price ticket dith che.",
-  seatsSuggested: "Saathe besva mate best seats: {seats}. Aa j book karu, ke map par biji pasand karsho?",
-  seatsSuggestedWa: "Saathe besva mate best seats: {seats}. Aa j book karu, ke aakho seat map kholo: {url}",
+  seatsSuggested:
+    "Saathe besva mate best seats: {seats}. Aa j book karu, ke map par biji pasand karsho?",
+  seatsSuggestedWa:
+    "Saathe besva mate best seats: {seats}. Aa j book karu, ke aakho seat map kholo: {url}",
   seatsNone: "Tya {count} seats saathe na mali. Biji category ke show joie?",
   seatsTaken: "{seats} hamna j koike lai lidhi. Aa seats haju khali che.",
   held: "{seats} tamara mate {minutes} minute sudhi hold kari che.",
@@ -37,7 +41,8 @@ const bot: BotMessages = {
   handoffWaiting: "Me box office ne bolavya che. Thodi j vaar ma koi joda shey.",
   handoffJoined: "Box Office thi {name} chat ma jodaya che.",
   handoffReturned: "Tame fari Interval Assistant saathe cho. Bolo?",
-  outOfHours: "Box office team atyare offline che ({open}–{close}). Tamaro number aapo, e call back karshe.",
+  outOfHours:
+    "Box office team atyare offline che ({open}–{close}). Tamaro number aapo, e call back karshe.",
   callbackTaken: "Barabar. Box office khulta j {phone} par call karshe.",
   offTopic: "Hu film, show timing ane ticket ma madad karu chhu. Kai book kari aapu?",
   injection: "Hu fakt Interval ni ticket ane booking ma madad kari shaku. Kai film jovi che?",
@@ -52,6 +57,24 @@ const bot: BotMessages = {
   pageFilm: "{film} na show timings joie?",
   pageCinema: "{cinema} ma shu chale che, joie?",
   waitingForStaff: "Tamaro message box office team sudhi pahochi gayo che.",
+  notPaying: "Kai vaandho nahi. Vichaar badlay to seats thodi minute hold raheshe.",
+  offerApplied: "{code} laagi gayo. Navu total {total}.",
+  offerFailed: "Aa code aa order par nahi chale. {reason}",
+  offerSaved: "{code} save kari lidho. Checkout vakhte lagavi daish.",
+  foodAdded: "{item} umeri didhu. Navu total {total}.",
+  needSeatsFirst: "Pehla seats pasand kari laiye, pachhi payment par jaiye.",
+  tooManyLookups: "Aa chat ma ghani vaar try thai gayu. Box office tamari booking shodhi aapshe.",
+  pickCity: "City pasand karo, ke lakhi do.",
+  heldAskContact: "{seats} tamara mate {minutes} minute hold che. Ticket mate tamaro phone number?",
+  orderReady: "Tamaro order taiyaar che. Total {total}. Payment kariye?",
+  seatsLeft: "{category}: {count} baaki",
+  cats: {
+    classic: "Classic",
+    prime: "Prime",
+    recliner: "Recliner",
+    wheelchair: "Wheelchair",
+    companion: "Companion",
+  },
   qr: {
     tonightNearMe: "Aaje raate najik ma",
     cheapestShow: "Sauthi sasto show",
@@ -77,6 +100,11 @@ const bot: BotMessages = {
     retryPay: "Fari pay karo",
     tickets: "{n} tickets",
     ticket: "1 ticket",
+    otherTimes: "Bija time",
+    addCombo: "Interval Combo umero",
+    applyOffer: "Offer lagavo",
+    noThanks: "Na, aabhar",
+    more: "Biji films",
   },
 };
 export default bot;

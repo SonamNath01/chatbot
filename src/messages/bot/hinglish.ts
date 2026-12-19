@@ -1,17 +1,20 @@
 import type { BotMessages } from "./en";
 const bot: BotMessages = {
-  greeting: "Hi! Main Interval Assistant hoon. Tickets, show timings, seats ya refund — kuch bhi poochiye.",
+  greeting:
+    "Hi! Main Interval Assistant hoon. Tickets, show timings, seats ya refund — kuch bhi poochiye.",
   menuPrompt: "Batao, kya karun?",
   aiDown: "Abhi main simple button mode mein hoon, par booking poori ho jayegi.",
   askCity: "Kis city mein film dekhni hai?",
   askFilm: "Kaunsi film dekhni hai?",
   askDate: "Kaunsa din chalega?",
   askShow: "Yeh rahe shows. Time choose kijiye.",
+  nextShows: "Us din koi show nahi hai, ye agle shows hain.",
   noShows: "Isme kuch nahi mila. Koi aur din ya cinema try karein?",
   askCount: "Kitne tickets?",
   askCategory: "Kaunsi seats? Price per ticket hai.",
   seatsSuggested: "Saath mein best seats: {seats}. Yahi book karun, ya map pe doosri chuniye.",
-  seatsSuggestedWa: "Saath mein best seats: {seats}. Yahi book karun, ya poora seat map kholiye: {url}",
+  seatsSuggestedWa:
+    "Saath mein best seats: {seats}. Yahi book karun, ya poora seat map kholiye: {url}",
   seatsNone: "Wahan {count} seats saath mein nahi mili. Koi aur category ya show dekhein?",
   seatsTaken: "{seats} abhi kisi ne le li. Yeh seats abhi free hain.",
   held: "{seats} aapke liye {minutes} minute ke liye hold kar di hain.",
@@ -37,10 +40,12 @@ const bot: BotMessages = {
   handoffWaiting: "Maine box office ko bulaya hai. Koi jaldi join karega.",
   handoffJoined: "Box Office se {name} chat mein aa gaye hain.",
   handoffReturned: "Aap phir se Interval Assistant ke saath hain. Batao?",
-  outOfHours: "Box office team abhi offline hai ({open}–{close}). Apna number chhodiye, woh call back karenge.",
+  outOfHours:
+    "Box office team abhi offline hai ({open}–{close}). Apna number chhodiye, woh call back karenge.",
   callbackTaken: "Theek hai. Box office khulte hi {phone} pe call karega.",
   offTopic: "Main films, show timings aur tickets mein help karta hoon. Kuch book karun?",
-  injection: "Main sirf Interval ke tickets aur bookings mein help kar sakta hoon. Kaunsi film dekhni hai?",
+  injection:
+    "Main sirf Interval ke tickets aur bookings mein help kar sakta hoon. Kaunsi film dekhni hai?",
   unsure: "Iske baare mein mujhe pakka nahi pata.",
   unsureOffer: "Iske baare mein mujhe pakka nahi pata. Box office se baat karwaun?",
   startOver: "Fresh start. Kaunsi film dekhni hai?",
@@ -52,6 +57,26 @@ const bot: BotMessages = {
   pageFilm: "{film} ke show timings dekhein?",
   pageCinema: "{cinema} mein kya chal raha hai, dekhein?",
   waitingForStaff: "Aapka message box office team tak pahunch gaya hai.",
+  notPaying: "Koi baat nahi. Mann badle toh seats kuch minute aur hold rahengi.",
+  offerApplied: "{code} lag gaya. Naya total {total}.",
+  offerFailed: "Yeh code is order pe nahi chalega. {reason}",
+  offerSaved: "{code} save kar liya. Checkout pe laga dunga.",
+  foodAdded: "{item} add kar diya. Naya total {total}.",
+  needSeatsFirst: "Pehle seats chun lete hain, phir payment pe chalte hain.",
+  tooManyLookups:
+    "Is chat mein bahut baar try ho gaya. Box office aapki booking dhoondhne mein help karega.",
+  pickCity: "City chuniye, ya type kar dijiye.",
+  heldAskContact:
+    "{seats} aapke liye {minutes} minute hold hain. Ticket ke liye aapka phone number?",
+  orderReady: "Aapka order ready hai. Total {total}. Payment karein?",
+  seatsLeft: "{category}: {count} baaki",
+  cats: {
+    classic: "Classic",
+    prime: "Prime",
+    recliner: "Recliner",
+    wheelchair: "Wheelchair",
+    companion: "Companion",
+  },
   qr: {
     tonightNearMe: "Aaj raat paas mein",
     cheapestShow: "Sabse sasta show",
@@ -77,6 +102,11 @@ const bot: BotMessages = {
     retryPay: "Phir se pay karo",
     tickets: "{n} tickets",
     ticket: "1 ticket",
+    otherTimes: "Doosre time",
+    addCombo: "Interval Combo add karo",
+    applyOffer: "Offer lagao",
+    noThanks: "Nahi, thanks",
+    more: "Aur films",
   },
 };
 export default bot;
