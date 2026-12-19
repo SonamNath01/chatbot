@@ -109,3 +109,137 @@ const bot = {
 };
 export default bot;
 export type BotMessages = typeof bot;
+
+/** Intents the router knows. Test questions below follow this order, one intent per template. */
+export const TEST_INTENTS = [
+  "book",
+  "showtimes",
+  "showtimes",
+  "showtimes",
+  "book",
+  "cancel",
+  "lookup",
+  "lookup",
+  "offers",
+  "cinemas",
+  "cinemas",
+  "faq",
+  "faq",
+  "faq",
+  "human",
+  "complaint",
+  "complaint",
+  "choose",
+  "plan",
+  "greeting",
+] as const;
+
+export const pack = {
+  glossary: {
+    ticket: "ticket",
+    show: "show",
+    showtime: "showtime",
+    seat: "seat",
+    screen: "screen",
+    film: "film",
+    cinema: "cinema",
+    booking: "booking",
+    bookingId: "booking ID",
+    cancel: "cancel",
+    refund: "refund",
+    offer: "offer",
+    coupon: "coupon code",
+    snacks: "snacks",
+    combo: "combo",
+    interval: "interval (intermission)",
+    recliner: "recliner",
+    today: "today",
+    tomorrow: "tomorrow",
+    evening: "evening",
+    night: "night",
+    price: "price",
+    payment: "payment",
+    boxOffice: "box office",
+    subtitles: "subtitles",
+  },
+  /** 20 templates; the checklist fills {film}, {city}, {n} and {code} five ways to make 100 questions. */
+  testQuestions: [
+    "Book {n} tickets for {film} tomorrow",
+    "What time is {film} showing today in {city}?",
+    "Which films are playing tonight?",
+    "Show me the cheapest show of {film}",
+    "Are recliner seats available for {film}?",
+    "I want to cancel my booking",
+    "Where is my ticket? Booking ID {code}",
+    "Please resend my ticket",
+    "Any offers or discounts today?",
+    "Which cinemas do you have in {city}?",
+    "What is the address of the cinema?",
+    "Is there parking at the cinema?",
+    "Can I bring outside food?",
+    "What is the refund policy?",
+    "I want to talk to a person",
+    "My payment failed but the money was deducted",
+    "This is terrible service, I am very angry",
+    "Help me choose a film for a family evening",
+    "Plan my evening: {film}, {n} people, after 7 pm",
+    "Hello",
+  ],
+  /** Words that point to an intent, matched as whole words (substrings for scripts without spaces). */
+  intentKeywords: {
+    book: ["book", "booking", "tickets", "ticket", "seats", "seat", "reserve"],
+    showtimes: [
+      "showtime",
+      "showtimes",
+      "show",
+      "shows",
+      "playing",
+      "showing",
+      "timings",
+      "time",
+      "tonight",
+      "films",
+      "movies",
+      "cheapest",
+    ],
+    cancel: ["cancel", "cancellation"],
+    lookup: ["my booking", "my ticket", "resend", "booking id", "where is my"],
+    offers: ["offer", "offers", "discount", "discounts", "coupon", "promo", "deal"],
+    cinemas: ["cinema", "cinemas", "theatre", "address", "location", "directions"],
+    faq: [
+      "parking",
+      "food",
+      "outside food",
+      "refund policy",
+      "policy",
+      "wheelchair",
+      "age",
+      "rules",
+    ],
+    human: ["person", "human", "agent", "staff", "someone", "call me"],
+    complaint: [
+      "complaint",
+      "terrible",
+      "worst",
+      "angry",
+      "deducted",
+      "failed",
+      "pathetic",
+      "fraud",
+      "cheated",
+    ],
+    choose: ["help me choose", "recommend", "suggest", "what should i watch", "choose"],
+    plan: ["plan my evening", "plan", "evening out"],
+    greeting: ["hello", "hi", "hey", "good evening", "good morning"],
+  },
+};
+
+export type Glossary = Record<keyof typeof pack.glossary, string>;
+export interface LanguagePack {
+  glossary: Glossary;
+  /** Exactly 20, in the same order and meaning as the English list. Keep the {placeholders}. */
+  testQuestions: string[];
+  intentKeywords: Partial<Record<keyof typeof pack.intentKeywords, string[]>>;
+  /** Romanised packs only: 30–60 common words people type in English letters, most distinctive first. */
+  romanWords?: string[];
+}
