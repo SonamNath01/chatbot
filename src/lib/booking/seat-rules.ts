@@ -1,6 +1,7 @@
 import type { SeatCategory, SeatMapData, SeatMapSeat } from "@/lib/types";
 
-const free = (s: SeatMapSeat, selected: Set<string>) => s.state === "available" && !selected.has(s.id) && !s.mine;
+const free = (s: SeatMapSeat, selected: Set<string>) =>
+  s.state === "available" && !selected.has(s.id) && !s.mine;
 
 /** Seats in a row ordered left→right, split into runs at aisles/gaps (x not contiguous). */
 function rowRuns(seats: SeatMapSeat[]) {
@@ -60,7 +61,10 @@ export function suggestBestSeats(
   const idealY = minY + (maxY - minY) * 0.65;
   const centreX = (map.screen.columns - 1) / 2;
   const ok = (s: SeatMapSeat) =>
-    s.state === "available" && (opts.category ? s.category === opts.category : s.category !== "wheelchair" && s.category !== "companion");
+    s.state === "available" &&
+    (opts.category
+      ? s.category === opts.category
+      : s.category !== "wheelchair" && s.category !== "companion");
 
   let best: { seats: SeatMapSeat[]; score: number } | null = null;
   for (const run of rowRuns(map.seats)) {
@@ -74,7 +78,8 @@ export function suggestBestSeats(
       const leftOut = run[i - 1];
       const rightOut = run[i + count];
       const strandsLeft = leftOut && ok(leftOut) && (!run[i - 2] || !ok(run[i - 2]));
-      const strandsRight = rightOut && ok(rightOut) && (!run[i + count + 1] || !ok(run[i + count + 1]));
+      const strandsRight =
+        rightOut && ok(rightOut) && (!run[i + count + 1] || !ok(run[i + count + 1]));
       if (strandsLeft) score += 3;
       if (strandsRight) score += 3;
       if (!best || score < best.score) best = { seats: block, score };
@@ -83,12 +88,34 @@ export function suggestBestSeats(
   if (best || together) return best?.seats ?? [];
   return map.seats
     .filter(ok)
-    .sort((a, b) => Math.abs(a.y - idealY) * 1.4 + Math.abs(a.x - centreX) - (Math.abs(b.y - idealY) * 1.4 + Math.abs(b.x - centreX)))
+    .sort(
+      (a, b) =>
+        Math.abs(a.y - idealY) * 1.4 +
+        Math.abs(a.x - centreX) -
+        (Math.abs(b.y - idealY) * 1.4 + Math.abs(b.x - centreX)),
+    )
     .slice(0, count);
 }
 
-export function seatAriaLabel(s: Pick<SeatMapSeat, "row" | "number" | "category" | "pricePaise" | "state">, selected = false) {
-  const cat = { classic: "Classic", prime: "Prime", recliner: "Recliner", wheelchair: "Wheelchair space", companion: "Companion seat" }[s.category];
-  const state = selected ? "selected" : s.state === "held" ? "held by another guest" : s.state === "booked" ? "booked" : s.state === "blocked" ? "not available" : "available";
+export function seatAriaLabel(
+  s: Pick<SeatMapSeat, "row" | "number" | "category" | "pricePaise" | "state">,
+  selected = false,
+) {
+  const cat = {
+    classic: "Classic",
+    prime: "Prime",
+    recliner: "Recliner",
+    wheelchair: "Wheelchair space",
+    companion: "Companion seat",
+  }[s.category];
+  const state = selected
+    ? "selected"
+    : s.state === "held"
+      ? "held by another guest"
+      : s.state === "booked"
+        ? "booked"
+        : s.state === "blocked"
+          ? "not available"
+          : "available";
   return `Row ${s.row}, seat ${s.number}, ${cat}, ₹${Math.round(s.pricePaise / 100)}, ${state}`;
 }

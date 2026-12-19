@@ -10,7 +10,10 @@ export type BookingErrorCode =
   | "OFFER_INVALID"
   | "PAYMENT_INVALID"
   | "CANCEL_NOT_ALLOWED"
-  | "CONTACT_REQUIRED";
+  | "CONTACT_REQUIRED"
+  | "LIMIT_REACHED"
+  | "OTP_REQUIRED"
+  | "CHANGE_NOT_ALLOWED";
 
 export class BookingError extends Error {
   constructor(

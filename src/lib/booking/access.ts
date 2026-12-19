@@ -13,7 +13,8 @@ import { verifyBookingAccess } from "./tickets";
  * (from the e-ticket link or a successful code+phone look-up), the signed-in owner, or staff.
  */
 export async function canAccessBooking(bookingId: string, token?: string | null) {
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(bookingId)) return { booking: null, allowed: false };
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(bookingId))
+    return { booking: null, allowed: false };
   const b = await db.query.bookings.findFirst({ where: eq(schema.bookings.id, bookingId) });
   if (!b) return { booking: null, allowed: false };
   if (verifyBookingAccess(token, bookingId)) return { booking: b, allowed: true };
@@ -24,7 +25,8 @@ export async function canAccessBooking(bookingId: string, token?: string | null)
   if (session) {
     if (b.userId === session.user.id) return { booking: b, allowed: true };
     const phone = normalisePhone(session.user.phoneNumber as string | undefined);
-    if (phone && session.user.phoneNumberVerified && b.contactPhone === phone) return { booking: b, allowed: true };
+    if (phone && session.user.phoneNumberVerified && b.contactPhone === phone)
+      return { booking: b, allowed: true };
   }
   if (await getStaff(h)) return { booking: b, allowed: true };
   return { booking: b, allowed: false };

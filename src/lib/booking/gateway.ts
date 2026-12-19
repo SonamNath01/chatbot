@@ -6,7 +6,8 @@ import { hmac, safeEqual } from "./tickets";
 
 export type GatewayName = "razorpay" | "test";
 
-export const gatewayName = (): GatewayName => (process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET ? "razorpay" : "test");
+export const gatewayName = (): GatewayName =>
+  process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET ? "razorpay" : "test";
 
 /** The keyless test gateway runs outside production unless ALLOW_TEST_GATEWAY=0, and in production only with ALLOW_TEST_GATEWAY=1. */
 export function testGatewayEnabled() {
@@ -16,16 +17,34 @@ export function testGatewayEnabled() {
 }
 
 export function assertPaymentsAvailable() {
-  if (gatewayName() === "test" && !testGatewayEnabled()) throw new BookingError("PAYMENT_INVALID", "Online payments aren't available right now. Please book at the box office.");
+  if (gatewayName() === "test" && !testGatewayEnabled())
+    throw new BookingError(
+      "PAYMENT_INVALID",
+      "Online payments aren't available right now. Please book at the box office.",
+    );
 }
 
 let client: Razorpay | null = null;
-const rzp = () => (client ??= new Razorpay({ key_id: process.env.RAZORPAY_KEY_ID!, key_secret: process.env.RAZORPAY_KEY_SECRET! }));
+const rzp = () =>
+  (client ??= new Razorpay({
+    key_id: process.env.RAZORPAY_KEY_ID!,
+    key_secret: process.env.RAZORPAY_KEY_SECRET!,
+  }));
 
-export async function createOrder(args: { amountPaise: number; receipt: string; notes: Record<string, string> }) {
+export async function createOrder(args: {
+  amountPaise: number;
+  receipt: string;
+  notes: Record<string, string>;
+}) {
   assertPaymentsAvailable();
-  if (gatewayName() === "test") return { id: `order_test_${randomBytes(9).toString("hex")}`, provider: "test" as const };
-  const order = await rzp().orders.create({ amount: args.amountPaise, currency: "INR", receipt: args.receipt.slice(0, 40), notes: args.notes });
+  if (gatewayName() === "test")
+    return { id: `order_test_${randomBytes(9).toString("hex")}`, provider: "test" as const };
+  const order = await rzp().orders.create({
+    amount: args.amountPaise,
+    currency: "INR",
+    receipt: args.receipt.slice(0, 40),
+    notes: args.notes,
+  });
   return { id: order.id, provider: "razorpay" as const };
 }
 
@@ -62,7 +81,9 @@ export async function createPaymentLink(args: {
 /** Verifies the checkout handler signature: HMAC(order_id|payment_id, key_secret). */
 export function verifyCheckoutSignature(orderId: string, paymentId: string, signature: string) {
   if (gatewayName() === "test") return safeEqual(testSignature(orderId, paymentId), signature);
-  const expected = createHmac("sha256", process.env.RAZORPAY_KEY_SECRET!).update(`${orderId}|${paymentId}`).digest("hex");
+  const expected = createHmac("sha256", process.env.RAZORPAY_KEY_SECRET!)
+    .update(`${orderId}|${paymentId}`)
+    .digest("hex");
   return safeEqual(expected, signature);
 }
 
@@ -74,7 +95,13 @@ export function verifyWebhookSignature(rawBody: string, signature: string | null
 }
 
 /** Payment-link callback signature: HMAC(plink_id|reference_id|status|payment_id). */
-export function verifyPaymentLinkSignature(p: { linkId: string; reference: string; status: string; paymentId: string; signature: string }) {
+export function verifyPaymentLinkSignature(p: {
+  linkId: string;
+  reference: string;
+  status: string;
+  paymentId: string;
+  signature: string;
+}) {
   if (gatewayName() === "test") return safeEqual(testSignature(p.linkId, p.paymentId), p.signature);
   const expected = createHmac("sha256", process.env.RAZORPAY_KEY_SECRET!)
     .update(`${p.linkId}|${p.reference}|${p.status}|${p.paymentId}`)
@@ -82,15 +109,24 @@ export function verifyPaymentLinkSignature(p: { linkId: string; reference: strin
   return safeEqual(expected, p.signature);
 }
 
-export const testSignature = (orderId: string, paymentId: string) => hmac(`testpay.${orderId}.${paymentId}`);
+export const testSignature = (orderId: string, paymentId: string) =>
+  hmac(`testpay.${orderId}.${paymentId}`);
 
 export async function fetchPayment(paymentId: string) {
   if (gatewayName() === "test") return null;
   return rzp().payments.fetch(paymentId);
 }
 
-export async function refundPayment(paymentId: string, amountPaise: number, notes: Record<string, string>) {
-  if (gatewayName() === "test" || paymentId.startsWith("pay_test_")) return { id: `rfnd_test_${randomBytes(8).toString("hex")}`, status: "processed" as const };
+export async function refundPayment(
+  paymentId: string,
+  amountPaise: number,
+  notes: Record<string, string>,
+) {
+  if (gatewayName() === "test" || paymentId.startsWith("pay_test_"))
+    return { id: `rfnd_test_${randomBytes(8).toString("hex")}`, status: "processed" as const };
   const r = await rzp().payments.refund(paymentId, { amount: amountPaise, speed: "normal", notes });
-  return { id: r.id, status: (r.status === "processed" ? "processed" : "processing") as "processed" | "processing" };
+  return {
+    id: r.id,
+    status: (r.status === "processed" ? "processed" : "processing") as "processed" | "processing",
+  };
 }
