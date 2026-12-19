@@ -65,7 +65,8 @@ export function proxy(req: NextRequest) {
   const requestHeaders = new Headers(req.headers);
   requestHeaders.set(SESSION_HEADER, sid!);
   const res = NextResponse.next({ request: { headers: requestHeaders } });
-  if (LOCALES.includes(first) && req.cookies.get(LOCALE_COOKIE)?.value !== first)
+  const isDocument = (req.headers.get("sec-fetch-dest") ?? "document") === "document";
+  if (isDocument && LOCALES.includes(first) && req.cookies.get(LOCALE_COOKIE)?.value !== first)
     res.cookies.set(LOCALE_COOKIE, first, {
       sameSite: "lax",
       path: "/",

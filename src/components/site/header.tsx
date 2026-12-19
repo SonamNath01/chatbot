@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/components/ui/cn";
 import { useStillCut } from "@/components/ui/use-reduced-motion";
-import { LOCALES, type Locale } from "@/lib/i18n/config";
+import { LOCALE_COOKIE, LOCALES, type Locale } from "@/lib/i18n/config";
 import { ease, spring } from "@/lib/motion";
 import type { SiteMessages } from "@/messages/site";
 import { setCity, useCity } from "./city";
@@ -231,6 +231,9 @@ function LanguageSwitch({
           {i > 0 && <span aria-hidden className="bg-rule-strong house:bg-house-3 h-3 w-px" />}
           <Link
             href={`/${l}${rest}`}
+            onClick={() => {
+              document.cookie = `${LOCALE_COOKIE}=${l}; path=/; max-age=31536000; samesite=lax`;
+            }}
             hrefLang={l}
             lang={l}
             aria-label={l === "en" ? FULL.en : undefined}
