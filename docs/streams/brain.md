@@ -81,7 +81,9 @@ of the tool's data. Guardrail checks are recorded as pseudo-calls: `check:ground
 
 ## Resume here
 
-1. Finish missing language files: **brx, doi, mni, sat** (chat/X.ts, bot/X.ts, bot/X-latn.ts), using
+1. Finish missing language files: **brx, doi, mni, sat**. Manipuri has a full romanised draft (chat, bot,
+   pack, loanword table) in `docs/streams/brain-mni-draft.mjs`: convert it to Meetei Mayek for chat/bot, strip
+   the "aa" and "+" markers for `mni-latn`, then delete the draft. Low confidence; needs a native check. (chat/X.ts, bot/X.ts, bot/X-latn.ts), using
    the brief at `../FEATURES-BRIEF.md` + the translation brief rules (keys must match en, incl. chat `mx`/`friends`
    and the new bot keys). Until they exist `src/messages/bot/index.ts` and `src/messages/chat/languages.ts`
    fail to import them: either write them or temporarily drop those entries.
