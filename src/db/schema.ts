@@ -568,3 +568,13 @@ export const auditLog = pgTable(
   },
   (t) => [index("audit_entity").on(t.entity, t.entityId), index("audit_created").on(t.createdAt)],
 );
+
+export const rateLimits = pgTable(
+  "rate_limits",
+  {
+    key: text("key").notNull(),
+    windowStart: tz("window_start").notNull(),
+    count: integer("count").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.key, t.windowStart] })],
+);
