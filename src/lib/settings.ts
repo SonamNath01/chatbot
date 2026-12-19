@@ -2,6 +2,7 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { DEFAULT_CANCELLATION_POLICY } from "@/lib/booking/cancellation";
+import { visitorGreeting } from "@/lib/admin/experiments";
 import type { BotSettings, CancellationPolicy } from "@/lib/types";
 
 export const DEFAULT_BOT_SETTINGS: BotSettings = {
@@ -14,16 +15,31 @@ export const DEFAULT_BOT_SETTINGS: BotSettings = {
   voiceEnabled: true,
   handoffEnabled: true,
   tokenBudget: 60000,
+  aiEnabled: true,
 };
 
-async function getSetting<T>(key: string, fallback: T): Promise<T> {
+export async function getSetting<T>(key: string, fallback: T): Promise<T> {
   const row = await db.query.settings.findFirst({ where: eq(schema.settings.key, key) });
   return row ? ({ ...fallback, ...(row.value as object) } as T) : fallback;
 }
 
 export const getCancellationPolicy = () =>
   getSetting<CancellationPolicy>("cancellation_policy", DEFAULT_CANCELLATION_POLICY);
-export const getBotSettings = () => getSetting<BotSettings>("bot", DEFAULT_BOT_SETTINGS);
+/** The stored settings, for the admin editor. */
+export const getBaseBotSettings = () => getSetting<BotSettings>("bot", DEFAULT_BOT_SETTINGS);
+
+/**
+ * What the assistant runs with. The AI kill switch zeroes the token budget, which keeps the engine
+ * in guided mode, and a running greeting A/B test swaps in this visitor's variant.
+ */
+export async function getBotSettings(): Promise<BotSettings> {
+  const [s, greeting] = await Promise.all([getBaseBotSettings(), visitorGreeting()]);
+  return {
+    ...s,
+    ...(s.aiEnabled === false ? { tokenBudget: 0 } : {}),
+    ...(greeting ? { greeting } : {}),
+  };
+}
 
 export interface StaffSecurity {
   requireTwoStep: boolean;
