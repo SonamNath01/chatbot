@@ -380,9 +380,9 @@ export function Simulator({
                       >
                         <div
                           className={clsx(
-                            "min-w-0 flex-1",
-                            sel?.id === i.id &&
-                              "[&>div]:outline-ink/40 [&>div]:outline [&>div]:outline-1 [&>div]:outline-offset-2",
+                            "min-w-0",
+                            i.user ? "max-w-[80%]" : "w-[86%] max-w-[300px]",
+                            sel?.id === i.id && "[&>div]:border-ink",
                           )}
                         >
                           {i.user ? (

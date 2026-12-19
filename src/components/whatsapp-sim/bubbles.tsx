@@ -246,7 +246,7 @@ export function BotBubble({ item, h }: { item: Item; h: BubbleHandlers }) {
 
 function Shell({ at, label, children }: { at: string; label?: string; children: ReactNode }) {
   return (
-    <div className="border-rule bg-paper text-ink-2 w-[86%] max-w-[300px] border text-[14.5px] leading-[1.45] shadow-[0_1px_0_rgba(17,17,16,.04)]">
+    <div className="border-rule bg-paper text-ink-2 w-full border text-[14.5px] leading-[1.45] shadow-[0_1px_0_rgba(17,17,16,.04)]">
       {label && <p className="micro border-rule text-ink-3 border-b px-3 py-1.5">{label}</p>}
       {children}
       <p className="text-ink-3 px-3 pb-1.5 text-right font-mono text-[10.5px] tabular-nums">
@@ -259,7 +259,7 @@ function Shell({ at, label, children }: { at: string; label?: string; children: 
 export function UserBubble({ item, read }: { item: Item; read: boolean }) {
   const u = item.user!;
   return (
-    <div className="bg-ink text-paper ml-auto w-fit max-w-[80%] px-3 pt-2 pb-1.5 text-[14.5px] leading-[1.45]">
+    <div className="border-ink bg-ink text-paper ml-auto w-fit border px-3 pt-2 pb-1.5 text-[14.5px] leading-[1.45]">
       {u.via && (
         <p className="micro text-house-ink-3 mb-1 flex items-center gap-1.5">
           <ReplyGlyph /> {u.via === "list" ? "List reply" : "Button reply"}
