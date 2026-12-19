@@ -117,7 +117,7 @@ export default async function HelpPage({ params }: PageProps<"/[locale]/help">) 
                       href={`tel:${c.phone.replace(/\s/g, "")}`}
                       className="hover:bg-fg/6 -mx-3 flex items-center justify-between gap-3 rounded-[12px] px-3 py-2.5 transition-colors"
                     >
-                      <span className="text-fg-2">{c.name.replace(/^Interval /, "")}</span>
+                      <span className="text-fg-2">{c.name.replace(/^Max Cinema /, "")}</span>
                       <span className="font-[600] tabular-nums">{c.phone}</span>
                     </a>
                   </li>

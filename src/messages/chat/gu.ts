@@ -1,8 +1,8 @@
 import type { ChatMessages } from "./en";
 const chat: ChatMessages = {
-  launcher: "Interval Assistantને પૂછો",
+  launcher: "મેક્સીને પૂછો",
   launcherShort: "પૂછો",
-  ask: "Intervalને પૂછો",
+  ask: "મેક્સીને પૂછો",
   askLines: [
     "આજે રાત્રે કોઈ થ્રિલર?",
     "2 seats tonight, after 8",
@@ -13,9 +13,10 @@ const chat: ChatMessages = {
   voice: "અવાજ",
   payWith: "{method}થી {amount} ચૂકવો",
   methods: { upi: "UPI", card: "કાર્ડ", netbanking: "નેટબૅન્કિંગ" },
-  greetingFallback: "નમસ્તે! હું Interval Assistant છું. ટિકિટ, શો ટાઇમ, સીટ કે રિફંડ — કંઈ પણ પૂછો.",
+  greetingFallback:
+    "નમસ્તે! હું મેક્સી છું, મેક્સ સિનેમાનો AI આસિસ્ટન્ટ. ટિકિટ, શો ટાઇમ, સીટ કે રિફંડ — કંઈ પણ પૂછો.",
   dismiss: "બંધ કરો",
-  title: "Interval Assistant",
+  title: "મેક્સી",
   subtitle: "બૉક્સ ઑફિસ, સવારે 9 થી રાત્રે 11",
   online: "ઑનલાઇન",
   close: "ચેટ બંધ કરો",
@@ -28,7 +29,7 @@ const chat: ChatMessages = {
   send: "મોકલો",
   thinking: "રીલ ચડાવીએ છીએ",
   you: "તમે",
-  assistant: "આસિસ્ટન્ટ",
+  assistant: "મેક્સી",
   errorGeneric: "આ ન થયું. ફરી એક વાર પ્રયાસ કરીએ?",
   errorOffline: "લાગે છે કે તમે ઑફલાઇન છો. તમારો મેસેજ અહીં જ રાખીએ છીએ.",
   retry: "ફરી પ્રયાસ",
@@ -100,7 +101,7 @@ const chat: ChatMessages = {
   useCode: "{code} વાપરો",
   handoffWaiting: "બૉક્સ ઑફિસ સાથે જોડીએ છીએ…",
   handoffJoined: "બૉક્સ ઑફિસમાંથી {name} જોડાયાં",
-  handoffReturned: "તમે ફરી આસિસ્ટન્ટ સાથે છો",
+  handoffReturned: "તમે ફરી મેક્સી સાથે છો",
   handoffCallback: "અમે તમને ફોન કરીશું",
   talkToHuman: "કોઈ વ્યક્તિ સાથે વાત કરો",
   staff: "બૉક્સ ઑફિસ",
@@ -112,7 +113,7 @@ const chat: ChatMessages = {
   confirmPay: "હા, ચૂકવો",
   confirmNo: "હમણાં નહીં",
   newMessages: "નવા મેસેજ",
-  poweredBy: "જવાબ Intervalના લાઇવ ડેટામાંથી આવે છે",
+  poweredBy: "જવાબ મેક્સ સિનેમાના લાઇવ ડેટામાંથી આવે છે",
   dragToMinimise: "નાનું કરવા નીચે ખેંચો",
   mx: {
     name: "Maxi",

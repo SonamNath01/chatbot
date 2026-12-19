@@ -23,7 +23,7 @@ export const POST = adminRoute("checkin", async (staff, req) => {
   let where;
   if (code.startsWith("IVL1.")) {
     const t = verifyTicket(code);
-    if (!t) return reply("refused", "This QR isn't a genuine Interval ticket.");
+    if (!t) return reply("refused", "This QR isn't a genuine Max Cinema ticket.");
     where = and(eq(schema.bookings.id, t.bookingId), eq(schema.bookings.code, t.code));
   } else {
     const c = code.toUpperCase().replace(/[\s-]+/g, "");

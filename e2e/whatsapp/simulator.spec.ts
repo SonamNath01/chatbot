@@ -13,7 +13,7 @@ async function signIn(page: Page) {
 const rows = (page: Page) => page.locator("[role=log] > ol > li");
 
 async function settle(page: Page) {
-  await expect(page.getByRole("status", { name: "Assistant is typing" })).toHaveCount(0, {
+  await expect(page.getByRole("status", { name: "Maxi is typing" })).toHaveCount(0, {
     timeout: 30_000,
   });
 }
@@ -67,7 +67,7 @@ test("simulator books a ticket end to end with the test gateway", async ({ page 
   }
 
   await page.locator("[role=log] button", { hasText: "Test" }).last().click();
-  const gateway = page.getByRole("dialog", { name: "Interval test gateway" });
+  const gateway = page.getByRole("dialog", { name: "Max Cinema test gateway" });
   await expect(gateway).toBeVisible();
   await gateway.getByRole("button", { name: "Pay with test card" }).click();
   await expect(gateway.getByRole("status")).toContainText("Paid.");

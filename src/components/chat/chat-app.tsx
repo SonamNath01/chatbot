@@ -464,7 +464,7 @@ export default function ChatApp({
               </span>
               <div className="c-id">
                 <b>
-                  Interval
+                  Maxi
                   <i data-tone={chat.status === "waiting_human" ? "wait" : undefined} />
                 </b>
                 <small>

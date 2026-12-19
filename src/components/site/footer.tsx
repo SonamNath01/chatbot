@@ -23,7 +23,7 @@ export async function Footer({ locale, t }: { locale: Locale; t: SiteMessages })
       title: t.footer.visit,
       links: list.map((c) => ({
         href: `/cinemas/${c.slug}`,
-        label: c.name.replace(/^Interval /, ""),
+        label: c.name.replace(/^Max Cinema /, ""),
       })),
     },
     {
@@ -44,7 +44,7 @@ export async function Footer({ locale, t }: { locale: Locale; t: SiteMessages })
         <div className="col-span-2 md:col-span-1">
           <Link
             href={`/${locale}`}
-            aria-label="Interval, home"
+            aria-label="Max Cinema, home"
             className="text-fg inline-flex rounded-[10px]"
           >
             <Wordmark />

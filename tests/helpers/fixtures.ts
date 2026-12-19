@@ -11,7 +11,7 @@ export async function resetFixtures(opts: { hoursAhead?: number } = {}) {
   const [city] = await db.insert(schema.cities).values({ slug: "ahmedabad", name: { en: "Ahmedabad", hi: "अहमदाबाद", gu: "અમદાવાદ" }, lat: "23", lng: "72" }).returning();
   const [cinema] = await db
     .insert(schema.cinemas)
-    .values({ slug: "test-cinema", cityId: city.id, name: "Interval Test", shortCode: "TST", address: "Test Road", lat: "23", lng: "72", phone: "+910000000000", openingHours: { open: "09:00", close: "23:00" } })
+    .values({ slug: "test-cinema", cityId: city.id, name: "Max Cinema Test", shortCode: "TST", address: "Test Road", lat: "23", lng: "72", phone: "+910000000000", openingHours: { open: "09:00", close: "23:00" } })
     .returning();
   const layout = buildLayout({ seatsPerRow: 10, aislesAfter: [4], wheelchair: 1, blocks: [{ rows: 2, category: "classic" }, { rows: 3, category: "prime" }, { rows: 1, category: "recliner", seats: 6, pairs: true }] });
   const [screen] = await db.insert(schema.screens).values({ cinemaId: cinema.id, name: "Screen 1", number: 1, formats: ["2d"], layout, capacity: layoutCapacity(layout) }).returning();

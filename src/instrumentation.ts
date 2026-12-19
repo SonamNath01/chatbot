@@ -17,6 +17,6 @@ export function register() {
   ];
   if (problems.length)
     throw new Error(
-      `Interval cannot start. Fix these environment variables (see DEPLOY.md):\n- ${problems.join("\n- ")}`,
+      `Max Cinema cannot start. Fix these environment variables (see DEPLOY.md):\n- ${problems.join("\n- ")}`,
     );
 }

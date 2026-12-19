@@ -22,5 +22,5 @@ export const GET = adminRoute("bookings.read", async (staff, req) => {
     email: r.contactEmail,
     booked_ist: fmtIST(r.createdAt, "yyyy-MM-dd HH:mm"),
   }));
-  return csvResponse(`interval-bookings-${istDateKey()}.csv`, toCsv(out));
+  return csvResponse(`maxcinema-bookings-${istDateKey()}.csv`, toCsv(out));
 });

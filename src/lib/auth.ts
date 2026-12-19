@@ -14,10 +14,10 @@ async function deliverOtp(kind: "phone" | "email", to: string, code: string) {
   if (kind === "phone" && (await sendOtpOnWhatsApp(to, code).catch(() => false))) return;
   if (kind === "email" && process.env.RESEND_API_KEY) {
     await new Resend(process.env.RESEND_API_KEY).emails.send({
-      from: process.env.EMAIL_FROM ?? "Interval Cinemas <tickets@example.com>",
+      from: process.env.EMAIL_FROM ?? "Max Cinema <tickets@maxcinema.in>",
       to,
-      subject: `${code} is your Interval sign-in code`,
-      text: `Your Interval code is ${code}. It expires in 5 minutes. If you didn't ask for it, ignore this email.`,
+      subject: `${code} is your Max Cinema sign-in code`,
+      text: `Your Max Cinema code is ${code}. It expires in 5 minutes. If you didn't ask for it, ignore this email.`,
     });
     return;
   }

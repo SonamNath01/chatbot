@@ -37,6 +37,24 @@ The worktrees live under `../interval-cinema-wt/`. The agent rules are in
 TMDB: `api.themoviedb.org` is blocked on this network, so use `TMDB_API_BASE=https://api.tmdb.org/3`.
 `pnpm films:sync` refreshes the snapshot.
 
+## Max Cinema feature build (20 Dec 2026) — current work
+
+The client is **Max Cinema** (bot: **Maxi**). The user chose **design B**, which is merged into
+`main`. They asked for **everything buildable** from the client's list in `FEATURES.md`, built by
+parallel agents. The rules are in `../interval-cinema-wt/FEATURES-BRIEF.md`.
+
+- Rebrand: branch `feat/rebrand` (worktree `rebrand`) renames all user-facing strings to Max
+  Cinema/Maxi.
+- Streams: each runs on branch `mc/<stream>` in worktree `../interval-cinema-wt/mc-<stream>` on port
+  32xx, with its own DBs `interval_<stream>{,_test}`, made by `../interval-cinema-wt/mkwt.sh <stream>`.
+  The streams are booking (3201), chat (3202), admin (3203), brain (3204), account (3205),
+  site (3206) and care (3207). At most 3 run at once.
+- New tables live only in `src/db/tables/<stream>.ts`. On merge, delete the branch migrations and
+  run `pnpm db:generate` once to make one combined migration.
+- Each stream writes `docs/streams/<stream>.md` (done / partial / not code per item).
+
+Design A's branches are untouched. Delete them only when the user says so.
+
 ## Redesign (20 Dec 2026)
 
 The user rejected the v1 UI as "AI-ish" and liked **A (Palette)** and **B (Dark cinematic,

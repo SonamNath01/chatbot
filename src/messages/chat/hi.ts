@@ -1,8 +1,8 @@
 import type { ChatMessages } from "./en";
 const chat: ChatMessages = {
-  launcher: "Interval Assistant से पूछिए",
+  launcher: "मैक्सी से पूछिए",
   launcherShort: "पूछिए",
-  ask: "Interval से पूछें",
+  ask: "मैक्सी से पूछें",
   askLines: [
     "कल शाम की कोई फ़ैमिली फ़िल्म",
     "2 seats tonight, after 8",
@@ -13,9 +13,10 @@ const chat: ChatMessages = {
   voice: "आवाज़",
   payWith: "{method} से {amount} चुकाएँ",
   methods: { upi: "UPI", card: "कार्ड", netbanking: "नेटबैंकिंग" },
-  greetingFallback: "नमस्ते! मैं Interval Assistant हूँ। टिकट, शो टाइम, सीटें या रिफंड — कुछ भी पूछिए।",
+  greetingFallback:
+    "नमस्ते! मैं मैक्सी हूँ, मैक्स सिनेमा का AI असिस्टेंट। टिकट, शो टाइम, सीटें या रिफंड — कुछ भी पूछिए।",
   dismiss: "हटाएँ",
-  title: "Interval Assistant",
+  title: "मैक्सी",
   subtitle: "बॉक्स ऑफ़िस, सुबह 9 से रात 11",
   online: "ऑनलाइन",
   close: "चैट बंद करें",
@@ -28,7 +29,7 @@ const chat: ChatMessages = {
   send: "भेजें",
   thinking: "रील चढ़ा रहे हैं",
   you: "आप",
-  assistant: "असिस्टेंट",
+  assistant: "मैक्सी",
   errorGeneric: "यह नहीं हो पाया। एक बार फिर कोशिश करें?",
   errorOffline: "लगता है आप ऑफ़लाइन हैं। आपका मैसेज यहीं रखा है।",
   retry: "फिर कोशिश करें",
@@ -100,7 +101,7 @@ const chat: ChatMessages = {
   useCode: "{code} लगाएँ",
   handoffWaiting: "बॉक्स ऑफ़िस से जोड़ रहे हैं…",
   handoffJoined: "बॉक्स ऑफ़िस से {name} जुड़ गईं",
-  handoffReturned: "आप फिर से असिस्टेंट के साथ हैं",
+  handoffReturned: "आप फिर से मैक्सी के साथ हैं",
   handoffCallback: "हम आपको कॉल करेंगे",
   talkToHuman: "किसी व्यक्ति से बात करें",
   staff: "बॉक्स ऑफ़िस",
@@ -112,7 +113,7 @@ const chat: ChatMessages = {
   confirmPay: "हाँ, चुकाएँ",
   confirmNo: "अभी नहीं",
   newMessages: "नए मैसेज",
-  poweredBy: "जवाब Interval के लाइव डेटा से आते हैं",
+  poweredBy: "जवाब मैक्स सिनेमा के लाइव डेटा से आते हैं",
   dragToMinimise: "छोटा करने के लिए नीचे खींचें",
   mx: {
     name: "Maxi",

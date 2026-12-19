@@ -239,6 +239,6 @@ test("hand-off round trip: staff joins, replies live and hands back", async ({
   await expect(log.getByText("Priya here, how can I help?")).toBeVisible();
 
   expect((await post({ action: "return" })).ok()).toBe(true);
-  await expect(log.getByText(/back with the Interval Assistant/)).toBeVisible(WAIT);
+  await expect(log.getByText(/back with Maxi/)).toBeVisible(WAIT);
   await staff.ctx.close();
 });

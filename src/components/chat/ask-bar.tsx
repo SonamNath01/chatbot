@@ -9,7 +9,7 @@ const scriptLang = (s: string) =>
 
 export const isBookingPath = (p: string) => /^\/[a-z]{2}\/(book|bookings|pay)(\/|$)/.test(p);
 
-/** The floating "Ask Interval" bar. Shrinks to a disc while scrolling down; tucks into the corner on booking screens. */
+/** The floating "Ask Maxi" bar. Shrinks to a disc while scrolling down; tucks into the corner on booking screens. */
 export const AskBar = forwardRef<
   HTMLButtonElement,
   {

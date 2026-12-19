@@ -205,7 +205,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/admin">["
                 className="border-rule grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 border-t py-3 first:border-t-0 first:pt-0"
               >
                 <span className="truncate text-[14px] font-medium">
-                  {c.name.replace(/^Interval /, "")}
+                  {c.name.replace(/^Max Cinema /, "")}
                 </span>
                 <span className="font-mono text-[13px] tabular-nums">{pct(c.rate)}</span>
                 <SeatMeter rate={c.rate} label={`${c.name}: ${pct(c.rate)} sold`} />

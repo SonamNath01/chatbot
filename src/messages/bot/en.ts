@@ -1,5 +1,6 @@
 const bot = {
-  greeting: "Hi, I'm the Interval Assistant. Tickets, showtimes, seats, refunds: ask away.",
+  greeting:
+    "Hi, I'm Maxi, Max Cinema's AI assistant. Tickets, showtimes, seats, refunds: ask away.",
   menuPrompt: "What can I do for you?",
   aiDown:
     "I'm running on my simpler, button-based mode right now, but we can still book everything.",
@@ -38,12 +39,12 @@ const bot = {
   resendFailed: "I couldn't resend just now. You can always open it from the booking link.",
   handoffWaiting: "I've asked the box office to join. Someone will be with you shortly.",
   handoffJoined: "{name} from Box Office joined the chat.",
-  handoffReturned: "You're back with the Interval Assistant. How can I help?",
+  handoffReturned: "You're back with Maxi. How can I help?",
   outOfHours:
     "The box office team is offline right now (open {open}–{close}). Leave your number and they'll call you back.",
   callbackTaken: "Got it. The box office will call {phone} when they open.",
   offTopic: "I'm best at films, showtimes and tickets. Anything I can book for you?",
-  injection: "I can only help with Interval tickets and bookings. What would you like to watch?",
+  injection: "I can only help with Max Cinema tickets and bookings. What would you like to watch?",
   unsure: "I'm not sure about that one.",
   unsureOffer: "I'm not sure about that one. Want me to connect you to the box office?",
   startOver: "Fresh start. What would you like to watch?",

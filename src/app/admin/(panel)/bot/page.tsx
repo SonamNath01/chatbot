@@ -18,7 +18,7 @@ export default function BotPage() {
       <PageHeader
         eyebrow="Assistant"
         title="Bot settings & FAQ"
-        description="How the Interval Assistant says hello, when a person can take over, and the answers it quotes word for word."
+        description="How Maxi says hello, when a person can take over, and the answers it quotes word for word."
       />
       <Suspense fallback={<Skeleton className="mt-8 h-[640px]" />}>
         <Content />
