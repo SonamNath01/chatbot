@@ -43,12 +43,11 @@ The client is **Max Cinema** (bot: **Maxi**). The user chose **design B**, which
 `main`. They asked for **everything buildable** from the client's list in `FEATURES.md`, built by
 parallel agents. The rules are in `../interval-cinema-wt/FEATURES-BRIEF.md`.
 
-- Rebrand: branch `feat/rebrand` (worktree `rebrand`) renames all user-facing strings to Max
-  Cinema/Maxi.
+- Rebrand: **merged**. Kept as-is: "Interval Combo", the "IV" booking-ID prefix, the WhatsApp template names `interval_*`, and internal keys.
 - Streams: each runs on branch `mc/<stream>` in worktree `../interval-cinema-wt/mc-<stream>` on port
   32xx, with its own DBs `interval_<stream>{,_test}`, made by `../interval-cinema-wt/mkwt.sh <stream>`.
   The streams are booking (3201), chat (3202), admin (3203), brain (3204), account (3205),
-  site (3206) and care (3207). At most 3 run at once.
+  site (3206) and care (3207). At most 3 run at once. Running: booking, chat, admin. Next: brain, account, site, care.
 - New tables live only in `src/db/tables/<stream>.ts`. On merge, delete the branch migrations and
   run `pnpm db:generate` once to make one combined migration.
 - Each stream writes `docs/streams/<stream>.md` (done / partial / not code per item).
