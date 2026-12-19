@@ -47,7 +47,7 @@ parallel agents. The rules are in `../interval-cinema-wt/FEATURES-BRIEF.md`.
 - Streams: each runs on branch `mc/<stream>` in worktree `../interval-cinema-wt/mc-<stream>` on port
   32xx, with its own DBs `interval_<stream>{,_test}`, made by `../interval-cinema-wt/mkwt.sh <stream>`.
   The streams are booking (3201), chat (3202), admin (3203), brain (3204), account (3205),
-  site (3206) and care (3207). At most 3 run at once. Running: booking, chat, admin. Next: brain, account, site, care.
+  site (3206) and care (3207). At most 3 run at once. All 7 running since 20 Dec (the user asked for more agents); dev servers only while testing.
 - New tables live only in `src/db/tables/<stream>.ts`. On merge, delete the branch migrations and
   run `pnpm db:generate` once to make one combined migration.
 - Each stream writes `docs/streams/<stream>.md` (done / partial / not code per item).
