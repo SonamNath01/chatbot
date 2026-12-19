@@ -107,7 +107,7 @@ setHandoffOutbound(async (conversationId, message) => {
     : [
         staffReplyTemplate(
           conv.language as Language,
-          rest.length ? who : "Interval Box Office",
+          rest.length ? who : "Max Cinema Box Office",
           rest.length ? rest.join(": ") : message,
         ),
       ];

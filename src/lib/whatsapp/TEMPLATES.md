@@ -1,14 +1,14 @@
 # WhatsApp message templates
 
 WhatsApp only allows free-form messages within 24 hours of the customer's last message (the
-customer-service window). Outside it, Interval sends one of these pre-approved templates.
+customer-service window). Outside it, Max Cinema sends one of these pre-approved templates.
 The bot tracks the window with `conversations.last_user_message_at` (`inWindow()` in `outbound.ts`).
 
 Create each template in **WhatsApp Manager → Message templates** with the exact name, category and
 body below, in **English (`en`), Hindi (`hi`) and Gujarati (`gu`)**. The bot picks the language from
 the conversation (Hinglish and Gujlish use `en`). Payload builders live in `payloads.ts`.
 
-URL buttons use a dynamic suffix. Set the button URL to `https://<your-domain>/{{1}}`; the bot passes
+URL buttons use a dynamic suffix. Set the button URL to `https://maxcinema.in/{{1}}`; the bot passes
 `<locale>/bookings/<bookingId>?t=<signed token>`.
 
 ## `interval_eticket` (Utility)
@@ -52,7 +52,7 @@ maintenance cron, e.g. 3 hours before `startsAt`).
 
 - **Body (en):**
   ```
-  Interval call: {{1}} starts at {{2}} today at {{3}}.
+  Max Cinema reminder: {{1}} starts at {{2}} today at {{3}}.
   Seats {{4}} · Booking ID {{5}}
   Doors open 20 minutes before. See you inside.
   ```
@@ -76,9 +76,9 @@ maintenance cron, e.g. 3 hours before `startsAt`).
 
 Delivers a box-office reply from the staff inbox when the customer has gone quiet for over 24 hours.
 
-- **Body (en):** `{{1}} from Interval Box Office replied: {{2}}`
-- **Body (hi):** `Interval बॉक्स ऑफ़िस से {{1}} का जवाब: {{2}}`
-- **Body (gu):** `Interval બૉક્સ ઑફિસથી {{1}} નો જવાબ: {{2}}`
+- **Body (en):** `{{1}} from Max Cinema Box Office replied: {{2}}`
+- **Body (hi):** `मैक्स सिनेमा बॉक्स ऑफ़िस से {{1}} का जवाब: {{2}}`
+- **Body (gu):** `મેક્સ સિનેમા બૉક્સ ઑફિસથી {{1}} નો જવાબ: {{2}}`
 - **Parameters:** `{{1}}` staff name, `{{2}}` message (up to 900 characters).
 
 ## `interval_login_otp` (Authentication)

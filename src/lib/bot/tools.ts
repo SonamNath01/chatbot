@@ -73,7 +73,11 @@ export async function resolveCinema(q?: string | null): Promise<Cinema | null> {
     all
       .map((c) => ({
         c,
-        s: matchScore(q, [c.name, c.name.replace(/^Interval\s+/i, ""), c.slug.replace(/-/g, " ")]),
+        s: matchScore(q, [
+          c.name,
+          c.name.replace(/^Max Cinema\s+/i, ""),
+          c.slug.replace(/-/g, " "),
+        ]),
       }))
       .filter((x) => x.s >= 0.7)
       .sort((a, b) => b.s - a.s)[0]?.c ?? null
@@ -259,7 +263,7 @@ const str = (d: string) => z.string().trim().min(1).max(120).describe(d);
 
 export const TOOLS = {
   list_cities: tool({
-    description: "List the cities where Interval has cinemas.",
+    description: "List the cities where Max Cinema has cinemas.",
     schema: z.object({}),
     async run(_a, tc) {
       const cities = await listCities();
@@ -275,7 +279,7 @@ export const TOOLS = {
   }),
 
   list_cinemas: tool({
-    description: "List Interval cinemas, optionally in one city. Shows cinema cards.",
+    description: "List Max Cinema cinemas, optionally in one city. Shows cinema cards.",
     schema: z.object({ city: str("City name or slug, any language").optional() }),
     async run({ city }, tc) {
       const c = await resolveCity(city);
