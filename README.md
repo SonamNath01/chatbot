@@ -1,10 +1,10 @@
-# Interval
+# Max Cinema
 
-An original premium cinema chain (Ahmedabad · Surat · Vadodara · Rajkot) and its AI booking assistant.
+Max Cinema, a premium cinema chain in Gujarat (Ahmedabad · Surat · Vadodara · Rajkot), and Maxi, its AI booking assistant.
 One Next.js codebase serves:
 
 - **The website**: browse, showtimes, live seat map, booking, payment, e-ticket, look-up, cancellation and refund.
-- **The Interval Assistant**: a chat widget and a WhatsApp bot on one Gemini-powered brain, by text or voice,
+- **Maxi, the AI assistant**: a chat widget and a WhatsApp bot on one Gemini-powered brain, by text or voice,
   in English, ગુજરાતી, हिन्दी, Hinglish and Gujlish.
 - **The admin panel**: catalogue, seat-layout editor, scheduler, pricing, offers, bookings, QR check-in,
   staff hand-off inbox and analytics.

@@ -1,7 +1,7 @@
 import type { BotMessages } from "./en";
 const bot: BotMessages = {
   greeting:
-    "Kem cho! Hu Interval Assistant chhu. Ticket, show timing, seat ke refund — kai pan pucho.",
+    "Kem cho! Hu Maxi chhu, Max Cinema no AI assistant. Ticket, show timing, seat ke refund — kai pan pucho.",
   menuPrompt: "Bolo, shu kari aapu?",
   aiDown: "Atyare hu simple button mode ma chhu, pan booking puri thai jashe.",
   askCity: "Kaya city ma film jovi che?",
@@ -40,12 +40,12 @@ const bot: BotMessages = {
   resendFailed: "Atyare fari mokli na shakayu. Booking link thi ticket game tyare kholi shako.",
   handoffWaiting: "Me box office ne bolavya che. Thodi j vaar ma koi joda shey.",
   handoffJoined: "Box Office thi {name} chat ma jodaya che.",
-  handoffReturned: "Tame fari Interval Assistant saathe cho. Bolo?",
+  handoffReturned: "Tame fari Maxi saathe cho. Bolo?",
   outOfHours:
     "Box office team atyare offline che ({open}–{close}). Tamaro number aapo, e call back karshe.",
   callbackTaken: "Barabar. Box office khulta j {phone} par call karshe.",
   offTopic: "Hu film, show timing ane ticket ma madad karu chhu. Kai book kari aapu?",
-  injection: "Hu fakt Interval ni ticket ane booking ma madad kari shaku. Kai film jovi che?",
+  injection: "Hu fakt Max Cinema ni ticket ane booking ma madad kari shaku. Kai film jovi che?",
   unsure: "Ena vishe mane paaki khabar nathi.",
   unsureOffer: "Ena vishe mane paaki khabar nathi. Box office saathe vaat karavu?",
   startOver: "Navi sharuaat. Kai film jovi che?",

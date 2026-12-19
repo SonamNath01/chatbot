@@ -16,7 +16,7 @@ export function Wordmark({ className, markOnly }: { className?: string; markOnly
         <i className="bg-bg block h-[0.57em] rounded-[0.1em]" />
         <i className="bg-bg block h-[0.57em] rounded-[0.1em]" />
       </span>
-      {!markOnly && <span lang="en">Interval</span>}
+      {!markOnly && <span lang="en">Max Cinema</span>}
     </span>
   );
 }

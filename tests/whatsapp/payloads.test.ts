@@ -23,7 +23,7 @@ const film = (i: number): CardFilm => ({
 const cinema: CardCinema = {
   id: "c1",
   slug: "riverfront",
-  name: "Interval Riverfront Ahmedabad",
+  name: "Max Cinema Riverfront Ahmedabad",
   city: "Ahmedabad",
   address: "Riverfront Road",
   lat: 0,
@@ -144,7 +144,7 @@ describe("toWhatsApp", () => {
 
   it("caps showtimes across cinema sections and drops housefull shows", () => {
     const groups = [0, 1, 2].map((g) => ({
-      cinema: { ...cinema, id: `c${g}`, name: `Interval Cinema Number ${g} With A Long Name` },
+      cinema: { ...cinema, id: `c${g}`, name: `Max Cinema Number ${g} With A Long Name` },
       date: "2026-12-20",
       shows: Array.from({ length: 5 }, (_, i) => show(g * 10 + i, { soldOut: i === 0 })),
     }));

@@ -1,4 +1,4 @@
-# Interval — Design System ("Nightshow")
+# Max Cinema — Design System ("Nightshow")
 
 The whole site is the auditorium after the lights go down. **The film is the light source**: every
 page is a warm near-black canvas lit by real film stills, and the film page takes its tint from the

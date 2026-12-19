@@ -43,7 +43,7 @@ export default async function CinemasPage({ params }: PageProps<"/[locale]/cinem
                   className="w-full"
                   c={{
                     slug: c.slug,
-                    name: c.name.replace(/^Interval /, ""),
+                    name: c.name.replace(/^Max Cinema /, ""),
                     area: `${c.city.name[locale]} · ${c.address}`,
                     citySlug: c.city.slug,
                     features: [...formats, ...c.amenities.map((a) => tr(t.data, a))].join(" · "),

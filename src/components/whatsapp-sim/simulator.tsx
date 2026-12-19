@@ -297,10 +297,10 @@ export function Simulator({
                 aria-hidden
                 className="bg-ink font-display text-paper grid size-10 shrink-0 place-items-center rounded-full text-[22px] italic"
               >
-                i
+                m
               </span>
               <div className="min-w-0 flex-1">
-                <p className="font-display text-[22px] leading-none">Interval</p>
+                <p className="font-display text-[22px] leading-none">Max Cinema</p>
                 <p className="micro text-ink-3 mt-1 flex items-center gap-1.5" aria-live="polite">
                   <span
                     className={clsx(
@@ -314,7 +314,7 @@ export function Simulator({
                       ? "Box office"
                       : conv?.status === "waiting_human"
                         ? "Waiting for staff"
-                        : "Assistant"}
+                        : "Maxi"}
                   {conv?.language && <span className="text-ink-3">· {conv.language}</span>}
                 </p>
               </div>
@@ -415,7 +415,7 @@ export function Simulator({
                       animate={{ opacity: 1 }}
                       className="border-rule bg-paper w-fit border px-3"
                     >
-                      <ReelIndicator label="Assistant is typing" />
+                      <ReelIndicator label="Maxi is typing" />
                     </motion.li>
                   )}
                 </ol>
@@ -445,7 +445,7 @@ export function Simulator({
                 onChange={(e) => setDraft(e.target.value)}
                 maxLength={2000}
                 autoComplete="off"
-                placeholder="Message Interval"
+                placeholder="Message Max Cinema"
                 className="border-rule-strong bg-paper-2 placeholder:text-ink-3 hover:border-ink-3 focus:border-ink focus:bg-paper min-h-11 min-w-0 flex-1 rounded-xs border px-3 text-[15px] focus:outline-none"
               />
               <motion.button
@@ -518,7 +518,7 @@ export function Simulator({
               {pay && (
                 <PhoneSheet
                   key="pay"
-                  title="Interval test gateway"
+                  title="Max Cinema test gateway"
                   onClose={() => pay.state !== "paying" && setPay(null)}
                   t={t}
                 >

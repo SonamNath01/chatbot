@@ -1,5 +1,5 @@
 const common = {
-  brand: "Interval",
+  brand: "Max Cinema",
   skipToContent: "Skip to content",
   language: "Language",
   loading: "Loading",

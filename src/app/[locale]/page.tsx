@@ -19,7 +19,7 @@ import { istDateKey, istTime12 } from "@/lib/time";
 import type { OfferBenefit } from "@/lib/types";
 import { getSiteMessages, tr, type SiteMessages } from "@/messages/site";
 
-const shortName = (name: string) => name.replace(/^Interval /, "");
+const shortName = (name: string) => name.replace(/^Max Cinema /, "");
 
 async function upcoming() {
   await connection();
@@ -74,7 +74,7 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
 
   return (
     <Page bleed>
-      <h1 className="sr-only">Interval Cinemas</h1>
+      <h1 className="sr-only">Max Cinema</h1>
       <Hero
         locale={locale}
         t={t.home}

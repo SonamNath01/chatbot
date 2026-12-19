@@ -138,7 +138,7 @@ const booking = {
     retry: "Try again",
     testTitle: "Test payment",
     testNote:
-      "Razorpay keys aren't set, so this is Interval's built-in test gateway. No money moves.",
+      "Razorpay keys aren't set, so this is Max Cinema's built-in test gateway. No money moves.",
     testAmount: "Amount",
     testOrder: "Order",
     testCard: "Test card",

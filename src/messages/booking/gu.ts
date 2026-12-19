@@ -138,7 +138,7 @@ const booking: BookingMessages = {
     loadError: "તમારો ઑર્ડર લોડ ન થયો.",
     retry: "ફરી પ્રયાસ કરો",
     testTitle: "ટેસ્ટ ચુકવણી",
-    testNote: "Razorpay કી સેટ નથી, એટલે આ Intervalનો પોતાનો ટેસ્ટ ગેટવે છે. કોઈ પૈસા કપાતા નથી.",
+    testNote: "Razorpay કી સેટ નથી, એટલે આ મેક્સ સિનેમાનો પોતાનો ટેસ્ટ ગેટવે છે. કોઈ પૈસા કપાતા નથી.",
     testAmount: "રકમ",
     testOrder: "ઑર્ડર",
     testCard: "ટેસ્ટ કાર્ડ",

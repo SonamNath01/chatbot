@@ -77,7 +77,7 @@ async function CinemaBody({ params }: { params: Promise<{ locale: string; slug: 
       <div className="mt-6 grid items-end gap-10 lg:grid-cols-[1.2fr_1fr]">
         <div className="animate-rise">
           <p className="text-fg-2 mb-3 text-[15px] font-[600]">{c.city.name[locale]}</p>
-          <h1 className="font-display text-display-l">{c.name.replace(/^Interval /, "")}</h1>
+          <h1 className="font-display text-display-l">{c.name.replace(/^Max Cinema /, "")}</h1>
           <p className="text-fg-2 mt-4 max-w-lg text-[clamp(15.5px,1.1vw,18px)]">{c.address}</p>
           <div className="mt-7 flex flex-wrap gap-3">
             <a

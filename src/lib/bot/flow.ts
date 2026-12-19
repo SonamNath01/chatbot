@@ -362,7 +362,7 @@ export async function executePayment(s: TurnState) {
       const link = await createPaymentLink({
         amountPaise: b.amountPaise,
         reference: b.code,
-        description: `Interval tickets ${b.code}`,
+        description: `Max Cinema tickets ${b.code}`,
         contact: contact.phone,
         email: contact.email,
         callbackUrl: `${tc.baseUrl}/api/payments/link-callback`,

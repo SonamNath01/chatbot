@@ -14,12 +14,12 @@ const site = {
     allCities: "All cities",
     chooseCity: "Choose your city",
     language: "Language",
-    backToSite: "Back to Interval",
+    backToSite: "Back to Max Cinema",
     search: "Search films",
   },
   opening: {
     skip: "Skip",
-    presents: "Interval Cinemas presents",
+    presents: "Max Cinema presents",
     tagline: "Four cinemas. One interval.",
   },
   footer: {
@@ -32,8 +32,8 @@ const site = {
     motionFull: "Full",
     motionStill: "Still",
     fictional:
-      "Interval is a fictional cinema chain. Every film, poster and name here is invented.",
-    rights: "© 2026 Interval Cinemas",
+      "Max Cinema is a fictional cinema chain. Every film, poster and name here is invented.",
+    rights: "© 2026 Max Cinema",
     open: "Open {open}–{close}",
   },
   home: {
@@ -118,7 +118,7 @@ const site = {
   },
   films: {
     title: "Films",
-    lead: "Everything playing across Interval this week, and what's coming next.",
+    lead: "Everything playing across Max Cinema this week, and what's coming next.",
     search: "Search films",
     searchPlaceholder: "Try ramayan, અંબા or ड्यून",
     results: "{n} films",
@@ -189,7 +189,7 @@ const site = {
     title: "Cinemas",
     lead: "Four halls across Gujarat. Same popcorn, different neighbourhoods.",
     regions: ["Kutch", "Saurashtra", "Arabian Sea"],
-    mapLabel: "Map of Gujarat showing Interval cinemas",
+    mapLabel: "Map of Gujarat showing Max Cinema locations",
     screens: "{n} screens",
     seats: "{n} seats",
     amenities: "Amenities",
@@ -245,12 +245,12 @@ const site = {
   help: {
     title: "Help",
     lead: "Quick answers. If you want a person, the box office is open 9 am to 11 pm.",
-    ask: "Ask the assistant",
+    ask: "Ask Maxi",
     topics: "Topics",
     stillStuck: "Still stuck?",
     stillStuckBody:
-      "The assistant can look up your booking, cancel it, or bring in someone from the box office.",
-    openChat: "Open the assistant",
+      "Maxi can look up your booking, cancel it, or bring in someone from the box office.",
+    openChat: "Open Maxi",
     call: "Call the box office",
     tickets: "Tickets and payments",
     atCinema: "At the cinema",

@@ -5,7 +5,7 @@ import { pageStaffWith } from "@/lib/admin/guard";
 import { gatewayName } from "@/lib/booking/gateway";
 import { waConfigured } from "@/lib/whatsapp/client";
 
-export const metadata = { title: "WhatsApp simulator · Interval admin" };
+export const metadata = { title: "WhatsApp simulator · Max Cinema admin" };
 
 export default function WhatsAppSimulatorPage() {
   return (
