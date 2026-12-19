@@ -104,20 +104,9 @@ production launch the cinema should use the artwork and metadata its distributor
 entered through the admin film editor; the generated SVG posters remain the fallback whenever a
 film has no poster URL.
 
-## Deploy (Vercel + Neon + Razorpay test mode)
+## Deploy (Vercel + Neon)
 
-1. **Neon**: create a project and copy the pooled and direct connection strings.
-2. **Migrate and seed** from your machine:
-   `DATABASE_URL=<direct> pnpm db:migrate && DATABASE_URL=<direct> pnpm db:seed`.
-3. **Vercel**: import the GitHub repo and set every variable above for Production (use the pooled URL
-   for `DATABASE_URL` and the direct URL for `DATABASE_URL_UNPOOLED`). Set `NEXT_PUBLIC_APP_URL` and
-   `BETTER_AUTH_URL` to the deployment URL. `vercel.json` registers the 5-minute maintenance cron.
-   For a demo without Razorpay keys, also set `ALLOW_TEST_GATEWAY=1`; remove it before taking real
-   bookings.
-4. **Razorpay** (test mode): add the webhook `https://<domain>/api/webhooks/razorpay` with the secret
-   and the events listed above.
-5. **WhatsApp Cloud API**: set the webhook to `https://<domain>/api/whatsapp/webhook` with
-   `WHATSAPP_VERIFY_TOKEN`, subscribe to `messages`, and create the templates from `TEMPLATES.md`.
-6. **Resend**: verify the sending domain used in `EMAIL_FROM`.
-
-Seat holds expire on read as well as by cron, so the site stays correct even if a cron run is missed.
+Step by step in [DEPLOY.md](DEPLOY.md): Neon setup, migrating and seeding before the first build,
+env vars per environment, the maintenance cron (daily on Hobby), Razorpay, Gemini, TMDB, WhatsApp
+and Resend, realtime limits on serverless, the first-deploy checklist and rollback. After deploying,
+run `pnpm exec tsx scripts/smoke.ts https://<your-domain>`.
