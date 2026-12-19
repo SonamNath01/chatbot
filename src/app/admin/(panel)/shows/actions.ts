@@ -246,11 +246,11 @@ export async function cancelShow(input: z.input<typeof CancelInput>) {
 
 const BulkInput = z.object({
   filmId: z.uuid("Pick a film."),
-  screenIds: z.array(z.uuid()).min(1, "Tick at least one screen."),
+  screenIds: z.array(z.uuid()).min(1, "Tick at least one screen.").max(50),
   from: DateKey,
   to: DateKey,
   days: z.array(z.number().int().min(0).max(6)),
-  times: z.string().min(1, "Add at least one start time."),
+  times: z.string().min(1, "Add at least one start time.").max(500, "That's too many start times."),
   language: z.string().min(1, "Pick a language."),
   format: z.enum(FORMATS),
 });
@@ -288,9 +288,10 @@ async function planBulk(staff: StaffContext, input: z.input<typeof BulkInput>) {
     times,
     screenIds: v.screenIds,
     runtimeMin: film.film.runtimeMin,
+    max: 600,
   });
   if (slots.length > 600)
-    throw new ActionError(`That's ${slots.length} shows. Keep it under 600 per batch.`);
+    throw new ActionError("That's over 600 shows. Keep it under 600 per batch.");
   const now = Date.now();
   const upcoming = slots.filter((s) => s.startsAt.getTime() > now);
   const existing = upcoming.length

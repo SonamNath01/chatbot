@@ -87,6 +87,8 @@ export interface BulkSpec {
   times: string[];
   screenIds: string[];
   runtimeMin: number;
+  /** Stop once there are more slots than this. */
+  max?: number;
 }
 
 /** Expands "every day this week at 10:00, 13:30" into concrete slots. Late times roll onto the next calendar date. */
@@ -105,6 +107,7 @@ export function expandBulk(spec: BulkSpec) {
           businessDay: day,
           time,
         });
+      if (out.length > (spec.max ?? Infinity)) return out;
     }
   }
   return out;
