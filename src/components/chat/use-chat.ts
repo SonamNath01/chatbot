@@ -340,12 +340,12 @@ export function useChat(opts: {
 
   const flush = useCallback(async () => {
     if (!navigator.onLine || abortRef.current) return;
-    const next = queueRef.current.shift();
-    setQueued(queueRef.current.length);
-    if (!next) return;
     setMessages((ms) => ms.map((m) => (m.queued ? { ...m, queued: false } : m)));
-    await sendRef.current?.(next);
-    if (queueRef.current.length) void flush();
+    for (let next = queueRef.current.shift(); next; next = queueRef.current.shift()) {
+      setQueued(queueRef.current.length);
+      await sendRef.current?.(next);
+    }
+    setQueued(0);
   }, []);
 
   useEffect(() => {

@@ -1,4 +1,4 @@
-import { desc, eq, sql } from "drizzle-orm";
+import { desc, eq, getTableColumns, sql } from "drizzle-orm";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -38,7 +38,10 @@ async function Reports() {
   const f = schema.chatFeedback;
   const [rows, [ups]] = await Promise.all([
     db
-      .select()
+      .select({
+        ...getTableColumns(f),
+        late: sql<boolean>`${f.status} = 'open' and ${f.createdAt} < now() - interval '24 hours'`,
+      })
       .from(f)
       .where(eq(f.rating, "down"))
       .orderBy(sql`${f.status} = 'open' desc`, desc(f.createdAt))
@@ -61,7 +64,7 @@ async function Reports() {
   return (
     <ul className="mt-8 grid gap-4" data-testid="reports">
       {rows.map((r) => {
-        const late = r.status === "open" && Date.now() - r.createdAt.getTime() > 86_400_000;
+        const late = r.late;
         return (
           <li
             key={r.id}

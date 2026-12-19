@@ -220,13 +220,13 @@ export function MessageList({
   const { chat, t, reduced } = ctx;
   const prefs = usePrefs();
   const hitSet = new Set(hits);
+  const scroller = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!hits[0]) return;
     scroller.current
       ?.querySelector(`[data-msg="${CSS.escape(hits[0])}"]`)
       ?.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
   }, [hits, reduced]);
-  const scroller = useRef<HTMLDivElement>(null);
   const [stuck, setStuck] = useState(true);
   const [intro] = useState(() => chat.messages.length);
 

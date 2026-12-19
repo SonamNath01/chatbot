@@ -188,7 +188,7 @@ export default function ChatApp({
     if (embed || open || localStorage.getItem(GREETED) || isBookingPath(pathname)) return;
     const id = setTimeout(() => setGreet(true), 4000);
     return () => clearTimeout(id);
-  }, [open, pathname]);
+  }, [embed, open, pathname]);
 
   const openPanel = useCallback(() => {
     restoreFocus.current = document.activeElement as HTMLElement | null;
@@ -215,7 +215,7 @@ export default function ChatApp({
       track("chat_hello", { path: pathRef.current });
     }, 20_000);
     return () => clearTimeout(id);
-  }, [open, pathname]);
+  }, [embed, open, pathname]);
 
   const closePanel = useCallback(() => {
     setOpen(false);
@@ -328,7 +328,7 @@ export default function ChatApp({
       if (e.key === "Escape") {
         e.preventDefault();
         if (confirmReset) setConfirmReset(false);
-        else if (panelState.current) setPanel(null);
+        else if (panel) setPanel(null);
         else closePanel();
         return;
       }
@@ -357,7 +357,7 @@ export default function ChatApp({
       cancelAnimationFrame(id);
       document.removeEventListener("keydown", onKey);
     };
-  }, [open, confirmReset, closePanel]);
+  }, [open, confirmReset, closePanel, panel]);
 
   useEffect(() => {
     if (!open || !mobile) return;
@@ -372,14 +372,11 @@ export default function ChatApp({
     if (embed) parent.postMessage({ maxi: open ? "open" : "close" }, "*");
   }, [embed, open]);
 
-  const panelState = useRef<Panel>(null);
-  useEffect(() => {
-    panelState.current = panel;
-    if (panel === "reset") {
-      setConfirmReset(true);
-      setPanel(null);
-    }
-  }, [panel]);
+  const pickPanel = (p: Panel) => {
+    if (p !== "reset") return setPanel(p);
+    setConfirmReset(true);
+    setPanel(null);
+  };
 
   const changeLang = useCallback(
     async (l: Locale) => {
@@ -606,7 +603,7 @@ export default function ChatApp({
               quickHelp={!config.ai}
             />
             {panel === "menu" ? (
-              <ChatMenu t={t} hasChat={chat.messages.length > 0} onPick={setPanel} />
+              <ChatMenu t={t} hasChat={chat.messages.length > 0} onPick={pickPanel} />
             ) : null}
             {panel === "about" ? (
               <div className="c-drop">
