@@ -130,7 +130,7 @@ export const encodeText = (value: string, max: number = LIMITS.rowId) => `t:${va
 
 export function decodeReplyId(id: string, title: string): { message: string; action?: TurnAction } {
   if (id.startsWith("t:")) return { message: id.slice(2) || title };
-  const m = id.match(/^a:([a-z_]{1,32}):(\{.*\})$/s);
+  const m = id.match(/^a:([a-z_]{1,32}):(\{[\s\S]*\})$/);
   if (m) {
     try {
       const payload = JSON.parse(m[2]) as unknown;
@@ -181,6 +181,11 @@ const COPY = {
     noRefund: "This booking can't be cancelled now.",
     choose: "Choose",
     status: "Status",
+    confirmPay: "Shall I go ahead with the payment?",
+    confirmCancel: "Cancel this booking?",
+    paid: "Payment received. Here is your e-ticket.",
+    voiceFailed: "I couldn't catch that voice note. Could you type it instead?",
+    unsupported: "I can read text, taps and voice notes. Tell me what you'd like to watch.",
   },
   hi: {
     films: "फ़िल्में",
@@ -216,6 +221,11 @@ const COPY = {
     noRefund: "यह बुकिंग अब रद्द नहीं हो सकती।",
     choose: "चुनें",
     status: "स्थिति",
+    confirmPay: "क्या भुगतान शुरू करूँ?",
+    confirmCancel: "यह बुकिंग रद्द करें?",
+    paid: "भुगतान मिल गया। यह रहा आपका ई-टिकट।",
+    voiceFailed: "वॉइस नोट ठीक से सुनाई नहीं दिया। क्या आप लिखकर भेज सकते हैं?",
+    unsupported: "मैं टेक्स्ट, बटन और वॉइस नोट समझता हूँ। बताइए, कौन-सी फ़िल्म देखनी है?",
   },
   gu: {
     films: "ફિલ્મો",
@@ -251,6 +261,11 @@ const COPY = {
     noRefund: "આ બુકિંગ હવે રદ થઈ શકે નહીં.",
     choose: "પસંદ કરો",
     status: "સ્થિતિ",
+    confirmPay: "ચુકવણી શરૂ કરું?",
+    confirmCancel: "આ બુકિંગ રદ કરવું છે?",
+    paid: "ચુકવણી મળી ગઈ. આ રહી તમારી ઈ-ટિકિટ.",
+    voiceFailed: "વૉઇસ નોટ બરાબર સંભળાઈ નહીં. લખીને મોકલશો?",
+    unsupported: "હું ટેક્સ્ટ, બટન અને વૉઇસ નોટ સમજું છું. કઈ ફિલ્મ જોવી છે?",
   },
 } satisfies Record<Locale, Record<string, string>>;
 
@@ -390,7 +405,10 @@ export interface MapOptions {
   /** Absolute app URL, no trailing slash. */
   baseUrl: string;
   /** Signed links resolved server-side. */
-  links?: { ticketImage?: (bookingId: string) => string; booking?: (bookingId: string) => string };
+  links?: {
+    ticketImage?: (bookingId: string) => string;
+    booking?: (bookingId: string, locale: Locale) => string;
+  };
 }
 
 const action = (type: string, payload: Record<string, unknown>, max?: number) =>
@@ -538,7 +556,7 @@ export function cardMessages(card: ChatCard, o: MapOptions, lead?: string): WAMe
           ? { type: "image", image: { link: img, caption: clip(caption, LIMITS.caption) } }
           : text(caption)[0],
       );
-      const url = o.links?.booking?.(card.bookingId);
+      const url = o.links?.booking?.(card.bookingId, localeFor(l));
       if (url) out.push(cta({ body: t.ticketBody, text: t.ticket, url }));
       return out;
     }
@@ -612,7 +630,9 @@ export function cardMessages(card: ChatCard, o: MapOptions, lead?: string): WAMe
     case "confirm":
       return [
         buttons({
-          body: [lead, card.prompt].filter(Boolean).join("\n\n"),
+          body:
+            [lead, card.prompt].filter(Boolean).join("\n\n") ||
+            (card.action === "pay" ? t.confirmPay : t.confirmCancel),
           buttons: [
             {
               id:
