@@ -221,6 +221,8 @@ const site = {
       "The assistant can look up your booking, cancel it, or bring in someone from the box office.",
     openChat: "Open the assistant",
     call: "Call the box office",
+    tickets: "Tickets and payments",
+    atCinema: "At the cinema",
   },
   states: {
     notFoundTitle: "This reel never reached the projector.",
