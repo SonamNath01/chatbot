@@ -89,6 +89,9 @@ export function useChat(opts: {
   const [staffTyping, setStaffTyping] = useState(false);
   const hydrated = true;
   const abortRef = useRef<AbortController | null>(null);
+  const queueRef = useRef<SendInput[]>([]);
+  const sendRef = useRef<((i: SendInput) => Promise<void>) | null>(null);
+  const [queued, setQueued] = useState(0);
   const optsRef = useRef(opts);
   useEffect(() => {
     optsRef.current = opts;
@@ -165,6 +168,25 @@ export function useChat(opts: {
     async (input: SendInput) => {
       const text = input.message.trim();
       if ((!text && !input.action) || abortRef.current) return;
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        queueRef.current.push({ ...input, silent: true });
+        if (!input.silent && (text || input.display))
+          setMessages((ms) => [
+            ...ms,
+            {
+              id: uid(),
+              role: "user",
+              text: input.display ?? text,
+              cards: [],
+              viaVoice: input.viaVoice,
+              status: "done",
+              queued: true,
+              createdAt: new Date().toISOString(),
+            },
+          ]);
+        setQueued(queueRef.current.length);
+        return;
+      }
       setError(null);
       setQuickReplies([]);
       const now = new Date().toISOString();
@@ -267,6 +289,10 @@ export function useChat(opts: {
                 status: "done",
                 language: ev.language,
                 fallback: ev.fallback,
+                unsure: ev.unsure,
+                mood: ev.mood,
+                source: ev.source,
+                asOf: ev.asOf,
               }));
               break;
             case "error":
@@ -312,6 +338,26 @@ export function useChat(opts: {
 
   const stop = useCallback(() => abortRef.current?.abort(), []);
 
+  const flush = useCallback(async () => {
+    if (!navigator.onLine || abortRef.current) return;
+    const next = queueRef.current.shift();
+    setQueued(queueRef.current.length);
+    if (!next) return;
+    setMessages((ms) => ms.map((m) => (m.queued ? { ...m, queued: false } : m)));
+    await sendRef.current?.(next);
+    if (queueRef.current.length) void flush();
+  }, []);
+
+  useEffect(() => {
+    sendRef.current = send;
+  }, [send]);
+
+  useEffect(() => {
+    const on = () => void flush();
+    addEventListener("online", on);
+    return () => removeEventListener("online", on);
+  }, [flush]);
+
   const reset = useCallback(async () => {
     abortRef.current?.abort();
     const id = conversationId;
@@ -325,6 +371,8 @@ export function useChat(opts: {
     setStatus("bot");
     setLanguage(null);
     setError(null);
+    queueRef.current = [];
+    setQueued(0);
     if (id) await fetch(`/api/chat/${id}/reset`, { method: "POST" }).catch(() => null);
   }, [conversationId]);
 
@@ -377,6 +425,9 @@ export function useChat(opts: {
       status,
       setStatus,
       language,
+      setLanguage,
+      queued,
+      flush,
       messages,
       setMessages,
       quickReplies,
@@ -398,6 +449,8 @@ export function useChat(opts: {
       conversationId,
       status,
       language,
+      queued,
+      flush,
       messages,
       quickReplies,
       busy,
