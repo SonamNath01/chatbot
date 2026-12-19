@@ -1,7 +1,7 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { seatAriaLabel, strandedSingles } from "@/lib/booking/seat-rules";
+import { strandedSingles } from "@/lib/booking/seat-rules";
 import { formatINR } from "@/lib/money";
 import type { SeatCategory, SeatMapData, SeatMapSeat } from "@/lib/types";
 import { Button } from "@/components/ui/button";
@@ -18,7 +18,10 @@ export interface SeatMapProps {
   tone?: "house" | "paper";
   initialSelection?: string[];
   maxSeats?: number;
-  onSelectionChange?: (seats: SeatMapSeat[], info: { stranded: string[]; map: SeatMapData }) => void;
+  onSelectionChange?: (
+    seats: SeatMapSeat[],
+    info: { stranded: string[]; map: SeatMapData },
+  ) => void;
   onHeld?: (expiresAt: string | null) => void;
   labels?: Partial<SeatMapLabels>;
   locale?: string;
@@ -50,10 +53,20 @@ function geometry(map: SeatMapData, compact: boolean): Geo {
   const gutter = C * 1.5;
   const top = compact ? C * 2.2 : C * 3.6;
   const maxY = map.seats.reduce((m, s) => Math.max(m, s.y), 0);
-  return { C, S, gutter, top, width: map.screen.columns * C + gutter * 2, height: top + (maxY + 1) * C + C * 0.6 };
+  return {
+    C,
+    S,
+    gutter,
+    top,
+    width: map.screen.columns * C + gutter * 2,
+    height: top + (maxY + 1) * C + C * 0.6,
+  };
 }
 
-const pos = (s: SeatMapSeat, g: Geo) => ({ x: g.gutter + s.x * g.C + (g.C - g.S) / 2, y: g.top + s.y * g.C + (g.C - g.S) / 2 });
+const pos = (s: SeatMapSeat, g: Geo) => ({
+  x: g.gutter + s.x * g.C + (g.C - g.S) / 2,
+  y: g.top + s.y * g.C + (g.C - g.S) / 2,
+});
 
 const SeatGlyph = memo(function SeatGlyph({
   seat,
@@ -61,6 +74,7 @@ const SeatGlyph = memo(function SeatGlyph({
   selected,
   focused,
   still,
+  labels,
   onPick,
   onFocusSeat,
   onHover,
@@ -70,6 +84,7 @@ const SeatGlyph = memo(function SeatGlyph({
   selected: boolean;
   focused: boolean;
   still: boolean;
+  labels: SeatMapLabels;
   onPick: (s: SeatMapSeat) => void;
   onFocusSeat: (id: string) => void;
   onHover: (id: string | null) => void;
@@ -80,24 +95,42 @@ const SeatGlyph = memo(function SeatGlyph({
   const held = seat.state === "held" && !selected;
   const blocked = seat.state === "blocked";
   const interactive = selected || seat.state === "available";
-  const stroke = selected ? "var(--color-exit)" : held ? "var(--sm-held)" : CAT_STROKE[seat.category];
-  const fillC = selected ? "var(--color-exit)" : taken ? "var(--sm-booked)" : blocked ? "transparent" : "var(--sm-seat)";
+  const stroke = selected
+    ? "var(--color-exit)"
+    : held
+      ? "var(--sm-held)"
+      : CAT_STROKE[seat.category];
+  const fillC = selected
+    ? "var(--color-exit)"
+    : taken
+      ? "var(--sm-booked)"
+      : blocked
+        ? "transparent"
+        : "var(--sm-seat)";
   return (
     <g
       data-seat-id={seat.id}
       role="checkbox"
       aria-checked={selected}
       aria-disabled={!interactive || undefined}
-      aria-label={seatAriaLabel(seat, selected)}
+      aria-label={fill(labels.seatAria, {
+        row: seat.row,
+        number: seat.number,
+        category: labels.categories[seat.category],
+        price: formatINR(seat.pricePaise),
+        state: labels.seatStates[selected ? "selected" : seat.state],
+      })}
       tabIndex={focused ? 0 : -1}
       onClick={() => onPick(seat)}
       onFocus={() => onFocusSeat(seat.id)}
       onMouseEnter={() => onHover(seat.id)}
       onMouseLeave={() => onHover(null)}
       className={cn(
-        "outline-none [transform-box:fill-box] [transform-origin:center]",
+        "[transform-origin:center] outline-none [transform-box:fill-box]",
         interactive && "cursor-pointer",
-        interactive && !still && "transition-transform duration-300 ease-[cubic-bezier(.34,1.56,.64,1)] hover:-translate-y-[2px] hover:scale-[1.14]",
+        interactive &&
+          !still &&
+          "transition-transform duration-300 ease-[cubic-bezier(.34,1.56,.64,1)] hover:-translate-y-[2px] hover:scale-[1.14]",
       )}
       transform={`translate(${x} ${y})`}
     >
@@ -120,30 +153,75 @@ const SeatGlyph = memo(function SeatGlyph({
           strokeDasharray={held || seat.category === "companion" ? "2.5 2" : undefined}
           className="transition-[fill,stroke] duration-500"
         />
-        <line x1={S * 0.22} x2={S * 0.78} y1={S - 3.5} y2={S - 3.5} stroke={selected ? "rgb(255 255 255 / .55)" : "var(--sm-back)"} strokeWidth={1.2} />
-        {blocked && <path d={`M3 ${S - 3}L${S - 3} 3`} stroke="var(--sm-booked)" strokeWidth={1.2} />}
-        {taken && <path d={`M${S * 0.34} ${S * 0.34}L${S * 0.66} ${S * 0.66}M${S * 0.66} ${S * 0.34}L${S * 0.34} ${S * 0.66}`} stroke="var(--sm-x)" strokeWidth={1.3} />}
+        <line
+          x1={S * 0.22}
+          x2={S * 0.78}
+          y1={S - 3.5}
+          y2={S - 3.5}
+          stroke={selected ? "rgb(255 255 255 / .55)" : "var(--sm-back)"}
+          strokeWidth={1.2}
+        />
+        {blocked && (
+          <path d={`M3 ${S - 3}L${S - 3} 3`} stroke="var(--sm-booked)" strokeWidth={1.2} />
+        )}
+        {taken && (
+          <path
+            d={`M${S * 0.34} ${S * 0.34}L${S * 0.66} ${S * 0.66}M${S * 0.66} ${S * 0.34}L${S * 0.34} ${S * 0.66}`}
+            stroke="var(--sm-x)"
+            strokeWidth={1.3}
+          />
+        )}
         {seat.category === "wheelchair" && !taken && !selected && (
-          <g transform={`translate(${S / 2 - 5} ${S / 2 - 6}) scale(0.5)`} fill="none" stroke="var(--color-go)" strokeWidth={2.2}>
+          <g
+            transform={`translate(${S / 2 - 5} ${S / 2 - 6}) scale(0.5)`}
+            fill="none"
+            stroke="var(--color-go)"
+            strokeWidth={2.2}
+          >
             <circle cx="9" cy="3" r="2.2" fill="var(--color-go)" stroke="none" />
             <path d="M9 7v8h7l3 6M14 11H9" />
             <path d="M6 12a6 6 0 1 0 8.5 7" />
           </g>
         )}
         {selected && (
-          <text x={S / 2} y={S / 2 + 3.5} textAnchor="middle" fontSize={S * 0.42} fill="#fff" fontFamily="var(--font-mono)" fontWeight={600}>
+          <text
+            x={S / 2}
+            y={S / 2 + 3.5}
+            textAnchor="middle"
+            fontSize={S * 0.42}
+            fill="#fff"
+            fontFamily="var(--font-mono)"
+            fontWeight={600}
+          >
             {seat.number}
           </text>
         )}
       </motion.g>
-      {focused && <rect x={-3} y={-3} width={S + 6} height={S + 6} rx={S * 0.28} fill="none" stroke="var(--fg)" strokeWidth={1.6} className="seat-focus-ring" />}
+      {focused && (
+        <rect
+          x={-3}
+          y={-3}
+          width={S + 6}
+          height={S + 6}
+          rx={S * 0.28}
+          fill="none"
+          stroke="var(--fg)"
+          strokeWidth={1.6}
+          className="seat-focus-ring"
+        />
+      )}
     </g>
   );
 });
 
 function RippleMark({ r, seat, g }: { r: Ripple; seat: SeatMapSeat; g: Geo }) {
   const { x, y } = pos(seat, g);
-  const color = r.kind === "booked" ? "var(--color-exit)" : r.kind === "freed" ? "var(--color-go)" : "var(--sm-held)";
+  const color =
+    r.kind === "booked"
+      ? "var(--color-exit)"
+      : r.kind === "freed"
+        ? "var(--color-go)"
+        : "var(--sm-held)";
   return (
     <motion.circle
       cx={x + g.S / 2}
@@ -160,6 +238,7 @@ function RippleMark({ r, seat, g }: { r: Ripple; seat: SeatMapSeat; g: Geo }) {
 }
 
 type View = { k: number; x: number; y: number };
+type Box = { k: number; x: number; y: number };
 
 export function SeatMap({
   showId,
@@ -170,17 +249,29 @@ export function SeatMap({
   onSelectionChange,
   onHeld,
   labels: labelsIn,
-  locale = "en",
   className,
   showBestAvailable = true,
   liveToasts = true,
 }: SeatMapProps) {
-  const labels = useMemo(() => ({ ...DEFAULT_LABELS, ...labelsIn, categories: { ...DEFAULT_LABELS.categories, ...labelsIn?.categories } }), [labelsIn]);
-  const { map, error, selected, expiresAt, ripples, busy, toggle, holdBest, reload } = useSeatMap(showId, { maxSeats, labels, initialSelection, liveToasts });
+  const labels = useMemo(
+    () => ({
+      ...DEFAULT_LABELS,
+      ...labelsIn,
+      categories: { ...DEFAULT_LABELS.categories, ...labelsIn?.categories },
+      seatStates: { ...DEFAULT_LABELS.seatStates, ...labelsIn?.seatStates },
+    }),
+    [labelsIn],
+  );
+  const { map, error, selected, expiresAt, ripples, busy, toggle, holdBest, reload } = useSeatMap(
+    showId,
+    { maxSeats, labels, initialSelection, liveToasts },
+  );
   const still = useStillCut();
   const t = tone ?? (compact ? "paper" : "house");
   const [view, setView] = useState<View>({ k: 1, x: 0, y: 0 });
-  const [focusId, setFocusId] = useState<string | null>(null);
+  const [focusPick, setFocusId] = useState<string | null>(null);
+  const [panning, setPanning] = useState(false);
+  const [box, setBox] = useState<Box | null>(null);
   const [hoverId, setHoverId] = useState<string | null>(null);
   const [loupe, setLoupe] = useState<{ id: string; cx: number; cy: number } | null>(null);
   const [bestCount, setBestCount] = useState(2);
@@ -191,7 +282,10 @@ export function SeatMap({
   const g = useMemo(() => (map ? geometry(map, compact) : null), [map, compact]);
   const byId = useMemo(() => new Map(map?.seats.map((s) => [s.id, s]) ?? []), [map]);
   const selectedSet = useMemo(() => new Set(selected), [selected]);
-  const selectedSeats = useMemo(() => selected.map((id) => byId.get(id)).filter(Boolean) as SeatMapSeat[], [selected, byId]);
+  const selectedSeats = useMemo(
+    () => selected.map((id) => byId.get(id)).filter(Boolean) as SeatMapSeat[],
+    [selected, byId],
+  );
   const stranded = useMemo(() => (map ? strandedSingles(map, selected) : []), [map, selected]);
 
   useEffect(() => {
@@ -203,12 +297,27 @@ export function SeatMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [expiresAt]);
 
+  const defaultFocus = useMemo(() => {
+    if (!map) return null;
+    const d = (s: SeatMapSeat) => Math.abs(s.x - map.screen.columns / 2) + Math.abs(s.y - 4);
+    const centre = map.seats.filter((s) => s.state === "available").sort((a, b) => d(a) - d(b))[0];
+    return centre?.id ?? map.seats[0]?.id ?? null;
+  }, [map]);
+  const focusId = focusPick && byId.has(focusPick) ? focusPick : defaultFocus;
+
   useEffect(() => {
-    if (map && !focusId) {
-      const centre = [...map.seats].filter((s) => s.state === "available").sort((a, b) => Math.abs(a.x - map.screen.columns / 2) + Math.abs(a.y - 4) - (Math.abs(b.x - map.screen.columns / 2) + Math.abs(b.y - 4)))[0];
-      setFocusId(centre?.id ?? map.seats[0]?.id ?? null);
-    }
-  }, [map, focusId]);
+    const svg = svgRef.current;
+    if (!svg || !g) return;
+    const measure = () => {
+      const w = svg.clientWidth;
+      const h = svg.clientHeight;
+      const k = Math.min(w / g.width, h / g.height);
+      setBox({ k, x: (w - g.width * k) / 2, y: (h - g.height * k) / 2 });
+    };
+    const ro = new ResizeObserver(measure);
+    ro.observe(svg);
+    return () => ro.disconnect();
+  }, [g]);
 
   const clampView = useCallback(
     (v: View): View => {
@@ -241,30 +350,51 @@ export function SeatMap({
       const svg = svgRef.current;
       if (!svg || !g) return { x: 0, y: 0 };
       const r = svg.getBoundingClientRect();
-      return { x: ((clientX - r.left) / r.width) * g.width, y: ((clientY - r.top) / r.height) * g.height };
+      return {
+        x: ((clientX - r.left) / r.width) * g.width,
+        y: ((clientY - r.top) / r.height) * g.height,
+      };
     },
     [g],
   );
 
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const lastTouchPick = useRef(0);
-  const gesture = useRef<{ startDist: number; startView: View; startMid: { x: number; y: number }; moved: boolean; panStart?: { x: number; y: number; view: View } } | null>(null);
+  const gesture = useRef<{
+    startDist: number;
+    startView: View;
+    startMid: { x: number; y: number };
+    moved: boolean;
+    panStart?: { x: number; y: number; view: View };
+  } | null>(null);
 
   const seatAtClient = (x: number, y: number) => {
     const el = document.elementFromPoint(x, y)?.closest("[data-seat-id]") as SVGGElement | null;
-    return el ? byId.get(el.dataset.seatId!) ?? null : null;
+    return el ? (byId.get(el.dataset.seatId!) ?? null) : null;
   };
 
   const onPointerDown = (e: React.PointerEvent) => {
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    setPanning(true);
     (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
     const pts = [...pointers.current.values()];
     if (pts.length === 2) {
       setLoupe(null);
       const [a, b] = pts;
-      gesture.current = { startDist: Math.hypot(a.x - b.x, a.y - b.y), startView: view, startMid: toSvg((a.x + b.x) / 2, (a.y + b.y) / 2), moved: true };
+      gesture.current = {
+        startDist: Math.hypot(a.x - b.x, a.y - b.y),
+        startView: view,
+        startMid: toSvg((a.x + b.x) / 2, (a.y + b.y) / 2),
+        moved: true,
+      };
     } else {
-      gesture.current = { startDist: 0, startView: view, startMid: { x: 0, y: 0 }, moved: false, panStart: { x: e.clientX, y: e.clientY, view } };
+      gesture.current = {
+        startDist: 0,
+        startView: view,
+        startMid: { x: 0, y: 0 },
+        moved: false,
+        panStart: { x: e.clientX, y: e.clientY, view },
+      };
       if (e.pointerType === "touch") {
         const s = seatAtClient(e.clientX, e.clientY);
         const wr = wrapRef.current?.getBoundingClientRect();
@@ -281,9 +411,18 @@ export function SeatMap({
     const pts = [...pointers.current.values()];
     if (pts.length >= 2 && gs.startDist) {
       const [a, b] = pts;
-      const k = Math.min(4, Math.max(1, gs.startView.k * (Math.hypot(a.x - b.x, a.y - b.y) / gs.startDist)));
+      const k = Math.min(
+        4,
+        Math.max(1, gs.startView.k * (Math.hypot(a.x - b.x, a.y - b.y) / gs.startDist)),
+      );
       const m = gs.startMid;
-      setView(clampView({ k, x: m.x - ((m.x - gs.startView.x) / gs.startView.k) * k, y: m.y - ((m.y - gs.startView.y) / gs.startView.k) * k }));
+      setView(
+        clampView({
+          k,
+          x: m.x - ((m.x - gs.startView.x) / gs.startView.k) * k,
+          y: m.y - ((m.y - gs.startView.y) / gs.startView.k) * k,
+        }),
+      );
       return;
     }
     if (gs.panStart) {
@@ -296,7 +435,13 @@ export function SeatMap({
       if (gs.moved && gs.startView.k > 1) {
         const r = svgRef.current!.getBoundingClientRect();
         const sx = g.width / r.width;
-        setView(clampView({ k: gs.panStart.view.k, x: gs.panStart.view.x + dx * sx, y: gs.panStart.view.y + dy * sx }));
+        setView(
+          clampView({
+            k: gs.panStart.view.k,
+            x: gs.panStart.view.x + dx * sx,
+            y: gs.panStart.view.y + dy * sx,
+          }),
+        );
       } else if (e.pointerType === "touch") {
         const s = seatAtClient(e.clientX, e.clientY);
         const wr = wrapRef.current?.getBoundingClientRect();
@@ -318,6 +463,7 @@ export function SeatMap({
       }
     }
     if (pointers.current.size === 0) {
+      setPanning(false);
       gesture.current = null;
       setLoupe(null);
     }
@@ -347,21 +493,35 @@ export function SeatMap({
     }
     if (e.key === "+" || e.key === "=") return zoomAt(1.25);
     if (e.key === "-") return zoomAt(0.8);
-    const dirs: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    const dirs: Record<string, [number, number]> = {
+      ArrowLeft: [-1, 0],
+      ArrowRight: [1, 0],
+      ArrowUp: [0, -1],
+      ArrowDown: [0, 1],
+    };
     const d = dirs[e.key];
     if (!d) return;
     e.preventDefault();
     let next: SeatMapSeat | undefined;
     if (d[1] === 0) {
-      next = map.seats.filter((s) => s.y === cur.y && Math.sign(s.x - cur.x) === d[0]).sort((a, b) => Math.abs(a.x - cur.x) - Math.abs(b.x - cur.x))[0];
+      next = map.seats
+        .filter((s) => s.y === cur.y && Math.sign(s.x - cur.x) === d[0])
+        .sort((a, b) => Math.abs(a.x - cur.x) - Math.abs(b.x - cur.x))[0];
     } else {
       const ys = [...new Set(map.seats.map((s) => s.y))].sort((a, b) => a - b);
       const ny = ys[ys.indexOf(cur.y) + d[1]];
-      if (ny != null) next = map.seats.filter((s) => s.y === ny).sort((a, b) => Math.abs(a.x - cur.x) - Math.abs(b.x - cur.x))[0];
+      if (ny != null)
+        next = map.seats
+          .filter((s) => s.y === ny)
+          .sort((a, b) => Math.abs(a.x - cur.x) - Math.abs(b.x - cur.x))[0];
     }
     if (next) {
       setFocusId(next.id);
-      requestAnimationFrame(() => (svgRef.current?.querySelector(`[data-seat-id="${next!.id}"]`) as SVGGElement | null)?.focus());
+      requestAnimationFrame(() =>
+        (
+          svgRef.current?.querySelector(`[data-seat-id="${next!.id}"]`) as SVGGElement | null
+        )?.focus(),
+      );
     }
   };
 
@@ -381,12 +541,29 @@ export function SeatMap({
 
   const toneVars =
     t === "house"
-      ? ({ "--sm-seat": "var(--color-house-2)", "--sm-booked": "var(--color-house-3)", "--sm-held": "var(--color-house-ink-3)", "--sm-x": "#5a5852", "--sm-back": "rgb(242 239 233 / .18)", "--sm-label": "var(--color-house-ink-3)" } as React.CSSProperties)
-      : ({ "--sm-seat": "#fff", "--sm-booked": "var(--color-paper-3)", "--sm-held": "var(--color-ink-3)", "--sm-x": "#a9a69f", "--sm-back": "rgb(17 17 16 / .14)", "--sm-label": "var(--color-ink-3)" } as React.CSSProperties);
+      ? ({
+          "--sm-seat": "var(--color-house-2)",
+          "--sm-booked": "var(--color-house-3)",
+          "--sm-held": "var(--color-house-ink-3)",
+          "--sm-x": "#5a5852",
+          "--sm-back": "rgb(242 239 233 / .18)",
+          "--sm-label": "var(--color-house-ink-3)",
+        } as React.CSSProperties)
+      : ({
+          "--sm-seat": "#fff",
+          "--sm-booked": "var(--color-paper-3)",
+          "--sm-held": "var(--color-ink-3)",
+          "--sm-x": "#a9a69f",
+          "--sm-back": "rgb(17 17 16 / .14)",
+          "--sm-label": "var(--color-ink-3)",
+        } as React.CSSProperties);
 
   if (error)
     return (
-      <div className={cn("flex flex-col items-center gap-3 py-12 text-center", className)} style={toneVars}>
+      <div
+        className={cn("flex flex-col items-center gap-3 py-12 text-center", className)}
+        style={toneVars}
+      >
         <p>{labels.error}</p>
         <Button variant="outline" size="sm" onClick={() => reload()}>
           {labels.retry}
@@ -396,9 +573,20 @@ export function SeatMap({
 
   if (!map || !g)
     return (
-      <div className={cn("flex flex-col items-center gap-4", compact ? "py-4" : "py-10", className)} aria-busy="true" aria-label={labels.loading}>
+      <div
+        className={cn("flex flex-col items-center gap-4", compact ? "py-4" : "py-10", className)}
+        aria-busy="true"
+        aria-label={labels.loading}
+      >
         <Skeleton className={cn("h-3 rounded-full", compact ? "w-2/3" : "w-3/5")} />
-        <div className={cn("grid w-full gap-1.5", compact ? "max-w-[320px] grid-cols-[repeat(12,1fr)]" : "max-w-[640px] grid-cols-[repeat(18,1fr)]")}>
+        <div
+          className={cn(
+            "grid w-full gap-1.5",
+            compact
+              ? "max-w-[320px] grid-cols-[repeat(12,1fr)]"
+              : "max-w-[640px] grid-cols-[repeat(18,1fr)]",
+          )}
+        >
           {Array.from({ length: compact ? 72 : 180 }, (_, i) => (
             <Skeleton key={i} className="aspect-square" />
           ))}
@@ -425,7 +613,16 @@ export function SeatMap({
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
         >
-          <g transform={`translate(${view.x} ${view.y}) scale(${view.k})`} style={{ transition: pointers.current.size ? "none" : still ? "none" : "transform 220ms cubic-bezier(.2,.7,.1,1)" }}>
+          <g
+            transform={`translate(${view.x} ${view.y}) scale(${view.k})`}
+            style={{
+              transition: panning
+                ? "none"
+                : still
+                  ? "none"
+                  : "transform 220ms cubic-bezier(.2,.7,.1,1)",
+            }}
+          >
             <g aria-hidden>
               {t === "house" && (
                 <path
@@ -443,15 +640,36 @@ export function SeatMap({
                 strokeLinecap="round"
                 className="house-screen"
               />
-              <text x={g.width / 2} y={g.C * 1.25 + (compact ? 14 : 20)} textAnchor="middle" fontSize={compact ? 8.5 : 10} letterSpacing="0.18em" fill="var(--sm-label)" fontFamily="var(--font-mono)">
+              <text
+                x={g.width / 2}
+                y={g.C * 1.25 + (compact ? 14 : 20)}
+                textAnchor="middle"
+                fontSize={compact ? 8.5 : 10}
+                letterSpacing="0.18em"
+                fill="var(--sm-label)"
+                fontFamily="var(--font-mono)"
+              >
                 {labels.screen.toUpperCase()}
               </text>
               {rowLabels.map((r) => (
-                <g key={r.label} fontFamily="var(--font-mono)" fontSize={compact ? 8 : 10} fill="var(--sm-label)">
-                  <text x={g.gutter * 0.45} y={g.top + r.y * g.C + g.C / 2 + 3.5} textAnchor="middle">
+                <g
+                  key={r.label}
+                  fontFamily="var(--font-mono)"
+                  fontSize={compact ? 8 : 10}
+                  fill="var(--sm-label)"
+                >
+                  <text
+                    x={g.gutter * 0.45}
+                    y={g.top + r.y * g.C + g.C / 2 + 3.5}
+                    textAnchor="middle"
+                  >
                     {r.label}
                   </text>
-                  <text x={g.width - g.gutter * 0.45} y={g.top + r.y * g.C + g.C / 2 + 3.5} textAnchor="middle">
+                  <text
+                    x={g.width - g.gutter * 0.45}
+                    y={g.top + r.y * g.C + g.C / 2 + 3.5}
+                    textAnchor="middle"
+                  >
                     {r.label}
                   </text>
                 </g>
@@ -465,6 +683,7 @@ export function SeatMap({
                 selected={selectedSet.has(s.id)}
                 focused={focusId === s.id}
                 still={still}
+                labels={labels}
                 onPick={(x) => {
                   if (Date.now() - lastTouchPick.current < 700) return;
                   setFocusId(x.id);
@@ -474,22 +693,59 @@ export function SeatMap({
                 onHover={setHoverId}
               />
             ))}
-            <AnimatePresence>{ripples.map((r) => (byId.get(r.seatId) ? <RippleMark key={r.key} r={r} seat={byId.get(r.seatId)!} g={g} /> : null))}</AnimatePresence>
+            <AnimatePresence>
+              {ripples.map((r) =>
+                byId.get(r.seatId) ? (
+                  <RippleMark key={r.key} r={r} seat={byId.get(r.seatId)!} g={g} />
+                ) : null,
+              )}
+            </AnimatePresence>
           </g>
         </svg>
 
-        {tipSeat && !loupe && (tipSeat.state === "available" || selectedSet.has(tipSeat.id)) && (
-          <SeatTip seat={tipSeat} g={g} view={view} svg={svgRef.current} wrap={wrapRef.current} labels={labels} locale={locale} selected={selectedSet.has(tipSeat.id)} />
-        )}
+        {tipSeat &&
+          box &&
+          !loupe &&
+          (tipSeat.state === "available" || selectedSet.has(tipSeat.id)) && (
+            <SeatTip
+              seat={tipSeat}
+              g={g}
+              view={view}
+              box={box}
+              labels={labels}
+              selected={selectedSet.has(tipSeat.id)}
+            />
+          )}
 
         {loupe && loupeSeat && (
-          <div aria-hidden className="pointer-events-none absolute z-10" style={{ left: loupe.cx - 64, top: Math.max(4, loupe.cy - 150) }}>
-            <div className="size-32 overflow-hidden rounded-full bg-[var(--bg)] shadow-float ring-2 ring-[var(--fg)]">
-              <svg viewBox={`${pos(loupeSeat, g).x + g.S / 2 - g.C * 2.2} ${pos(loupeSeat, g).y + g.S / 2 - g.C * 2.2} ${g.C * 4.4} ${g.C * 4.4}`} className="size-full" style={toneVars}>
+          <div
+            aria-hidden
+            className="pointer-events-none absolute z-10"
+            style={{ left: loupe.cx - 64, top: Math.max(4, loupe.cy - 150) }}
+          >
+            <div className="shadow-float size-32 overflow-hidden rounded-full bg-[var(--bg)] ring-2 ring-[var(--fg)]">
+              <svg
+                viewBox={`${pos(loupeSeat, g).x + g.S / 2 - g.C * 2.2} ${pos(loupeSeat, g).y + g.S / 2 - g.C * 2.2} ${g.C * 4.4} ${g.C * 4.4}`}
+                className="size-full"
+                style={toneVars}
+              >
                 {map.seats
-                  .filter((s) => Math.abs(s.x - loupeSeat.x) <= 3 && Math.abs(s.y - loupeSeat.y) <= 3)
+                  .filter(
+                    (s) => Math.abs(s.x - loupeSeat.x) <= 3 && Math.abs(s.y - loupeSeat.y) <= 3,
+                  )
                   .map((s) => (
-                    <SeatGlyph key={s.id} seat={s} g={g} selected={selectedSet.has(s.id)} focused={s.id === loupeSeat.id} still onPick={() => {}} onFocusSeat={() => {}} onHover={() => {}} />
+                    <SeatGlyph
+                      key={s.id}
+                      seat={s}
+                      g={g}
+                      selected={selectedSet.has(s.id)}
+                      focused={s.id === loupeSeat.id}
+                      still
+                      labels={labels}
+                      onPick={() => {}}
+                      onFocusSeat={() => {}}
+                      onHover={() => {}}
+                    />
                   ))}
               </svg>
             </div>
@@ -501,7 +757,12 @@ export function SeatMap({
           </div>
         )}
 
-        <div className={cn("absolute flex flex-col gap-1", compact ? "top-1 right-1" : "top-2 right-2")}>
+        <div
+          className={cn(
+            "absolute flex flex-col gap-1",
+            compact ? "top-1 right-1" : "top-2 right-2",
+          )}
+        >
           {[
             { l: labels.zoomIn, f: 1.35, d: "M8 3v10M3 8h10" },
             { l: labels.zoomOut, f: 1 / 1.35, d: "M3 8h10" },
@@ -519,29 +780,49 @@ export function SeatMap({
             </button>
           ))}
           {view.k > 1 && (
-            <button type="button" aria-label={labels.resetView} onClick={() => setView({ k: 1, x: 0, y: 0 })} className="grid size-8 place-items-center rounded-xs border border-[var(--line)] bg-[var(--bg)]/90 font-mono text-[10px]">
+            <button
+              type="button"
+              aria-label={labels.resetView}
+              onClick={() => setView({ k: 1, x: 0, y: 0 })}
+              className="grid size-8 place-items-center rounded-xs border border-[var(--line)] bg-[var(--bg)]/90 font-mono text-[10px]"
+            >
               1×
             </button>
           )}
         </div>
       </div>
 
-      <div className={cn("mt-3 flex flex-wrap items-center gap-x-5 gap-y-2", compact ? "text-xs" : "text-sm")}>
+      <div
+        className={cn(
+          "mt-3 flex flex-wrap items-center gap-x-5 gap-y-2",
+          compact ? "text-xs" : "text-sm",
+        )}
+      >
         {map.categories
           .filter((c) => c.category !== "companion")
           .map((c) => (
             <span key={c.category} className="inline-flex items-center gap-2">
-              <span aria-hidden className="size-3 rounded-[3px] border-[1.5px]" style={{ borderColor: CAT_STROKE[c.category], background: "var(--sm-seat)" }} />
+              <span
+                aria-hidden
+                className="size-3 rounded-[3px] border-[1.5px]"
+                style={{ borderColor: CAT_STROKE[c.category], background: "var(--sm-seat)" }}
+              />
               <span>{labels.categories[c.category]}</span>
-              <span className="font-mono text-[var(--fg-3)] tabular">{formatINR(c.pricePaise)}</span>
+              <span className="tabular font-mono text-[var(--fg-3)]">
+                {formatINR(c.pricePaise)}
+              </span>
             </span>
           ))}
         <span className="inline-flex items-center gap-2">
-          <span aria-hidden className="size-3 rounded-[3px] bg-exit" />
+          <span aria-hidden className="bg-exit size-3 rounded-[3px]" />
           {labels.legendSelected}
         </span>
         <span className="inline-flex items-center gap-2">
-          <span aria-hidden className="size-3 rounded-[3px]" style={{ background: "var(--sm-booked)" }} />
+          <span
+            aria-hidden
+            className="size-3 rounded-[3px]"
+            style={{ background: "var(--sm-booked)" }}
+          />
           {labels.legendTaken}
         </span>
       </div>
@@ -553,7 +834,11 @@ export function SeatMap({
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
-            className={cn("mt-3 border-l-2 border-caution pl-3 text-caution", compact ? "text-xs" : "text-sm", t === "house" && "text-[#E8B04B]")}
+            className={cn(
+              "border-caution text-caution mt-3 border-l-2 pl-3",
+              compact ? "text-xs" : "text-sm",
+              t === "house" && "text-[#E8B04B]",
+            )}
           >
             {fill(labels.strandedWarning, { seats: stranded.join(", ") })}
           </motion.p>
@@ -561,23 +846,49 @@ export function SeatMap({
       </AnimatePresence>
 
       {showBestAvailable && (
-        <div className={cn("mt-4 flex flex-wrap items-center gap-3 border-t border-[var(--line)] pt-4", compact && "gap-2 pt-3")}>
+        <div
+          className={cn(
+            "mt-4 flex flex-wrap items-center gap-3 border-t border-[var(--line)] pt-4",
+            compact && "gap-2 pt-3",
+          )}
+        >
           <span className="micro text-[var(--fg-3)]">{labels.bestAvailable}</span>
-          <Stepper value={bestCount} onChange={setBestCount} min={1} max={maxSeats} label={labels.seatsFor} />
+          <Stepper
+            value={bestCount}
+            onChange={setBestCount}
+            min={1}
+            max={maxSeats}
+            label={labels.seatsFor}
+          />
           <div className="flex flex-wrap gap-1.5">
-            {[undefined, ...map.categories.filter((c) => c.category !== "wheelchair" && c.category !== "companion").map((c) => c.category)].map((c) => (
+            {[
+              undefined,
+              ...map.categories
+                .filter((c) => c.category !== "wheelchair" && c.category !== "companion")
+                .map((c) => c.category),
+            ].map((c) => (
               <button
                 key={c ?? "any"}
                 type="button"
                 aria-pressed={bestCat === c}
                 onClick={() => setBestCat(c)}
-                className={cn("h-8 rounded-xs border px-2.5 text-xs", bestCat === c ? "border-[var(--fg)] bg-[var(--fg)] text-[var(--bg)]" : "border-[var(--line)] hover:border-[var(--fg)]")}
+                className={cn(
+                  "h-8 rounded-xs border px-2.5 text-xs",
+                  bestCat === c
+                    ? "border-[var(--fg)] bg-[var(--fg)] text-[var(--bg)]"
+                    : "border-[var(--line)] hover:border-[var(--fg)]",
+                )}
               >
                 {c ? labels.categories[c] : labels.anyCategory}
               </button>
             ))}
           </div>
-          <Button size="sm" variant="outline" state={busy ? "loading" : "idle"} onClick={() => holdBest(bestCount, bestCat)}>
+          <Button
+            size="sm"
+            variant="outline"
+            state={busy ? "loading" : "idle"}
+            onClick={() => holdBest(bestCount, bestCat)}
+          >
             {labels.bestAvailable}
           </Button>
         </div>
@@ -586,18 +897,36 @@ export function SeatMap({
   );
 }
 
-function SeatTip({ seat, g, view, svg, wrap, labels, locale, selected }: { seat: SeatMapSeat; g: Geo; view: View; svg: SVGSVGElement | null; wrap: HTMLDivElement | null; labels: SeatMapLabels; locale: string; selected: boolean }) {
-  if (!svg || !wrap) return null;
-  const r = svg.getBoundingClientRect();
-  const w = wrap.getBoundingClientRect();
+function SeatTip({
+  seat,
+  g,
+  view,
+  box,
+  labels,
+  selected,
+}: {
+  seat: SeatMapSeat;
+  g: Geo;
+  view: View;
+  box: Box | null;
+  labels: SeatMapLabels;
+  selected: boolean;
+}) {
+  if (!box) return null;
   const p = pos(seat, g);
-  const sx = r.width / g.width;
-  const left = r.left - w.left + (view.x + (p.x + g.S / 2) * view.k) * sx;
-  const top = r.top - w.top + (view.y + p.y * view.k) * sx;
-  void locale;
+  const left = box.x + (view.x + (p.x + g.S / 2) * view.k) * box.k;
+  const top = box.y + (view.y + p.y * view.k) * box.k;
   return (
-    <div className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full pb-2" style={{ left, top }}>
-      <div className={cn("whitespace-nowrap px-2 py-1 font-mono text-[11px] shadow-lift", selected ? "bg-exit text-white" : "bg-[var(--fg)] text-[var(--bg)]")}>
+    <div
+      className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full pb-2"
+      style={{ left, top }}
+    >
+      <div
+        className={cn(
+          "shadow-lift px-2 py-1 font-mono text-[11px] whitespace-nowrap",
+          selected ? "bg-exit text-white" : "bg-[var(--fg)] text-[var(--bg)]",
+        )}
+      >
         {seat.label} · {labels.categories[seat.category]} · {formatINR(seat.pricePaise)}
       </div>
     </div>

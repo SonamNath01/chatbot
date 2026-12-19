@@ -21,6 +21,8 @@ export interface SeatMapLabels {
   legendWheelchair: string;
   categories: Record<"classic" | "prime" | "recliner" | "wheelchair" | "companion", string>;
   seatMapLabel: string;
+  seatAria: string;
+  seatStates: Record<"available" | "selected" | "held" | "booked" | "blocked", string>;
 }
 
 export const DEFAULT_LABELS: SeatMapLabels = {
@@ -44,8 +46,23 @@ export const DEFAULT_LABELS: SeatMapLabels = {
   legendSelected: "Yours",
   legendTaken: "Taken",
   legendWheelchair: "Wheelchair",
-  categories: { classic: "Classic", prime: "Prime", recliner: "Recliner", wheelchair: "Wheelchair space", companion: "Companion" },
+  categories: {
+    classic: "Classic",
+    prime: "Prime",
+    recliner: "Recliner",
+    wheelchair: "Wheelchair space",
+    companion: "Companion",
+  },
   seatMapLabel: "Seat map",
+  seatAria: "Row {row}, seat {number}, {category}, {price}, {state}",
+  seatStates: {
+    available: "available",
+    selected: "selected",
+    held: "held by another guest",
+    booked: "booked",
+    blocked: "not available",
+  },
 };
 
-export const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ""));
+export const fill = (s: string, v: Record<string, string | number>) =>
+  s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ""));
