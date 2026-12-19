@@ -21,11 +21,13 @@ test("home → film → showtime chip lands on the booking page", async ({ page 
 test("search tolerates typos and transliteration", async ({ page }) => {
   await page.goto("/en/movies");
   const search = page.getByRole("searchbox");
-  await search.fill("pyar");
-  await expect(page.getByRole("link", { name: /Pyaar Ka Interval/ }).first()).toBeVisible();
-  await expect(page.getByRole("link", { name: /Kadal Kaatru/ })).toHaveCount(0);
+  await search.fill("ramayan");
+  await expect(page.getByRole("link", { name: /Ramayana/ }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: /Dune/ })).toHaveCount(0);
+  await search.fill("रामायण");
+  await expect(page.getByRole("link", { name: /Ramayana/ }).first()).toBeVisible();
   await search.fill("zzzzqq");
-  await expect(page.getByRole("link", { name: /Pyaar Ka Interval/ })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /Ramayana/ })).toHaveCount(0);
 });
 
 test("language switch keeps the page and persists", async ({ page, isMobile }) => {
