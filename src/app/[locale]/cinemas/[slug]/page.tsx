@@ -4,6 +4,9 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { cinema as getCinema, cinemas, directionsUrl, films } from "@/components/site/data";
+import { FamilyList } from "@/components/site/family-list";
+import { mapsDirections, olaLink, uberLink } from "@/lib/catalog/geo";
+import { FAMILY, NO_FAMILY } from "@/lib/catalog/site-rules";
 import { ShowtimesMatrix } from "@/components/site/film/showtimes";
 import { HallPlan } from "@/components/site/hall-plan";
 import { Icon } from "@/components/site/icons";
@@ -48,6 +51,7 @@ async function CinemaBody({ params }: { params: Promise<{ locale: string; slug: 
   const [c, t] = await Promise.all([getCinema(slug), getSiteMessages(locale)]);
   if (!c) notFound();
   const n = new Intl.NumberFormat("en-IN");
+  const pos = { lat: Number(c.lat), lng: Number(c.lng), name: c.name };
   const main = [...c.screens].sort((a, b) => b.capacity - a.capacity)[0];
   const info: [string, React.ReactNode][] = [
     [
@@ -59,7 +63,6 @@ async function CinemaBody({ params }: { params: Promise<{ locale: string; slug: 
         })}
       </span>,
     ],
-    [t.cinemas.parking, tr(t.data, c.parking)],
     [t.cinemas.fnb, tr(t.data, c.fnbNote)],
     [t.cinemas.access, c.accessibility.map((a) => tr(t.data, a)).join(" · ")],
   ];
@@ -113,7 +116,7 @@ async function CinemaBody({ params }: { params: Promise<{ locale: string; slug: 
         )}
       </div>
 
-      <dl className="mt-12 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <dl className="mt-12 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {info.map(([k, v]) => (
           <div key={k} className="bg-bg-1 rim rounded-[18px] p-5">
             <dt className="text-fg-3 text-[13.5px] font-[560]">{k}</dt>
@@ -121,6 +124,44 @@ async function CinemaBody({ params }: { params: Promise<{ locale: string; slug: 
           </div>
         ))}
       </dl>
+
+      <div className="mt-3 grid gap-3 lg:grid-cols-2">
+        <section aria-labelledby="getting-there" className="bg-bg-1 rim rounded-[18px] p-5 md:p-6">
+          <h2 id="getting-there" className="text-[18px] font-[680] [font-stretch:108%]">
+            {t.more.cinemas.getThere}
+          </h2>
+          <p className="text-fg-2 mt-2 text-[15px] leading-relaxed">{tr(t.data, c.parking)}</p>
+          <ul className="mt-4 flex flex-wrap gap-2">
+            {[
+              {
+                href: mapsDirections(c.lat, c.lng),
+                label: t.more.cinemas.maps,
+                icon: "pin" as const,
+              },
+              { href: uberLink(pos), label: t.more.cinemas.uber, icon: "arrow" as const },
+              { href: olaLink(pos), label: t.more.cinemas.ola, icon: "arrow" as const },
+            ].map((l) => (
+              <li key={l.label}>
+                <a
+                  href={l.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="bg-fg/8 hover:bg-fg/14 inline-flex h-11 items-center gap-2 rounded-full px-4 text-[14.5px] font-[600] transition-[background-color,transform] active:scale-95"
+                >
+                  <Icon name={l.icon} className="size-4" />
+                  {l.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section aria-labelledby="family" className="bg-bg-1 rim rounded-[18px] p-5 md:p-6">
+          <h2 id="family" className="text-[18px] font-[680] [font-stretch:108%]">
+            {t.more.cinemas.family}
+          </h2>
+          <FamilyList info={FAMILY[c.slug] ?? NO_FAMILY} t={t.more.cinemas} />
+        </section>
+      </div>
 
       <section aria-labelledby="screens" className="pt-[clamp(40px,5vw,72px)]">
         <div className="mb-[clamp(14px,1.4vw,22px)] flex flex-wrap items-end justify-between gap-3">

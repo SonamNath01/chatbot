@@ -179,7 +179,7 @@ export function CinemaFinder({
                 <g transform={`translate(${project(loc.at.lng, loc.at.lat).join(",")})`}>
                   <circle r="14" className="fill-sage/20" />
                   <circle r="5.5" className="fill-sage stroke-bg" strokeWidth="2" />
-                  <text y="-14" textAnchor="middle" className="fill-sage text-[13px] font-[650]">
+                  <text y="28" textAnchor="middle" className="fill-sage text-[13px] font-[650]">
                     {t.you}
                   </text>
                 </g>
