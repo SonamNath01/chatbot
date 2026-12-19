@@ -1,36 +1,89 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Interval
 
-## Getting Started
+An original premium cinema chain (Ahmedabad · Surat · Vadodara · Rajkot) and its AI booking assistant.
+One Next.js codebase serves:
 
-First, run the development server:
+- **The website**: browse, showtimes, live seat map, booking, payment, e-ticket, look-up, cancellation and refund.
+- **The Interval Assistant**: a chat widget and a WhatsApp bot on one Gemini-powered brain, by text or voice,
+  in English, ગુજરાતી, हिन्दी, Hinglish and Gujlish.
+- **The admin panel**: catalogue, seat-layout editor, scheduler, pricing, offers, bookings, QR check-in,
+  staff hand-off inbox and analytics.
+
+Read [DESIGN.md](DESIGN.md) for the design system, [ARCHITECTURE.md](ARCHITECTURE.md) for how it fits
+together, and [DEMO.md](DEMO.md) for the client walkthrough.
+
+All films, posters, people and brands here are invented.
+
+## Quick start
+
+Requirements: Node 22+, pnpm 10, and Docker (for local Postgres).
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
+cp .env.example .env              # then set the two secrets (see below)
+pnpm db:up                        # Postgres 17 on localhost:5433
+pnpm db:migrate
+pnpm db:seed                      # ~45s: 4 cinemas, 18 screens, 12 films, 44 days of shows, ~5.7k bookings
+pnpm dev                          # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+With no third-party keys at all, the full booking flow still works: payments go through the built-in
+**test gateway**, tickets show on screen, and the assistant runs its guided (buttons-only) mode.
+Add keys one at a time to light up Razorpay, Gemini, WhatsApp and email.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Staff logins (seeded)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Role | Email |
+| --- | --- |
+| Super admin | `admin@interval.test` |
+| Cinema manager (Ahmedabad) | `manager.amd@interval.test` |
+| Box office | `priya@interval.test` |
+| Analyst (read-only) | `analyst@interval.test` |
 
-## Learn More
+Password: `interval-demo-2026` (override with `SEED_STAFF_PASSWORD` before seeding). Admin is at `/admin`.
 
-To learn more about Next.js, take a look at the following resources:
+## Environment variables
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Variable | Required | Notes |
+| --- | --- | --- |
+| `DATABASE_URL` | yes | Local: `postgres://interval:interval@localhost:5433/interval`. Neon: the **pooled** URL. |
+| `DATABASE_URL_UNPOOLED` | prod | Neon direct URL, used for migrations and LISTEN/NOTIFY realtime. |
+| `TEST_DATABASE_URL` | tests | Separate database; created and migrated automatically by `pnpm test`. |
+| `NEXT_PUBLIC_APP_URL` | yes | Public base URL (used in emails, payment links and WhatsApp messages). |
+| `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` | yes | Secret: 32+ random bytes (`openssl rand -hex 32`). |
+| `TICKET_SIGNING_SECRET` | yes | HMAC key for QR codes and guest booking links. |
+| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `NEXT_PUBLIC_RAZORPAY_KEY_ID` | optional | Test-mode keys. Blank = built-in test gateway. |
+| `RAZORPAY_WEBHOOK_SECRET` | with Razorpay | Webhook URL: `/api/webhooks/razorpay`. Events: `payment.captured`, `order.paid`, `payment.failed`, `payment_link.paid`, `refund.processed`, `refund.failed`. |
+| `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_TTS_MODEL` | optional | Without a key the assistant uses guided flows; voice falls back to the browser. |
+| `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET` | optional | Webhook URL: `/api/whatsapp/webhook`. Message templates: `src/lib/whatsapp/TEMPLATES.md`. The admin simulator works without them. |
+| `RESEND_API_KEY`, `EMAIL_FROM` | optional | E-ticket and OTP email. |
+| `CRON_SECRET` | prod | Protects `/api/cron/maintenance` (Vercel Cron sends it automatically). |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Never commit `.env`. Secrets are read only from the environment and never logged.
 
-## Deploy on Vercel
+## Scripts
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Command | What it does |
+| --- | --- |
+| `pnpm dev` / `pnpm build` / `pnpm start` | Next.js |
+| `pnpm typecheck` · `pnpm lint` · `pnpm format` | Quality gates |
+| `pnpm db:generate` · `pnpm db:migrate` · `pnpm db:seed` · `pnpm db:reset` | Schema and data (`db:reset` drops everything) |
+| `pnpm test` | Unit tests, booking-engine concurrency tests and bot conversation tests (stubbed LLM) |
+| `pnpm test:bot` | Only the 40+ scripted bot conversations |
+| `pnpm test:e2e` | Playwright, desktop + mobile (starts `pnpm dev` unless `E2E_BASE_URL` is set) |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Deploy (Vercel + Neon + Razorpay test mode)
+
+1. **Neon**: create a project and copy the pooled and direct connection strings.
+2. **Migrate and seed** from your machine:
+   `DATABASE_URL=<direct> pnpm db:migrate && DATABASE_URL=<direct> pnpm db:seed`.
+3. **Vercel**: import the GitHub repo and set every variable above for Production (use the pooled URL
+   for `DATABASE_URL` and the direct URL for `DATABASE_URL_UNPOOLED`). Set `NEXT_PUBLIC_APP_URL` and
+   `BETTER_AUTH_URL` to the deployment URL. `vercel.json` registers the 5-minute maintenance cron.
+4. **Razorpay** (test mode): add the webhook `https://<domain>/api/webhooks/razorpay` with the secret
+   and the events listed above.
+5. **WhatsApp Cloud API**: set the webhook to `https://<domain>/api/whatsapp/webhook` with
+   `WHATSAPP_VERIFY_TOKEN`, subscribe to `messages`, and create the templates from `TEMPLATES.md`.
+6. **Resend**: verify the sending domain used in `EMAIL_FROM`.
+
+Seat holds expire on read as well as by cron, so the site stays correct even if a cron run is missed.
