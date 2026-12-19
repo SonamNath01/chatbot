@@ -20,7 +20,7 @@ import type { FilmIndex } from "../data";
 import { RemindButton } from "../home/remind";
 import { Icon } from "../icons";
 import { QuickLook } from "./quick-look";
-import { TagChip } from "./tags";
+import { tagLabel, TagChip } from "./tags";
 
 type Band = "low" | "mid" | "high";
 type Access = "subtitles" | "wheelchair" | "audio" | "loop";
@@ -450,6 +450,7 @@ export function FilmBrowser({
               {list.map((film) => {
                 const p = minPrice(film);
                 const tag = tags[film.id]?.[0];
+                const lead = tags[film.id]?.find((x) => x.kind === "most_booked");
                 return (
                   <motion.li
                     key={film.id}
@@ -488,11 +489,18 @@ export function FilmBrowser({
                             })}
                           </span>
                         ) : (
-                          p != null && (
-                            <span className="text-fg-2 mx-0.5 mt-1.5 block text-[13.5px] font-[560] tabular-nums">
-                              {fmt(tf.from, { price: inr(p) })}
-                            </span>
-                          )
+                          <>
+                            {p != null && (
+                              <span className="text-fg-2 mx-0.5 mt-1.5 block text-[13.5px] font-[560] tabular-nums">
+                                {fmt(tf.from, { price: inr(p) })}
+                              </span>
+                            )}
+                            {lead && (
+                              <span className="text-amber mx-0.5 mt-1 block truncate text-[13px] font-[600]">
+                                {tagLabel(lead, m, cities)}
+                              </span>
+                            )}
+                          </>
                         )
                       }
                     />
