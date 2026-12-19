@@ -14,15 +14,16 @@ vi.mock("next/cache", () => ({
   updateTag: () => {},
 }));
 
-const bookings = await import("@/app/admin/(panel)/bookings/actions");
-const bot = await import("@/app/admin/(panel)/bot/actions");
-const cinemas = await import("@/app/admin/(panel)/cinemas/actions");
-const films = await import("@/app/admin/(panel)/films/actions");
-const offers = await import("@/app/admin/(panel)/offers/actions");
-const policy = await import("@/app/admin/(panel)/policy/actions");
-const pricing = await import("@/app/admin/(panel)/pricing/actions");
-const shows = await import("@/app/admin/(panel)/shows/actions");
-const staff = await import("@/app/admin/(panel)/staff/actions");
+type Actions = Record<string, (...a: unknown[]) => Promise<{ ok: boolean; error?: string }>>;
+const bookings = (await import("@/app/admin/(panel)/bookings/actions")) as unknown as Actions;
+const bot = (await import("@/app/admin/(panel)/bot/actions")) as unknown as Actions;
+const cinemas = (await import("@/app/admin/(panel)/cinemas/actions")) as unknown as Actions;
+const films = (await import("@/app/admin/(panel)/films/actions")) as unknown as Actions;
+const offers = (await import("@/app/admin/(panel)/offers/actions")) as unknown as Actions;
+const policy = (await import("@/app/admin/(panel)/policy/actions")) as unknown as Actions;
+const pricing = (await import("@/app/admin/(panel)/pricing/actions")) as unknown as Actions;
+const shows = (await import("@/app/admin/(panel)/shows/actions")) as unknown as Actions;
+const staff = (await import("@/app/admin/(panel)/staff/actions")) as unknown as Actions;
 
 type Role = "analyst" | "box_office" | "manager" | "super_admin";
 const ALL: Role[] = ["analyst", "box_office", "manager", "super_admin"];
