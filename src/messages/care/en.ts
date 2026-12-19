@@ -134,6 +134,16 @@ const care = {
       generic: "We couldn't send that. Please try again.",
       rateLimited: "Too many tries. Please wait a few minutes.",
     },
+    next: {
+      title: "What happens next",
+      now: { when: "Now", what: "You get a reference number on WhatsApp and email." },
+      hour: { when: "Within 1 hour", what: "Usually, a person picks it up and replies." },
+      twoDays: { when: "Within 48 hours", what: "Always. That's our legal limit to reply." },
+      month: {
+        when: "Within a month",
+        what: "The latest we'll resolve it. Payment problems: 24 hours. Others: 48 hours.",
+      },
+    },
     safetyNote: "For safety or harassment, use the private channel",
     safetyLink: "Report privately",
   },
