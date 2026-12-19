@@ -737,7 +737,10 @@ export const TOOLS = {
       const wa = tc.channel === "whatsapp" && tc.conv.externalId ? tc.conv.externalId : null;
       const contact = phone || wa;
       if (!contact) return { data: { found: false, needs_phone: true } };
-      const b = await findBookingByCodeAndContact(code, contact);
+      const b = await findBookingByCodeAndContact(code, contact).catch((e: { code?: string }) =>
+        e?.code === "RATE_LIMITED" ? ("limited" as const) : Promise.reject(e),
+      );
+      if (b === "limited") return { data: { found: false, error: "too_many_attempts" } };
       if (!b) {
         tc.ctx.lookupFails = (tc.ctx.lookupFails ?? 0) + 1;
         return { data: { found: false } };

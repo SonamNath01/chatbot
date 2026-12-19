@@ -7,7 +7,7 @@ import { buildLayout, layoutCapacity, seatsFromLayout } from "@/lib/layouts";
 export async function resetFixtures(opts: { hoursAhead?: number } = {}) {
   await db.execute(sql`truncate table audit_log, analytics_events, handoffs, messages, conversations, faqs, settings, webhook_events, refunds,
     payments, booking_seats, bookings, seat_holds, offer_redemptions, offers, fnb_items, price_rules, shows, notify_requests, film_formats,
-    film_languages, films, seats, screens, staff, cinemas, cities restart identity cascade`);
+    film_languages, films, seats, screens, staff, cinemas, cities, rate_limits restart identity cascade`);
   const [city] = await db.insert(schema.cities).values({ slug: "ahmedabad", name: { en: "Ahmedabad", hi: "अहमदाबाद", gu: "અમદાવાદ" }, lat: "23", lng: "72" }).returning();
   const [cinema] = await db
     .insert(schema.cinemas)
