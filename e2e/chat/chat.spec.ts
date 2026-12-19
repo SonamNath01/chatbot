@@ -5,6 +5,8 @@ import gu from "../../src/messages/chat/gu";
 test.describe.configure({ mode: "serial" });
 test.setTimeout(120_000);
 const WAIT = { timeout: 25_000 };
+/** Spread runs across films and shows so repeated runs don't sell one show out. */
+const pick = (n: number) => Math.floor(Math.random() * n);
 const TIME = /^\d{1,2}:\d{2} [AP]M,/;
 
 async function shot(page: Page, name: string) {
@@ -52,22 +54,29 @@ async function finishBooking(
   category: RegExp,
   bookThese: string,
   phoneText: string,
+  dayAfter: string,
 ) {
-  await panel.getByRole("button", { name: t.book, exact: true }).first().click(WAIT);
-  const chip = panel.getByRole("button", { name: TIME }).and(panel.locator(":enabled"));
-  await expect(chip.first()).toBeVisible(WAIT);
-  await chip.first().click();
-  await shot(page, "showtime");
+  const films = panel.getByRole("button", { name: t.book, exact: true });
+  await expect(films.first()).toBeVisible(WAIT);
+  await films.nth(pick(await films.count())).click();
+  const later = panel.getByRole("button", { name: dayAfter, exact: true }).last();
+  const book = panel.getByRole("button", { name: bookThese, exact: true }).last();
   const count = panel.getByRole("button", { name: /^2 / });
   const cat = panel.getByRole("button", { name: category }).last();
   const grid = panel.getByRole("grid").last();
-  await expect(count.or(cat).or(grid).first()).toBeVisible(WAIT);
-  if (await count.isVisible()) {
-    await count.click();
-    await expect(cat.or(grid).first()).toBeVisible(WAIT);
+  const chip = panel.getByRole("button", { name: TIME }).and(panel.locator(":enabled"));
+  for (let i = 0; i < 5 && !(await book.isVisible()); i++) {
+    await later.click(WAIT);
+    await expect(chip.first()).toBeVisible(WAIT);
+    await chip.nth(pick(await chip.count())).click();
+    await expect(count.or(cat).or(grid).first()).toBeVisible(WAIT);
+    if (await count.isVisible()) {
+      await count.click();
+      await expect(cat.or(grid).first()).toBeVisible(WAIT);
+    }
+    if (await cat.isVisible()) await cat.click();
+    await expect(book.or(later).first()).toBeVisible(WAIT);
   }
-  if (await cat.isVisible()) await cat.click();
-  await expect(grid).toBeVisible(WAIT);
   await shot(page, "seats");
   await tap(panel, bookThese);
   await say(panel, phoneText);
@@ -89,7 +98,15 @@ test("books a ticket in English with guided buttons", async ({ page }) => {
   await say(panel, "Book tickets");
   await tap(panel, "Ahmedabad");
   await shot(page, "films");
-  await finishBooking(page, panel, en, /^(Classic|Prime|Recliner) ·/, "Book these", "9876543210");
+  await finishBooking(
+    page,
+    panel,
+    en,
+    /^(Classic|Prime|Recliner) ·/,
+    "Book these",
+    "9876543210",
+    "Day after",
+  );
   await expect(panel.getByText(/Lights up\. You're booked!/).first()).toBeVisible(WAIT);
   await expect(panel.getByText(/IV[A-Z0-9]{6}/).first()).toBeVisible();
   await shot(page, "ticket");
@@ -99,7 +116,15 @@ test("books a ticket typed in Gujarati script", async ({ page }) => {
   const panel = await openChat(page, "gu");
   await say(panel, "મારે કાલે અમદાવાદમાં 2 ટિકિટ જોઈએ છે");
   await expect(panel.getByText("કઈ ફિલ્મ જોવી છે?").first()).toBeVisible(WAIT);
-  await finishBooking(page, panel, gu, /^(ક્લાસિક|પ્રાઇમ|રિક્લાઇનર) ·/, "આ જ બુક કરો", "૯૮૭૬૫ ૪૩૨૧૦");
+  await finishBooking(
+    page,
+    panel,
+    gu,
+    /^(ક્લાસિક|પ્રાઇમ|રિક્લાઇનર) ·/,
+    "આ જ બુક કરો",
+    "૯૮૭૬૫ ૪૩૨૧૦",
+    "પરમ દિવસે",
+  );
   await expect(panel.getByText(/તમારી બુકિંગ થઈ ગઈ/).first()).toBeVisible(WAIT);
 });
 
@@ -114,6 +139,7 @@ test("books a ticket typed in Hinglish", async ({ page }) => {
     /^(Classic|Prime|Recliner) ·/,
     "Yahi book karo",
     "mera number 9876543210 hai",
+    "Parson",
   );
   await expect(panel.getByText(/Aapki booking ho gayi/).first()).toBeVisible(WAIT);
 });
@@ -122,7 +148,15 @@ test("looks up a booking and cancels it", async ({ page }) => {
   const panel = await openChat(page);
   await say(panel, "Book tickets");
   await tap(panel, "Ahmedabad");
-  await finishBooking(page, panel, en, /^(Classic|Prime|Recliner) ·/, "Book these", "9876543210");
+  await finishBooking(
+    page,
+    panel,
+    en,
+    /^(Classic|Prime|Recliner) ·/,
+    "Book these",
+    "9876543210",
+    "Day after",
+  );
   const booked = panel.getByText(/Booking ID IV[A-Z0-9]{6}\./).last();
   await expect(booked).toBeVisible(WAIT);
   const code = (await booked.innerText()).match(/IV[A-Z0-9]{6}/)![0];
