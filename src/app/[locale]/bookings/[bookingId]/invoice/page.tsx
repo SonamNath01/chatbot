@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { PrintButton } from "@/components/booking/print-button";
 import { inr, showDate, showTime } from "@/components/booking/format";
 import { canAccessBooking } from "@/lib/booking/access";
@@ -12,10 +14,26 @@ import { getBookingMessages } from "@/messages/booking";
 
 export const metadata: Metadata = { title: "Tax invoice", robots: { index: false } };
 
-export default async function InvoicePage({
-  params,
-  searchParams,
-}: PageProps<"/[locale]/bookings/[bookingId]/invoice">) {
+type Props = PageProps<"/[locale]/bookings/[bookingId]/invoice">;
+
+export default function InvoicePage(props: Props) {
+  return (
+    <Suspense
+      fallback={
+        <div className="bk-page">
+          <main className="bk-wrap bk-invoice-wrap" aria-busy="true">
+            <span className="bk-bone h-[640px]! rounded-[18px]!" />
+          </main>
+        </div>
+      }
+    >
+      <Invoice {...props} />
+    </Suspense>
+  );
+}
+
+async function Invoice({ params, searchParams }: Props) {
+  await connection();
   const [{ locale, bookingId }, sp] = await Promise.all([params, searchParams]);
   if (!isLocale(locale) || !/^[0-9a-f-]{36}$/i.test(bookingId)) notFound();
   const token = typeof sp.t === "string" ? sp.t : null;

@@ -514,7 +514,11 @@ export function SeatMap({
   const width = map ? map.screen.columns * CELL - (CELL - SEAT) : 0;
   const cats = map?.categories.filter((c) => MAIN(c.category)) ?? [];
   const prices = [...new Set(cats.map((c) => c.pricePaise))].sort((a, b) => a - b);
-  const detail = detailId ? byId.get(detailId) : undefined;
+  const detail = byId.get(
+    detailId && (selectedSet.has(detailId) || byId.get(detailId)?.state === "available")
+      ? detailId
+      : selected[selected.length - 1],
+  );
   const special = {
     recliner: !!map?.seats.some((s) => s.category === "recliner"),
     couple: !!map?.seats.some((s) => s.pairId && s.category !== "recliner"),
