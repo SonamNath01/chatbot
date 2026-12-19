@@ -86,7 +86,7 @@ Typecheck clean. Lint and the full `pnpm test` have not been run since the main 
    The `privacy` and `my-data` page folders exist but are empty.
 4. Footer support links (complaints, track, ticket check, privacy, my data, safety) in `src/components/site/footer.tsx`.
 5. Admin under `src/app/admin/(panel)/`: `complaints` desk (stats + filters + CSV link), `complaints/[id]` (original and translation,
-   events, acknowledge, reply, note, propose, approve with `bookings.refund_over­ride`, evidence thumbnails), `complaints/report`,
+   events, acknowledge, reply, note, propose, approve with `bookings.refund_override`, evidence thumbnails), `complaints/report`,
    `complaints/officer` (edit `grievance.officer` + `care.contacts`, `updateTag("care-settings")`, `audit`), `privacy` desk
    (rights requests with due dates, consent log). Add a Care group in `src/lib/admin/nav.ts`.
 6. Short seed (officer setting, 3–4 complaints, one rights request) in `scripts/seed.ts`.
