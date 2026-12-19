@@ -29,14 +29,7 @@ export function buildDays(
   shows: Showtime[],
   locale: Locale,
   t: SiteMessages,
-  row: (s: Showtime) => {
-    id: string;
-    slug: string;
-    name: string;
-    city: string;
-    citySlug: string;
-    sub: string;
-  },
+  row: (s: Showtime) => Omit<MatrixDay["cinemas"][number], "shows">,
 ): MatrixDay[] {
   const month = new Intl.DateTimeFormat(INTL_LOCALE[locale], {
     month: "short",

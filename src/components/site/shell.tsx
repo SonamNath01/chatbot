@@ -1,3 +1,4 @@
+import Script from "next/script";
 import { Toaster } from "@/components/ui/toast";
 import type { Locale } from "@/lib/i18n";
 import { getCommonMessages } from "@/messages/common";
@@ -25,7 +26,11 @@ export async function SiteShell({
   ]);
   return (
     <>
-      <script dangerouslySetInnerHTML={{ __html: OPENING_SCRIPT }} />
+      <Script
+        id="ivl-boot"
+        strategy="beforeInteractive"
+        dangerouslySetInnerHTML={{ __html: OPENING_SCRIPT }}
+      />
       <a
         href="#content"
         className="bg-ink text-paper sr-only z-[100] px-4 py-3 focus:not-sr-only focus:fixed focus:top-3 focus:left-3"

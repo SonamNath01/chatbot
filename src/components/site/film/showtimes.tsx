@@ -27,9 +27,9 @@ export interface MatrixShow {
 }
 export interface MatrixCinema {
   id: string;
-  slug: string;
+  href: string;
+  title: string;
   name: string;
-  city: string;
   citySlug: string;
   sub: string;
   shows: MatrixShow[];
@@ -145,10 +145,10 @@ export function ShowtimesMatrix({
                       <p className="micro text-exit mb-2">{t.film.yourCity}</p>
                     )}
                     <Link
-                      href={`/${locale}/cinemas/${c.slug}`}
+                      href={c.href}
                       className="font-display text-[28px] leading-tight underline decoration-transparent decoration-1 underline-offset-4 hover:decoration-current"
                     >
-                      {c.city}
+                      {c.title}
                     </Link>
                     <p className="text-ink-2 mt-1">{c.name}</p>
                     <p className="micro text-ink-3 mt-2">{c.sub}</p>
@@ -168,7 +168,7 @@ export function ShowtimesMatrix({
                             price={s.price}
                             soldOutLabel={t.film.housefull}
                             fastLabel={t.film.fastFilling}
-                            label={`${c.city}, ${s.time} ${s.meridiem}, ${s.format}, ${s.screen}, ${s.soldOut ? t.film.housefull : fmt(t.film.seatsLeft, { n: s.seatsLeft })}, ${s.price}`}
+                            label={`${c.title}, ${s.time} ${s.meridiem}, ${s.format}, ${s.screen}, ${s.soldOut ? t.film.housefull : fmt(t.film.seatsLeft, { n: s.seatsLeft })}, ${s.price}`}
                           />
                         </ViewTransition>
                       </li>

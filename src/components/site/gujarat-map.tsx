@@ -58,6 +58,9 @@ export const project = (lng: number, lat: number) =>
   ];
 const PATH = `M${OUTLINE.map(([lng, lat]) => project(lng, lat).join(" ")).join("L")}Z`;
 
+export const directionsUrl = (lat: string | number, lng: string | number) =>
+  `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+
 export interface MapPin {
   slug: string;
   label: string;

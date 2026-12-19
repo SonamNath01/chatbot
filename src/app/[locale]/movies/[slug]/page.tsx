@@ -238,9 +238,7 @@ async function Showtimes({ film, locale, t }: { film: Film; locale: Locale; t: S
     const c = byId.get(s.cinemaId)!;
     return {
       id: c.id,
-      slug: c.slug,
-      name: c.name,
-      city: c.city.name[locale],
+      href: `/${locale}/cinemas/${c.slug}`, title: c.city.name[locale], name: c.name,
       citySlug: c.city.slug,
       sub: `${c.shortCode} · ${tr(t.langs, s.language)}`,
     };
