@@ -921,13 +921,19 @@
       if (b) toggle(b);
     });
     let z = 1;
+    const pan = $(".map-scroll");
+    const centre = () => (pan.scrollLeft = (pan.scrollWidth - pan.clientWidth) / 2);
     $(".zoom").addEventListener("click", (e) => {
       const b = e.target.closest("[data-zoom]");
       if (!b) return;
-      z = Math.min(2, Math.max(1, z + b.dataset.zoom * 0.5));
+      const min = innerWidth <= 900 ? 0.5 : 1;
+      z = Math.min(2, Math.max(min, z + b.dataset.zoom * 0.5));
       $("#map").style.setProperty("--z", z);
       $("#map").classList.toggle("zoomed", z > 1);
+      $("#map").classList.toggle("small", z < 1);
+      centre();
     });
+    centre();
     if (demo) {
       const row = IV.layout(s.id).find((r) => r.row === "H").blocks[1];
       for (let i = 0; i + 3 <= row.length; i++) {
