@@ -774,7 +774,7 @@ function Inspector({
               {copied ? "Copied" : "Copy JSON"}
             </button>
           </div>
-          <pre className="text-ink-2 max-h-[520px] overflow-auto p-4 font-mono text-[12px] leading-[1.6]">
+          <pre className="text-ink-2 max-h-[520px] overflow-auto p-4 font-mono text-[12px] leading-[1.6] break-words whitespace-pre-wrap">
             <JsonView value={sel.raw} />
           </pre>
         </div>
