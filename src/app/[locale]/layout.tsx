@@ -8,11 +8,15 @@ import "../globals.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"),
-  title: { default: "Interval — Cinemas in Ahmedabad, Surat, Vadodara & Rajkot", template: "%s · Interval" },
-  description: "Book films at Interval cinemas: Vistara large-format, Rumble motion seats and recliner lounges across Gujarat.",
+  title: {
+    default: "Interval — Cinemas in Ahmedabad, Surat, Vadodara & Rajkot",
+    template: "%s · Interval",
+  },
+  description:
+    "Book films at Interval cinemas: Vistara large-format, Rumble motion seats and recliner lounges across Gujarat.",
 };
 
-export const viewport: Viewport = { themeColor: "#ffffff", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#0a0a09", width: "device-width", initialScale: 1 };
 
 export function generateStaticParams() {
   return LOCALES.map((locale) => ({ locale }));

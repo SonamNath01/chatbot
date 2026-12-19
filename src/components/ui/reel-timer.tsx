@@ -1,13 +1,21 @@
 "use client";
-import { motion } from "motion/react";
 import { useEffect, useState } from "react";
+import { HOLD_MINUTES } from "@/lib/booking/pricing";
 import { cn } from "./cn";
-import { useStillCut } from "./use-reduced-motion";
 
-/** Hold countdown as a film reel: rotates once a minute; caution under 2 minutes, exit under 30s. */
-export function ReelTimer({ expiresAt, onExpire, label = "Seats held for", className }: { expiresAt: string | null; onExpire?: () => void; label?: string; className?: string }) {
+/** Hold countdown as a draining ring: amber under 2 minutes, coral under 30 seconds. */
+export function ReelTimer({
+  expiresAt,
+  onExpire,
+  label = "Seats held for",
+  className,
+}: {
+  expiresAt: string | null;
+  onExpire?: () => void;
+  label?: string;
+  className?: string;
+}) {
   const [now, setNow] = useState(() => Date.now());
-  const still = useStillCut();
   useEffect(() => {
     if (!expiresAt) return;
     const t = setInterval(() => setNow(Date.now()), 250);
@@ -21,20 +29,41 @@ export function ReelTimer({ expiresAt, onExpire, label = "Seats held for", class
   const s = Math.ceil(left / 1000);
   const mm = String(Math.floor(s / 60)).padStart(2, "0");
   const ss = String(s % 60).padStart(2, "0");
-  const tone = s <= 30 ? "text-exit" : s <= 120 ? "text-caution" : "";
-  const deg = ((left / 1000) % 60) * -6;
+  const tone = s <= 30 ? "text-coral" : s <= 120 ? "text-amber" : "text-fg";
+  const frac = Math.min(1, left / (HOLD_MINUTES * 60_000));
   return (
-    <div className={cn("inline-flex items-center gap-2.5", tone, className)} role="timer" aria-live={s <= 30 ? "assertive" : "off"} aria-label={`${label} ${Math.floor(s / 60)} minutes ${s % 60} seconds`}>
-      <motion.svg viewBox="0 0 24 24" className="size-6" aria-hidden style={{ rotate: still ? 0 : deg }}>
-        <circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" strokeWidth="1.3" />
-        <circle cx="12" cy="12" r="1.6" fill="currentColor" />
-        {[0, 60, 120, 180, 240, 300].map((a) => (
-          <circle key={a} cx={12 + 5.6 * Math.cos((a * Math.PI) / 180)} cy={12 + 5.6 * Math.sin((a * Math.PI) / 180)} r="2.1" fill="none" stroke="currentColor" strokeWidth="1.2" />
-        ))}
-      </motion.svg>
+    <div
+      className={cn("inline-flex items-center gap-2.5", tone, className)}
+      role="timer"
+      aria-live={s <= 30 ? "assertive" : "off"}
+      aria-label={`${label} ${Math.floor(s / 60)} minutes ${s % 60} seconds`}
+    >
+      <svg viewBox="0 0 24 24" className="size-7 -rotate-90" aria-hidden>
+        <circle
+          cx="12"
+          cy="12"
+          r="10"
+          fill="none"
+          stroke="currentColor"
+          strokeOpacity="0.18"
+          strokeWidth="2.4"
+        />
+        <circle
+          cx="12"
+          cy="12"
+          r="10"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+          pathLength={1}
+          strokeDasharray={`${frac} 1`}
+          className="transition-[stroke-dasharray] duration-300"
+        />
+      </svg>
       <span className="flex flex-col leading-none">
-        <span className="micro text-ink-3 house:text-house-ink-3">{label}</span>
-        <span className="mt-1 font-mono text-lg tabular">
+        <span className="text-fg-3 text-[12.5px] font-[560]">{label}</span>
+        <span className="mt-1 text-[18px] font-[680] tabular-nums">
           {mm}:{ss}
         </span>
       </span>

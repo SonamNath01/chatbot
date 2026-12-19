@@ -4,7 +4,9 @@ import { useCallback, useRef } from "react";
 import { useStillCut } from "./use-reduced-motion";
 
 /** Pulls an element up to `max` px toward a fine pointer. Desktop only. */
-export function useMagnetic<T extends HTMLElement>(max = 6): {
+export function useMagnetic<T extends HTMLElement>(
+  max = 6,
+): {
   ref: React.RefObject<T | null>;
   x: MotionValue<number>;
   y: MotionValue<number>;
