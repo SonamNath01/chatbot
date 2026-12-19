@@ -177,7 +177,7 @@ export function LayoutEditor({
     const el = wrap.current;
     if (!el) return;
     const ro = new ResizeObserver(([e]) =>
-      setCell(Math.max(9, Math.min(28, Math.floor((e.contentRect.width - 72) / grid.columns)))),
+      setCell(Math.max(7, Math.min(28, Math.floor((e.contentRect.width - 72) / grid.columns)))),
     );
     ro.observe(el);
     return () => ro.disconnect();
@@ -359,58 +359,60 @@ export function LayoutEditor({
   return (
     <div className="mt-8 grid gap-6 xl:grid-cols-[minmax(0,1fr)_280px]">
       <div className="flex min-w-0 flex-col gap-4">
-        <div
-          className="flex flex-wrap items-center justify-between gap-2"
-          role="toolbar"
-          aria-label="Layout tools"
-        >
-          <div role="radiogroup" aria-label="Paint" className="flex flex-wrap">
-            {TOOLS.map((t, i) => (
-              <button
-                key={t.id}
-                type="button"
-                role="radio"
-                aria-checked={tool === t.id}
-                disabled={!canWrite}
-                onClick={() => setTool(t.id)}
-                title={`${t.label} (${i + 1})`}
-                className={cx(
-                  "-ml-px flex min-h-10 items-center gap-2 border px-3 text-[13px] transition-colors first:ml-0 disabled:opacity-50",
-                  tool === t.id
-                    ? "border-ink bg-ink text-paper relative z-10"
-                    : "border-rule-strong text-ink-2 hover:bg-paper-2 hover:text-ink",
-                )}
+        {canWrite && (
+          <div
+            className="flex flex-wrap items-center justify-between gap-2"
+            role="toolbar"
+            aria-label="Layout tools"
+          >
+            <div role="radiogroup" aria-label="Paint" className="flex max-w-full overflow-x-auto">
+              {TOOLS.map((t, i) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={tool === t.id}
+                  disabled={!canWrite}
+                  onClick={() => setTool(t.id)}
+                  title={`${t.label} (${i + 1})`}
+                  className={cx(
+                    "-ml-px flex min-h-10 shrink-0 items-center gap-2 border px-3 text-[13px] transition-colors first:ml-0 disabled:opacity-50",
+                    tool === t.id
+                      ? "border-ink bg-ink text-paper relative z-10"
+                      : "border-rule-strong text-ink-2 hover:bg-paper-2 hover:text-ink",
+                  )}
+                >
+                  <ToolSwatch tool={t.id} />
+                  {t.label}
+                </button>
+              ))}
+            </div>
+            <div className="flex">
+              <Btn
+                size="sm"
+                className="w-10 px-0 text-[18px]"
+                variant="ghost"
+                onClick={undo}
+                disabled={!past.length}
+                aria-label="Undo"
+                title="Undo (⌘Z)"
               >
-                <ToolSwatch tool={t.id} />
-                {t.label}
-              </button>
-            ))}
+                ↶
+              </Btn>
+              <Btn
+                size="sm"
+                className="w-10 px-0 text-[18px]"
+                variant="ghost"
+                onClick={redo}
+                disabled={!future.length}
+                aria-label="Redo"
+                title="Redo (⇧⌘Z)"
+              >
+                ↷
+              </Btn>
+            </div>
           </div>
-          <div className="flex">
-            <Btn
-              size="sm"
-              className="w-10 px-0 text-[18px]"
-              variant="ghost"
-              onClick={undo}
-              disabled={!past.length}
-              aria-label="Undo"
-              title="Undo (⌘Z)"
-            >
-              ↶
-            </Btn>
-            <Btn
-              size="sm"
-              className="w-10 px-0 text-[18px]"
-              variant="ghost"
-              onClick={redo}
-              disabled={!future.length}
-              aria-label="Redo"
-              title="Redo (⇧⌘Z)"
-            >
-              ↷
-            </Btn>
-          </div>
-        </div>
+        )}
 
         <div
           ref={wrap}
@@ -667,7 +669,7 @@ export function LayoutEditor({
             )}
           </div>
         </div>
-        <p className="text-ink-3 text-[13px]">
+        <p className={cx("text-ink-3 text-[13px]", !canWrite && "hidden")}>
           Paint by clicking or dragging across seats. Click a tick above a column to make it an
           aisle, a row letter to add a walkway before it. <Kbd>1</Kbd>–<Kbd>7</Kbd> pick tools,{" "}
           <Kbd>⌘Z</Kbd> undoes, arrows and <Kbd>Space</Kbd> paint from the keyboard.
