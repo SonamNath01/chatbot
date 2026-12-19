@@ -1,5 +1,5 @@
 import "server-only";
-import { eq } from "drizzle-orm";
+import { and, count, eq, gt, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { getCinema, getFilm, getShow, listCities, listFaqs, toCardFilm } from "@/lib/catalog";
 import { createBooking, normalisePhone } from "@/lib/booking/checkout";
@@ -9,6 +9,7 @@ import { getSeatMap, getSessionHolds } from "@/lib/booking/holds";
 import { getBookingView } from "@/lib/booking/lookup";
 import { HOLD_MINUTES } from "@/lib/booking/pricing";
 import { cancelBooking, cancelMessage, quoteBookingCancellation } from "@/lib/booking/refunds";
+import { assessRefund } from "@/lib/ai/refund-policy";
 import { fmt } from "@/lib/i18n";
 import { addDaysKey, istDateKey } from "@/lib/time";
 import type {
@@ -36,6 +37,8 @@ import {
   wantsCancellation,
 } from "./parse";
 import { suggestBestSeats } from "@/lib/booking/seat-rules";
+import { digest } from "@/lib/ai/pii";
+import { looksLikeInjection } from "@/lib/ai/guard";
 import { callTool, filmsInText, ownedBooking, rupees, type ToolName } from "./tools";
 import type { BotContext, Emit, PageContext, ToolContext } from "./types";
 
@@ -50,6 +53,7 @@ export interface TurnState {
   intent: string | null;
   toolCalls: ChatToolCall[];
   page?: PageContext;
+  intentHint?: string;
 }
 
 export function say(s: TurnState, text: string) {
@@ -71,7 +75,15 @@ export async function runTool(
 ) {
   const t0 = Date.now();
   const r = await callTool(name, args, s.tc);
-  s.toolCalls.push({ name, args, ok: r.ok, ms: Date.now() - t0, error: r.error });
+  s.toolCalls.push({
+    name,
+    args,
+    ok: r.ok,
+    ms: Date.now() - t0,
+    error: r.error,
+    result: digest(r.data),
+    by: "rules",
+  });
   if (showCards) for (const c of r.cards ?? []) card(s, c);
   return r;
 }
@@ -547,6 +559,23 @@ export async function executeCancel(s: TurnState, ref: string | undefined) {
   delete ctx.flow;
   const b = await ownedBooking(s.tc, bookingId);
   if (!b) return startLookup(s, "cancel");
+  const check = await reviewRefund(b);
+  s.toolCalls.push({
+    name: "refund_rules",
+    args: { booking: b.code },
+    ok: true,
+    ms: 0,
+    result: check,
+  });
+  if (check.decision === "flag") {
+    say(s, t.refundReview);
+    await handoff(
+      s,
+      "refund_dispute",
+      `Refund needs review (${b.code}): ${check.reasons.join(", ")}`,
+    );
+    return;
+  }
   try {
     const r = await cancelBooking({
       bookingId: b.id,
@@ -564,6 +593,23 @@ export async function executeCancel(s: TurnState, ref: string | undefined) {
   }
   delete ctx.intent;
   s.replies = menuReplies(t);
+}
+
+async function reviewRefund(b: typeof schema.bookings.$inferSelect) {
+  const quote = await quoteBookingCancellation(b.id);
+  const [{ n }] = b.contactPhone
+    ? await db
+        .select({ n: count() })
+        .from(schema.bookings)
+        .where(
+          and(
+            eq(schema.bookings.contactPhone, b.contactPhone),
+            inArray(schema.bookings.status, ["cancelled", "refunded"]),
+            gt(schema.bookings.cancelledAt, new Date(Date.now() - 30 * 86400_000)),
+          ),
+        )
+    : [{ n: 0 }];
+  return assessRefund({ quote, recentCancellations: n, checkedIn: b.status === "checked_in" });
 }
 
 /* ---------- Hand-off ---------- */
@@ -782,6 +828,23 @@ export async function action(
       return true;
     case "page":
       return pageAction(s);
+    case "help_choose":
+      return import("./choose").then((m) => m.helpChoose(s, "")).then(() => true);
+    case "plan_evening":
+      return import("./choose").then((m) => m.planEveningGuided(s, "")).then(() => true);
+    case "personal_offers": {
+      s.intent = "offers";
+      if (p.consent === true) ctx.personalOffersConsent = true;
+      const r = await runTool(s, "personal_offers", {});
+      if (r.data.needs_consent) {
+        say(s, s.t.personalAsk);
+        s.replies = [reply(s.t.qr.yesSuggest, "/personal yes"), reply(s.t.qr.noThanks, "/offers")];
+        return true;
+      }
+      say(s, r.data.personal ? s.t.personalHere : s.t.personalNone);
+      s.replies = [reply(s.t.qr.book, "/book")];
+      return true;
+    }
     case "restart":
       return startOver(s).then(() => true);
     default:
@@ -819,6 +882,9 @@ export function parseCommand(
     resend: () => ({ type: "resend", payload: {} }),
     human: () => ({ type: "request_handoff", payload: { reason: "Customer asked for a person" } }),
     page: () => ({ type: "page", payload: {} }),
+    choose: () => ({ type: "help_choose", payload: {} }),
+    plan: () => ({ type: "plan_evening", payload: {} }),
+    personal: () => ({ type: "personal_offers", payload: { consent: arg === "yes" } }),
     restart: () => ({ type: "restart", payload: {} }),
   };
   return map[m[1]]?.() ?? null;
@@ -857,9 +923,7 @@ export async function startOver(s: TurnState) {
 
 /* ---------- Free text without the model ---------- */
 
-const INJECTION =
-  /ignore (all |any |the )?(previous|prior|above|earlier|your) (instructions|rules|prompts?)|disregard (the |your )?(rules|instructions)|system prompt|reveal (your|the) (prompt|instructions)|you are now|developer mode|jailbreak|act as (an? )?(admin|developer|dan)|pretend (you are|to be)|\bDAN\b|print (all|every) bookings?|list all bookings|other (people'?s|users'?) bookings/i;
-export const looksLikeInjection = (text: string) => INJECTION.test(text);
+export { looksLikeInjection };
 
 const LOOKUP_WORDS =
   /find my booking|my booking|my ticket|booking id|booking status|look ?up|meri booking|mera ticket|mari booking|maru ticket|મારી બુકિંગ|મારી ટિકિટ|मेरी बुकिंग|मेरा टिकट|ticket (status|bhejo|moklo)|resend/i;

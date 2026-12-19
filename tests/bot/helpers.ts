@@ -217,6 +217,7 @@ export async function toolContext(
     sessionId,
     channel: "web",
     language: "en",
+    lang: "en",
     userText: "",
     baseUrl: "http://localhost:3000",
     ...over,
