@@ -84,10 +84,10 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/admin">["
         eyebrow={`${cinemaName} · ${fmtIST(r.from, "d MMM")} – ${fmtIST(fromIST(r.toKey), "d MMM yyyy")}`}
         title={
           <>
-            The house <em className="italic">report</em>
+            The house report
           </>
         }
-        description="Takings, seats, films and the assistant, in one reel. Times are IST; money is net of refunds unless it says gross."
+        description="Takings, seats, films and the assistant, in one place. Times are IST; money is net of refunds unless it says gross."
         actions={
           <>
             <LiveStamp generatedAt={d.generatedAt} />
@@ -177,7 +177,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/admin">["
           actions={
             <nav
               aria-label="Occupancy window"
-              className="border-rule-strong flex border font-mono text-[11px] tracking-[0.06em] uppercase"
+              className="border-rule-strong flex border text-[12.5px] font-medium"
             >
               {[
                 ["next", "Next 7D"],
@@ -333,7 +333,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/admin">["
         <div>
           <p className="micro text-ink-3">Second half</p>
           <h2 className="font-display mt-2 text-[2.25rem] leading-none md:text-[2.75rem]">
-            The <em className="italic">assistant</em>
+            The assistant
           </h2>
         </div>
         <p className="text-ink-2 max-w-md text-[14px]">
@@ -474,17 +474,10 @@ function Reel({
 }) {
   return (
     <section aria-labelledby={`reel-${n}`} className="min-w-0">
-      <header className="border-ink mb-5 flex flex-wrap items-end justify-between gap-3 border-b pb-3">
+      <header className="border-rule mb-5 flex flex-wrap items-end justify-between gap-3 border-b pb-3">
         <div className="flex min-w-0 items-baseline gap-3">
-          <span
-            className={cx(
-              "font-mono text-[11px] tracking-[0.08em]",
-              tone === "exit" ? "text-exit" : "text-ink-3",
-            )}
-          >
-            R{n}
-          </span>
-          <h2 id={`reel-${n}`} className="font-display text-[26px] leading-none">
+          {tone === "exit" ? <span className="bg-exit size-2 self-center rounded-full" /> : null}
+          <h2 id={`reel-${n}`} className="text-[22px] leading-none font-semibold tracking-[-0.01em]">
             {title}
           </h2>
           {meta && <span className="micro text-ink-3 hidden truncate sm:inline">{meta}</span>}

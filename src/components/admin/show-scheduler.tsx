@@ -931,7 +931,7 @@ function BulkForm({ films, screens, date, onDone }: Props & { onDone: () => void
                 {s.name}
                 <span
                   className={cx(
-                    "font-mono text-[10px] uppercase",
+                    "text-[11.5px] font-medium",
                     on ? "text-paper/70" : "text-ink-3",
                   )}
                 >
@@ -1084,7 +1084,7 @@ function BulkPreview({ rows, past }: { rows: BulkPreviewRow[]; past: number }) {
         <table className="w-full border-collapse text-[12px]">
           <thead>
             <tr>
-              <th className="bg-paper text-ink-3 sticky left-0 px-3 py-2 text-left font-mono text-[10px] font-normal uppercase">
+              <th className="bg-paper text-ink-3 sticky left-0 px-3 py-2 text-left text-[11.5px] font-medium font-normal">
                 Day
               </th>
               {cols.map((c) => {

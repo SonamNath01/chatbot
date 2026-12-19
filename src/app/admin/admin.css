@@ -1,0 +1,11 @@
+.ivl-admin .font-display {
+  font-weight: 700;
+  font-stretch: 110%;
+  letter-spacing: -0.025em;
+}
+
+.ivl-admin h1.font-display {
+  font-weight: 800;
+  font-stretch: 125%;
+  letter-spacing: -0.035em;
+}
