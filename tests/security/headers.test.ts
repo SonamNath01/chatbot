@@ -16,8 +16,11 @@ describe("security headers", () => {
       "object-src 'none'",
       "base-uri 'self'",
       "https://*.razorpay.com",
+      "img-src 'self' data: blob: https://*.razorpay.com https://image.tmdb.org",
+      "frame-src https://*.razorpay.com https://www.youtube-nocookie.com",
     ])
       expect(csp).toContain(d);
+    expect(csp).not.toMatch(/script-src[^;]*(tmdb|youtube)/);
     expect(config.poweredByHeader).toBe(false);
   });
 });
