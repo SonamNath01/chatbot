@@ -57,6 +57,7 @@ const bot = {
   notPaying: "No problem. Your seats stay held for a few minutes if you change your mind.",
   offerApplied: "{code} applied. New total {total}.",
   offerFailed: "That code doesn't work for this order. {reason}",
+  offerSaved: "{code} saved. I'll apply it at checkout.",
   foodAdded: "Added {item}. New total {total}.",
   needSeatsFirst: "Let's pick your seats first, then I'll take you to payment.",
   tooManyLookups: "Too many tries for this chat. The box office can help you find it.",

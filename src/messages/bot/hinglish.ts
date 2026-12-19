@@ -59,6 +59,7 @@ const bot: BotMessages = {
   notPaying: "Koi baat nahi. Mann badle toh seats kuch minute aur hold rahengi.",
   offerApplied: "{code} lag gaya. Naya total {total}.",
   offerFailed: "Yeh code is order pe nahi chalega. {reason}",
+  offerSaved: "{code} save kar liya. Checkout pe laga dunga.",
   foodAdded: "{item} add kar diya. Naya total {total}.",
   needSeatsFirst: "Pehle seats chun lete hain, phir payment pe chalte hain.",
   tooManyLookups:

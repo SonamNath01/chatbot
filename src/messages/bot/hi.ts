@@ -55,6 +55,7 @@ const bot: BotMessages = {
   notPaying: "कोई बात नहीं। मन बदले तो सीटें कुछ मिनट और होल्ड रहेंगी।",
   offerApplied: "{code} लग गया। नया टोटल {total}।",
   offerFailed: "यह कोड इस ऑर्डर पर नहीं चलेगा। {reason}",
+  offerSaved: "{code} सेव कर लिया। चेकआउट पर लगा दूँगा।",
   foodAdded: "{item} जोड़ दिया। नया टोटल {total}।",
   needSeatsFirst: "पहले सीटें चुन लेते हैं, फिर पेमेंट पर चलेंगे।",
   tooManyLookups: "इस चैट में बहुत बार कोशिश हो गई। बॉक्स ऑफिस आपकी बुकिंग ढूँढने में मदद करेगा।",

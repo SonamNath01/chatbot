@@ -38,6 +38,8 @@ import type { ToolContext, ToolResult } from "./types";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CATEGORIES = ["classic", "prime", "recliner", "wheelchair", "companion"] as const;
 const FORMATS = ["2d", "3d", "vistara", "rumble", "laser"] as const;
+const labelsOf = (seats: { label: string }[]) =>
+  seats.map((s) => s.label).sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
 const rupees = (paise: number) => `₹${Math.round(paise / 100).toLocaleString("en-IN")}`;
 
 export class ToolError extends Error {}
@@ -138,23 +140,25 @@ export function groupShowtimes(
   cinemas: Cinema[],
   film: CardFilm | null,
   locale: "en" | "hi" | "gu",
+  films: Film[] = [],
 ): ChatCard {
   const byId = new Map(cinemas.map((c) => [c.id, c]));
-  const groups = new Map<
-    string,
-    {
-      cinema: ReturnType<typeof toCardCinema>;
-      date: string;
-      shows: ReturnType<typeof toCardShow>[];
-    }
-  >();
+  const filmById = new Map(films.map((f) => [f.id, f]));
+  type Group = Extract<ChatCard, { kind: "showtimes" }>["groups"][number];
+  const groups = new Map<string, Group>();
   for (const s of shows) {
     const c = byId.get(s.cinemaId);
     if (!c) continue;
-    const key = `${c.id}|${s.dateKey}`;
+    const key = `${film ? "" : s.filmId}|${c.id}|${s.dateKey}`;
     if (!groups.has(key)) {
       if (groups.size >= 5) continue;
-      groups.set(key, { cinema: toCardCinema(c, locale), date: s.dateKey, shows: [] });
+      const f = film ? null : filmById.get(s.filmId);
+      groups.set(key, {
+        cinema: toCardCinema(c, locale),
+        date: s.dateKey,
+        shows: [],
+        ...(f ? { film: toCardFilm(f) } : {}),
+      });
     }
     const g = groups.get(key)!;
     if (g.shows.length < 8) g.shows.push(toCardShow(s, c.name));
@@ -437,7 +441,13 @@ export const TOOLS = {
           total: shows.length,
         },
         cards: [
-          groupShowtimes(shows, cinemas, film ? toCardFilm(film) : null, localeOf(tc.language)),
+          groupShowtimes(
+            shows,
+            cinemas,
+            film ? toCardFilm(film) : null,
+            localeOf(tc.language),
+            films,
+          ),
         ],
       };
     },
@@ -454,12 +464,7 @@ export const TOOLS = {
       const count = tc.ctx.count ?? 2;
       const best = suggestBestSeats(map, count, { category: tc.ctx.category });
       tc.ctx.suggestedSeatIds = best.map((s) => s.id);
-      const card = await seatMapCard(
-        tc,
-        show_id,
-        best.map((s) => s.label),
-        count,
-      );
+      const card = await seatMapCard(tc, show_id, labelsOf(best), count);
       return {
         data: {
           screen: map.screen.name,
@@ -469,7 +474,7 @@ export const TOOLS = {
             free: c.available,
           })),
           held_by_you: map.seats.filter((s) => s.mine).map((s) => s.label),
-          suggested: best.map((s) => s.label),
+          suggested: labelsOf(best),
         },
         cards: card ? [card] : [],
       };
@@ -493,16 +498,11 @@ export const TOOLS = {
         category,
         suggestedSeatIds: best.map((s) => s.id),
       });
-      const card = await seatMapCard(
-        tc,
-        show_id,
-        best.map((s) => s.label),
-        count,
-      );
+      const card = await seatMapCard(tc, show_id, labelsOf(best), count);
       return {
         data: best.length
           ? {
-              seats: best.map((s) => s.label),
+              seats: labelsOf(best),
               category: best[0].category,
               price_each: rupees(best[0].pricePaise),
               total: rupees(best.reduce((n, s) => n + s.pricePaise, 0)),
@@ -538,18 +538,13 @@ export const TOOLS = {
         const fresh = await getSeatMap(show_id, tc.sessionId);
         const best = suggestBestSeats(fresh, ids.length, { category: picked[0]!.category });
         tc.ctx.suggestedSeatIds = best.map((s) => s.id);
-        const card = await seatMapCard(
-          tc,
-          show_id,
-          best.map((s) => s.label),
-          ids.length,
-        );
+        const card = await seatMapCard(tc, show_id, labelsOf(best), ids.length);
         return {
           data: {
             ok: false,
             error: r.code,
             unavailable: r.unavailable,
-            alternative: best.map((s) => s.label),
+            alternative: labelsOf(best),
           },
           cards: card ? [card] : [],
         };
@@ -777,7 +772,7 @@ export const TOOLS = {
       "Bring in box-office staff. Use when the user asks for a person, disputes a refund, or you cannot help.",
     schema: z.object({
       reason: z.string().trim().min(2).max(200),
-      kind: z.enum(["user_request", "refund_dispute", "unsure"]).optional(),
+      kind: z.enum(["user_request", "refund_dispute", "unsure", "payment_failed"]).optional(),
     }),
     async run({ reason, kind }, tc) {
       const r = await requestHandoff(tc.conv.id, {
@@ -831,7 +826,8 @@ export type ToolName = keyof typeof TOOLS;
 
 export const toolDeclarations = () =>
   Object.entries(TOOLS).map(([name, t]) => {
-    const { $schema: _s, ...parameters } = z.toJSONSchema(t.schema) as Record<string, unknown>;
+    const parameters = z.toJSONSchema(t.schema) as Record<string, unknown>;
+    delete parameters.$schema;
     return { name, description: t.description, parameters };
   });
 

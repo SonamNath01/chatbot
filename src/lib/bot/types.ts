@@ -42,6 +42,7 @@ export interface BotContext {
   showId?: string;
   count?: number;
   category?: SeatCategory;
+  sort?: "price";
   suggestedSeatIds?: string[];
   heldSeatIds?: string[];
   fnb?: { itemId: string; qty: number }[];
@@ -63,6 +64,8 @@ export interface BotContext {
   page?: PageContext;
   simulated?: boolean;
   handoffPending?: boolean;
+  aiDownNoticed?: boolean;
+  summaryUpTo?: string;
   greeted?: boolean;
 }
 
