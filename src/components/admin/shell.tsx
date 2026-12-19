@@ -164,7 +164,7 @@ export function AdminShell({ nav, staff, children }: Props) {
 function Wordmark() {
   return (
     <Link href="/admin" className="flex items-baseline gap-2" aria-label="Interval admin home">
-      <span className="font-display text-[26px] leading-none italic">Interval</span>
+      <span className="font-display text-[24px] leading-none font-bold tracking-[-0.03em]">Interval</span>
       <span className="micro text-exit">Admin</span>
     </Link>
   );

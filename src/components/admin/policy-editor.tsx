@@ -247,7 +247,7 @@ export function PolicyEditor({
         </Panel>
 
         <Panel title="As guests read it" meta="Site, assistant and e-ticket">
-          <blockquote className="font-display text-[26px] leading-[1.2] md:text-[30px]">
+          <blockquote className="text-[20px] leading-[1.45] font-medium text-balance md:text-[22px]">
             {describePolicy(draft)}
           </blockquote>
           {canWrite && (
@@ -341,12 +341,12 @@ function Timeline({
           patternUnits="userSpaceOnUse"
           patternTransform="rotate(45)"
         >
-          <path d="M0 0v6" stroke="#CFCCC4" strokeWidth="1.2" />
+          <path d="M0 0v6" stroke="rgba(244,241,234,0.22)" strokeWidth="1.2" />
         </pattern>
       </defs>
       {[0, 50, 100].map((p) => (
         <g key={p}>
-          <line x1={PAD.l} x2={PAD.l + PW} y1={y(p)} y2={y(p)} stroke="#E4E2DC" />
+          <line x1={PAD.l} x2={PAD.l + PW} y1={y(p)} y2={y(p)} stroke="rgba(244,241,234,0.09)" />
           <text x={PAD.l + PW + 8} y={y(p) + 4} className="fill-ink-3 font-mono text-[10px]">
             {p}%
           </text>
@@ -364,7 +364,7 @@ function Timeline({
           <path
             d={`M${x(z.upper)} ${y(z.refundPercent)}H${x(z.minHoursBefore)}V${y(zones[i + 1]?.refundPercent ?? 0)}`}
             fill="none"
-            stroke="#111110"
+            stroke="#F4F1EA"
             strokeWidth="1.5"
             className="transition-all duration-300"
           />
@@ -396,7 +396,7 @@ function Timeline({
           CLOSED
         </text>
       )}
-      <line x1={x(0)} x2={x(0)} y1={PAD.t - 14} y2={PAD.t + PH} stroke="#C8231B" strokeWidth="2" />
+      <line x1={x(0)} x2={x(0)} y1={PAD.t - 14} y2={PAD.t + PH} stroke="#F3B65B" strokeWidth="2" />
       <text
         x={x(0)}
         y={PAD.t - 18}
@@ -405,10 +405,10 @@ function Timeline({
       >
         SHOW
       </text>
-      <line x1={PAD.l} x2={PAD.l + PW} y1={PAD.t + PH} y2={PAD.t + PH} stroke="#111110" />
+      <line x1={PAD.l} x2={PAD.l + PW} y1={PAD.t + PH} y2={PAD.t + PH} stroke="#F4F1EA" />
       {ticks.map((h) => (
         <g key={h}>
-          <line x1={x(h)} x2={x(h)} y1={PAD.t + PH} y2={PAD.t + PH + 5} stroke="#111110" />
+          <line x1={x(h)} x2={x(h)} y1={PAD.t + PH} y2={PAD.t + PH + 5} stroke="#F4F1EA" />
           <text
             x={x(h)}
             y={PAD.t + PH + 18}
@@ -426,8 +426,8 @@ function Timeline({
         className="cursor-ew-resize"
         style={{ transform: `translateX(${x(probe)}px)`, transition: "transform 80ms linear" }}
       >
-        <line x1={0} x2={0} y1={PAD.t - 4} y2={PAD.t + PH} stroke="#111110" strokeDasharray="3 3" />
-        <circle cx={0} cy={PAD.t - 4} r={6} fill="#111110" />
+        <line x1={0} x2={0} y1={PAD.t - 4} y2={PAD.t + PH} stroke="#F4F1EA" strokeDasharray="3 3" />
+        <circle cx={0} cy={PAD.t - 4} r={6} fill="#F4F1EA" />
         <rect x={-14} y={PAD.t} width={28} height={PH} fill="transparent" />
       </g>
     </svg>

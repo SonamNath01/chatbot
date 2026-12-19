@@ -4,8 +4,8 @@ const STROKE: Record<string, string> = {
   classic: "#9C988F",
   prime: "#E2B65C",
   recliner: "#D88A7E",
-  wheelchair: "#1E7A46",
-  companion: "#1E7A46",
+  wheelchair: "#A6D3A0",
+  companion: "#A6D3A0",
 };
 
 /** A tiny, faithful print of a screen's seat plan for lists and cards. */

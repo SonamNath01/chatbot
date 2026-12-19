@@ -1,9 +1,19 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ComponentType } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ComponentType,
+} from "react";
 import type { Locale } from "@/lib/i18n/config";
 import type { ChatMessages } from "@/messages/chat";
-import { StubIcon } from "./icons";
+import { AskBar, isBookingPath } from "./ask-bar";
+import "./chat.css";
+
+const noop = () => () => {};
 
 type AppProps = { locale: Locale; t: ChatMessages; startOpen: boolean; pendingAsk: string | null };
 
@@ -17,6 +27,11 @@ export function ChatLoader({ locale, t }: { locale: Locale; t: ChatMessages }) {
   const [pendingAsk, setPendingAsk] = useState<string | null>(null);
   const loading = useRef(false);
   const wantOpen = useRef(false);
+  const corner = useSyncExternalStore(
+    noop,
+    () => isBookingPath(location.pathname),
+    () => false,
+  );
 
   const load = useCallback(() => {
     if (loading.current) return;
@@ -32,8 +47,13 @@ export function ChatLoader({ locale, t }: { locale: Locale; t: ChatMessages }) {
       load();
       return;
     }
-    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
-    const kick = () => (w.requestIdleCallback ? w.requestIdleCallback(load, { timeout: 4000 }) : setTimeout(load, 2500));
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number;
+    };
+    const kick = () =>
+      w.requestIdleCallback
+        ? w.requestIdleCallback(load, { timeout: 4000 })
+        : setTimeout(load, 2500);
     if (document.readyState === "complete") kick();
     else window.addEventListener("load", kick, { once: true });
     const early = (e: Event) => {
@@ -52,22 +72,14 @@ export function ChatLoader({ locale, t }: { locale: Locale; t: ChatMessages }) {
 
   if (App) return <App locale={locale} t={t} startOpen={startOpen} pendingAsk={pendingAsk} />;
   return (
-    <button
-      type="button"
-      aria-label={t.launcher}
-      aria-haspopup="dialog"
-      onPointerEnter={load}
-      onFocus={load}
-      onClick={() => {
+    <AskBar
+      t={t}
+      corner={corner}
+      onIntent={load}
+      onOpen={() => {
         wantOpen.current = true;
-        if (App) setStartOpen(true);
         load();
       }}
-      className="fixed right-5 bottom-5 z-[60] grid h-[60px] w-[60px] place-items-center rounded-full bg-ink text-paper shadow-float sm:right-6 sm:bottom-6"
-      data-chat-launcher
-    >
-      <StubIcon />
-      <span className="absolute top-[13px] right-[13px] h-2 w-2 rounded-full border-2 border-ink bg-exit" aria-hidden />
-    </button>
+    />
   );
 }

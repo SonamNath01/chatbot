@@ -14,7 +14,7 @@ export default function WhatsAppSimulatorPage() {
         eyebrow="Assistant"
         title={
           <>
-            WhatsApp <em className="italic">simulator</em>
+            WhatsApp simulator
           </>
         }
         description="A test number talks to the real webhook pipeline and the same bot brain. Replies are captured here as exact Cloud API payloads, never sent to Meta."

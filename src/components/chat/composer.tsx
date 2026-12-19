@@ -2,12 +2,19 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
-import { canRecognise, canRecord, startRecording, transcribe, VoiceServiceUnavailable, type Recording } from "@/lib/voice/client";
+import {
+  canRecognise,
+  canRecord,
+  startRecording,
+  transcribe,
+  VoiceServiceUnavailable,
+  type Recording,
+} from "@/lib/voice/client";
 import { guessLanguage } from "@/lib/voice/text";
 import type { Language } from "@/lib/types";
 import { useChatCtx } from "./context";
 import { mmss } from "./format";
-import { MicIcon, SendIcon, StopIcon } from "./icons";
+import { MicIcon, StopIcon, UpIcon } from "./icons";
 
 export interface ComposerHandle {
   focus(): void;
@@ -15,9 +22,17 @@ export interface ComposerHandle {
 }
 
 const track = (name: string, props?: Record<string, string | number | boolean>) =>
-  fetch("/api/track", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name, props }), keepalive: true }).catch(() => {});
+  fetch("/api/track", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ name, props }),
+    keepalive: true,
+  }).catch(() => {});
 
-export const Composer = forwardRef<ComposerHandle, { voiceEnabled: boolean; onVoiceUsed: (lang: Language) => void }>(function Composer({ voiceEnabled, onVoiceUsed }, ref) {
+export const Composer = forwardRef<
+  ComposerHandle,
+  { voiceEnabled: boolean; onVoiceUsed: (lang: Language) => void }
+>(function Composer({ voiceEnabled, onVoiceUsed }, ref) {
   const { t, chat, locale, reduced } = useChatCtx();
   const [text, setText] = useState("");
   const [viaVoice, setViaVoice] = useState(false);
@@ -30,7 +45,10 @@ export const Composer = forwardRef<ComposerHandle, { voiceEnabled: boolean; onVo
   const started = useRef(0);
   const micSupported = voiceEnabled && (canRecord() || canRecognise());
 
-  useImperativeHandle(ref, () => ({ focus: () => area.current?.focus(), setText: (v) => setText(v) }));
+  useImperativeHandle(ref, () => ({
+    focus: () => area.current?.focus(),
+    setText: (v) => setText(v),
+  }));
 
   useEffect(() => {
     const el = area.current;
@@ -64,8 +82,10 @@ export const Composer = forwardRef<ComposerHandle, { voiceEnabled: boolean; onVo
         for (let i = 0; i < n; i++) {
           const v = Math.max(0.06, levels[i]);
           const bh = v * (h - 4);
-          ctx.fillStyle = i > n - 4 ? "#C8231B" : "#111110";
-          ctx.fillRect(i * bw + bw * 0.25, (h - bh) / 2, bw * 0.5, bh);
+          ctx.fillStyle = i > n - 4 ? "#ff8f6e" : "rgba(244,241,234,0.85)";
+          ctx.beginPath();
+          ctx.roundRect(i * bw + bw * 0.2, (h - bh) / 2, bw * 0.6, bh, bw * 0.3);
+          ctx.fill();
         }
       }
       raf = requestAnimationFrame(draw);
@@ -125,85 +145,101 @@ export const Composer = forwardRef<ComposerHandle, { voiceEnabled: boolean; onVo
   };
 
   return (
-    <div className="border-t border-rule bg-paper px-3 pt-2.5 pb-3">
+    <div className="c-composer">
       <AnimatePresence>
         {micError ? (
-          <motion.p initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="mb-2 text-[12px] text-exit" role="alert">
+          <motion.p
+            key="err"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            className="c-hint"
+            role="alert"
+          >
             {micError}
           </motion.p>
         ) : viaVoice && text ? (
-          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="micro mb-1.5 text-ink-3">
-            ● {t.editTranscript}
+          <motion.p
+            key="hint"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            className="c-hint"
+          >
+            <MicIcon />
+            {t.editTranscript}
           </motion.p>
         ) : null}
       </AnimatePresence>
       <form
-        className="flex items-end gap-2"
+        className="c-compose"
+        data-rec={mode === "recording" ? "" : undefined}
         onSubmit={(e) => {
           e.preventDefault();
           submit();
         }}
       >
-        <div className="relative min-h-11 flex-1 rounded-xs border border-rule-strong bg-paper transition-colors focus-within:border-ink">
-          {mode === "type" ? (
-            <textarea
-              ref={area}
-              rows={1}
-              value={text}
-              maxLength={1000}
-              onChange={(e) => setText(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                  e.preventDefault();
-                  submit();
-                }
-              }}
-              placeholder={t.placeholder}
-              aria-label={t.placeholder}
-              className="block max-h-[120px] min-h-11 w-full resize-none bg-transparent px-3 py-[11px] text-[15px] leading-[1.4] text-ink outline-none placeholder:text-ink-3"
-            />
-          ) : (
-            <div className="flex h-11 items-center gap-3 px-3" role="status" aria-live="polite">
-              {mode === "recording" ? (
-                <>
-                  <span className="relative flex h-2.5 w-2.5 shrink-0">
-                    {!reduced ? <motion.span className="absolute inset-0 rounded-full bg-exit" animate={{ scale: [1, 2], opacity: [0.5, 0] }} transition={{ repeat: Infinity, duration: 1.1 }} /> : null}
-                    <span className="relative h-2.5 w-2.5 rounded-full bg-exit" />
-                  </span>
-                  <canvas ref={canvas} className="h-7 min-w-0 flex-1" aria-hidden />
-                  <span className="font-mono text-[12px] tabular text-ink-2">{mmss(elapsed)}</span>
-                  <span className="sr-only">{t.listening}</span>
-                </>
-              ) : (
-                <span className="micro flex items-center gap-2 text-ink-3">
-                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-ink" />
-                  {t.transcribing}
+        {mode === "type" ? (
+          <textarea
+            ref={area}
+            rows={1}
+            value={text}
+            maxLength={1000}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                submit();
+              }
+            }}
+            placeholder={t.placeholder}
+            aria-label={t.placeholder}
+          />
+        ) : (
+          <div className="c-rec" role="status" aria-live="polite">
+            {mode === "recording" ? (
+              <>
+                <span className="dot" aria-hidden />
+                <canvas ref={canvas} aria-hidden />
+                <time>{mmss(elapsed)}</time>
+                <span className="sr-only">{t.listening}</span>
+              </>
+            ) : (
+              <span className="writing">
+                <span className="c-typing" style={{ marginTop: 0 }} aria-hidden>
+                  <i />
+                  <i />
+                  <i />
                 </span>
-              )}
-            </div>
-          )}
-        </div>
+                {t.transcribing}
+              </span>
+            )}
+          </div>
+        )}
         {micSupported ? (
-          <motion.button
+          <button
             type="button"
-            whileTap={{ scale: 0.92 }}
-            onClick={() => (mode === "recording" ? stopRecording() : mode === "type" ? startMic() : undefined)}
+            className="c-ib"
+            onClick={() =>
+              mode === "recording" ? stopRecording() : mode === "type" ? startMic() : undefined
+            }
             disabled={mode === "transcribing" || chat.busy}
             aria-label={mode === "recording" ? t.micStop : t.mic}
             aria-pressed={mode === "recording"}
-            className={`grid h-11 w-11 shrink-0 place-items-center rounded-xs border transition-colors disabled:opacity-45 ${mode === "recording" ? "border-exit bg-exit text-white" : "border-rule-strong text-ink hover:border-ink"}`}
           >
             {mode === "recording" ? <StopIcon /> : <MicIcon />}
-          </motion.button>
+          </button>
         ) : null}
         <motion.button
           type="submit"
-          whileTap={{ scale: 0.92 }}
+          className="c-send"
+          initial={false}
+          animate={reduced ? undefined : { scale: text.trim() && mode === "type" ? 1 : 0.92 }}
+          transition={{ type: "spring", stiffness: 500, damping: 22 }}
           disabled={!text.trim() || chat.busy || mode !== "type"}
           aria-label={t.send}
-          className="grid h-11 w-11 shrink-0 place-items-center rounded-xs bg-ink text-paper transition-colors hover:bg-ink-2 disabled:bg-paper-3 disabled:text-ink-3"
         >
-          <SendIcon />
+          <UpIcon />
         </motion.button>
       </form>
     </div>
