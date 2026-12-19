@@ -57,7 +57,7 @@ export const CINEMAS = [
   {
     slug: "ahmedabad-sindhu-bhavan",
     city: "ahmedabad",
-    name: "Interval Sindhu Bhavan",
+    name: "Max Cinema Sindhu Bhavan",
     shortCode: "AMD",
     address: "Plot 14, Sindhu Bhavan Marg, Bodakdev, Ahmedabad 380054",
     lat: "23.0396",
@@ -73,7 +73,7 @@ export const CINEMAS = [
   {
     slug: "surat-vesu",
     city: "surat",
-    name: "Interval Vesu",
+    name: "Max Cinema Vesu",
     shortCode: "SRT",
     address: "Third floor, Vesu Main Road, near VIP Circle, Surat 395007",
     lat: "21.1418",
@@ -89,7 +89,7 @@ export const CINEMAS = [
   {
     slug: "vadodara-alkapuri",
     city: "vadodara",
-    name: "Interval Alkapuri",
+    name: "Max Cinema Alkapuri",
     shortCode: "VAD",
     address: "R.C. Dutt Road, Alkapuri, Vadodara 390007",
     lat: "22.3106",
@@ -105,7 +105,7 @@ export const CINEMAS = [
   {
     slug: "rajkot-race-course",
     city: "rajkot",
-    name: "Interval Race Course",
+    name: "Max Cinema Race Course",
     shortCode: "RJT",
     address: "Ring Road, opposite Race Course Garden, Rajkot 360001",
     lat: "22.2994",
@@ -199,7 +199,7 @@ export const OFFERS: {
     code: "FIRSTSHOW",
     kind: "promo",
     title: { en: "₹150 off your first booking", hi: "पहली बुकिंग पर ₹150 की छूट", gu: "પહેલી બુકિંગ પર ₹150ની છૂટ" },
-    description: { en: "New to Interval? Take ₹150 off when you book 2 or more tickets.", hi: "Interval पर नए हैं? 2 या ज़्यादा टिकट पर ₹150 की छूट।", gu: "Interval પર નવા છો? 2 કે વધુ ટિકિટ પર ₹150ની છૂટ." },
+    description: { en: "New to Max Cinema? Take ₹150 off when you book 2 or more tickets.", hi: "मैक्स सिनेमा पर नए हैं? 2 या ज़्यादा टिकट पर ₹150 की छूट।", gu: "મેક્સ સિનેમા પર નવા છો? 2 કે વધુ ટિકિટ પર ₹150ની છૂટ." },
     benefit: { type: "flat", amountPaise: 15000, appliesTo: "total" },
     eligibility: { minTickets: 2, newCustomersOnly: true },
     perUserLimit: 1,
