@@ -17,6 +17,7 @@ interface Booking {
   count: number;
   name: string | null;
   checkedInAt: string | null;
+  express?: boolean;
 }
 interface Result {
   result: "admitted" | "already" | "refused";
@@ -408,7 +409,12 @@ function ResultCard({ r, still, onClose }: { r: Result; still: boolean; onClose:
             <span className="ml-3 font-mono text-[0.8em] tabular-nums">{b.count}</span>
           ) : null}
         </span>
-        {b && <span className="micro opacity-80">{b.code}</span>}
+        {b && (
+          <span className="micro opacity-80">
+            {b.express && r.result === "admitted" ? "Express lane · " : ""}
+            {b.code}
+          </span>
+        )}
       </span>
       {b && r.result !== "refused" && (
         <span className="font-mono text-[22px] leading-tight font-medium tracking-tight tabular-nums">

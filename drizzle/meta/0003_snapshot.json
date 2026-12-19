@@ -1,5 +1,5 @@
 {
-  "id": "f34b667c-0684-482c-88fb-c8e8752e387b",
+  "id": "0b58d047-9bb8-4a6d-b0b0-329e1524fc3e",
   "prevId": "e7145cb9-f754-43c8-9ab9-fb51a6c9d7b4",
   "version": "7",
   "dialect": "postgresql",
@@ -3996,8 +3996,8 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.alert_contacts": {
-      "name": "alert_contacts",
+    "public.booking_changes": {
+      "name": "booking_changes",
       "schema": "",
       "columns": {
         "id": {
@@ -4007,95 +4007,83 @@
           "notNull": true,
           "default": "gen_random_uuid()"
         },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "phone_enc": {
-          "name": "phone_enc",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "email_enc": {
-          "name": "email_enc",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "anomalies": {
-          "name": "anomalies",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        },
-        "daily_report": {
-          "name": "daily_report",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        },
-        "active": {
-          "name": "active",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.error_log": {
-      "name": "error_log",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
+        "booking_id": {
+          "name": "booking_id",
           "type": "uuid",
-          "primaryKey": true,
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "from_show_id": {
+          "name": "from_show_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "to_show_id": {
+          "name": "to_show_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "seats_out": {
+          "name": "seats_out",
+          "type": "jsonb",
+          "primaryKey": false,
           "notNull": true,
-          "default": "gen_random_uuid()"
+          "default": "'[]'::jsonb"
         },
-        "source": {
-          "name": "source",
-          "type": "text",
+        "seats_in": {
+          "name": "seats_in",
+          "type": "jsonb",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "default": "'[]'::jsonb"
         },
-        "route": {
-          "name": "route",
+        "fee_paise": {
+          "name": "fee_paise",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "charge_paise": {
+          "name": "charge_paise",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "refund_paise": {
+          "name": "refund_paise",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "provider_refund_id": {
+          "name": "provider_refund_id",
           "type": "text",
           "primaryKey": false,
           "notNull": false
         },
-        "message": {
-          "name": "message",
+        "refund_status": {
+          "name": "refund_status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'none'"
+        },
+        "initiated_by": {
+          "name": "initiated_by",
           "type": "text",
           "primaryKey": false,
           "notNull": true
-        },
-        "digest": {
-          "name": "digest",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
         },
         "created_at": {
           "name": "created_at",
@@ -4106,11 +4094,11 @@
         }
       },
       "indexes": {
-        "error_log_created": {
-          "name": "error_log_created",
+        "booking_changes_booking": {
+          "name": "booking_changes_booking",
           "columns": [
             {
-              "expression": "created_at",
+              "expression": "booking_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -4122,38 +4110,53 @@
           "with": {}
         }
       },
-      "foreignKeys": {},
+      "foreignKeys": {
+        "booking_changes_booking_id_bookings_id_fk": {
+          "name": "booking_changes_booking_id_bookings_id_fk",
+          "tableFrom": "booking_changes",
+          "tableTo": "bookings",
+          "columnsFrom": [
+            "booking_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.experiment_exposures": {
-      "name": "experiment_exposures",
+    "public.booking_extras": {
+      "name": "booking_extras",
       "schema": "",
       "columns": {
-        "experiment_id": {
-          "name": "experiment_id",
+        "booking_id": {
+          "name": "booking_id",
           "type": "uuid",
-          "primaryKey": false,
+          "primaryKey": true,
           "notNull": true
         },
-        "subject": {
-          "name": "subject",
+        "pay_mode": {
+          "name": "pay_mode",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "default": "'online'"
         },
-        "variant": {
-          "name": "variant",
+        "fnb_pickup": {
+          "name": "fnb_pickup",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
-        "converted_at": {
-          "name": "converted_at",
-          "type": "timestamp with time zone",
+        "business": {
+          "name": "business",
+          "type": "jsonb",
           "primaryKey": false,
           "notNull": false
         },
@@ -4167,12 +4170,12 @@
       },
       "indexes": {},
       "foreignKeys": {
-        "experiment_exposures_experiment_id_experiments_id_fk": {
-          "name": "experiment_exposures_experiment_id_experiments_id_fk",
-          "tableFrom": "experiment_exposures",
-          "tableTo": "experiments",
+        "booking_extras_booking_id_bookings_id_fk": {
+          "name": "booking_extras_booking_id_bookings_id_fk",
+          "tableFrom": "booking_extras",
+          "tableTo": "bookings",
           "columnsFrom": [
-            "experiment_id"
+            "booking_id"
           ],
           "columnsTo": [
             "id"
@@ -4181,22 +4184,14 @@
           "onUpdate": "no action"
         }
       },
-      "compositePrimaryKeys": {
-        "experiment_exposures_experiment_id_subject_pk": {
-          "name": "experiment_exposures_experiment_id_subject_pk",
-          "columns": [
-            "experiment_id",
-            "subject"
-          ]
-        }
-      },
+      "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.experiments": {
-      "name": "experiments",
+    "public.booking_orders": {
+      "name": "booking_orders",
       "schema": "",
       "columns": {
         "id": {
@@ -4206,9 +4201,9 @@
           "notNull": true,
           "default": "gen_random_uuid()"
         },
-        "name": {
-          "name": "name",
-          "type": "text",
+        "booking_id": {
+          "name": "booking_id",
+          "type": "uuid",
           "primaryKey": false,
           "notNull": true
         },
@@ -4218,9 +4213,27 @@
           "primaryKey": false,
           "notNull": true
         },
-        "variants": {
-          "name": "variants",
-          "type": "jsonb",
+        "provider": {
+          "name": "provider",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "provider_order_id": {
+          "name": "provider_order_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "provider_payment_id": {
+          "name": "provider_payment_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "amount_paise": {
+          "name": "amount_paise",
+          "type": "integer",
           "primaryKey": false,
           "notNull": true
         },
@@ -4229,76 +4242,26 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true,
-          "default": "'running'"
+          "default": "'created'"
         },
-        "winner": {
-          "name": "winner",
+        "label": {
+          "name": "label",
           "type": "text",
           "primaryKey": false,
           "notNull": false
         },
-        "created_by": {
-          "name": "created_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "ended_at": {
-          "name": "ended_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.ops_alerts": {
-      "name": "ops_alerts",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "kind": {
-          "name": "kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "title": {
-          "name": "title",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "body": {
-          "name": "body",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "delivered": {
-          "name": "delivered",
+        "payload": {
+          "name": "payload",
           "type": "jsonb",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
+        "paid_at": {
+          "name": "paid_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         },
         "created_at": {
           "name": "created_at",
@@ -4309,17 +4272,119 @@
         }
       },
       "indexes": {
-        "ops_alerts_kind_created": {
-          "name": "ops_alerts_kind_created",
+        "booking_orders_booking": {
+          "name": "booking_orders_booking",
           "columns": [
             {
-              "expression": "kind",
+              "expression": "booking_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "booking_orders_booking_id_bookings_id_fk": {
+          "name": "booking_orders_booking_id_bookings_id_fk",
+          "tableFrom": "booking_orders",
+          "tableTo": "bookings",
+          "columnsFrom": [
+            "booking_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "booking_orders_provider_order_id_unique": {
+          "name": "booking_orders_provider_order_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "provider_order_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.booking_otps": {
+      "name": "booking_otps",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "phone": {
+          "name": "phone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "session_id": {
+          "name": "session_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "code_hash": {
+          "name": "code_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "attempts": {
+          "name": "attempts",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "verified_at": {
+          "name": "verified_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "booking_otps_phone_session": {
+          "name": "booking_otps_phone_session",
+          "columns": [
+            {
+              "expression": "phone",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
             },
             {
-              "expression": "created_at",
+              "expression": "session_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -4338,33 +4403,90 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.policy_versions": {
-      "name": "policy_versions",
+    "public.sales_enquiries": {
+      "name": "sales_enquiries",
       "schema": "",
       "columns": {
-        "version": {
-          "name": "version",
-          "type": "serial",
+        "id": {
+          "name": "id",
+          "type": "uuid",
           "primaryKey": true,
-          "notNull": true
+          "notNull": true,
+          "default": "gen_random_uuid()"
         },
-        "policy": {
-          "name": "policy",
-          "type": "jsonb",
+        "ref": {
+          "name": "ref",
+          "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "note": {
-          "name": "note",
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cinema_id": {
+          "name": "cinema_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "phone": {
+          "name": "phone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "email": {
+          "name": "email",
           "type": "text",
           "primaryKey": false,
           "notNull": false
         },
-        "created_by": {
-          "name": "created_by",
+        "company": {
+          "name": "company",
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "gstin": {
+          "name": "gstin",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "date": {
+          "name": "date",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "guests": {
+          "name": "guests",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "message": {
+          "name": "message",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'new'"
         },
         "created_at": {
           "name": "created_at",
@@ -4374,64 +4496,35 @@
           "default": "now()"
         }
       },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.staff_two_step": {
-      "name": "staff_two_step",
-      "schema": "",
-      "columns": {
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "secret_enc": {
-          "name": "secret_enc",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "last_step": {
-          "name": "last_step",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "enabled_at": {
-          "name": "enabled_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
+      "indexes": {
+        "sales_enquiries_ref": {
+          "name": "sales_enquiries_ref",
+          "columns": [
+            {
+              "expression": "ref",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
-      "indexes": {},
       "foreignKeys": {
-        "staff_two_step_user_id_user_id_fk": {
-          "name": "staff_two_step_user_id_user_id_fk",
-          "tableFrom": "staff_two_step",
-          "tableTo": "user",
+        "sales_enquiries_cinema_id_cinemas_id_fk": {
+          "name": "sales_enquiries_cinema_id_cinemas_id_fk",
+          "tableFrom": "sales_enquiries",
+          "tableTo": "cinemas",
           "columnsFrom": [
-            "user_id"
+            "cinema_id"
           ],
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
+          "onDelete": "no action",
           "onUpdate": "no action"
         }
       },
@@ -4441,32 +4534,37 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.staff_two_step_sessions": {
-      "name": "staff_two_step_sessions",
+    "public.show_events": {
+      "name": "show_events",
       "schema": "",
       "columns": {
-        "session_id": {
-          "name": "session_id",
-          "type": "text",
+        "show_id": {
+          "name": "show_id",
+          "type": "uuid",
           "primaryKey": true,
           "notNull": true
         },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
+        "kind": {
+          "name": "kind",
+          "type": "text",
           "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
+          "notNull": true
+        },
+        "host": {
+          "name": "host",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},
       "foreignKeys": {
-        "staff_two_step_sessions_session_id_session_id_fk": {
-          "name": "staff_two_step_sessions_session_id_session_id_fk",
-          "tableFrom": "staff_two_step_sessions",
-          "tableTo": "session",
+        "show_events_show_id_shows_id_fk": {
+          "name": "show_events_show_id_shows_id_fk",
+          "tableFrom": "show_events",
+          "tableTo": "shows",
           "columnsFrom": [
-            "session_id"
+            "show_id"
           ],
           "columnsTo": [
             "id"

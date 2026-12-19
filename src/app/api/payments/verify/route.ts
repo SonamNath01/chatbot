@@ -1,11 +1,16 @@
 import { z } from "zod";
 import { fulfilPayment, markPaymentFailed } from "@/lib/booking/fulfil";
 import { verifyCheckoutSignature } from "@/lib/booking/gateway";
+import { isShareOrder } from "@/lib/booking/orders";
 import { signBookingAccess } from "@/lib/booking/tickets";
 import { HttpError, ok, parseJson, rateLimit, route } from "@/lib/http";
 
 const Body = z.union([
-  z.object({ razorpay_order_id: z.string(), razorpay_payment_id: z.string(), razorpay_signature: z.string() }),
+  z.object({
+    razorpay_order_id: z.string(),
+    razorpay_payment_id: z.string(),
+    razorpay_signature: z.string(),
+  }),
   z.object({ failed: z.literal(true), orderId: z.string(), reason: z.string().max(500) }),
 ]);
 
@@ -17,9 +22,20 @@ export const POST = route(async (req: Request) => {
     const p = await markPaymentFailed(body.orderId, body.reason);
     return ok({ status: "failed", attempts: p?.attempts ?? 0 });
   }
-  if (!verifyCheckoutSignature(body.razorpay_order_id, body.razorpay_payment_id, body.razorpay_signature))
+  if (
+    !verifyCheckoutSignature(
+      body.razorpay_order_id,
+      body.razorpay_payment_id,
+      body.razorpay_signature,
+    )
+  )
     throw new HttpError(400, "BAD_SIGNATURE", "We couldn't verify that payment.");
-  const r = await fulfilPayment({ orderId: body.razorpay_order_id, providerPaymentId: body.razorpay_payment_id });
-  if (r.status === "unknown_order") throw new HttpError(404, "UNKNOWN_ORDER", "We couldn't find that order.");
+  const r = await fulfilPayment({
+    orderId: body.razorpay_order_id,
+    providerPaymentId: body.razorpay_payment_id,
+  });
+  if (r.status === "unknown_order")
+    throw new HttpError(404, "UNKNOWN_ORDER", "We couldn't find that order.");
+  if (await isShareOrder(body.razorpay_order_id)) return ok({ status: r.status });
   return ok({ ...r, accessToken: signBookingAccess(r.bookingId) });
 });

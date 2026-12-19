@@ -16,10 +16,20 @@ export async function GET(req: Request) {
     signature: u.searchParams.get("razorpay_signature") ?? "",
   };
   const base = process.env.NEXT_PUBLIC_APP_URL ?? u.origin;
-  if (!verifyPaymentLinkSignature(p) || p.status !== "paid") return NextResponse.redirect(`${base}/bookings/lookup?payment=failed`);
-  const payment = await db.query.payments.findFirst({ where: eq(schema.payments.paymentLinkId, p.linkId) });
+  if (!verifyPaymentLinkSignature(p) || p.status !== "paid")
+    return NextResponse.redirect(`${base}/bookings/lookup?payment=failed`);
+  const payment = await db.query.payments.findFirst({
+    where: eq(schema.payments.paymentLinkId, p.linkId),
+  });
   if (!payment) return NextResponse.redirect(`${base}/bookings/lookup?payment=unknown`);
-  const r = await fulfilPayment({ orderId: payment.providerOrderId, providerPaymentId: p.paymentId, method: "payment_link" });
-  if (r.status === "unknown_order") return NextResponse.redirect(`${base}/bookings/lookup?payment=unknown`);
-  return NextResponse.redirect(`${base}/bookings/${r.bookingId}?t=${signBookingAccess(r.bookingId)}&from=whatsapp`);
+  const r = await fulfilPayment({
+    orderId: payment.providerOrderId,
+    providerPaymentId: p.paymentId,
+    method: "payment_link",
+  });
+  if (r.status === "unknown_order")
+    return NextResponse.redirect(`${base}/bookings/lookup?payment=unknown`);
+  return NextResponse.redirect(
+    `${base}/bookings/${r.bookingId}?t=${signBookingAccess(r.bookingId)}&from=whatsapp`,
+  );
 }

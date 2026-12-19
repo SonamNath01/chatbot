@@ -1,5 +1,6 @@
 import { expireStaleBookings } from "@/lib/booking/fulfil";
 import { releaseExpiredHolds } from "@/lib/booking/holds";
+import { bookingSweep } from "@/lib/booking/orders";
 import { safeEqual } from "@/lib/booking/tickets";
 import { pruneRateLimits } from "@/lib/http";
 
@@ -10,5 +11,6 @@ export async function GET(req: Request) {
   if (!authorised) return new Response("unauthorized", { status: 401 });
   const [holds, bookings] = await Promise.all([releaseExpiredHolds(), expireStaleBookings()]);
   await pruneRateLimits();
-  return Response.json({ releasedHolds: holds, expiredBookings: bookings, at: new Date().toISOString() });
+  const sweep = await bookingSweep();
+  return Response.json({ releasedHolds: holds, expiredBookings: bookings, ...sweep, at: new Date().toISOString() });
 }
