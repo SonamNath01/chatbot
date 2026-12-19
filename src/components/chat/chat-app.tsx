@@ -480,15 +480,17 @@ export default function ChatApp({
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="font-display truncate text-[21px] leading-none">{t.title}</p>
-                    <p className="micro text-ink-3 mt-1 flex items-center gap-1.5 truncate">
+                    <p className="micro text-ink-3 mt-1 flex items-center gap-1.5">
                       <span
-                        className={`h-1.5 w-1.5 rounded-full ${chat.status === "human" ? "bg-go" : chat.status === "waiting_human" ? "bg-caution" : "bg-exit"}`}
+                        className={`h-1.5 w-1.5 shrink-0 rounded-full ${chat.status === "human" ? "bg-go" : chat.status === "waiting_human" ? "bg-caution" : "bg-exit"}`}
                       />
-                      {chat.status === "human"
-                        ? t.staff
-                        : chat.status === "waiting_human"
-                          ? t.handoffWaiting
-                          : t.online}
+                      <span className="truncate">
+                        {chat.status === "human"
+                          ? t.staff
+                          : chat.status === "waiting_human"
+                            ? t.handoffWaiting
+                            : t.online}
+                      </span>
                     </p>
                   </div>
                   {config.voiceEnabled ? (

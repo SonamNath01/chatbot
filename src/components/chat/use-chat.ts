@@ -340,6 +340,7 @@ export function useChat(opts: {
         body: JSON.stringify({ reason, callbackPhone }),
       }).catch(() => null);
       if (!res?.ok) return { ok: false };
+      setQuickReplies([]);
       const j = (await res.json().catch(() => ({}))) as { status?: string };
       if (j.status === "callback" || callbackPhone) {
         setMessages((ms) => [
