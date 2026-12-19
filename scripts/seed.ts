@@ -9,7 +9,11 @@ import { buildBreakdown, priceSeat, type PriceRuleLike } from "../src/lib/bookin
 import { buildLayout, layoutCapacity, seatsFromLayout } from "../src/lib/layouts";
 import { addDaysKey, fromIST, istDateKey, istDayOfWeek, istMinuteOfDay } from "../src/lib/time";
 import type { FilmFormat, Language, SeatCategory } from "../src/lib/types";
-import { CINEMAS, CITIES, FAQS, FILMS, FNB, OFFERS, PEOPLE_NAMES } from "./seed-data";
+import snapshot from "./films.snapshot.json";
+import { CINEMAS, CITIES, FAQS, FNB, OFFERS, PEOPLE_NAMES } from "./seed-data";
+import type { SnapshotFilm } from "./seed-types";
+
+const FILMS = snapshot as SnapshotFilm[];
 
 const url = process.argv.includes("--test") ? process.env.TEST_DATABASE_URL : process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL is not set");
@@ -101,7 +105,7 @@ async function main() {
 
   /* ---- Films ---- */
   const today = istDateKey();
-  const filmRecords: { id: string; seed: (typeof FILMS)[number] }[] = [];
+  const filmRecords: { id: string; seed: SnapshotFilm; opensIn: number }[] = [];
   for (const f of FILMS) {
     const [film] = await db
       .insert(schema.films)
@@ -116,19 +120,21 @@ async function main() {
         originalLanguage: f.originalLanguage,
         runtimeMin: f.runtimeMin,
         certificate: f.certificate,
-        releaseDate: addDaysKey(today, f.releaseOffsetDays),
+        releaseDate: f.releaseDate,
         status: f.status,
-        isReRelease: !!f.isReRelease,
+        isReRelease: f.isReRelease,
         cast: f.cast,
         crew: f.crew,
         palette: f.palette,
-        rating: f.rating ?? null,
-        trailerUrl: f.trailerUrl ?? null,
+        rating: f.rating,
+        posterUrl: f.posterUrl,
+        backdropUrl: f.backdropUrl,
+        trailerUrl: f.trailerUrl,
       })
       .returning();
     await db.insert(schema.filmLanguages).values(f.languages.map((l) => ({ filmId: film.id, language: l.language, dubbed: !!l.dubbed, subtitles: l.subtitles ?? null })));
     await db.insert(schema.filmFormats).values(f.formats.map((format) => ({ filmId: film.id, format })));
-    filmRecords.push({ id: film.id, seed: f });
+    filmRecords.push({ id: film.id, seed: f, opensIn: Math.round((Date.parse(f.releaseDate) - Date.parse(today)) / 86400_000) });
   }
 
   /* ---- Pricing ---- */
@@ -154,7 +160,7 @@ async function main() {
   for (let d = -PAST_DAYS; d < FUTURE_DAYS; d++) {
     const dateKey = addDaysKey(today, d);
     for (const screen of screenRecords) {
-      const pool = nowShowing.filter((f) => f.seed.formats.some((fm) => screen.formats.includes(fm)) && f.seed.releaseOffsetDays <= d);
+      const pool = nowShowing.filter((f) => (screen.formats.includes("vistara") ? f.seed.formats.includes("vistara") : f.seed.formats.some((fm) => screen.formats.includes(fm))) && f.opensIn <= d);
       if (!pool.length) continue;
       const offset = (screen.number - 1) * 10;
       SLOTS.forEach((slot, si) => {
@@ -357,7 +363,7 @@ async function main() {
 
   /* ---- Conversations (bot analytics) ---- */
   const SAMPLE: Record<Language, { q: string[]; a: string[] }> = {
-    en: { q: ["Any recliners tonight near Bodakdev?", "What time is Lohe Ka Shehar tomorrow?", "Cancel my booking", "Cheapest show for 2 this Sunday?", "Do you have parking?"], a: ["Here's what's on tonight.", "Tomorrow at Sindhu Bhavan: 12:55, 16:10 and 19:25.", "I can help with that. What's your booking ID?", "The 09:30 Classic seats are the best value."] },
+    en: { q: ["Any recliners tonight near Bodakdev?", `What time is ${FILMS[0].title} tomorrow?`, "Cancel my booking", "Cheapest show for 2 this Sunday?", "Do you have parking?"], a: ["Here's what's on tonight.", "Tomorrow at Sindhu Bhavan: 12:55, 16:10 and 19:25.", "I can help with that. What's your booking ID?", "The 09:30 Classic seats are the best value."] },
     hi: { q: ["कल शाम के शो में 2 टिकट चाहिए", "पार्किंग है क्या?", "रिफंड कब आएगा?"], a: ["ये रहे कल शाम के शो।", "हाँ, बेसमेंट में पार्किंग है।"] },
     gu: { q: ["કાલે રાત્રે કયો શો છે?", "2 રિક્લાઇનર સીટ જોઈએ છે", "ટિકિટ કેન્સલ કરવી છે"], a: ["આ રહ્યા કાલ રાતના શો.", "બરાબર, આ સીટ જુઓ."] },
     hinglish: { q: ["mujhe kal ke liye 3 tickets chahiye Surat mein", "aaj raat ka koi show hai kya?", "payment fail ho gaya, paise kat gaye"], a: ["Surat mein kal ke shows yeh rahe.", "Haan, yeh rahe aaj raat ke shows."] },

@@ -1,0 +1,2351 @@
+[
+  {
+    "tmdbId": 1003596,
+    "slug": "avengers-doomsday",
+    "title": "Avengers: Doomsday",
+    "titleLocal": {
+      "hi": "अवेंजर्स: डूम्सडे"
+    },
+    "aliases": [
+      "Marvel Studios' Avengers: The Kang Dynasty",
+      "Avengers: The Kang Dynasty",
+      "Avengers 5",
+      "Marvel Studios' Avengers: Doomsday",
+      "Avengers"
+    ],
+    "tagline": "Meet your doom.",
+    "synopsis": {
+      "en": "Beloved heroes from three distinct universes are set on a deadly collision course and face an existential threat unlike anything they've ever encountered.",
+      "hi": "तीन अलग-अलग ब्रह्मांडों के चहेते नायक एक घातक टकराव की राह पर हैं, और उनके सामने एक ऐसा अस्तित्वगत खतरा है, जिसका सामना उन्होंने पहले कभी नहीं किया।",
+      "gu": "Beloved heroes from three distinct universes are set on a deadly collision course and face an existential threat unlike anything they've ever encountered."
+    },
+    "genres": [
+      "Science Fiction",
+      "Action",
+      "Adventure"
+    ],
+    "originalLanguage": "English",
+    "languages": [
+      {
+        "language": "English"
+      },
+      {
+        "language": "Hindi",
+        "dubbed": true
+      }
+    ],
+    "formats": [
+      "2d",
+      "vistara",
+      "rumble",
+      "laser",
+      "3d"
+    ],
+    "runtimeMin": 152,
+    "certificate": "UA13+",
+    "status": "now_showing",
+    "releaseDate": "2026-12-17",
+    "isReRelease": false,
+    "cast": [
+      {
+        "name": "Robert Downey Jr.",
+        "role": "Victor von Doom  / Doctor Doom"
+      },
+      {
+        "name": "Chris Evans",
+        "role": "Steve Rogers"
+      },
+      {
+        "name": "Chris Hemsworth",
+        "role": "Thor"
+      },
+      {
+        "name": "Pedro Pascal",
+        "role": "Reed Richards / Mister Fantastic"
+      },
+      {
+        "name": "Paul Rudd",
+        "role": "Scott Lang / Ant-Man"
+      },
+      {
+        "name": "Anthony Mackie",
+        "role": "Sam Wilson / Captain America"
+      },
+      {
+        "name": "Florence Pugh",
+        "role": "Yelena Belova"
+      },
+      {
+        "name": "Vanessa Kirby",
+        "role": "Sue Storm / Invisible Woman"
+      }
+    ],
+    "crew": [
+      {
+        "name": "Joe Russo",
+        "job": "Director"
+      },
+      {
+        "name": "Anthony Russo",
+        "job": "Director"
+      },
+      {
+        "name": "Stephen McFeely",
+        "job": "Writer"
+      },
+      {
+        "name": "Michael Waldron",
+        "job": "Writer"
+      },
+      {
+        "name": "Alan Silvestri",
+        "job": "Music"
+      },
+      {
+        "name": "Newton Thomas Sigel",
+        "job": "Cinematography"
+      }
+    ],
+    "palette": {
+      "ground": "#1A1B18",
+      "ink": "#F7F3EC",
+      "accent": "#526D4B",
+      "motif": "orbit"
+    },
+    "posterUrl": "https://image.tmdb.org/t/p/w780/jzPwsojjFStf5lR5Nm07w2hH56G.jpg",
+    "backdropUrl": "https://image.tmdb.org/t/p/w1280/tXNt66khUBZcusc22INKCeGRr4l.jpg",
+    "trailerUrl": "https://www.youtube.com/watch?v=Wb8Tq_HD4E8",
+    "rating": 67,
+    "weight": 2.2
+  },
+  {
+    "tmdbId": 1170608,
+    "slug": "dune-part-three",
+    "title": "Dune: Part Three",
+    "titleLocal": {
+      "hi": "ड्यून: पार्ट थ्री"
+    },
+    "aliases": [
+      "Dune 3",
+      "Dune: Part 3",
+      "Dune"
+    ],
+    "tagline": "The epic conclusion.",
+    "synopsis": {
+      "en": "Nearly two decades after he seized control of the Imperium, Paul Atreides is now a ruthless Emperor, and must face the consequences of his reign as old allies return, terrifying new threats emerge, and betrayal lurks in every shadow. Haunted by visions of Imperial collapse and the reappearance of his long-lost love, Paul is drawn into a sweeping conspiracy, with Chani at the heart of its unfolding mystery. As enemies close in, Paul must confront the true cost of power and the fate of those he loves the most.",
+      "hi": "इम्पेरियम पर कब्ज़ा करने के लगभग दो दशक बाद, पॉल एट्राइड्स अब एक बेरहम सम्राट बन चुका है। उसे अपने शासन के नतीजों का सामना करना पड़ रहा है—पुराने साथी वापस आ रहे हैं, नए और भयानक खतरे सामने आ रहे हैं, और हर तरफ धोखे का साया मंडरा रहा है। साम्राज्य के पतन और अपनी बिछड़ी हुई प्रेमिका के फिर से सामने आने के ख्यालों से परेशान, पॉल एक बड़ी साजिश में फंस जाता है, जिसके रहस्य के केंद्र में चानी है। जैसे-जैसे दुश्मन करीब आते हैं, पॉल को सत्ता की असली कीमत और अपने सबसे प्रिय लोगों के भाग्य का सामना करना पड़ता है।",
+      "gu": "Nearly two decades after he seized control of the Imperium, Paul Atreides is now a ruthless Emperor, and must face the consequences of his reign as old allies return, terrifying new threats emerge, and betrayal lurks in every shadow. Haunted by visions of Imperial collapse and the reappearance of his long-lost love, Paul is drawn into a sweeping conspiracy, with Chani at the heart of its unfolding mystery. As enemies close in, Paul must confront the true cost of power and the fate of those he loves the most."
+    },
+    "genres": [
+      "Science Fiction",
+      "Adventure"
+    ],
+    "originalLanguage": "English",
+    "languages": [
+      {
+        "language": "English"
+      },
+      {
+        "language": "Hindi",
+        "dubbed": true
+      }
+    ],
+    "formats": [
+      "2d",
+      "vistara",
+      "rumble",
+      "laser",
+      "3d"
+    ],
+    "runtimeMin": 151,
+    "certificate": "UA16+",
+    "status": "now_showing",
+    "releaseDate": "2026-12-18",
+    "isReRelease": false,
+    "cast": [
+      {
+        "name": "Timothée Chalamet",
+        "role": "Paul Atreides"
+      },
+      {
+        "name": "Zendaya",
+        "role": "Chani"
+      },
+      {
+        "name": "Jason Momoa",
+        "role": "Hayt"
+      },
+      {
+        "name": "Florence Pugh",
+        "role": "Princess Irulan"
+      },
+      {
+        "name": "Rebecca Ferguson",
+        "role": "Lady Jessica"
+      },
+      {
+        "name": "Isaach de Bankolé",
+        "role": "Farok"
+      },
+      {
+        "name": "Charlotte Rampling",
+        "role": "Reverend Mother Mohiam"
+      },
+      {
+        "name": "Anya Taylor-Joy",
+        "role": "Alia Atreides"
+      }
+    ],
+    "crew": [
+      {
+        "name": "Denis Villeneuve",
+        "job": "Director"
+      },
+      {
+        "name": "Denis Villeneuve",
+        "job": "Writer"
+      },
+      {
+        "name": "Brian K. Vaughan",
+        "job": "Writer"
+      },
+      {
+        "name": "Hans Zimmer",
+        "job": "Music"
+      },
+      {
+        "name": "Linus Sandgren",
+        "job": "Cinematography"
+      }
+    ],
+    "palette": {
+      "ground": "#FCFEEC",
+      "ink": "#141210",
+      "accent": "#2C1712",
+      "motif": "orbit"
+    },
+    "posterUrl": "https://image.tmdb.org/t/p/w780/d43fvHQsIMa4kpyhKXw0haEJIvI.jpg",
+    "backdropUrl": "https://image.tmdb.org/t/p/w1280/Ab0xvjvnZIbqKUItfX08jf1qH17.jpg",
+    "trailerUrl": "https://www.youtube.com/watch?v=uJqaGLmZpGo",
+    "rating": 73,
+    "weight": 2.2
+  },
+  {
+    "tmdbId": 1300968,
+    "slug": "the-hunger-games-sunrise-on-the-reaping",
+    "title": "The Hunger Games: Sunrise on the Reaping",
+    "titleLocal": {},
+    "aliases": [
+      "The Hunger Games 6",
+      "The Hunger Games"
+    ],
+    "tagline": "Welcome to the Second Quarter Quell.",
+    "synopsis": {
+      "en": "Return to the world of Panem 24 years before Katniss Everdeen volunteers in her sister's place, commencing on the morning of the reaping of the 50th Hunger Games, also known as the Second Quarter Quell.",
+      "hi": "Return to the world of Panem 24 years before Katniss Everdeen volunteers in her sister's place, commencing on the morning of the reaping of the 50th Hunger Games, also known as the Second Quarter Quell.",
+      "gu": "Return to the world of Panem 24 years before Katniss Everdeen volunteers in her sister's place, commencing on the morning of the reaping of the 50th Hunger Games, also known as the Second Quarter Quell."
+    },
+    "genres": [
+      "Science Fiction",
+      "Action",
+      "Adventure"
+    ],
+    "originalLanguage": "English",
+    "languages": [
+      {
+        "language": "English"
+      },
+      {
+        "language": "Hindi",
+        "dubbed": true
+      }
+    ],
+    "formats": [
+      "2d",
+      "vistara",
+      "rumble",
+      "laser",
+      "3d"
+    ],
+    "runtimeMin": 159,
+    "certificate": "UA16+",
+    "status": "now_showing",
+    "releaseDate": "2026-11-20",
+    "isReRelease": false,
+    "cast": [
+      {
+        "name": "Joseph Zada",
+        "role": "Haymitch Abernathy"
+      },
+      {
+        "name": "Jesse Plemons",
+        "role": "Plutarch Heavensbee"
+      },
+      {
+        "name": "Mckenna Grace",
+        "role": "Maysilee Donner / Merrilee Donner"
+      },
+      {
+        "name": "Ralph Fiennes",
+        "role": "President Snow"
+      },
+      {
+        "name": "Glenn Close",
+        "role": "Drusilla Sickle"
+      },
+      {
+        "name": "Whitney Peak",
+        "role": "Lenore Dove"
+      },
+      {
+        "name": "Elle Fanning",
+        "role": "Effie Trinket"
+      },
+      {
+        "name": "Kieran Culkin",
+        "role": "Caesar Flickerman"
+      }
+    ],
+    "crew": [
+      {
+        "name": "Francis Lawrence",
+        "job": "Director"
+      },
+      {
+        "name": "Billy Ray",
+        "job": "Writer"
+      },
+      {
+        "name": "Michael Lesslie",
+        "job": "Writer"
+      },
+      {
+        "name": "James Newton Howard",
+        "job": "Music"
+      },
+      {
+        "name": "Jo Willems",
+        "job": "Cinematography"
+      }
+    ],
+    "palette": {
+      "ground": "#2C302A",
+      "ink": "#F7F3EC",
+      "accent": "#706A72",
+      "motif": "orbit"
+    },
+    "posterUrl": "https://image.tmdb.org/t/p/w780/5ffVOGY3x3Sn3jovzvycJeizpks.jpg",
+    "backdropUrl": "https://image.tmdb.org/t/p/w1280/vezToHmUsQApQKHChwz8E9LBfEA.jpg",
+    "trailerUrl": "https://www.youtube.com/watch?v=Dr060OLTodE",
+    "rating": 76,
+    "weight": 2.2
+  },
+  {
+    "tmdbId": 656908,
+    "slug": "ramayana-rise-of-a-legend",
+    "title": "Ramayana: Rise of a Legend",
+    "titleLocal": {
+      "hi": "रामायणम्"
+    },
+    "aliases": [
+      "रामायणम्",
+      "ராமாயணம்",
+      "Namit Malhotra's Ramayana: Rise of a Legend",
+      "Ramayana",
+      "Ramayana: Part One",
+      "Namit Malhotra's Ramayana"
+    ],
+    "tagline": "Our truth. Our history",
+    "synopsis": {
+      "en": "An ancient epic follows a young prince and princess whose marriage and subsequent exile mark the beginning of a legendary journey. Their story of love, duty and destiny sets the stage for greater challenges ahead.",
+      "hi": "राजकुमार रामकी यात्रा बुराई को हराने और राजकुमारी सीता से विवाह करने से लेकर, सीता और अपने भाई लक्ष्मण के साथ चौदह वर्ष का वनवास स्वीकार करने तक जाती है। उनके वन-जीवन में एक दुखद मोड़ तब आता है जब रावण सीता का अपहरण कर लेता है, जिससे राम और लक्ष्मण को उन्हें बचाने के लिए एक अत्यंत कठिन और खतरनाक खोज पर निकलना पड़ता है।",
+      "gu": "An ancient epic follows a young prince and princess whose marriage and subsequent exile mark the beginning of a legendary journey. Their story of love, duty and destiny sets the stage for greater challenges ahead."
+    },
+    "genres": [
+      "Action",
+      "Adventure",
+      "Fantasy"
+    ],
+    "originalLanguage": "Hindi",
+    "languages": [
+      {
+        "language": "Hindi",
+        "subtitles": "English"
+      }
+    ],
+    "formats": [
+      "2d",
+      "vistara",
+      "rumble",
+      "laser",
+      "3d"
+    ],
+    "runtimeMin": 195,
+    "certificate": "U",
+    "status": "now_showing",
+    "releaseDate": "2026-11-05",
+    "isReRelease": false,
+    "cast": [
+      {
+        "name": "Ranbir Kapoor",
+        "role": "Rama / Parashurama"
+      },
+      {
+        "name": "Yash",
+        "role": "Dashanan Ravana"
+      },
+      {
+        "name": "Sai Pallavi",
+        "role": "Sita"
+      },
+      {
+        "name": "Ravi Dubey",
+        "role": "Lakshmana"
+      },
+      {
+        "name": "Arun Govil",
+        "role": "King Dashrath"
+      },
+      {
+        "name": "Shobana",
+        "role": "Kaikesi"
+      },
+      {
+        "name": "Lara Dutta",
+        "role": "Kaikeyi"
+      },
+      {
+        "name": "Rakul Preet Singh",
+        "role": "Surpanakha"
+      }
+    ],
+    "crew": [
+      {
+        "name": "Nitesh Tiwari",
+        "job": "Director"
+      },
+      {
+        "name": "Shridhar Raghavan",
+        "job": "Writer"
+      },
+      {
+        "name": "Nitesh Tiwari",
+        "job": "Writer"
+      },
+      {
+        "name": "Hans Zimmer",
+        "job": "Music"
+      },
+      {
+        "name": "A.R. Rahman",
+        "job": "Music"
+      },
+      {
+        "name": "Pankaj Kumar",
+        "job": "Cinematography"
+      },
+      {
+        "name": "Mahesh Limaye",
+        "job": "Cinematography"
+      }
+    ],
+    "palette": {
+      "ground": "#0C0605",
+      "ink": "#F7F3EC",
+      "accent": "#743230",
+      "motif": "stripes"
+    },
+    "posterUrl": "https://image.tmdb.org/t/p/w780/vBQ7wks68OhJKlb3RnXSl2yXBXK.jpg",
+    "backdropUrl": "https://image.tmdb.org/t/p/w1280/prbMZ3DPf8taS6JYQd6igPnm2mA.jpg",
+    "trailerUrl": "https://www.youtube.com/watch?v=1zip1rNaNYs",
+    "rating": 74,
+    "weight": 2.2
+  },
+  {
+    "tmdbId": 1286656,
+    "slug": "i-play-rocky",
+    "title": "I Play Rocky",
+    "titleLocal": {},
+    "aliases": [],
+    "tagline": "The true underdog story.",
+    "synopsis": {
+      "en": "A struggling actor with a partially paralyzed face and a speech impediment writes a script that a big movie studio wants to buy, but he refuses to sell it unless he gets to play the lead. Turning down an offer of life-changing money, he instead works for pennies to get the movie made with himself in the starring role.",
+      "hi": "A struggling actor with a partially paralyzed face and a speech impediment writes a script that a big movie studio wants to buy, but he refuses to sell it unless he gets to play the lead. Turning down an offer of life-changing money, he instead works for pennies to get the movie made with himself in the starring role.",
+      "gu": "A struggling actor with a partially paralyzed face and a speech impediment writes a script that a big movie studio wants to buy, but he refuses to sell it unless he gets to play the lead. Turning down an offer of life-changing money, he instead works for pennies to get the movie made with himself in the starring role."
+    },
+    "genres": [
+      "Drama",
+      "History"
+    ],
+    "originalLanguage": "English",
+    "languages": [
+      {
+        "language": "English"
+      },
+      {
+        "language": "Hindi",
+        "dubbed": true
+      }
+    ],
+    "formats": [
+      "2d",
+      "vistara",
+      "laser"
+    ],
+    "runtimeMin": 128,
+    "certificate": "A",
+    "status": "now_showing",
+    "releaseDate": "2026-11-13",
+    "isReRelease": false,
+    "cast": [
+      {
+        "name": "Anthony Ippolito",
+        "role": "Sylvester Stallone"
+      },
+      {
+        "name": "AnnaSophia Robb",
+        "role": "Sasha Czack"
+      },
+      {
+        "name": "P.J. Byrne",
+        "role": "Irwin Winkler"
+      },
+      {
+        "name": "Toby Kebbell",
+        "role": "Robert Chartoff"
+      },
+      {
+        "name": "Jay Duplass",
+        "role": "John Avildsen"
+      },
+      {
+        "name": "Tracy Letts",
+        "role": "Sandy Maddox"
+      },
+      {
+        "name": "Matt Dillon",
+        "role": "Frank Stallone Sr."
+      },
+      {
+        "name": "Stephan James",
+        "role": "Carl Weathers"
+      }
+    ],
+    "crew": [
+      {
+        "name": "Peter Farrelly",
+        "job": "Director"
+      },
+      {
+        "name": "Peter Gamble",
+        "job": "Writer"
+      },
+      {
+        "name": "Dave Palmer",
+        "job": "Music"
+      },
+      {
+        "name": "Sean Porter",
+        "job": "Cinematography"
+      }
+    ],
+    "palette": {
+      "ground": "#090909",
+      "ink": "#F7F3EC",
+      "accent": "#F7F7F6",
+      "motif": "grid"
+    },
+    "posterUrl": "https://image.tmdb.org/t/p/w780/xE5tY3lppZUyG7WKKThsuYHuAHr.jpg",
+    "backdropUrl": "https://image.tmdb.org/t/p/w1280/1lnnjBCRLZzKRhQipK5zm61YkPe.jpg",
+    "trailerUrl": "https://www.youtube.com/watch?v=jq5oCjhQtIc",
+    "rating": 81,
+    "weight": 2.2
+  },
+  {
+    "tmdbId": 791523,
+    "slug": "wildwood",
+    "title": "Wildwood",
+    "titleLocal": {},
+    "aliases": [],
+    "tagline": "How far would you go for those you love?",
+    "synopsis": {
+      "en": "Prue and her classmate Curtis are drawn into a magical forest filled with enchanted creatures, loyal allies, and formidable adversaries as they embark on a desperate quest to rescue Prue's abducted baby brother from a murder of crows led by a mysterious woman named Alexandra.",
+      "hi": "Prue and her classmate Curtis are drawn into a magical forest filled with enchanted creatures, loyal allies, and formidable adversaries as they embark on a desperate quest to rescue Prue's abducted baby brother from a murder of crows led by a mysterious woman named Alexandra.",
+      "gu": "Prue and her classmate Curtis are drawn into a magical forest filled with enchanted creatures, loyal allies, and formidable adversaries as they embark on a desperate quest to rescue Prue's abducted baby brother from a murder of crows led by a mysterious woman named Alexandra."
+    },
+    "genres": [
+      "Animation",
+      "Fantasy",
+      "Adventure"
+    ],
+    "originalLanguage": "English",
+    "languages": [
+      {
+        "language": "English"
+      },
+      {
+        "language": "Hindi",
+        "dubbed": true
+      }
+    ],
+    "formats": [
+      "2d",
+      "vistara",
+      "rumble",
+      "laser",
+      "3d"
+    ],
+    "runtimeMin": 132,
+    "certificate": "UA13+",
+    "status": "now_showing",
+    "releaseDate": "2026-11-13",
+    "isReRelease": false,
+    "cast": [
+      {
+        "name": "Peyton Elizabeth Lee",
+        "role": "Prue McKeel (voice)"
+      },
+      {
+        "name": "Jacob Tremblay",
+        "role": "Curtis Mehlberg (voice)"
+      },
+      {
+        "name": "Carey Mulligan",
+        "role": "Alexandra (voice)"
+      },
+      {
+        "name": "Mahershala Ali",
+        "role": "Brenden (voice)"
+      },
+      {
+        "name": "Richard E. Grant",
+        "role": "Owl Rex (voice)"
+      },
+      {
+        "name": "Angela Bassett",
+        "role": "The General (voice)"
+      },
+      {
+        "name": "Awkwafina",
+        "role": "Septima (voice)"
+      },
+      {
+        "name": "Amandla Stenberg",
+        "role": "Niamh (voice)"
+      }
+    ],
+    "crew": [
+      {
+        "name": "Travis Knight",
+        "job": "Director"
+      },
+      {
+        "name": "Chris Butler",
+        "job": "Writer"
+      },
+      {
+        "name": "Dario Marianelli",
+        "job": "Music"
+      },
+      {
+        "name": "Caleb Deschanel",
+        "job": "Cinematography"
+      }
+    ],
+    "palette": {
+      "ground": "#29588C",
+      "ink": "#F7F3EC",
+      "accent": "#E8D8C8",
+      "motif": "circle"
+    },
+    "posterUrl": "https://image.tmdb.org/t/p/w780/snFM00mpNAfUzUtkdEW0uDEvXA0.jpg",
+    "backdropUrl": "https://image.tmdb.org/t/p/w1280/cf7cL3raEGYTGa3qT8LOas7QWgN.jpg",
+    "trailerUrl": "https://www.youtube.com/watch?v=bJQGtSeLPII",
+    "rating": 83,
+    "weight": 2.2
+  },
+  {
+    "tmdbId": 1402181,
+    "slug": "scene",
+    "title": "Scene",
+    "titleLocal": {
+      "hi": "सीन",
+      "ta": "சீன்"
+    },
+    "aliases": [
+      "சீன்",
+      "सीन",
+      "Seen"
+    ],
+    "tagline": "Inbaraj, a police officer, is forced to come back from retirement when a new case resembles one he closed years ago.",
+    "synopsis": {
+      "en": "Inbaraj, a police officer, is forced to come back from retirement when a new case resembles one he closed years ago. This time, he must solve it with a chaotic and troublesome team. As they struggle to work together and deal with the twists and turns of the case, the investigation takes them on a chaotic and unpredictable ride.",
+      "hi": "Inbaraj, a police officer, is forced to come back from retirement when a new case resembles one he closed years ago. This time, he must solve it with a chaotic and troublesome team. As they struggle to work together and deal with the twists and turns of the case, the investigation takes them on a chaotic and unpredictable ride.",
+      "gu": "Inbaraj, a police officer, is forced to come back from retirement when a new case resembles one he closed years ago. This time, he must solve it with a chaotic and troublesome team. As they struggle to work together and deal with the twists and turns of the case, the investigation takes them on a chaotic and unpredictable ride."
+    },
+    "genres": [
+      "Comedy",
+      "Thriller"
+    ],
+    "originalLanguage": "Tamil",
+    "languages": [
+      {
+        "language": "Tamil",
+        "subtitles": "English"
+      },
+      {
+        "language": "Hindi",
+        "dubbed": true
+      }
+    ],
+    "formats": [
+      "2d",
+      "laser"
+    ],
+    "runtimeMin": 149,
+    "certificate": "UA16+",
+    "status": "now_showing",
+    "releaseDate": "2026-11-06",
+    "isReRelease": false,
+    "cast": [
+      {
+        "name": "Suriya",
+        "role": "Inbaraj"
+      },
+      {
+        "name": "Nazriya Nazim",
+        "role": "Maya"
+      },
+      {
+        "name": "Naslen",
+        "role": "Eeswaran"
+      },
+      {
+        "name": "Anandaraj",
+        "role": "Hridyaraj"
+      },
+      {
+        "name": "Suresh Mathiyalagan",
+        "role": "Vinoth"
+      },
+      {
+        "name": "Lal",
+        "role": "Stephen"
+      },
+      {
+        "name": "Raj Priyan",
+        "role": "Sibi"
+      },
+      {
+        "name": "Thilagavathi",
+        "role": "Mami"
+      }
+    ],
+    "crew": [
+      {
+        "name": "Jithu Madhavan",
+        "job": "Director"
+      },
+      {
+        "name": "Jithu Madhavan",
+        "job": "Writer"
+      },
+      {
+        "name": "Sushin Shyam",
+        "job": "Music"
+      },
+      {
+        "name": "Vineeth Augustian",
+        "job": "Cinematography"
+      }
+    ],
+    "palette": {
+      "ground": "#0F1214",
+      "ink": "#F7F3EC",
+      "accent": "#758C93",
+      "motif": "horizon"
+    },
+    "posterUrl": "https://image.tmdb.org/t/p/w780/kfc4w3OX8QsFm8f9MPUdmGheNl3.jpg",
+    "backdropUrl": "https://image.tmdb.org/t/p/w1280/uCWVDfnITA1vemQ3WlPAafg4F5n.jpg",
+    "trailerUrl": "https://www.youtube.com/watch?v=LM4ByXufv2w",
+    "rating": 78,
+    "weight": 1.41
+  },
+  {
+    "tmdbId": 1381071,
+    "slug": "godzilla-minus-zero",
+    "title": "Godzilla Minus Zero",
+    "titleLocal": {},
+    "aliases": [
+      "ゴジラ-0.0",
+      "Godzilla Minus Zero/C",
+      "Godzilla Minus Zero/Minus Color",
+      "Godzilla Minus Zero Minus Color"
+    ],
+    "tagline": "There is no third time. Everything ends here.",
+    "synopsis": {
+      "en": "War reduced Japan to zero, and Godzilla plunged it into minus. Two years have passed since then, and the country has faced agonizing struggles to achieve recovery and finally reclaim its daily life. Just as humanity managed to cling to a hard-won peace, a new threat strikes, crushing hope in an instant. There is no third time. Everything ends here.",
+      "hi": "War reduced Japan to zero, and Godzilla plunged it into minus. Two years have passed since then, and the country has faced agonizing struggles to achieve recovery and finally reclaim its daily life. Just as humanity managed to cling to a hard-won peace, a new threat strikes, crushing hope in an instant. There is no third time. Everything ends here.",
+      "gu": "War reduced Japan to zero, and Godzilla plunged it into minus. Two years have passed since then, and the country has faced agonizing struggles to achieve recovery and finally reclaim its daily life. Just as humanity managed to cling to a hard-won peace, a new threat strikes, crushing hope in an instant. There is no third time. Everything ends here."
+    },
+    "genres": [
+      "Science Fiction",
+      "Horror",
+      "Action"
+    ],
+    "originalLanguage": "Japanese",
+    "languages": [
+      {
+        "language": "Japanese",
+        "subtitles": "English"
+      },
+      {
+        "language": "English",
+        "dubbed": true
+      },
+      {
+        "language": "Hindi",
+        "dubbed": true
+      }
+    ],
+    "formats": [
+      "2d",
+      "laser"
+    ],
+    "runtimeMin": 135,
+    "certificate": "UA16+",
+    "status": "now_showing",
+    "releaseDate": "2026-11-20",
+    "isReRelease": false,
+    "cast": [
+      {
+        "name": "Ryunosuke Kamiki",
+        "role": "Kōichi Shikishima"
+      },
+      {
+        "name": "Minami Hamabe",
+        "role": "Noriko Shikishima"
+      },
+      {
+        "name": "Hidetaka Yoshioka",
+        "role": "Kenji Noda"
+      },
+      {
+        "name": "Min Tanaka",
+        "role": "Kanji Murakami"
+      },
+      {
+        "name": "Masami Nagasawa",
+        "role": "Makoto Aoyama"
+      },
+      {
+        "name": "Yuki Yamada",
+        "role": "Shiro Mizushima"
+      },
+      {
+        "name": "Kuranosuke Sasaki",
+        "role": "Seiji Akitsu"
+      },
+      {
+        "name": "Sakura Ando",
+        "role": "Sumiko Ōta"
+      }
+    ],
+    "crew": [
+      {
+        "name": "Takashi Yamazaki",
+        "job": "Director"
+      },
+      {
+        "name": "Takashi Yamazaki",
+        "job": "Writer"
+      },
+      {
+        "name": "Naoki Sato",
+        "job": "Music"
+      },
+      {
+        "name": "Akira Ifukube",
+        "job": "Music"
+      },
+      {
+        "name": "Kōzō Shibazaki",
+        "job": "Cinematography"
+      }
+    ],
+    "palette": {
+      "ground": "#112F4E",
+      "ink": "#F7F3EC",
+      "accent": "#536A75",
+      "motif": "orbit"
+    },
+    "posterUrl": "https://image.tmdb.org/t/p/w780/hSmIJluOJmTWvJs4d7kHRxjc8s8.jpg",
+    "backdropUrl": "https://image.tmdb.org/t/p/w1280/rV6aarXKIRU5Nk5RfJdbrOLw05a.jpg",
+    "trailerUrl": "https://www.youtube.com/watch?v=XbWoyfA44qA",
+    "rating": 76,
+    "weight": 1.25
+  },
+  {
+    "tmdbId": 1384528,
+    "slug": "o-m-operation-mole",
+    "title": "O.M: Operation Mole",
+    "titleLocal": {
+      "ta": "ஓ.ம்: ஆபரேஷன் மோல்"
+    },
+    "aliases": [
+      "ஓ.ம்: ஆபரேஷன் மோல்",
+      "Dhanush 55",
+      "D55",
+      "OM – Chapter 1: Udhiram – The Blood Wood",
+      "OM Chapter 1: Udhiram - The Blood Wood",
+      "Om: Chapter 1 – Udhiram: The Blood Wood",
+      "OM Chapter 1",
+      "ஓம் Chapter 1"
+    ],
+    "tagline": "Set across the temple corridors of Tirupati and Tiruvannamalai, an elite undercover operative…",
+    "synopsis": {
+      "en": "Set across the temple corridors of Tirupati and Tiruvannamalai, an elite undercover operative infiltrates a sprawling transnational red sanders syndicate. As criminal politics escalate, a covert task force launches Operation Mole to dismantle the cartel from within.",
+      "hi": "Set across the temple corridors of Tirupati and Tiruvannamalai, an elite undercover operative infiltrates a sprawling transnational red sanders syndicate. As criminal politics escalate, a covert task force launches Operation Mole to dismantle the cartel from within.",
+      "gu": "Set across the temple corridors of Tirupati and Tiruvannamalai, an elite undercover operative infiltrates a sprawling transnational red sanders syndicate. As criminal politics escalate, a covert task force launches Operation Mole to dismantle the cartel from within."
+    },
+    "genres": [
+      "Crime",
+      "Action",
+      "Thriller"
+    ],
+    "originalLanguage": "Tamil",
+    "languages": [
+      {
+        "language": "Tamil",
+        "subtitles": "English"
+      },
+      {
+        "language": "Hindi",
+        "dubbed": true
+      }
+    ],
+    "formats": [
+      "2d",
+      "laser"
+    ],
+    "runtimeMin": 178,
+    "certificate": "UA16+",
+    "status": "now_showing",
+    "releaseDate": "2026-11-20",
+    "isReRelease": false,
+    "cast": [
+      {
+        "name": "Dhanush",
+        "role": "S. Pazhanivel \"Pazhani\" / Thirukumaran \"Thiru\" / Agent D-402"
+      },
+      {
+        "name": "Mammootty",
+        "role": "Burma 'Siya' Karthikeyan"
+      },
+      {
+        "name": "Sai Pallavi",
+        "role": "ASP Nithya Reddy IPS"
+      },
+      {
+        "name": "Sreeleela",
+        "role": "Roja"
+      },
+      {
+        "name": "Indrans",
+        "role": "M. Shanmugam"
+      },
+      {
+        "name": "Naseeruddin Shah",
+        "role": "Abdul Hameed"
+      },
+      {
+        "name": "Renu Desai",
+        "role": "Amala"
+      },
+      {
+        "name": "Sanjay Swaroop",
+        "role": "Krishnaiah"
+      }
+    ],
+    "crew": [
+      {
+        "name": "Rajkumar Periasamy",
+        "job": "Director"
+      },
+      {
+        "name": "Rajkumar Periasamy",
+        "job": "Writer"
+      },
+      {
+        "name": "Sai Abhyankkar",
+        "job": "Music"
+      },
+      {
+        "name": "Ezhil Arasan",
+        "job": "Cinematography"
+      }
+    ],
+    "palette": {
+      "ground": "#2C2D32",
+      "ink": "#F7F3EC",
+      "accent": "#902C2D",
+      "motif": "horizon"
+    },
+    "posterUrl": "https://image.tmdb.org/t/p/w780/ejzD11VnkLP0eQQkPhb2YuNv5GL.jpg",
+    "backdropUrl": "https://image.tmdb.org/t/p/w1280/ohyzHC7naW2Cnq4rNYjYTy2FVcb.jpg",
+    "trailerUrl": "https://www.youtube.com/watch?v=aGSOpb_6kv8",
+    "rating": 77,
+    "weight": 1
+  },
+  {
+    "tmdbId": 1641520,
+    "slug": "dnk",
+    "title": "DNK",
+    "titleLocal": {},
+    "aliases": [
+      "డీఎన్‌కే",
+      "Donga...Naa Koduku",
+      "దొంగ నా కొడుకు",
+      "Donga Naa Koduku"
+    ],
+    "tagline": "A young man with a compulsive stealing habit brings trouble upon his family, who must deal with the…",
+    "synopsis": {
+      "en": "A young man with a compulsive stealing habit brings trouble upon his family, who must deal with the consequences of his actions.",
+      "hi": "A young man with a compulsive stealing habit brings trouble upon his family, who must deal with the consequences of his actions.",
+      "gu": "A young man with a compulsive stealing habit brings trouble upon his family, who must deal with the consequences of his actions."
+    },
+    "genres": [
+      "Comedy",
+      "Crime"
+    ],
+    "originalLanguage": "Telugu",
+    "languages": [
+      {
+        "language": "Telugu",
+        "subtitles": "English"
+      },
+      {
+        "language": "Hindi",
+        "dubbed": true
+      }
+    ],
+    "formats": [
+      "2d",
+      "laser"
+    ],
+    "runtimeMin": 136,
+    "certificate": "UA13+",
+    "status": "now_showing",
+    "releaseDate": "2026-11-13",
+    "isReRelease": false,
+    "cast": [
+      {
+        "name": "Mouli",
+        "role": ""
+      },
+      {
+        "name": "Sushmita Shetty",
+        "role": ""
+      },
+      {
+        "name": "Ali",
+        "role": ""
+      },
+      {
+        "name": "Raghu Babu",
+        "role": ""
+      },
+      {
+        "name": "Rajitha",
+        "role": ""
+      },
+      {
+        "name": "Bhadram",
+        "role": ""
+      },
+      {
+        "name": "Gundu Sudarshan",
+        "role": ""
+      },
+      {
+        "name": "Ramana Bhargava",
+        "role": ""
+      }
+    ],
+    "crew": [
+      {
+        "name": "Sreenu Kambala",
+        "job": "Director"
+      },
+      {
+        "name": "Sreenu Kambala",
+        "job": "Writer"
+      },
+      {
+        "name": "Sinjith Yerramilli",
+        "job": "Music"
+      },
+      {
+        "name": "Suriya Balaj",
+        "job": "Cinematography"
+      }
+    ],
+    "palette": {
+      "ground": "#120F10",
+      "ink": "#F7F3EC",
+      "accent": "#71554C",
+      "motif": "stack"
+    },
+    "posterUrl": "https://image.tmdb.org/t/p/w780/3KrtkdQJa8QHnydwBOaaQ9oW3Lk.jpg",
+    "backdropUrl": "https://image.tmdb.org/t/p/w1280/sdqt5U97QRDLMgKyn5dXfpQjrGp.jpg",
+    "trailerUrl": "https://www.youtube.com/watch?v=EaODp3C7wkU",
+    "rating": null,
+    "weight": 0.56
+  },
+  {
+    "tmdbId": 1733518,
+    "slug": "bouma",
+    "title": "Bouma",
+    "titleLocal": {},
+    "aliases": [
+      "ഭൗമ"
+    ],
+    "tagline": "A struggling singer returns to an isolated, secret-shrouded estate tied to her own forgotten past.",
+    "synopsis": {
+      "en": "A struggling singer returns to an isolated, secret-shrouded estate tied to her own forgotten past. Simultaneously, a police investigation into a series of missing women intersects with the estate, blurring past memories and active crime.",
+      "hi": "A struggling singer returns to an isolated, secret-shrouded estate tied to her own forgotten past. Simultaneously, a police investigation into a series of missing women intersects with the estate, blurring past memories and active crime.",
+      "gu": "A struggling singer returns to an isolated, secret-shrouded estate tied to her own forgotten past. Simultaneously, a police investigation into a series of missing women intersects with the estate, blurring past memories and active crime."
+    },
+    "genres": [
+      "Mystery",
+      "Thriller"
+    ],
+    "originalLanguage": "Malayalam",
+    "languages": [
+      {
+        "language": "Malayalam",
+        "subtitles": "English"
+      },
+      {
+        "language": "Hindi",
+        "dubbed": true
+      }
+    ],
+    "formats": [
+      "2d",
+      "laser"
+    ],
+    "runtimeMin": 113,
+    "certificate": "A",
+    "status": "now_showing",
+    "releaseDate": "2026-11-12",
+    "isReRelease": false,
+    "cast": [
+      {
+        "name": "Dileesh Pothan",
+        "role": "CI Esho Mathew"
+      },
+      {
+        "name": "Vineeth Radhakrishnan",
+        "role": "Samuel"
+      },
+      {
+        "name": "Sagar Surya",
+        "role": "Jacob / Richu"
+      },
+      {
+        "name": "Revathy Sharma",
+        "role": "Sunset 'Celina'"
+      },
+      {
+        "name": "Aditi Balan",
+        "role": "DYSP Shamna Majeed"
+      },
+      {
+        "name": "Madhupal",
+        "role": "Mathews"
+      },
+      {
+        "name": "Lenaa",
+        "role": "Jessy"
+      },
+      {
+        "name": "Mokksha",
+        "role": "Rose"
+      }
+    ],
+    "crew": [
+      {
+        "name": "Rejin S Babu",
+        "job": "Director"
+      },
+      {
+        "name": "Rejin S Babu",
+        "job": "Writer"
+      },
+      {
+        "name": "Dony S Kadamanitta",
+        "job": "Writer"
+      },
+      {
+        "name": "Christo Xavier",
+        "job": "Music"
+      },
+      {
+        "name": "Sharan Velayudhan Nair",
+        "job": "Cinematography"
+      }
+    ],
+    "palette": {
+      "ground": "#D1CECA",
+      "ink": "#141210",
+      "accent": "#67594C",
+      "motif": "horizon"
+    },
+    "posterUrl": "https://image.tmdb.org/t/p/w780/l526Yk6NJeEhxSx9dmRMPOwt3tT.jpg",
+    "backdropUrl": "https://image.tmdb.org/t/p/w1280/4tD7acmUkvWklzOYEHjyYJ6VWMl.jpg",
+    "trailerUrl": "https://www.youtube.com/watch?v=0PT0kKtYqvg",
+    "rating": 62,
+    "weight": 0.5
+  },
+  {
+    "tmdbId": 1489396,
+    "slug": "eetha",
+    "title": "Eetha",
+    "titleLocal": {
+      "hi": "ईथा"
+    },
+    "aliases": [
+      "ईथा"
+    ],
+    "tagline": "Vithabai Narayangaonkar, a renowned Marathi Tamasha and Lavani performer rises from humble…",
+    "synopsis": {
+      "en": "Vithabai Narayangaonkar, a renowned Marathi Tamasha and Lavani performer rises from humble beginnings to become one of Maharashtra's most celebrated folk theatre artists.",
+      "hi": "Vithabai Narayangaonkar, a renowned Marathi Tamasha and Lavani performer rises from humble beginnings to become one of Maharashtra's most celebrated folk theatre artists.",
+      "gu": "Vithabai Narayangaonkar, a renowned Marathi Tamasha and Lavani performer rises from humble beginnings to become one of Maharashtra's most celebrated folk theatre artists."
+    },
+    "genres": [
+      "Drama"
+    ],
+    "originalLanguage": "Hindi",
+    "languages": [
+      {
+        "language": "Hindi",
+        "subtitles": "English"
+      }
+    ],
+    "formats": [
+      "2d",
+      "laser"
+    ],
+    "runtimeMin": 172,
+    "certificate": "UA16+",
+    "status": "now_showing",
+    "releaseDate": "2026-12-04",
+    "isReRelease": false,
+    "cast": [
+      {
+        "name": "Shraddha Kapoor",
+        "role": "Vithabai Bhau Mang Narayangaonkar"
+      },
+      {
+        "name": "Randeep Hooda",
+        "role": "Maruti Pandurang Jadhav"
+      },
+      {
+        "name": "Mohammed Zeeshan Ayyub",
+        "role": ""
+      },
+      {
+        "name": "Siddharth Jadhav",
+        "role": "Ungli"
+      },
+      {
+        "name": "Anant Joshi",
+        "role": "Krushna"
+      },
+      {
+        "name": "Ulka Gupta",
+        "role": "Gajra"
+      },
+      {
+        "name": "Devika Daftardar",
+        "role": "Durga"
+      },
+      {
+        "name": "Ishtiyak Khan",
+        "role": "Jumman"
+      }
+    ],
+    "crew": [
+      {
+        "name": "Laxman Utekar",
+        "job": "Director"
+      },
+      {
+        "name": "Kshitij Patwardhan",
+        "job": "Writer"
+      },
+      {
+        "name": "Laxman Utekar",
+        "job": "Writer"
+      },
+      {
+        "name": "Ajay Gogavale",
+        "job": "Music"
+      },
+      {
+        "name": "Atul Gogavale",
+        "job": "Music"
+      },
+      {
+        "name": "Akash Agrawal",
+        "job": "Cinematography"
+      }
+    ],
+    "palette": {
+      "ground": "#4E140B",
+      "ink": "#F7F3EC",
+      "accent": "#924C2A",
+      "motif": "horizon"
+    },
+    "posterUrl": "https://image.tmdb.org/t/p/w780/fWyiD2s9bxwbpEv18FRDNNwStp4.jpg",
+    "backdropUrl": "https://image.tmdb.org/t/p/w1280/oXPQa5s46wjo5kDRt2rQ5Pjev68.jpg",
+    "trailerUrl": "https://www.youtube.com/watch?v=nCa4BGy3MJ8",
+    "rating": null,
+    "weight": 0.5
+  },
+  {
+    "tmdbId": 1209723,
+    "slug": "yeh-prem-mol-liya",
+    "title": "Yeh Prem Mol Liya",
+    "titleLocal": {
+      "hi": "ये प्रेम मोल लिया"
+    },
+    "aliases": [
+      "ये प्रेम मोल लिया"
+    ],
+    "tagline": "A heartfelt romantic family drama about two best friends whose close bond slowly turns into love.",
+    "synopsis": {
+      "en": "A heartfelt romantic family drama about two best friends whose close bond slowly turns into love. But one lie creates misunderstandings and conflicts, putting their relationship and family bonds to the test. The story explores love, sacrifice, understanding and the importance of family.",
+      "hi": "A heartfelt romantic family drama about two best friends whose close bond slowly turns into love. But one lie creates misunderstandings and conflicts, putting their relationship and family bonds to the test. The story explores love, sacrifice, understanding and the importance of family.",
+      "gu": "A heartfelt romantic family drama about two best friends whose close bond slowly turns into love. But one lie creates misunderstandings and conflicts, putting their relationship and family bonds to the test. The story explores love, sacrifice, understanding and the importance of family."
+    },
+    "genres": [
+      "Romance",
+      "Family",
+      "Drama"
+    ],
+    "originalLanguage": "Hindi",
+    "languages": [
+      {
+        "language": "Hindi",
+        "subtitles": "English"
+      }
+    ],
+    "formats": [
+      "2d",
+      "laser"
+    ],
+    "runtimeMin": 173,
+    "certificate": "UA13+",
+    "status": "now_showing",
+    "releaseDate": "2026-11-27",
+    "isReRelease": false,
+    "cast": [
+      {
+        "name": "Ayushmann Khurrana",
+        "role": "Prem"
+      },
+      {
+        "name": "Sharvari",
+        "role": "Purva"
+      },
+      {
+        "name": "Anupam Kher",
+        "role": ""
+      },
+      {
+        "name": "Geeta Agrawal Sharma",
+        "role": "Mrs. Mishra"
+      },
+      {
+        "name": "Supriya Pathak",
+        "role": ""
+      },
+      {
+        "name": "Seema Pahwa",
+        "role": ""
+      },
+      {
+        "name": "Saumya Tandon",
+        "role": "Jia"
+      },
+      {
+        "name": "Shaad Randhawa",
+        "role": ""
+      }
+    ],
+    "crew": [
+      {
+        "name": "Sooraj Barjatya",
+        "job": "Director"
+      },
+      {
+        "name": "Sooraj Barjatya",
+        "job": "Writer"
+      },
+      {
+        "name": "Himesh Reshammiya",
+        "job": "Music"
+      },
+      {
+        "name": "Manoj Kumar Khatoi",
+        "job": "Cinematography"
+      }
+    ],
+    "palette": {
+      "ground": "#AD754F",
+      "ink": "#F7F3EC",
+      "accent": "#6E322A",
+      "motif": "window"
+    },
+    "posterUrl": "https://image.tmdb.org/t/p/w780/f2XKJttm518cZMeUmOlC3cCZf0E.jpg",
+    "backdropUrl": "https://image.tmdb.org/t/p/w1280/kd4EaL8CuXNFDUcSVBEhWmOP6tr.jpg",
+    "trailerUrl": "https://www.youtube.com/watch?v=yTSDTmdLb0k",
+    "rating": null,
+    "weight": 0.5
+  },
+  {
+    "tmdbId": 1475768,
+    "slug": "maatrubhumi-may-war-rest-in-peace",
+    "title": "Maatrubhumi: May War Rest in Peace",
+    "titleLocal": {
+      "hi": "मातृभूमि"
+    },
+    "aliases": [
+      "मातृभूमि",
+      "Battle of Galwan",
+      "Maatrubhumi"
+    ],
+    "tagline": "Based on the events that took place between the Indian and Chinese troops at the Galwan region on…",
+    "synopsis": {
+      "en": "Based on the events that took place between the Indian and Chinese troops at the Galwan region on 15 June 2020 when 200 Indian soldiers bravely defended their territory against a force of 1200 Chinese Liberation Army soldiers",
+      "hi": "Based on the events that took place between the Indian and Chinese troops at the Galwan region on 15 June 2020 when 200 Indian soldiers bravely defended their territory against a force of 1200 Chinese Liberation Army soldiers",
+      "gu": "Based on the events that took place between the Indian and Chinese troops at the Galwan region on 15 June 2020 when 200 Indian soldiers bravely defended their territory against a force of 1200 Chinese Liberation Army soldiers"
+    },
+    "genres": [
+      "Action",
+      "Drama",
+      "History"
+    ],
+    "originalLanguage": "Hindi",
+    "languages": [
+      {
+        "language": "Hindi",
+        "subtitles": "English"
+      }
+    ],
+    "formats": [
+      "2d",
+      "laser"
+    ],
+    "runtimeMin": 152,
+    "certificate": "UA16+",
+    "status": "now_showing",
+    "releaseDate": "2026-12-04",
+    "isReRelease": false,
+    "cast": [
+      {
+        "name": "Salman Khan",
+        "role": "Colonel Sandeep"
+      },
+      {
+        "name": "Chitrangada Singh",
+        "role": "Sakshi"
+      },
+      {
+        "name": "Anoop Bikram Shahi",
+        "role": "Chinese People's Liberation Army Major"
+      },
+      {
+        "name": "Jason Tham",
+        "role": "Captain Manomi Khoirom"
+      },
+      {
+        "name": "Zeyn Shaw",
+        "role": "Naik Deepesh Maurya"
+      },
+      {
+        "name": "Vipin Bhardwaj",
+        "role": "Naib Subedar Sunil Munda"
+      },
+      {
+        "name": "Ankur Bhatia",
+        "role": "Lt Col Kavi Sagar"
+      },
+      {
+        "name": "Hemant Kher",
+        "role": ""
+      }
+    ],
+    "crew": [
+      {
+        "name": "Apoorva Lakhia",
+        "job": "Director"
+      },
+      {
+        "name": "Suresh Nair",
+        "job": "Writer"
+      },
+      {
+        "name": "Shiv Aroor",
+        "job": "Writer"
+      },
+      {
+        "name": "Himesh Reshammiya",
+        "job": "Music"
+      },
+      {
+        "name": "Fasahat Khan",
+        "job": "Cinematography"
+      }
+    ],
+    "palette": {
+      "ground": "#708994",
+      "ink": "#F7F3EC",
+      "accent": "#2D3035",
+      "motif": "stripes"
+    },
+    "posterUrl": "https://image.tmdb.org/t/p/w780/tC1SLTB8IOvVDqAArFpU1uy8QBl.jpg",
+    "backdropUrl": "https://image.tmdb.org/t/p/w1280/rILHQgcOgE3DPsYSFWAuKJ7P0wk.jpg",
+    "trailerUrl": "https://www.youtube.com/watch?v=fA8-gXDoAk8",
+    "rating": null,
+    "weight": 0.5
+  },
+  {
+    "tmdbId": 718833,
+    "slug": "bokshi",
+    "title": "Bokshi",
+    "titleLocal": {
+      "hi": "बोक्सी"
+    },
+    "aliases": [
+      "बोक्सी"
+    ],
+    "tagline": "A witch is born twice.",
+    "synopsis": {
+      "en": "Anahita, traumatised by the brutal disappearance of her mother, finds comfort in Shalini, her history teacher. On an unconventional school excursion to a mysterious prehistoric site, she confronts her terrifying destiny.",
+      "hi": "Anahita, traumatised by the brutal disappearance of her mother, finds comfort in Shalini, her history teacher. On an unconventional school excursion to a mysterious prehistoric site, she confronts her terrifying destiny.",
+      "gu": "Anahita, traumatised by the brutal disappearance of her mother, finds comfort in Shalini, her history teacher. On an unconventional school excursion to a mysterious prehistoric site, she confronts her terrifying destiny."
+    },
+    "genres": [
+      "Horror",
+      "Drama"
+    ],
+    "originalLanguage": "Hindi",
+    "languages": [
+      {
+        "language": "Hindi",
+        "subtitles": "English"
+      }
+    ],
+    "formats": [
+      "2d",
+      "laser"
+    ],
+    "runtimeMin": 142,
+    "certificate": "A",
+    "status": "now_showing",
+    "releaseDate": "2026-12-04",
+    "isReRelease": false,
+    "cast": [
+      {
+        "name": "Prasanna Bisht",
+        "role": "Anahita"
+      },
+      {
+        "name": "Mansi Multani",
+        "role": "Shalini"
+      },
+      {
+        "name": "Swaroopa Ghosh",
+        "role": "Kadambari"
+      },
+      {
+        "name": "Rohit Tiwari",
+        "role": "Lalit"
+      },
+      {
+        "name": "Sandeep Shridhar Dhabale",
+        "role": "Avinash"
+      },
+      {
+        "name": "Shernaz Patel",
+        "role": "Bokshi (voice)"
+      },
+      {
+        "name": "Siddharth Shaw",
+        "role": "Rishav"
+      },
+      {
+        "name": "Trishala Tamang",
+        "role": "Punam"
+      }
+    ],
+    "crew": [
+      {
+        "name": "Bhargav Saikia",
+        "job": "Director"
+      },
+      {
+        "name": "Harsh Vaibhav",
+        "job": "Writer"
+      },
+      {
+        "name": "Advait Nemlekar",
+        "job": "Music"
+      },
+      {
+        "name": "Siddharth Sivasankaran",
+        "job": "Cinematography"
+      },
+      {
+        "name": "A. Vasanth",
+        "job": "Cinematography"
+      }
+    ],
+    "palette": {
+      "ground": "#161213",
+      "ink": "#F7F3EC",
+      "accent": "#6A776D",
+      "motif": "figure"
+    },
+    "posterUrl": "https://image.tmdb.org/t/p/w780/iHYu4aCDIjnt6aa5WmKZvmDPJvh.jpg",
+    "backdropUrl": "https://image.tmdb.org/t/p/w1280/x7WIdVKmWpablnx6TJcrUprosAK.jpg",
+    "trailerUrl": "https://www.youtube.com/watch?v=_WKwVQnoutg",
+    "rating": null,
+    "weight": 0.5
+  },
+  {
+    "tmdbId": 1876429,
+    "slug": "amba",
+    "title": "Amba",
+    "titleLocal": {
+      "gu": "અંબા"
+    },
+    "aliases": [
+      "અંબા"
+    ],
+    "tagline": "Amba explores the spiritual bond between Amba, daughter of Gir, and Vanraj, the jungle's sovereign.",
+    "synopsis": {
+      "en": "Amba explores the spiritual bond between Amba, daughter of Gir, and Vanraj, the jungle's sovereign. As an international filmmaker uncovers Gir's secrets, a Forest Officer leads him on an emotional journey of human-wildlife harmony.",
+      "hi": "Amba explores the spiritual bond between Amba, daughter of Gir, and Vanraj, the jungle's sovereign. As an international filmmaker uncovers Gir's secrets, a Forest Officer leads him on an emotional journey of human-wildlife harmony.",
+      "gu": "Amba explores the spiritual bond between Amba, daughter of Gir, and Vanraj, the jungle's sovereign. As an international filmmaker uncovers Gir's secrets, a Forest Officer leads him on an emotional journey of human-wildlife harmony."
+    },
+    "genres": [
+      "Drama"
+    ],
+    "originalLanguage": "Gujarati",
+    "languages": [
+      {
+        "language": "Gujarati",
+        "subtitles": "English"
+      }
+    ],
+    "formats": [
+      "2d",
+      "laser"
+    ],
+    "runtimeMin": 125,
+    "certificate": "UA7+",
+    "status": "now_showing",
+    "releaseDate": "2026-12-11",
+    "isReRelease": false,
+    "cast": [
+      {
+        "name": "Reeva Rachh",
+        "role": "Amba"
+      },
+      {
+        "name": "Darshan Pandya",
+        "role": "Digvijaysinh"
+      },
+      {
+        "name": "Jagjeetsinh Vadher",
+        "role": "Lalji"
+      },
+      {
+        "name": "Alessandra Whelan Merediz",
+        "role": ""
+      },
+      {
+        "name": "Gaurang Anand",
+        "role": ""
+      },
+      {
+        "name": "Feroze Irani",
+        "role": ""
+      },
+      {
+        "name": "Riddhi Dangar",
+        "role": ""
+      },
+      {
+        "name": "Aakash Zala",
+        "role": ""
+      }
+    ],
+    "crew": [
+      {
+        "name": "Vijaygiri Bava",
+        "job": "Director"
+      },
+      {
+        "name": "Vijaygiri Bava",
+        "job": "Writer"
+      },
+      {
+        "name": "Raam Mori",
+        "job": "Writer"
+      },
+      {
+        "name": "Kedar-Bhargav",
+        "job": "Music"
+      },
+      {
+        "name": "Gargey Trivedi",
+        "job": "Cinematography"
+      }
+    ],
+    "palette": {
+      "ground": "#8D5132",
+      "ink": "#F7F3EC",
+      "accent": "#F6D8AE",
+      "motif": "horizon"
+    },
+    "posterUrl": "https://image.tmdb.org/t/p/w780/6jN7RmLf6j3BRD15mGGN2p9e3tW.jpg",
+    "backdropUrl": "https://image.tmdb.org/t/p/w1280/3RUTpYF4JnmRRIKaSiKmsoYdMFa.jpg",
+    "trailerUrl": "https://www.youtube.com/watch?v=twhAJ52Qm9I",
+    "rating": null,
+    "weight": 0.5
+  },
+  {
+    "tmdbId": 1260649,
+    "slug": "jumanji-open-world",
+    "title": "Jumanji: Open World",
+    "titleLocal": {},
+    "aliases": [
+      "Jumanji 3",
+      "Jumanji 4",
+      "Jumanji"
+    ],
+    "tagline": "Two worlds collide. One final game.",
+    "synopsis": {
+      "en": "Our heroes have escaped the ever-changing jungles of Jumanji before, but this time, the game comes home—as Jumanji breaks free of its console, unleashing its chaos into our world.",
+      "hi": "Our heroes have escaped the ever-changing jungles of Jumanji before, but this time, the game comes home—as Jumanji breaks free of its console, unleashing its chaos into our world.",
+      "gu": "Our heroes have escaped the ever-changing jungles of Jumanji before, but this time, the game comes home—as Jumanji breaks free of its console, unleashing its chaos into our world."
+    },
+    "genres": [
+      "Adventure",
+      "Comedy",
+      "Fantasy"
+    ],
+    "originalLanguage": "English",
+    "languages": [
+      {
+        "language": "English"
+      },
+      {
+        "language": "Hindi",
+        "dubbed": true
+      }
+    ],
+    "formats": [
+      "2d",
+      "laser",
+      "3d"
+    ],
+    "runtimeMin": 121,
+    "certificate": "UA13+",
+    "status": "coming_soon",
+    "releaseDate": "2026-12-31",
+    "isReRelease": false,
+    "cast": [
+      {
+        "name": "Dwayne Johnson",
+        "role": "Dr. Smolder Bravestone"
+      },
+      {
+        "name": "Kevin Hart",
+        "role": "Franklin 'Mouse' Finbar"
+      },
+      {
+        "name": "Jack Black",
+        "role": "Professor Sheldon 'Shelly' Oberon"
+      },
+      {
+        "name": "Karen Gillan",
+        "role": "Ruby Roundhouse"
+      },
+      {
+        "name": "Alex Wolff",
+        "role": "Spencer Gilpin"
+      },
+      {
+        "name": "Morgan Turner",
+        "role": "Martha Kaply"
+      },
+      {
+        "name": "Madison Iseman",
+        "role": "Bethany"
+      },
+      {
+        "name": "Ser'Darius Blain",
+        "role": "Anthony 'Fridge' Johnson"
+      }
+    ],
+    "crew": [
+      {
+        "name": "Jake Kasdan",
+        "job": "Director"
+      },
+      {
+        "name": "Jeff Pinkner",
+        "job": "Writer"
+      },
+      {
+        "name": "Scott Rosenberg",
+        "job": "Writer"
+      },
+      {
+        "name": "Henry Jackman",
+        "job": "Music"
+      },
+      {
+        "name": "Ben Davis",
+        "job": "Cinematography"
+      }
+    ],
+    "palette": {
+      "ground": "#0E1110",
+      "ink": "#F7F3EC",
+      "accent": "#746651",
+      "motif": "stack"
+    },
+    "posterUrl": "https://image.tmdb.org/t/p/w780/qGFuvcXqQdXS5ZNblDlVTOmK6mq.jpg",
+    "backdropUrl": "https://image.tmdb.org/t/p/w1280/v6WWebk9e4wu9Ft8y623eDVgiYw.jpg",
+    "trailerUrl": "https://www.youtube.com/watch?v=SLiWA0DIMQw",
+    "rating": null,
+    "weight": 1
+  },
+  {
+    "tmdbId": 1300926,
+    "slug": "the-angry-birds-movie-3",
+    "title": "The Angry Birds Movie 3",
+    "titleLocal": {},
+    "aliases": [],
+    "tagline": "One big angry family.",
+    "synopsis": {
+      "en": "Red faces his greatest challenge yet—surviving fatherhood… while saving the world.",
+      "hi": "रेड के सामने अब तक की सबसे बड़ी चुनौती है—दुनिया को बचाते हुए, पिता होने की ज़िम्मेदारी निभाना…",
+      "gu": "Red faces his greatest challenge yet—surviving fatherhood… while saving the world."
+    },
+    "genres": [
+      "Adventure",
+      "Animation",
+      "Comedy",
+      "Family",
+      "Science Fiction"
+    ],
+    "originalLanguage": "English",
+    "languages": [
+      {
+        "language": "English"
+      },
+      {
+        "language": "Hindi",
+        "dubbed": true
+      }
+    ],
+    "formats": [
+      "2d",
+      "laser",
+      "3d"
+    ],
+    "runtimeMin": 96,
+    "certificate": "UA7+",
+    "status": "coming_soon",
+    "releaseDate": "2027-01-01",
+    "isReRelease": false,
+    "cast": [
+      {
+        "name": "Jason Sudeikis",
+        "role": "Red (voice)"
+      },
+      {
+        "name": "Josh Gad",
+        "role": "Chuck (voice)"
+      },
+      {
+        "name": "Rachel Bloom",
+        "role": "Silver (voice)"
+      },
+      {
+        "name": "Emma Myers",
+        "role": "June (voice)"
+      },
+      {
+        "name": "Walker Scobell",
+        "role": "Glider (voice)"
+      },
+      {
+        "name": "Danny McBride",
+        "role": "Bomb (voice)"
+      },
+      {
+        "name": "Marcello Hernández",
+        "role": "Kurt (voice)"
+      },
+      {
+        "name": "Tim Robinson",
+        "role": "Porkchop (voice)"
+      }
+    ],
+    "crew": [
+      {
+        "name": "John Rice",
+        "job": "Director"
+      },
+      {
+        "name": "Thurop Van Orman",
+        "job": "Writer"
+      },
+      {
+        "name": "Heitor Pereira",
+        "job": "Music"
+      }
+    ],
+    "palette": {
+      "ground": "#2B1309",
+      "ink": "#F7F3EC",
+      "accent": "#FB8F0B",
+      "motif": "orbit"
+    },
+    "posterUrl": "https://image.tmdb.org/t/p/w780/xyml31x5gu23tOMIFJ43XO4aTD6.jpg",
+    "backdropUrl": "https://image.tmdb.org/t/p/w1280/ieAytQ8YcWEZGQpbBy7vHVddwd.jpg",
+    "trailerUrl": "https://www.youtube.com/watch?v=FjYzudbOzlY",
+    "rating": null,
+    "weight": 1
+  },
+  {
+    "tmdbId": 1147572,
+    "slug": "narnia-the-magician-s-nephew",
+    "title": "Narnia: The Magician's Nephew",
+    "titleLocal": {},
+    "aliases": [
+      "Narnia",
+      "The Chronicles of Narnia: The Magician's Nephew"
+    ],
+    "tagline": "Look beyond what you can see.",
+    "synopsis": {
+      "en": "Two children discover a wood full of pools leading to other worlds. One takes them to a dead city beneath a dying sun, where they wake a queen who exterminated its population and accidentally bring her back to London.",
+      "hi": "Two children discover a wood full of pools leading to other worlds. One takes them to a dead city beneath a dying sun, where they wake a queen who exterminated its population and accidentally bring her back to London.",
+      "gu": "Two children discover a wood full of pools leading to other worlds. One takes them to a dead city beneath a dying sun, where they wake a queen who exterminated its population and accidentally bring her back to London."
+    },
+    "genres": [
+      "Action",
+      "Fantasy",
+      "Family"
+    ],
+    "originalLanguage": "English",
+    "languages": [
+      {
+        "language": "English"
+      },
+      {
+        "language": "Hindi",
+        "dubbed": true
+      }
+    ],
+    "formats": [
+      "2d",
+      "vistara",
+      "rumble",
+      "laser",
+      "3d"
+    ],
+    "runtimeMin": 120,
+    "certificate": "UA7+",
+    "status": "coming_soon",
+    "releaseDate": "2027-02-12",
+    "isReRelease": false,
+    "cast": [
+      {
+        "name": "David McKenna",
+        "role": "Digory Kirke"
+      },
+      {
+        "name": "Beatrice Campbell",
+        "role": "Polly Plummer"
+      },
+      {
+        "name": "Daniel Craig",
+        "role": "Andrew Ketterley"
+      },
+      {
+        "name": "Carey Mulligan",
+        "role": "Mabel Kirke"
+      },
+      {
+        "name": "Emma Mackey",
+        "role": "Jadis / The White Witch"
+      },
+      {
+        "name": "Meryl Streep",
+        "role": "Aslan (voice)"
+      },
+      {
+        "name": "Ciarán Hinds",
+        "role": ""
+      },
+      {
+        "name": "Kobna Holdbrook-Smith",
+        "role": "Frank"
+      }
+    ],
+    "crew": [
+      {
+        "name": "Greta Gerwig",
+        "job": "Director"
+      },
+      {
+        "name": "Greta Gerwig",
+        "job": "Writer"
+      },
+      {
+        "name": "Mark Ronson",
+        "job": "Music"
+      },
+      {
+        "name": "Andrew Wyatt",
+        "job": "Music"
+      },
+      {
+        "name": "Seamus McGarvey",
+        "job": "Cinematography"
+      }
+    ],
+    "palette": {
+      "ground": "#F5F3F1",
+      "ink": "#141210",
+      "accent": "#0D1730",
+      "motif": "stripes"
+    },
+    "posterUrl": "https://image.tmdb.org/t/p/w780/DuNa7LRXtUKaokpMUYTQX77lE7.jpg",
+    "backdropUrl": "https://image.tmdb.org/t/p/w1280/9qAgzcnMfuqIun0CBumMlCSmMAx.jpg",
+    "trailerUrl": "https://www.youtube.com/watch?v=rUDxKRL2MPU",
+    "rating": null,
+    "weight": 1
+  },
+  {
+    "tmdbId": 1145110,
+    "slug": "king",
+    "title": "King",
+    "titleLocal": {
+      "hi": "किंग"
+    },
+    "aliases": [
+      "किंग"
+    ],
+    "tagline": "Mentor and disciple embark on a perilous journey, pushing their survival skills to the limit…",
+    "synopsis": {
+      "en": "Mentor and disciple embark on a perilous journey, pushing their survival skills to the limit against overwhelming odds and unforgiving environments.",
+      "hi": "Mentor and disciple embark on a perilous journey, pushing their survival skills to the limit against overwhelming odds and unforgiving environments.",
+      "gu": "Mentor and disciple embark on a perilous journey, pushing their survival skills to the limit against overwhelming odds and unforgiving environments."
+    },
+    "genres": [
+      "Action",
+      "Thriller"
+    ],
+    "originalLanguage": "Hindi",
+    "languages": [
+      {
+        "language": "Hindi",
+        "subtitles": "English"
+      }
+    ],
+    "formats": [
+      "2d",
+      "laser"
+    ],
+    "runtimeMin": 197,
+    "certificate": "UA16+",
+    "status": "coming_soon",
+    "releaseDate": "2026-12-25",
+    "isReRelease": false,
+    "cast": [
+      {
+        "name": "Shah Rukh Khan",
+        "role": "King/Vijay"
+      },
+      {
+        "name": "Suhana Khan",
+        "role": "Meher"
+      },
+      {
+        "name": "Deepika Padukone",
+        "role": ""
+      },
+      {
+        "name": "Abhishek Bachchan",
+        "role": ""
+      },
+      {
+        "name": "Rani Mukerji",
+        "role": ""
+      },
+      {
+        "name": "Anil Kapoor",
+        "role": ""
+      },
+      {
+        "name": "Jaideep Ahlawat",
+        "role": ""
+      },
+      {
+        "name": "Raghav Juyal",
+        "role": ""
+      }
+    ],
+    "crew": [
+      {
+        "name": "Siddharth Anand",
+        "job": "Director"
+      },
+      {
+        "name": "Sujoy Ghosh",
+        "job": "Writer"
+      },
+      {
+        "name": "Sagar Pandya",
+        "job": "Writer"
+      },
+      {
+        "name": "Sachin Sanghvi",
+        "job": "Music"
+      },
+      {
+        "name": "Jigar Saraiya",
+        "job": "Music"
+      },
+      {
+        "name": "Satchith Paulose",
+        "job": "Cinematography"
+      }
+    ],
+    "palette": {
+      "ground": "#2A1811",
+      "ink": "#F7F3EC",
+      "accent": "#704B35",
+      "motif": "horizon"
+    },
+    "posterUrl": "https://image.tmdb.org/t/p/w780/mCeqj456ZX9ylpdgOfUAdffF8xM.jpg",
+    "backdropUrl": "https://image.tmdb.org/t/p/w1280/JiyZHUJ3svc7hz8JZYvHXfp5Yy.jpg",
+    "trailerUrl": "https://www.youtube.com/watch?v=ICA0FzFn1eE",
+    "rating": null,
+    "weight": 1
+  },
+  {
+    "tmdbId": 1214368,
+    "slug": "golmaal-5",
+    "title": "Golmaal 5",
+    "titleLocal": {
+      "hi": "गोलमाल ५"
+    },
+    "aliases": [
+      "गोलमाल ५"
+    ],
+    "tagline": "Five friends. One dream. A whole lot of chaos!",
+    "synopsis": {
+      "en": "After 20 years of laughter, chaos and unforgettable memories, the iconic Golmaal gang returns with a brand-new adventure.",
+      "hi": "After 20 years of laughter, chaos and unforgettable memories, the iconic Golmaal gang returns with a brand-new adventure.",
+      "gu": "After 20 years of laughter, chaos and unforgettable memories, the iconic Golmaal gang returns with a brand-new adventure."
+    },
+    "genres": [
+      "Action",
+      "Comedy",
+      "Horror"
+    ],
+    "originalLanguage": "Hindi",
+    "languages": [
+      {
+        "language": "Hindi",
+        "subtitles": "English"
+      }
+    ],
+    "formats": [
+      "2d",
+      "laser"
+    ],
+    "runtimeMin": 150,
+    "certificate": "UA16+",
+    "status": "coming_soon",
+    "releaseDate": "2027-01-08",
+    "isReRelease": false,
+    "cast": [
+      {
+        "name": "Ajay Devgn",
+        "role": "Gopal Kumar Santoshi"
+      },
+      {
+        "name": "Akshay Kumar",
+        "role": "Bala Bhau"
+      },
+      {
+        "name": "Arshad Warsi",
+        "role": "Madhav Singh Ghai"
+      },
+      {
+        "name": "Kunal Kemmu",
+        "role": "Laxman"
+      },
+      {
+        "name": "Shreyas Talpade",
+        "role": "Laxman"
+      },
+      {
+        "name": "Tusshar Kapoor",
+        "role": "Lucky Gill"
+      },
+      {
+        "name": "Sharman Joshi",
+        "role": "Laxman"
+      },
+      {
+        "name": "Priyamani",
+        "role": ""
+      }
+    ],
+    "crew": [
+      {
+        "name": "Rohit Shetty",
+        "job": "Director"
+      }
+    ],
+    "palette": {
+      "ground": "#6F0405",
+      "ink": "#F7F3EC",
+      "accent": "#CB080A",
+      "motif": "figure"
+    },
+    "posterUrl": "https://image.tmdb.org/t/p/w780/zOrhIxX3sCENZLuLiHZIXruYZ0v.jpg",
+    "backdropUrl": "https://image.tmdb.org/t/p/w1280/q1MAIU5EZPgd5qwVef0NmgNiI3y.jpg",
+    "trailerUrl": null,
+    "rating": null,
+    "weight": 1
+  },
+  {
+    "tmdbId": 1504729,
+    "slug": "athimanoharam",
+    "title": "Athimanoharam",
+    "titleLocal": {},
+    "aliases": [
+      "അതിമനോഹരം"
+    ],
+    "tagline": "Sub-Inspector T.",
+    "synopsis": {
+      "en": "Sub-Inspector T. S. Lovelajan and his family navigate the grueling psychological toll of law enforcement as demanding professional duties directly clash with domestic life.",
+      "hi": "Sub-Inspector T. S. Lovelajan and his family navigate the grueling psychological toll of law enforcement as demanding professional duties directly clash with domestic life.",
+      "gu": "Sub-Inspector T. S. Lovelajan and his family navigate the grueling psychological toll of law enforcement as demanding professional duties directly clash with domestic life."
+    },
+    "genres": [
+      "Comedy",
+      "Drama",
+      "Family"
+    ],
+    "originalLanguage": "Malayalam",
+    "languages": [
+      {
+        "language": "Malayalam",
+        "subtitles": "English"
+      },
+      {
+        "language": "Hindi",
+        "dubbed": true
+      }
+    ],
+    "formats": [
+      "2d",
+      "laser"
+    ],
+    "runtimeMin": 180,
+    "certificate": "UA16+",
+    "status": "coming_soon",
+    "releaseDate": "2026-12-24",
+    "isReRelease": false,
+    "cast": [
+      {
+        "name": "Mohanlal",
+        "role": "T.S. Lovelajan"
+      },
+      {
+        "name": "Meera Jasmine",
+        "role": "Naicy"
+      },
+      {
+        "name": "Manoj K Jayan",
+        "role": ""
+      },
+      {
+        "name": "Jagadish",
+        "role": ""
+      },
+      {
+        "name": "Lalu Alex",
+        "role": ""
+      },
+      {
+        "name": "Binu Pappu",
+        "role": ""
+      },
+      {
+        "name": "Bhama Arun",
+        "role": ""
+      },
+      {
+        "name": "Pramod Veliyanad",
+        "role": ""
+      }
+    ],
+    "crew": [
+      {
+        "name": "Tharun Moorthy",
+        "job": "Director"
+      },
+      {
+        "name": "Ratheesh Ravi",
+        "job": "Writer"
+      },
+      {
+        "name": "Jakes Bejoy",
+        "job": "Music"
+      },
+      {
+        "name": "Shaji Kumar",
+        "job": "Cinematography"
+      }
+    ],
+    "palette": {
+      "ground": "#141314",
+      "ink": "#F7F3EC",
+      "accent": "#B4A993",
+      "motif": "circle"
+    },
+    "posterUrl": "https://image.tmdb.org/t/p/w780/7pu7DK7X1RxwimDee5dNPB2TMrV.jpg",
+    "backdropUrl": "https://image.tmdb.org/t/p/w1280/dMUJWdrdXh5j7lk9zlNLKKwBjGN.jpg",
+    "trailerUrl": "https://www.youtube.com/watch?v=OE0tIlx6smE",
+    "rating": null,
+    "weight": 1
+  }
+]

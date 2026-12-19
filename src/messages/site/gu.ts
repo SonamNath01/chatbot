@@ -97,7 +97,7 @@ const site: SiteMessages = {
     title: "ફિલ્મો",
     lead: "આ અઠવાડિયે Intervalમાં ચાલતી દરેક ફિલ્મ, અને હવે પછી શું આવે છે.",
     search: "ફિલ્મ શોધો",
-    searchPlaceholder: "pyar, કેસૂડો કે सितारों લખી જુઓ",
+    searchPlaceholder: "ramayan, અંબા કે ड्यून લખી જુઓ",
     results: "{n} ફિલ્મો",
     oneResult: "1 ફિલ્મ",
     clear: "બધું સાફ કરો",

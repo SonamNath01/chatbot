@@ -83,6 +83,10 @@ offers, parameterised SQL, the staff-only simulator, and WhatsApp raw-body HMAC.
 - **CSP allows `'unsafe-inline'` scripts.** Nonces would force every page to render dynamically,
   which conflicts with `cacheComponents`. React escaping and the fixes above are the XSS defence; the
   CSP still blocks foreign script hosts, plugins, framing and `<base>` hijacking.
+- **Third-party media origins.** Film artwork loads from `https://image.tmdb.org` (`img-src` and
+  `images.remotePatterns`, path `/t/p/**` only) and trailers embed from
+  `https://www.youtube-nocookie.com` (`frame-src` only). Neither origin may run script on our pages;
+  the trailer iframe runs in YouTube's own origin.
 - **Off Vercel, IP limits share one bucket** (`clientIp()` returns `local`). This is safe but strict.
   If you host elsewhere, change `clientIp` to read your proxy's trusted header.
 - **Seat-hold denial by botnets.** Per-IP limits slow a single host but not many. For launch, add

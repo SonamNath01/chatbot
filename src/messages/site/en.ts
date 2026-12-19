@@ -96,7 +96,7 @@ const site = {
     title: "Films",
     lead: "Everything playing across Interval this week, and what's coming next.",
     search: "Search films",
-    searchPlaceholder: "Try pyar, કેસૂડો or सितारों",
+    searchPlaceholder: "Try ramayan, અંબા or ड्यून",
     results: "{n} films",
     oneResult: "1 film",
     clear: "Clear all",
