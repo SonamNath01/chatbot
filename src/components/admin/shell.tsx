@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
+import { Toaster } from "@/components/ui/toast";
 import { authClient } from "@/lib/auth-client";
 import { ROLE_LABEL, type NavItem } from "@/lib/admin/nav";
 import { cx } from "./ui";
@@ -133,6 +134,7 @@ export function AdminShell({ nav, staff, children }: Props) {
           {children}
         </main>
       </div>
+      <Toaster />
     </div>
   );
 }
