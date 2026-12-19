@@ -106,7 +106,7 @@ const TONES = {
 } as const;
 export type Tone = keyof typeof TONES;
 export function Badge({ tone = "neutral", children, className }: { tone?: Tone; children: ReactNode; className?: string }) {
-  return <span className={cx("inline-flex h-6 items-center gap-1.5 rounded-xs border px-2 font-mono text-[11px] tracking-[0.06em] uppercase", TONES[tone], className)}>{children}</span>;
+  return <span className={cx("inline-flex h-6 items-center gap-1.5 rounded-xs border px-2 text-[12.5px] font-medium", TONES[tone], className)}>{children}</span>;
 }
 
 export const BOOKING_TONE: Record<string, Tone> = { paid: "go", checked_in: "ink", pending: "caution", cancelled: "exit", refunded: "neutral", expired: "neutral", failed: "exit" };
@@ -152,14 +152,14 @@ export function EmptyState({ title, body, action, art = "reel" }: { title: strin
 }
 
 function EmptyArt({ kind }: { kind: "reel" | "stub" | "inbox" | "screen" }) {
-  const common = { width: 88, height: 56, viewBox: "0 0 88 56", fill: "none", stroke: "#111110", strokeWidth: 1.2, "aria-hidden": true } as const;
+  const common = { width: 88, height: 56, viewBox: "0 0 88 56", fill: "none", stroke: "#F4F1EA", strokeWidth: 1.2, "aria-hidden": true } as const;
   if (kind === "stub")
     return (
       <svg {...common}>
         <path d="M8 10h50v8a4 4 0 000 8v20H8V26a4 4 0 000-8z" />
         <path d="M58 10h22v36H58" />
         <path d="M58 14v4M58 22v4M58 30v4M58 38v4" strokeDasharray="2 3" />
-        <path d="M16 20h28M16 28h18M16 36h22" stroke="#CFCCC4" />
+        <path d="M16 20h28M16 28h18M16 36h22" stroke="rgba(244,241,234,0.22)" />
       </svg>
     );
   if (kind === "inbox")
@@ -167,14 +167,14 @@ function EmptyArt({ kind }: { kind: "reel" | "stub" | "inbox" | "screen" }) {
       <svg {...common}>
         <rect x="14" y="10" width="60" height="36" />
         <path d="M14 32h16l4 6h20l4-6h16" />
-        <circle cx="66" cy="12" r="5" fill="#C8231B" stroke="none" />
+        <circle cx="66" cy="12" r="5" fill="#F3B65B" stroke="none" />
       </svg>
     );
   if (kind === "screen")
     return (
       <svg {...common}>
         <path d="M10 12q34-8 68 0" />
-        {[0, 1, 2].map((r) => [0, 1, 2, 3, 4, 5, 6].map((c) => <rect key={`${r}-${c}`} x={18 + c * 8} y={24 + r * 8} width="5" height="5" stroke="#CFCCC4" />))}
+        {[0, 1, 2].map((r) => [0, 1, 2, 3, 4, 5, 6].map((c) => <rect key={`${r}-${c}`} x={18 + c * 8} y={24 + r * 8} width="5" height="5" stroke="rgba(244,241,234,0.22)" />))}
       </svg>
     );
   return (
@@ -184,8 +184,8 @@ function EmptyArt({ kind }: { kind: "reel" | "stub" | "inbox" | "screen" }) {
       {[0, 60, 120, 180, 240, 300].map((a) => (
         <circle key={a} cx={28 + 10 * Math.cos((a * Math.PI) / 180)} cy={28 + 10 * Math.sin((a * Math.PI) / 180)} r="3.2" />
       ))}
-      <path d="M46 28h36" stroke="#CFCCC4" />
-      <path d="M46 24h36M46 32h36" stroke="#CFCCC4" strokeDasharray="2 4" />
+      <path d="M46 28h36" stroke="rgba(244,241,234,0.22)" />
+      <path d="M46 24h36M46 32h36" stroke="rgba(244,241,234,0.22)" strokeDasharray="2 4" />
     </svg>
   );
 }
@@ -205,7 +205,7 @@ export function Denied({ what }: { what: string }) {
 export function Table({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <div className={cx("-mx-4 overflow-x-auto", className)}>
-      <table className="w-full min-w-[640px] border-collapse text-[14px] [&_td]:border-t [&_td]:border-rule [&_td]:px-4 [&_td]:py-2.5 [&_th]:px-4 [&_th]:pb-2.5 [&_th]:text-left [&_th]:font-mono [&_th]:text-[11px] [&_th]:font-normal [&_th]:tracking-[0.08em] [&_th]:text-ink-3 [&_th]:uppercase [&_tbody_tr]:transition-colors [&_tbody_tr:hover]:bg-paper-2">
+      <table className="w-full min-w-[640px] border-collapse text-[14px] [&_td]:border-t [&_td]:border-rule [&_td]:px-4 [&_td]:py-2.5 [&_th]:px-4 [&_th]:pb-2.5 [&_th]:text-left [&_th]:text-[12.5px] [&_th]:font-medium [&_th]:font-normal [&_th]:text-ink-3 [&_tbody_tr]:transition-colors [&_tbody_tr:hover]:bg-paper-2">
         {children}
       </table>
     </div>
