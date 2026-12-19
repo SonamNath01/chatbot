@@ -23,7 +23,7 @@ pnpm install
 cp .env.example .env              # then set the two secrets (see below)
 pnpm db:up                        # Postgres 17 on localhost:5433
 pnpm db:migrate
-pnpm db:seed                      # ~45s: 4 cinemas, 18 screens, 12 films, 44 days of shows, ~5.7k bookings
+pnpm db:seed                      # ~45s: 4 cinemas, 18 screens, 22 real films, 44 days of shows, ~5.7k bookings
 pnpm dev                          # http://localhost:3000
 ```
 
@@ -59,6 +59,7 @@ Password: `interval-demo-2026` (override with `SEED_STAFF_PASSWORD` before seedi
 | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET` | optional | Webhook URL: `/api/whatsapp/webhook`. Message templates: `src/lib/whatsapp/TEMPLATES.md`. The admin simulator works without them. |
 | `RESEND_API_KEY`, `EMAIL_FROM` | optional | E-ticket and OTP email. |
 | `CRON_SECRET` | prod | Protects `/api/cron/maintenance` (Vercel Cron sends it automatically). |
+| `TMDB_API_KEY` | optional | Only for `pnpm films:sync`. A TMDB v3 API key or a v4 read-access token. Seeding never needs it. |
 
 Never commit `.env`. Secrets are read only from the environment and never logged.
 
@@ -69,9 +70,39 @@ Never commit `.env`. Secrets are read only from the environment and never logged
 | `pnpm dev` / `pnpm build` / `pnpm start` | Next.js |
 | `pnpm typecheck` · `pnpm lint` · `pnpm format` | Quality gates |
 | `pnpm db:generate` · `pnpm db:migrate` · `pnpm db:seed` · `pnpm db:reset` | Schema and data (`db:reset` drops everything) |
+| `pnpm films:sync` | Refresh `scripts/films.snapshot.json` from TMDB (needs `TMDB_API_KEY`) |
 | `pnpm test` | Unit tests, booking-engine concurrency tests and bot conversation tests (stubbed LLM) |
 | `pnpm test:bot` | Only the 40+ scripted bot conversations |
 | `pnpm test:e2e` | Playwright, desktop + mobile (starts `pnpm dev` unless `E2E_BASE_URL` is set) |
+
+## Real film data (TMDB)
+
+The cinemas are invented; the films are real. `scripts/films.snapshot.json` holds about 16 films
+now showing in India and 6 coming soon (Hindi, Gujarati, South Indian and Hollywood), with posters,
+backdrops, trailers, cast, crew, CBFC certificates and Hindi/Gujarati titles and synopses where TMDB
+has them. `pnpm db:seed` reads only this file, so seeding works offline and gives the same data
+every time.
+
+To refresh it:
+
+1. Create a free account at [themoviedb.org](https://www.themoviedb.org/signup), then open
+   **Settings → API** and request a developer key (personal use is approved instantly).
+2. Put either the **API Key** (v3) or the **API Read Access Token** (v4) in `.env` as `TMDB_API_KEY`.
+3. Run `pnpm films:sync && pnpm db:seed`. Commit the new snapshot.
+
+The sync reads `now_playing` and `upcoming` for region `IN`, plus `discover` per original language
+(hi, gu, ta, te, ml, kn, en), then ranks by popularity with a language mix. Hollywood films get
+English and a Hindi dub, South Indian films their own language and a Hindi dub, and only the five
+biggest titles get Vistara (and Rumble when it suits the genre). Each film's palette comes from its
+poster. Run the sync again when the coming-soon titles open.
+
+**Licensing.** This product uses the TMDB API but is not endorsed or certified by TMDB. TMDB data and
+images are used under the [TMDB API terms](https://www.themoviedb.org/api-terms-of-use), which
+require the attribution line (`src/components/site/tmdb-credit.tsx`) and do not cover commercial
+use without a TMDB commercial licence. Posters and trailers belong to their studios. For a real
+production launch the cinema should use the artwork and metadata its distributors license to it,
+entered through the admin film editor; the generated SVG posters remain the fallback whenever a
+film has no poster URL.
 
 ## Deploy (Vercel + Neon + Razorpay test mode)
 
