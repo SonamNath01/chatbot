@@ -886,8 +886,8 @@ function CustomerAside({ id, open, onClose }: { id: string; open: boolean; onClo
                       </span>
                       <span className="mt-1 block truncate">{b.film}</span>
                       <span className="text-ink-3 block font-mono text-[12px] tabular-nums">
-                        {fmtIST(b.startsAt, "d MMM HH:mm")} · {b.seats} seats ·{" "}
-                        {rupees(b.totalPaise)}
+                        {fmtIST(b.startsAt, "d MMM HH:mm")} · {b.seats}{" "}
+                        {b.seats === 1 ? "seat" : "seats"} · {rupees(b.totalPaise)}
                       </span>
                     </a>
                   </li>
