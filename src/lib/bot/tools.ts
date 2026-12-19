@@ -140,23 +140,25 @@ export function groupShowtimes(
   cinemas: Cinema[],
   film: CardFilm | null,
   locale: "en" | "hi" | "gu",
+  films: Film[] = [],
 ): ChatCard {
   const byId = new Map(cinemas.map((c) => [c.id, c]));
-  const groups = new Map<
-    string,
-    {
-      cinema: ReturnType<typeof toCardCinema>;
-      date: string;
-      shows: ReturnType<typeof toCardShow>[];
-    }
-  >();
+  const filmById = new Map(films.map((f) => [f.id, f]));
+  type Group = Extract<ChatCard, { kind: "showtimes" }>["groups"][number];
+  const groups = new Map<string, Group>();
   for (const s of shows) {
     const c = byId.get(s.cinemaId);
     if (!c) continue;
-    const key = `${c.id}|${s.dateKey}`;
+    const key = `${film ? "" : s.filmId}|${c.id}|${s.dateKey}`;
     if (!groups.has(key)) {
       if (groups.size >= 5) continue;
-      groups.set(key, { cinema: toCardCinema(c, locale), date: s.dateKey, shows: [] });
+      const f = film ? null : filmById.get(s.filmId);
+      groups.set(key, {
+        cinema: toCardCinema(c, locale),
+        date: s.dateKey,
+        shows: [],
+        ...(f ? { film: toCardFilm(f) } : {}),
+      });
     }
     const g = groups.get(key)!;
     if (g.shows.length < 8) g.shows.push(toCardShow(s, c.name));
@@ -439,7 +441,13 @@ export const TOOLS = {
           total: shows.length,
         },
         cards: [
-          groupShowtimes(shows, cinemas, film ? toCardFilm(film) : null, localeOf(tc.language)),
+          groupShowtimes(
+            shows,
+            cinemas,
+            film ? toCardFilm(film) : null,
+            localeOf(tc.language),
+            films,
+          ),
         ],
       };
     },

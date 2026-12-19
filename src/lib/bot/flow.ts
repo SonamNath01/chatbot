@@ -132,12 +132,24 @@ export async function advanceBooking(s: TurnState): Promise<void> {
       );
       return;
     }
+    if (!ctx.filmId && ctx.sort === "price") {
+      ctx.flow = "show";
+      const r = await runTool(s, "get_showtimes", {
+        city: ctx.cinemaId ? undefined : ctx.cityId,
+        cinema: ctx.cinemaId,
+        date: ctx.date,
+        sort: "price",
+      });
+      say(s, (r.data.shows as unknown[] | undefined)?.length ? t.askShow : t.noShows);
+      s.replies = dateReplies(t);
+      return;
+    }
     if (!ctx.filmId) {
       ctx.flow = "film";
       const city = ctx.cinemaId ? undefined : ctx.cityId;
       const r = await runTool(s, "search_movies", { city });
       say(s, (r.data.films as unknown[])?.length ? t.askFilm : t.noShows);
-      s.replies = dateReplies(t);
+      s.replies = [];
       return;
     }
     ctx.flow = "show";
@@ -814,7 +826,7 @@ export const looksLikeInjection = (text: string) => INJECTION.test(text);
 
 const LOOKUP_WORDS =
   /find my booking|my booking|my ticket|booking id|booking status|look ?up|meri booking|mera ticket|mari booking|maru ticket|મારી બુકિંગ|મારી ટિકિટ|मेरी बुकिंग|मेरा टिकट|ticket (status|bhejo|moklo)|resend/i;
-const OFFER_WORDS = /offer|discount|promo|coupon|deal|sasta|cheap|ઑફર|ઓફર|छूट|ऑफर/i;
+const OFFER_WORDS = /offer|discount|promo|coupon|deal|ઑફર|ઓફર|छूट|ऑफर|ऑफ़र/i;
 const CINEMA_WORDS =
   /\b(cinemas?|theatres?|theaters?|address|location|directions?|kahan hai|kya che|kya chhe|kyan che)\b|સિનેમા|થિયેટર|सिनेमा|थिएटर/i;
 const BOOK_WORDS =
@@ -890,7 +902,7 @@ export async function guided(s: TurnState, text: string): Promise<void> {
     cheapest
   );
 
-  if (!slots && OFFER_WORDS.test(text) && !/cheap/i.test(text)) {
+  if (OFFER_WORDS.test(text) && !cheapest && !films.length && !citySlug && !count && !category) {
     await action(s, "offers", {});
     return;
   }
@@ -942,24 +954,12 @@ export async function guided(s: TurnState, text: string): Promise<void> {
     ctx.toMinute = time.toMinute;
     if (!date && time.label === "night" && !ctx.date) ctx.date = istDateKey();
   }
+  if (cheapest) ctx.sort = "price";
   if (count) ctx.count = count;
   if (category) ctx.category = category;
   if (count || category) ctx.heldSeatIds = [];
   s.intent = films.length || citySlug || date || time ? "showtimes" : "book";
 
-  if (cheapest && !ctx.showId && (ctx.cityId || ctx.cinemaId)) {
-    const r = await runTool(s, "get_showtimes", {
-      movie: ctx.filmId,
-      city: ctx.cinemaId ? undefined : ctx.cityId,
-      cinema: ctx.cinemaId,
-      date: ctx.date,
-      sort: "price",
-    });
-    say(s, (r.data.shows as unknown[] | undefined)?.length ? t.askShow : t.noShows);
-    s.replies = dateReplies(t);
-    ctx.flow = "show";
-    return;
-  }
   if (films.length > 1 && !ctx.filmId) {
     s.intent = "showtimes";
     card(s, { kind: "films", films: films.slice(0, 6).map(toCardFilm) });

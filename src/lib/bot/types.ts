@@ -42,6 +42,7 @@ export interface BotContext {
   showId?: string;
   count?: number;
   category?: SeatCategory;
+  sort?: "price";
   suggestedSeatIds?: string[];
   heldSeatIds?: string[];
   fnb?: { itemId: string; qty: number }[];
