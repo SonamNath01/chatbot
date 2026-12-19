@@ -37,6 +37,7 @@ export function FilmCard({
   );
   return (
     <Link
+      prefetch
       href={`/${locale}/movies/${film.slug}`}
       className={cn("group block rounded-xs", className)}
     >

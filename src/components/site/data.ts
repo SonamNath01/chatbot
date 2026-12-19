@@ -1,5 +1,6 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
+import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import {
   getCinema,
@@ -112,4 +113,11 @@ export async function filmIndex(today: string) {
     if (loopCinemas.has(s.cinemaId)) f.loop = true;
   }
   return out;
+}
+
+export async function filmLanguages(filmId: string) {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("films");
+  return db.select().from(schema.filmLanguages).where(eq(schema.filmLanguages.filmId, filmId));
 }

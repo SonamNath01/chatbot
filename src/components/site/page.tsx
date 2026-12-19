@@ -10,15 +10,12 @@ export function Page({ children, className }: { children: React.ReactNode; class
   );
 }
 
-export function Container({
-  children,
-  className,
-}: {
-  children: React.ReactNode;
-  className?: string;
-}) {
+export function Container({ children, className, ...rest }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn("mx-auto w-full max-w-[1440px] px-5 md:px-10 xl:px-16", className)}>
+    <div
+      {...rest}
+      className={cn("mx-auto w-full max-w-[1440px] px-5 md:px-10 xl:px-16", className)}
+    >
       {children}
     </div>
   );
