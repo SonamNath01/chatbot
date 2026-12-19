@@ -92,12 +92,16 @@ export async function contextReplies(s: TurnState): Promise<QuickReply[]> {
   const { ctx } = s.tc;
   const t = s.t;
   if (s.tc.conv.status !== "bot") return [];
+  const web = s.tc.channel === "web";
   if (ctx.pendingBookingId && ctx.flow === "awaiting_payment")
     return [reply(t.qr.retryPay, "/paid")];
   if (ctx.awaitingConfirm?.action === "pay")
-    return [reply(fmt(t.qr.pay, { total: "" }).trim(), "/pay"), reply(t.qr.changeSeats, "/seats")];
+    return [
+      ...(web ? [] : [reply(fmt(t.qr.pay, { total: "" }).trim(), "/pay")]),
+      reply(t.qr.changeSeats, "/seats"),
+    ];
   if (ctx.awaitingConfirm?.action === "cancel")
-    return [reply(t.qr.yesCancel, "/confirm-cancel"), reply(t.qr.keep, "/keep")];
+    return web ? [] : [reply(t.qr.yesCancel, "/confirm-cancel"), reply(t.qr.keep, "/keep")];
   if (ctx.showId && ctx.heldSeatIds?.length) return [];
   if (ctx.showId && ctx.suggestedSeatIds?.length)
     return [reply(t.qr.bookThese, "/hold"), reply(t.qr.otherSeats, "/seats")];
