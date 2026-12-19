@@ -69,6 +69,8 @@ function levenshtein(a: string, b: string) {
 
 /** Score 0..1 of how well `query` matches any of the `names`. */
 export function matchScore(query: string, names: string[]) {
+  const raw = query.normalize("NFC").trim().toLowerCase();
+  if (raw && names.some((n) => n.normalize("NFC").trim().toLowerCase() === raw)) return 1;
   const q = foldKey(query);
   if (!q) return 0;
   let best = 0;
@@ -85,6 +87,8 @@ export function matchScore(query: string, names: string[]) {
       const tol = q.length <= 4 ? 1 : q.length <= 8 ? 2 : 3;
       if (d <= tol) best = Math.max(best, 0.75 - d * 0.08);
     }
+    const qWords = q.split(" ");
+    if (qWords.length > 1 && qWords.every((qw) => words.some((w) => w.startsWith(qw) || levenshtein(qw, w) <= (qw.length <= 4 ? 1 : 2)))) best = Math.max(best, 0.7);
     const dAll = levenshtein(q, k);
     if (dAll <= Math.max(1, Math.floor(k.length / 4))) best = Math.max(best, 0.78 - dAll * 0.05);
   }
