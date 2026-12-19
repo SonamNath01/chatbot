@@ -122,7 +122,7 @@ export function TicketStub(p: TicketStubProps) {
             {p.title}
           </h3>
           <p className="text-ink-2 mt-2">{p.cinema}</p>
-          <dl className="border-rule mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-t pt-5 @[420px]:grid-cols-4">
+          <dl className="border-rule mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-t pt-5 @[720px]:grid-cols-4">
             {row(L.date, date, false)}
             {row(L.time, time)}
             {row(L.screen, p.screen, false)}
