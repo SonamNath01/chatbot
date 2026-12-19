@@ -492,3 +492,11 @@ describe("WhatsApp", () => {
     expect(t.text).toMatch(/Found it/);
   });
 });
+
+it("EN: a phone typed early is kept and used once seats are held", async () => {
+  const fx = await setup();
+  const c = chat();
+  await c.act("select_show", { showId: fx.show.id });
+  await c.say("my number is 9876543210");
+  expect((await c.ctx()).ctx.contact?.phone).toBe("+919876543210");
+});

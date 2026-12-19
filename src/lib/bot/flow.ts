@@ -35,6 +35,7 @@ import {
   parseTime,
   wantsCancellation,
 } from "./parse";
+import { suggestBestSeats } from "@/lib/booking/seat-rules";
 import { callTool, filmsInText, ownedBooking, rupees, type ToolName } from "./tools";
 import type { BotContext, Emit, PageContext, ToolContext } from "./types";
 
@@ -213,7 +214,9 @@ export async function advanceBooking(s: TurnState): Promise<void> {
   const map = await getSeatMap(ctx.showId, s.tc.sessionId);
   const cats = map.categories.filter(
     (c) =>
-      c.available >= (ctx.count ?? 1) && c.category !== "wheelchair" && c.category !== "companion",
+      c.category !== "wheelchair" &&
+      c.category !== "companion" &&
+      suggestBestSeats(map, ctx.count ?? 1, { category: c.category }).length > 0,
   );
   if (!ctx.category) {
     if (cats.length > 1) {
@@ -237,9 +240,12 @@ export async function advanceBooking(s: TurnState): Promise<void> {
   if (!seats.length) {
     say(s, fmt(t.seatsNone, { count: ctx.count }));
     delete ctx.category;
-    s.replies = cats.map((c) =>
-      reply(`${t.cats[c.category]} · ${rupees(c.pricePaise)}`, `/cat ${c.category}`),
-    );
+    if (!cats.length) delete ctx.showId;
+    s.replies = !cats.length
+      ? dateReplies(t)
+      : cats.map((c) =>
+          reply(`${t.cats[c.category]} · ${rupees(c.pricePaise)}`, `/cat ${c.category}`),
+        );
     return;
   }
   if (s.tc.channel === "whatsapp")
@@ -867,7 +873,7 @@ export async function guided(s: TurnState, text: string): Promise<void> {
   const phone = parsePhone(text);
   const email = parseEmail(text);
 
-  if (ctx.flow === "contact" && (phone || email)) {
+  if ((ctx.flow === "contact" || (ctx.showId && !code)) && (phone || email)) {
     ctx.contact = {
       ...ctx.contact,
       phone: phone ?? ctx.contact?.phone ?? null,
