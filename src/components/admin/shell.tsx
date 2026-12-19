@@ -25,31 +25,37 @@ export function AdminShell({ nav, staff, children }: Props) {
   useEffect(() => {
     if (!hasInbox) return;
     let alive = true;
-    const load = () =>
-      fetch("/api/admin/inbox/count")
-        .then((r) => (r.ok ? r.json() : null))
-        .then((d) => alive && d && setWaiting(d.waiting ?? 0))
-        .catch(() => {});
-    load();
-    const t = setInterval(load, 60000);
-    const es = new EventSource("/api/admin/inbox/stream");
-    es.onmessage = (m) => {
-      const e = JSON.parse(m.data) as { type: string; action?: string; conversationId?: string };
-      if (e.type !== "inbox") return;
-      load();
-      if (e.action !== "new") return;
+    let seeded = false;
+    const alerted = new Set<string>();
+    const alert = (id: string) => {
       chime();
       toast({
         title: "A customer is waiting",
         body: "Someone asked for the box office.",
         tone: "live",
-        action: { label: "Open", onClick: () => router.push(`/admin/inbox?c=${e.conversationId}`) },
+        action: { label: "Open", onClick: () => router.push(`/admin/inbox?c=${id}`) },
       });
-      desktopNotify(
-        "A customer is waiting",
-        "Someone asked Maxi for the box office.",
-        () => router.push(`/admin/inbox?c=${e.conversationId}`),
+      desktopNotify("A customer is waiting", "Someone asked Maxi for the box office.", () =>
+        router.push(`/admin/inbox?c=${id}`),
       );
+    };
+    const load = () =>
+      fetch("/api/admin/inbox/count")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d: { waiting?: number; forYou?: string[] } | null) => {
+          if (!alive || !d) return;
+          setWaiting(d.waiting ?? 0);
+          const fresh = (d.forYou ?? []).filter((id) => !alerted.has(id));
+          fresh.forEach((id) => alerted.add(id));
+          if (seeded && fresh.length) alert(fresh[0]);
+          seeded = true;
+        })
+        .catch(() => {});
+    load();
+    const t = setInterval(load, 30000);
+    const es = new EventSource("/api/admin/inbox/stream");
+    es.onmessage = (m) => {
+      if ((JSON.parse(m.data) as { type: string }).type === "inbox") load();
     };
     return () => {
       alive = false;
@@ -164,7 +170,9 @@ export function AdminShell({ nav, staff, children }: Props) {
 function Wordmark() {
   return (
     <Link href="/admin" className="flex items-baseline gap-2" aria-label="Max Cinema admin home">
-      <span className="font-display text-[24px] leading-none font-bold tracking-[-0.03em]">Max Cinema</span>
+      <span className="font-display text-[24px] leading-none font-bold tracking-[-0.03em]">
+        Max Cinema
+      </span>
       <span className="micro text-exit">Admin</span>
     </Link>
   );
@@ -180,6 +188,12 @@ function Account({ staff }: { staff: Props["staff"] }) {
         {ROLE_LABEL[staff.role] ?? staff.role}
         {staff.cinema ? ` · ${staff.cinema}` : ""}
       </p>
+      <Link
+        href="/admin/two-step"
+        className="text-ink-2 decoration-rule-strong hover:text-ink hover:decoration-ink mt-3 mr-4 inline-block text-[13px] underline underline-offset-4"
+      >
+        Two-step sign-in
+      </Link>
       <button
         type="button"
         disabled={busy}

@@ -6,6 +6,7 @@ import { auth } from "@/lib/auth";
 import { getSessionId } from "@/lib/http";
 import { getStaff } from "@/lib/staff";
 import { normalisePhone } from "./checkout";
+import { verifyShareToken } from "./orders";
 import { verifyBookingAccess } from "./tickets";
 
 /**
@@ -13,7 +14,8 @@ import { verifyBookingAccess } from "./tickets";
  * (from the e-ticket link or a successful code+phone look-up), the signed-in owner, or staff.
  */
 export async function canAccessBooking(bookingId: string, token?: string | null) {
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(bookingId)) return { booking: null, allowed: false };
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(bookingId))
+    return { booking: null, allowed: false };
   const b = await db.query.bookings.findFirst({ where: eq(schema.bookings.id, bookingId) });
   if (!b) return { booking: null, allowed: false };
   if (verifyBookingAccess(token, bookingId)) return { booking: b, allowed: true };
@@ -24,8 +26,25 @@ export async function canAccessBooking(bookingId: string, token?: string | null)
   if (session) {
     if (b.userId === session.user.id) return { booking: b, allowed: true };
     const phone = normalisePhone(session.user.phoneNumber as string | undefined);
-    if (phone && session.user.phoneNumberVerified && b.contactPhone === phone) return { booking: b, allowed: true };
+    if (phone && session.user.phoneNumberVerified && b.contactPhone === phone)
+      return { booking: b, allowed: true };
   }
   if (await getStaff(h)) return { booking: b, allowed: true };
   return { booking: b, allowed: false };
+}
+
+/** Who may pay an order: anyone who can see its booking, or a friend holding a split-share link. */
+export async function canPayOrder(orderId: string, token?: string | null) {
+  const share = await db.query.bookingOrders.findFirst({
+    where: eq(schema.bookingOrders.providerOrderId, orderId),
+  });
+  if (share?.kind === "share" && verifyShareToken(share.id, token))
+    return { bookingId: share.bookingId, allowed: true };
+  const bookingId =
+    share?.bookingId ??
+    (await db.query.payments.findFirst({ where: eq(schema.payments.providerOrderId, orderId) }))
+      ?.bookingId;
+  if (!bookingId) return { bookingId: null, allowed: false };
+  const { allowed } = await canAccessBooking(bookingId, token);
+  return { bookingId, allowed };
 }

@@ -15,8 +15,8 @@ describe("proxy CSRF check", () => {
     delete process.env.VERCEL;
   });
 
-  it("allows same-origin requests", () => {
-    expect(post("/api/holds", { origin: "http://localhost:3106" }).status).not.toBe(403);
+  it("allows same-origin requests", async () => {
+    expect((await post("/api/holds", { origin: "http://localhost:3106" })).status).not.toBe(403);
   });
 
   it.each([
@@ -28,18 +28,17 @@ describe("proxy CSRF check", () => {
       "spoofed x-forwarded-host",
       { origin: "https://evil.example", "x-forwarded-host": "evil.example" },
     ],
-  ])("blocks %s", (_, headers) => {
-    expect(post("/api/holds", headers).status).toBe(403);
+  ])("blocks %s", async (_, headers) => {
+    expect((await post("/api/holds", headers)).status).toBe(403);
   });
 
-  it("trusts x-forwarded-host only on Vercel", () => {
+  it("trusts x-forwarded-host only on Vercel", async () => {
     process.env.VERCEL = "1";
-    expect(
-      post("/api/holds", {
-        origin: "https://interval.example",
-        "x-forwarded-host": "interval.example",
-      }).status,
-    ).not.toBe(403);
+    const res = await post("/api/holds", {
+      origin: "https://interval.example",
+      "x-forwarded-host": "interval.example",
+    });
+    expect(res.status).not.toBe(403);
   });
 
   it.each([
@@ -47,8 +46,8 @@ describe("proxy CSRF check", () => {
     "/api/whatsapp/webhook",
     "/api/auth/sign-in/email",
     "/api/cron/maintenance",
-  ])("exempts %s (verified by the route itself)", (path) => {
-    expect(post(path, { origin: "https://evil.example" }).status).not.toBe(403);
+  ])("exempts %s (verified by the route itself)", async (path) => {
+    expect((await post(path, { origin: "https://evil.example" })).status).not.toBe(403);
   });
 
   it.each([
@@ -56,7 +55,7 @@ describe("proxy CSRF check", () => {
     "/api/authx",
     "/api/whatsapp/simulate",
     "/api/webhooksx/holds",
-  ])("does not exempt look-alike path %s", (path) => {
-    expect(post(path, { origin: "https://evil.example" }).status).toBe(403);
+  ])("does not exempt look-alike path %s", async (path) => {
+    expect((await post(path, { origin: "https://evil.example" })).status).toBe(403);
   });
 });

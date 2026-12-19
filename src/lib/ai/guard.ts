@@ -1,4 +1,13 @@
-import { maskSecrets } from "./pii";
+import { getBaseBotSettings } from "@/lib/settings";
+import { getLLM } from "./gemini";
+import { maskPII } from "./pii";
+
+const SECRETS: RegExp[] = [
+  /(?<!\d)(?:\d[ -]?){13,19}(?!\d)/g,
+  /\b[\w.-]{2,}@(?:ok\w+|ybl|ibl|axl|upi|paytm|apl|icici|sbi|hdfcbank|axisbank)\b/gi,
+  /\b(?:otp|pin|cvv)\b\D{0,12}\d{3,8}\b/gi,
+];
+const maskSecrets = (t: string) => SECRETS.reduce((x, re) => x.replace(re, "[removed]"), t);
 
 const INJECTION = new RegExp(
   [
@@ -93,4 +102,26 @@ export function toolAllowed(name: string, used: Map<string, number>) {
   const total = [...used.values()].reduce((a, b) => a + b, 0);
   if (total >= MAX_TOOL_CALLS_PER_TURN) return false;
   return (used.get(name) ?? 0) < (TOOL_LIMITS[name] ?? 4);
+}
+
+/** The model, if it may run at all: a key is set and the admin kill switch is off. */
+export async function activeLLM() {
+  const llm = getLLM();
+  if (!llm) return null;
+  return (await getBaseBotSettings()).aiEnabled === false ? null : llm;
+}
+
+/** Compact, masked copy of a tool result for the conversation replay. */
+export function digest(v: unknown, depth = 0): unknown {
+  if (typeof v === "string") return maskPII().mask(v.slice(0, 120));
+  if (Array.isArray(v)) return v.slice(0, 5).map((x) => digest(x, depth + 1));
+  if (v && typeof v === "object")
+    return depth > 2
+      ? "…"
+      : Object.fromEntries(
+          Object.entries(v)
+            .slice(0, 12)
+            .map(([k, x]) => [k, digest(x, depth + 1)]),
+        );
+  return v;
 }

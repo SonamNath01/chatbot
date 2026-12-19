@@ -213,6 +213,31 @@ export const OFFERS: {
     eligibility: { daysOfWeek: [3], categories: ["recliner"], minTickets: 2 },
     usageLimit: 500,
   },
+  {
+    code: "CAMPUS15",
+    kind: "student",
+    title: { en: "College code: 15% off", hi: "कॉलेज कोड: 15% छूट", gu: "કૉલેજ કોડ: 15% છૂટ" },
+    description: { en: "For college partners. 15% off tickets on any show. Show your college ID at entry.", hi: "पार्टनर कॉलेजों के लिए, किसी भी शो पर 15% छूट। एंट्री पर कॉलेज ID दिखाएँ।", gu: "પાર્ટનર કૉલેજો માટે, કોઈપણ શો પર 15% છૂટ. એન્ટ્રી પર કૉલેજ ID બતાવો." },
+    benefit: { type: "percent", percent: 15, maxPaise: 12000, appliesTo: "tickets" },
+    eligibility: { requiresId: "student", maxTickets: 4 },
+    perUserLimit: 6,
+  },
+  {
+    code: "TEAMMAX",
+    kind: "promo",
+    title: { en: "Corporate partner: 12% off", hi: "कॉर्पोरेट पार्टनर: 12% छूट", gu: "કૉર્પોરેટ પાર્ટનર: 12% છૂટ" },
+    description: { en: "For staff of partner companies. Book with your work email (@infosys.com, @adani.com, @torrentpower.com).", hi: "पार्टनर कंपनियों के स्टाफ़ के लिए। अपने ऑफ़िस ईमेल से बुक करें।", gu: "પાર્ટનર કંપનીઓના સ્ટાફ માટે. તમારા ઑફિસ ઈમેલથી બુક કરો." },
+    benefit: { type: "percent", percent: 12, appliesTo: "total" },
+    eligibility: { emailDomains: ["infosys.com", "adani.com", "torrentpower.com"] },
+  },
+];
+
+/** Live events screened as shows: they book like films, with their own seat map. */
+export const EVENTS: { slug: string; kind: "cricket" | "concert" | "comedy" | "gaming"; title: string; host: string; runtimeMin: number; certificate: "U" | "UA13+"; language: string; tagline: string; synopsis: L; accent: string; day: number; time: string }[] = [
+  { slug: "live-ind-aus-boxing-day", kind: "cricket", title: "India v Australia, Boxing Day Test: Day 1 live", host: "Star Sports feed", runtimeMin: 420, certificate: "U", language: "Hindi", tagline: "Every ball on the big screen.", synopsis: { en: "The first day of the Boxing Day Test from Melbourne, live on the big screen with stadium sound.", hi: "मेलबर्न से बॉक्सिंग डे टेस्ट का पहला दिन, बड़े पर्दे पर लाइव, स्टेडियम जैसी आवाज़ के साथ।", gu: "મેલબર્નથી બૉક્સિંગ ડે ટેસ્ટનો પહેલો દિવસ, મોટા પડદે લાઇવ, સ્ટેડિયમ જેવા અવાજ સાથે." }, accent: "#3E7BD6", day: 6, time: "05:00" },
+  { slug: "live-arijit-unplugged", kind: "concert", title: "Arijit Singh: Unplugged, live from Mumbai", host: "Live concert relay", runtimeMin: 150, certificate: "U", language: "Hindi", tagline: "Sing along, loud.", synopsis: { en: "A live relay of the unplugged night in Mumbai, with Dolby sound.", hi: "मुंबई के अनप्लग्ड शो का लाइव प्रसारण, डॉल्बी साउंड के साथ।", gu: "મુંબઈના અનપ્લગ્ડ શોનું લાઇવ પ્રસારણ, ડૉલ્બી સાઉન્ડ સાથે." }, accent: "#C2563A", day: 3, time: "20:00" },
+  { slug: "live-gujarati-standup-night", kind: "comedy", title: "Hasya Raat: Gujarati stand-up night", host: "Four comics, one mic", runtimeMin: 120, certificate: "UA13+", language: "Gujarati", tagline: "Laugh in your own language.", synopsis: { en: "Four of Gujarat's sharpest comics, live on stage in the hall.", hi: "गुजरात के चार बेहतरीन कॉमेडियन, हॉल में लाइव।", gu: "ગુજરાતના ચાર શ્રેષ્ઠ કૉમેડિયન, હૉલમાં લાઇવ." }, accent: "#D9A23B", day: 2, time: "21:00" },
+  { slug: "live-bgmi-finals-screening", kind: "gaming", title: "BGMI India Series finals, big-screen watch party", host: "Esports relay", runtimeMin: 240, certificate: "UA13+", language: "Hindi", tagline: "The final circle, twelve metres wide.", synopsis: { en: "Watch the finals live with the crowd, casters and all.", hi: "फ़ाइनल लाइव देखिए, भीड़ और कमेंटेटर के साथ।", gu: "ફાઇનલ લાઇવ જુઓ, ભીડ અને કૉમેન્ટેટર સાથે." }, accent: "#6FA35B", day: 4, time: "18:00" },
 ];
 
 export const FAQS: { topic: string; keywords: string[]; question: L; answer: L }[] = [

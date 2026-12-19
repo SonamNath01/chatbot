@@ -3,6 +3,7 @@ import { sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { addDaysKey } from "@/lib/time";
 import { previousRange, type RangeFilter } from "./filters";
+import { hasChatFeedback } from "./live";
 
 async function rows<T>(q: SQL): Promise<T[]> {
   return (await db.execute(q)) as unknown as T[];
@@ -10,7 +11,8 @@ async function rows<T>(q: SQL): Promise<T[]> {
 
 export const ts = (d: Date) => sql`${d.toISOString()}::timestamptz`;
 const n = (v: unknown) => (v == null ? 0 : Number(v));
-const cinemaCond = (r: RangeFilter, alias = "s") => (r.cinemaId ? sql`and ${sql.raw(alias)}.cinema_id = ${r.cinemaId}` : sql``);
+const cinemaCond = (r: RangeFilter, alias = "s") =>
+  r.cinemaId ? sql`and ${sql.raw(alias)}.cinema_id = ${r.cinemaId}` : sql``;
 const SOLD = sql`b.status in ('paid','checked_in','cancelled','refunded')`;
 
 /* ---------------- Sales ---------------- */
@@ -87,11 +89,20 @@ export async function getOccupancy(r: RangeFilter) {
       where s.starts_at >= ${ts(r.from)} and s.starts_at < ${ts(r.to)} and s.status = 'scheduled' ${cinemaCond(r)}
     )`;
   const [overall, byCinema, byScreen, heat, shows] = await Promise.all([
-    rows<{ sold: number; capacity: number; shows: number }>(sql`${base} select coalesce(sum(sold),0)::int as sold, coalesce(sum(capacity),0)::int as capacity, count(*)::int as shows from sh`),
+    rows<{ sold: number; capacity: number; shows: number }>(
+      sql`${base} select coalesce(sum(sold),0)::int as sold, coalesce(sum(capacity),0)::int as capacity, count(*)::int as shows from sh`,
+    ),
     rows<{ id: string; name: string; sold: number; capacity: number; shows: number }>(sql`${base}
       select c.id, c.name, sum(sh.sold)::int as sold, sum(sh.capacity)::int as capacity, count(*)::int as shows
       from sh join cinemas c on c.id = sh.cinema_id group by c.id, c.name order by sum(sh.sold)::float / nullif(sum(sh.capacity),0) desc`),
-    rows<{ id: string; name: string; cinema: string; sold: number; capacity: number; shows: number }>(sql`${base}
+    rows<{
+      id: string;
+      name: string;
+      cinema: string;
+      sold: number;
+      capacity: number;
+      shows: number;
+    }>(sql`${base}
       select sc.id, sc.name, c.short_code as cinema, sum(sh.sold)::int as sold, sum(sh.capacity)::int as capacity, count(*)::int as shows
       from sh join screens sc on sc.id = sh.screen_id join cinemas c on c.id = sh.cinema_id
       group by sc.id, sc.name, c.short_code order by sum(sh.sold)::float / nullif(sum(sh.capacity),0) desc`),
@@ -100,7 +111,15 @@ export async function getOccupancy(r: RangeFilter) {
         extract(hour from sh.starts_at at time zone 'Asia/Kolkata')::int as hour,
         sum(sh.sold)::int as sold, sum(sh.capacity)::int as capacity, count(*)::int as shows
       from sh group by 1, 2 order by 1, 2`),
-    rows<{ id: string; starts_at: Date; film: string; cinema: string; screen: string; sold: number; capacity: number }>(sql`${base}
+    rows<{
+      id: string;
+      starts_at: Date;
+      film: string;
+      cinema: string;
+      screen: string;
+      sold: number;
+      capacity: number;
+    }>(sql`${base}
       select sh.id, sh.starts_at, f.title as film, c.short_code as cinema, sc.name as screen, sh.sold, sh.capacity
       from sh join films f on f.id = sh.film_id join cinemas c on c.id = sh.cinema_id join screens sc on sc.id = sh.screen_id
       where sh.capacity > 0 order by sh.sold::float / sh.capacity desc, sh.starts_at limit 12`),
@@ -108,24 +127,57 @@ export async function getOccupancy(r: RangeFilter) {
   const o = overall[0] ?? { sold: 0, capacity: 0, shows: 0 };
   const rate = (s: number, c: number) => (c ? s / c : 0);
   return {
-    overall: { sold: n(o.sold), capacity: n(o.capacity), shows: n(o.shows), rate: rate(n(o.sold), n(o.capacity)) },
+    overall: {
+      sold: n(o.sold),
+      capacity: n(o.capacity),
+      shows: n(o.shows),
+      rate: rate(n(o.sold), n(o.capacity)),
+    },
     byCinema: byCinema.map((x) => ({ ...x, rate: rate(n(x.sold), n(x.capacity)) })),
     byScreen: byScreen.map((x) => ({ ...x, rate: rate(n(x.sold), n(x.capacity)) })),
-    heatmap: heat.map((x) => ({ dow: n(x.dow), hour: n(x.hour), shows: n(x.shows), rate: rate(n(x.sold), n(x.capacity)) })),
-    topShows: shows.map((x) => ({ id: x.id, startsAt: new Date(x.starts_at).toISOString(), film: x.film, cinema: x.cinema, screen: x.screen, sold: n(x.sold), capacity: n(x.capacity), rate: rate(n(x.sold), n(x.capacity)) })),
+    heatmap: heat.map((x) => ({
+      dow: n(x.dow),
+      hour: n(x.hour),
+      shows: n(x.shows),
+      rate: rate(n(x.sold), n(x.capacity)),
+    })),
+    topShows: shows.map((x) => ({
+      id: x.id,
+      startsAt: new Date(x.starts_at).toISOString(),
+      film: x.film,
+      cinema: x.cinema,
+      screen: x.screen,
+      sold: n(x.sold),
+      capacity: n(x.capacity),
+      rate: rate(n(x.sold), n(x.capacity)),
+    })),
   };
 }
 
 /* ---------------- Films ---------------- */
 
 export async function getTopFilms(r: RangeFilter, limit = 10) {
-  const list = await rows<{ id: string; title: string; slug: string; gross: string; tickets: number; orders: number }>(sql`
+  const list = await rows<{
+    id: string;
+    title: string;
+    slug: string;
+    gross: string;
+    tickets: number;
+    orders: number;
+  }>(sql`
     select f.id, f.title, f.slug, sum(b.total_paise)::bigint as gross,
       sum(case when b.status in ('paid','checked_in') then b.seat_count else 0 end)::int as tickets, count(*)::int as orders
     from bookings b join shows s on s.id = b.show_id join films f on f.id = s.film_id
     where ${SOLD} and b.paid_at >= ${ts(r.from)} and b.paid_at < ${ts(r.to)} ${cinemaCond(r)}
     group by f.id, f.title, f.slug order by sum(b.total_paise) desc limit ${limit}`);
-  return list.map((f) => ({ id: f.id, title: f.title, slug: f.slug, grossPaise: n(f.gross), tickets: n(f.tickets), orders: n(f.orders) }));
+  return list.map((f) => ({
+    id: f.id,
+    title: f.title,
+    slug: f.slug,
+    grossPaise: n(f.gross),
+    tickets: n(f.tickets),
+    orders: n(f.orders),
+  }));
 }
 
 /* ---------------- Funnel ---------------- */
@@ -163,6 +215,10 @@ export async function getFunnel(r: RangeFilter) {
 
 /* ---------------- Cancellations ---------------- */
 
+/** Blended price of model tokens, in paise per million. Set AI_COST_INR_PER_MTOK to your provider's rate. */
+const aiCostPaisePerMillion = () =>
+  Math.round(Number(process.env.AI_COST_INR_PER_MTOK ?? 30) * 100);
+
 export async function getCancellations(r: RangeFilter) {
   const [summary, byStatus, recent] = await Promise.all([
     rows<{ cancelled: number; refunded: number; amount: string; sold: number }>(sql`
@@ -178,7 +234,14 @@ export async function getCancellations(r: RangeFilter) {
       select rf.status, count(*)::int as count, sum(rf.amount_paise)::bigint as amount
       from refunds rf join bookings b on b.id = rf.booking_id join shows s on s.id = b.show_id
       where rf.created_at >= ${ts(r.from)} and rf.created_at < ${ts(r.to)} ${cinemaCond(r)} group by rf.status`),
-    rows<{ id: string; code: string; amount: number; status: string; reason: string; created_at: Date }>(sql`
+    rows<{
+      id: string;
+      code: string;
+      amount: number;
+      status: string;
+      reason: string;
+      created_at: Date;
+    }>(sql`
       select b.id, b.code, rf.amount_paise as amount, rf.status, rf.reason, rf.created_at
       from refunds rf join bookings b on b.id = rf.booking_id join shows s on s.id = b.show_id
       where rf.created_at >= ${ts(r.from)} and rf.created_at < ${ts(r.to)} ${cinemaCond(r)} order by rf.created_at desc limit 8`),
@@ -189,8 +252,19 @@ export async function getCancellations(r: RangeFilter) {
     refunds: n(s?.refunded),
     refundedPaise: n(s?.amount),
     cancelRate: n(s?.sold) ? n(s?.cancelled) / n(s?.sold) : 0,
-    byStatus: byStatus.map((x) => ({ status: x.status, count: n(x.count), amountPaise: n(x.amount) })),
-    recent: recent.map((x) => ({ id: x.id, code: x.code, amountPaise: n(x.amount), status: x.status, reason: x.reason, createdAt: new Date(x.created_at).toISOString() })),
+    byStatus: byStatus.map((x) => ({
+      status: x.status,
+      count: n(x.count),
+      amountPaise: n(x.amount),
+    })),
+    recent: recent.map((x) => ({
+      id: x.id,
+      code: x.code,
+      amountPaise: n(x.amount),
+      status: x.status,
+      reason: x.reason,
+      createdAt: new Date(x.created_at).toISOString(),
+    })),
   };
 }
 
@@ -206,9 +280,12 @@ export async function getBotStats(r: RangeFilter) {
         count(*) filter (where c.used_voice)::int as voice,
         count(*) filter (where exists (select 1 from handoffs h where h.conversation_id = c.id))::int as handed,
         count(*) filter (where exists (select 1 from bookings b where b.conversation_id = c.id and ${SOLD}))::int as converted,
-        coalesce(sum(c.tokens_used), 0)::bigint as tokens
+        coalesce(sum(c.tokens_used), 0)::bigint as tokens,
+        count(*) filter (where exists (select 1 from bookings b where b.conversation_id = c.id))::int as started
       from conversations c where ${inRange}`),
-    rows<{ language: string; count: number }>(sql`select c.language, count(*)::int as count from conversations c where ${inRange} group by 1 order by 2 desc`),
+    rows<{ language: string; count: number }>(
+      sql`select c.language, count(*)::int as count from conversations c where ${inRange} group by 1 order by 2 desc`,
+    ),
     rows<{ via: string; orders: number; gross: string }>(sql`
       select case when b.conversation_id is null then 'site' when b.channel = 'whatsapp' then 'whatsapp' else 'web_chat' end as via,
         count(*)::int as orders, sum(b.total_paise)::bigint as gross
@@ -232,10 +309,19 @@ export async function getBotStats(r: RangeFilter) {
         percentile_cont(0.9) within group (order by extract(epoch from (h.accepted_at - h.created_at))) filter (where h.accepted_at is not null) as p90_s
       from handoffs h where h.created_at >= ${ts(r.from)} and h.created_at < ${ts(r.to)}`),
   ]);
+  const ratings = (await hasChatFeedback())
+    ? ((
+        await rows<{ up: number; down: number }>(sql`
+          select count(*) filter (where f.rating = 'up')::int as up, count(*) filter (where f.rating = 'down')::int as down
+          from chat_feedback f where f.created_at >= ${ts(r.from)} and f.created_at < ${ts(r.to)}`)
+      )[0] ?? null)
+    : null;
   const s = summary[0] ?? {};
   const total = n(s.total);
   const h = handoffs[0] ?? {};
-  const via = Object.fromEntries(channelBookings.map((x) => [x.via, { orders: n(x.orders), grossPaise: n(x.gross) }])) as Record<string, { orders: number; grossPaise: number }>;
+  const via = Object.fromEntries(
+    channelBookings.map((x) => [x.via, { orders: n(x.orders), grossPaise: n(x.gross) }]),
+  ) as Record<string, { orders: number; grossPaise: number }>;
   const zero = { orders: 0, grossPaise: 0 };
   const botOrders = (via.web_chat?.orders ?? 0) + (via.whatsapp?.orders ?? 0);
   const allOrders = botOrders + (via.site?.orders ?? 0);
@@ -246,17 +332,54 @@ export async function getBotStats(r: RangeFilter) {
     containment: total ? 1 - n(s.handed) / total : 0,
     conversion: total ? n(s.converted) / total : 0,
     tokens: n(s.tokens),
-    bookings: { site: via.site ?? zero, webChat: via.web_chat ?? zero, whatsapp: via.whatsapp ?? zero, botShare: allOrders ? botOrders / allOrders : 0 },
-    languages: langs.map((l) => ({ language: l.language, count: n(l.count), share: total ? n(l.count) / total : 0 })),
-    handoffs: { count: n(h.count), accepted: n(h.accepted), medianSeconds: h.median_s == null ? null : Math.round(n(h.median_s)), p90Seconds: h.p90_s == null ? null : Math.round(n(h.p90_s)) },
+    aiCostPaise: Math.round((n(s.tokens) / 1e6) * aiCostPaisePerMillion()),
+    ratings: ratings && { up: n(ratings.up), down: n(ratings.down) },
+    chatFunnel: [
+      { label: "Chats", count: total },
+      { label: "Started a booking", count: n(s.started) },
+      { label: "Paid", count: n(s.converted) },
+    ],
+    bookings: {
+      site: via.site ?? zero,
+      webChat: via.web_chat ?? zero,
+      whatsapp: via.whatsapp ?? zero,
+      botShare: allOrders ? botOrders / allOrders : 0,
+    },
+    languages: langs.map((l) => ({
+      language: l.language,
+      count: n(l.count),
+      share: total ? n(l.count) / total : 0,
+    })),
+    handoffs: {
+      count: n(h.count),
+      accepted: n(h.accepted),
+      medianSeconds: h.median_s == null ? null : Math.round(n(h.median_s)),
+      p90Seconds: h.p90_s == null ? null : Math.round(n(h.p90_s)),
+    },
     topQuestions: topQ.map((q) => ({ question: q.q, count: n(q.count), intent: q.intent })),
     failedIntents: failed.map((q) => ({ question: q.q, count: n(q.count) })),
   };
 }
 
 export async function getDashboard(r: RangeFilter) {
-  const [sales, occupancy, films, funnel, cancellations, bot] = await Promise.all([getSales(r), getOccupancy(r), getTopFilms(r), getFunnel(r), getCancellations(r), getBotStats(r)]);
-  return { range: { from: r.fromKey, to: r.toKey, cinemaId: r.cinemaId }, sales, occupancy, films, funnel, cancellations, bot, generatedAt: new Date().toISOString() };
+  const [sales, occupancy, films, funnel, cancellations, bot] = await Promise.all([
+    getSales(r),
+    getOccupancy(r),
+    getTopFilms(r),
+    getFunnel(r),
+    getCancellations(r),
+    getBotStats(r),
+  ]);
+  return {
+    range: { from: r.fromKey, to: r.toKey, cinemaId: r.cinemaId },
+    sales,
+    occupancy,
+    films,
+    funnel,
+    cancellations,
+    bot,
+    generatedAt: new Date().toISOString(),
+  };
 }
 
 export type Dashboard = Awaited<ReturnType<typeof getDashboard>>;

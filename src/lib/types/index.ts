@@ -78,6 +78,8 @@ export interface SeatMapData {
   categories: { category: SeatCategory; pricePaise: number; available: number; total: number }[];
   holdExpiresAt: string | null;
   generatedAt: string;
+  deal?: { kind: "last_minute" | "quiet"; percent: number } | null;
+  maxSeats?: number;
 }
 
 /* ---------- Films ---------- */
@@ -109,6 +111,12 @@ export interface PriceBreakdown {
   convenienceGstPaise: number;
   /** GST already included in ticket & F&B prices, shown for transparency. */
   includedGstPaise: number;
+  ticketGstPaise?: number;
+  fnbGstPaise?: number;
+  /** Last-minute or quiet-show discount already applied to seat prices. */
+  deal?: { kind: "last_minute" | "quiet"; percent: number; savedPaise: number } | null;
+  /** Redemptions (points, gift cards, wallet) taken off the total. Filled by `lib/booking/credits.ts`. */
+  credits?: { kind: string; label: string; paise: number }[];
   totalPaise: number;
 }
 
@@ -135,6 +143,8 @@ export interface OfferEligibility {
   minSubtotalPaise?: number;
   channels?: Channel[];
   newCustomersOnly?: boolean;
+  /** Corporate codes: the booking email must be on one of these domains. */
+  emailDomains?: string[];
 }
 
 /* ---------- Cancellation ---------- */
@@ -162,6 +172,10 @@ export interface CancellationQuote {
   refundPaise: number;
   paidPaise: number;
   policyText: string;
+  /** Seats this quote covers (all active seats unless a partial cancellation). */
+  seatCount?: number;
+  /** Minutes until the current refund window closes. */
+  windowEndsInMinutes?: number | null;
 }
 
 /* ---------- Bot ---------- */
@@ -172,6 +186,8 @@ export interface BotSettings {
   voiceEnabled: boolean;
   handoffEnabled: boolean;
   tokenBudget: number;
+  /** AI kill switch. False keeps Maxi in quick-help (guided) mode with no model calls. */
+  aiEnabled?: boolean;
 }
 
 export interface ChatToolCall {

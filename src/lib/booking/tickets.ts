@@ -23,7 +23,8 @@ export function newSerial(cinemaCode: string, startsAt: Date) {
   return `IVL·${cinemaCode}·${mmdd}·${String(randomInt(1_000_000)).padStart(6, "0")}`;
 }
 
-export const hmac = (data: string) => createHmac("sha256", secret()).update(data).digest("base64url");
+export const hmac = (data: string) =>
+  createHmac("sha256", secret()).update(data).digest("base64url");
 
 export function safeEqual(a: string, b: string) {
   const x = Buffer.from(a);
@@ -46,11 +47,21 @@ export function verifyTicket(payload: string): { bookingId: string; code: string
 }
 
 export async function ticketQrDataUrl(bookingId: string, code: string) {
-  return QRCode.toDataURL(signTicket(bookingId, code), { errorCorrectionLevel: "M", margin: 1, width: 360, color: { dark: "#111110", light: "#FFFFFF" } });
+  return QRCode.toDataURL(signTicket(bookingId, code), {
+    errorCorrectionLevel: "M",
+    margin: 1,
+    width: 360,
+    color: { dark: "#111110", light: "#FFFFFF" },
+  });
 }
 
 export async function ticketQrSvg(bookingId: string, code: string) {
-  return QRCode.toString(signTicket(bookingId, code), { type: "svg", errorCorrectionLevel: "M", margin: 0, color: { dark: "#111110", light: "#0000" } });
+  return QRCode.toString(signTicket(bookingId, code), {
+    type: "svg",
+    errorCorrectionLevel: "M",
+    margin: 0,
+    color: { dark: "#111110", light: "#0000" },
+  });
 }
 
 /** Short-lived signed token that lets a guest view/manage a booking without logging in. */

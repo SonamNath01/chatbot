@@ -1,37 +1,53 @@
-const EMAIL = /[\w.+-]+@[\w-]+(\.[\w-]+)+/g;
-const PHONE = /(?:\+?91[\s-]?)?(?<!\d)[6-9]\d{4}[\s-]?\d{5}(?!\d)/g;
-const CARD = /(?<!\d)(?:\d[ -]?){13,19}(?!\d)/g;
-const UPI = /\b[\w.-]{2,}@(?:ok\w+|ybl|ibl|axl|upi|paytm|apl|icici|sbi|hdfcbank|axisbank)\b/gi;
-const OTP = /\b(otp|pin|cvv|code)\b(\D{0,12})(\d{3,8})\b/gi;
-const AADHAAR = /(?<!\d)\d{4}[\s-]\d{4}[\s-]\d{4}(?!\d)/g;
+const PATTERNS: { kind: string; re: RegExp; keep: boolean }[] = [
+  { kind: "card", re: /\b(?:\d[ -]?){13,19}\b/g, keep: false },
+  { kind: "aadhaar", re: /\b[2-9]\d{3}[ -]?\d{4}[ -]?\d{4}\b/g, keep: false },
+  { kind: "pan", re: /\b[A-Z]{5}\d{4}[A-Z]\b/g, keep: false },
+  {
+    kind: "upi",
+    re: /\b[\w.-]{2,}@(?:ok\w+|ybl|ibl|axl|upi|paytm|apl|icici|hdfcbank|sbi)\b/gi,
+    keep: false,
+  },
+  { kind: "email", re: /\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b/g, keep: true },
+  { kind: "phone", re: /(?:\+?91[ -]?)?\b[6-9]\d{4}[ -]?\d{5}\b/g, keep: true },
+];
 
-/** Card numbers, UPI ids, OTPs and Aadhaar-like ids: never needed by the bot, the model or staff tools. */
-export function maskSecrets(text: string) {
-  return text
-    .replace(UPI, "[upi]")
-    .replace(OTP, (_, w, gap) => `${w}${gap}[secret]`)
-    .replace(AADHAAR, "[id]")
-    .replace(CARD, (m) => (m.replace(/\D/g, "").length >= 13 ? "[card]" : m));
+/**
+ * Replaces personal details with placeholders before text reaches the model. Phones and emails get
+ * numbered tokens that `unmask` turns back into the real value in tool arguments and replies;
+ * card, Aadhaar, PAN and UPI ids are removed for good.
+ */
+export function maskPII() {
+  const tokens = new Map<string, string>();
+  const byValue = new Map<string, string>();
+  const mask = (text: string) =>
+    PATTERNS.reduce(
+      (t, p) =>
+        t.replace(p.re, (m) => {
+          if (!p.keep) return `[${p.kind} removed]`;
+          const key = p.kind === "phone" ? m.replace(/\D/g, "").slice(-10) : m.toLowerCase();
+          let token = byValue.get(key);
+          if (!token) {
+            const n = [...tokens.keys()].filter((k) => k.startsWith(`[${p.kind} `)).length + 1;
+            token = `[${p.kind} ${n}]`;
+            byValue.set(key, token);
+            tokens.set(token, m);
+          }
+          return token;
+        }),
+      text,
+    );
+  const unmask = (text: string) =>
+    text.replace(/\[(?:phone|email) \d+\]/g, (t) => tokens.get(t) ?? t);
+  return { mask, unmask, maskDeep: deep(mask), unmaskDeep: deep(unmask) };
 }
 
-/** Masks contact and payment details before text reaches the model, logs or staff tools. */
-export function maskPII(text: string) {
-  return maskSecrets(text)
-    .replace(EMAIL, "[email]")
-    .replace(PHONE, (m) => `[phone …${m.replace(/\D/g, "").slice(-2)}]`);
-}
-
-/** Compact, masked copy of a tool result for the replay log. */
-export function digest(v: unknown, depth = 0): unknown {
-  if (typeof v === "string") return maskPII(v.slice(0, 120));
-  if (Array.isArray(v)) return v.slice(0, 5).map((x) => digest(x, depth + 1));
-  if (v && typeof v === "object")
-    return depth > 2
-      ? "…"
-      : Object.fromEntries(
-          Object.entries(v)
-            .slice(0, 12)
-            .map(([k, x]) => [k, digest(x, depth + 1)]),
-        );
-  return v;
-}
+const deep =
+  (fn: (s: string) => string) =>
+  <T>(v: T): T =>
+    typeof v === "string"
+      ? (fn(v) as T)
+      : Array.isArray(v)
+        ? (v.map(deep(fn)) as T)
+        : v && typeof v === "object"
+          ? (Object.fromEntries(Object.entries(v).map(([k, x]) => [k, deep(fn)(x)])) as T)
+          : v;

@@ -37,8 +37,7 @@ import {
   wantsCancellation,
 } from "./parse";
 import { suggestBestSeats } from "@/lib/booking/seat-rules";
-import { digest } from "@/lib/ai/pii";
-import { looksLikeInjection } from "@/lib/ai/guard";
+import { digest, looksLikeInjection } from "@/lib/ai/guard";
 import { callTool, filmsInText, ownedBooking, rupees, type ToolName } from "./tools";
 import type { BotContext, Emit, PageContext, ToolContext } from "./types";
 

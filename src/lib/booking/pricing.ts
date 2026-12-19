@@ -4,8 +4,53 @@ export const CONVENIENCE_FEE_PER_TICKET_PAISE = 3000;
 export const CONVENIENCE_GST_RATE = 0.18;
 export const FNB_GST_RATE = 0.05;
 export const MAX_SEATS_PER_BOOKING = 10;
-export const HOLD_MINUTES = 7;
+export const HOLD_MINUTES = 8;
 export const PAYMENT_GRACE_MINUTES = 8;
+
+/** GST and fee rates, stored in the `booking` setting so finance can change them without a deploy. */
+export interface TaxRates {
+  convenienceFeePerTicketPaise: number;
+  convenienceGstPercent: number;
+  ticketGstLowPercent: number;
+  ticketGstHighPercent: number;
+  /** Tickets priced at or below this pay the low rate. */
+  ticketGstThresholdPaise: number;
+  fnbGstPercent: number;
+}
+
+export const DEFAULT_TAX_RATES: TaxRates = {
+  convenienceFeePerTicketPaise: CONVENIENCE_FEE_PER_TICKET_PAISE,
+  convenienceGstPercent: 18,
+  ticketGstLowPercent: 12,
+  ticketGstHighPercent: 18,
+  ticketGstThresholdPaise: 10000,
+  fnbGstPercent: 5,
+};
+
+export interface DealRules {
+  lastMinute: { enabled: boolean; minutesBefore: number; percent: number };
+  quietShow: { enabled: boolean; withinHours: number; maxOccupancy: number; percent: number };
+}
+
+export type Deal = { kind: "last_minute" | "quiet"; percent: number };
+
+/** Last-minute deal inside the window before the show; otherwise a quiet-show discount for near-empty shows coming up soon. */
+export function dealFor(
+  rules: DealRules,
+  args: { startsAt: Date; now: Date; occupancy: number },
+): Deal | null {
+  const mins = (args.startsAt.getTime() - args.now.getTime()) / 60_000;
+  if (mins <= 0) return null;
+  const { lastMinute: lm, quietShow: q } = rules;
+  if (lm.enabled && lm.percent > 0 && mins <= lm.minutesBefore)
+    return { kind: "last_minute", percent: lm.percent };
+  if (q.enabled && q.percent > 0 && mins <= q.withinHours * 60 && args.occupancy < q.maxOccupancy)
+    return { kind: "quiet", percent: q.percent };
+  return null;
+}
+
+export const applyDeal = (pricePaise: number, deal: Deal | null) =>
+  deal ? Math.round((pricePaise * (100 - deal.percent)) / 10000) * 100 : pricePaise;
 
 export interface PriceRuleLike {
   id?: string;
@@ -32,7 +77,10 @@ export interface PriceContext {
 }
 
 /** Wheelchair and companion spaces are always charged at the Classic rate. */
-const PRICE_AS: Partial<Record<SeatCategory, SeatCategory>> = { wheelchair: "classic", companion: "classic" };
+const PRICE_AS: Partial<Record<SeatCategory, SeatCategory>> = {
+  wheelchair: "classic",
+  companion: "classic",
+};
 
 function matches(rule: PriceRuleLike, ctx: PriceContext, category: SeatCategory) {
   if (!rule.active) return false;
@@ -46,7 +94,10 @@ function matches(rule: PriceRuleLike, ctx: PriceContext, category: SeatCategory)
 }
 
 const specificity = (r: PriceRuleLike) =>
-  (r.cinemaId ? 8 : 0) + (r.format ? 4 : 0) + (r.daysOfWeek?.length ? 2 : 0) + (r.startMinute != null || r.endMinute != null ? 1 : 0);
+  (r.cinemaId ? 8 : 0) +
+  (r.format ? 4 : 0) +
+  (r.daysOfWeek?.length ? 2 : 0) +
+  (r.startMinute != null || r.endMinute != null ? 1 : 0);
 
 /**
  * Seat price = the most specific matching "set" rule (ties broken by priority),
@@ -62,14 +113,17 @@ export function priceSeat(rules: PriceRuleLike[], ctx: PriceContext): number {
   let price = base.amountPaise;
   const ordered = [...matching].sort((a, b) => a.priority - b.priority);
   for (const r of ordered) if (r.mode === "add") price += r.amountPaise;
-  for (const r of ordered) if (r.mode === "percent") price += Math.round((price * r.amountPaise) / 10000);
+  for (const r of ordered)
+    if (r.mode === "percent") price += Math.round((price * r.amountPaise) / 10000);
   return Math.max(0, Math.round(price / 100) * 100);
 }
 
+export const ticketGstPercent = (pricePaise: number, r: TaxRates = DEFAULT_TAX_RATES) =>
+  pricePaise > r.ticketGstThresholdPaise ? r.ticketGstHighPercent : r.ticketGstLowPercent;
+
 /** GST contained in a GST-inclusive amount. Cinema tickets: 18% above ₹100, 12% at or below. */
-export function includedTicketGst(pricePaise: number) {
-  const rate = pricePaise > 10000 ? 0.18 : 0.12;
-  return Math.round(pricePaise - pricePaise / (1 + rate));
+export function includedTicketGst(pricePaise: number, r: TaxRates = DEFAULT_TAX_RATES) {
+  return Math.round(pricePaise - pricePaise / (1 + ticketGstPercent(pricePaise, r) / 100));
 }
 
 export interface BreakdownInput {
@@ -77,22 +131,39 @@ export interface BreakdownInput {
   fnb: PriceLine[];
   discountPaise: number;
   offer: { code: string; title: string } | null;
+  deal?: PriceBreakdown["deal"];
+  credits?: NonNullable<PriceBreakdown["credits"]>;
 }
 
-export function buildBreakdown(input: BreakdownInput): PriceBreakdown {
+export function buildBreakdown(
+  input: BreakdownInput,
+  rates: TaxRates = DEFAULT_TAX_RATES,
+): PriceBreakdown {
   const ticketsPaise = input.seats.reduce((s, x) => s + x.pricePaise, 0);
   const fnbPaise = input.fnb.reduce((s, l) => s + l.totalPaise, 0);
   const discountPaise = Math.min(input.discountPaise, ticketsPaise + fnbPaise);
-  const convenienceFeePaise = input.seats.length * CONVENIENCE_FEE_PER_TICKET_PAISE;
-  const convenienceGstPaise = Math.round(convenienceFeePaise * CONVENIENCE_GST_RATE);
+  const convenienceFeePaise = input.seats.length * rates.convenienceFeePerTicketPaise;
+  const convenienceGstPaise = Math.round((convenienceFeePaise * rates.convenienceGstPercent) / 100);
   const ticketShare = ticketsPaise + fnbPaise > 0 ? ticketsPaise / (ticketsPaise + fnbPaise) : 1;
   const ticketDiscount = Math.round(discountPaise * ticketShare);
   const ticketGst = input.seats.reduce(
-    (s, x) => s + includedTicketGst(Math.round(x.pricePaise - ticketDiscount / Math.max(1, input.seats.length))),
+    (s, x) =>
+      s +
+      includedTicketGst(
+        Math.round(x.pricePaise - ticketDiscount / Math.max(1, input.seats.length)),
+        rates,
+      ),
     0,
   );
   const fnbNet = fnbPaise - (discountPaise - ticketDiscount);
-  const fnbGst = Math.round(fnbNet - fnbNet / (1 + FNB_GST_RATE));
+  const fnbGst = Math.round(fnbNet - fnbNet / (1 + rates.fnbGstPercent / 100));
+  const gross = ticketsPaise + fnbPaise - discountPaise + convenienceFeePaise + convenienceGstPaise;
+  let room = gross;
+  const credits = (input.credits ?? []).map((c) => {
+    const paise = Math.max(0, Math.min(c.paise, room));
+    room -= paise;
+    return { ...c, paise };
+  });
   return {
     seats: input.seats,
     ticketsPaise,
@@ -103,6 +174,10 @@ export function buildBreakdown(input: BreakdownInput): PriceBreakdown {
     convenienceFeePaise,
     convenienceGstPaise,
     includedGstPaise: ticketGst + fnbGst,
-    totalPaise: ticketsPaise + fnbPaise - discountPaise + convenienceFeePaise + convenienceGstPaise,
+    ticketGstPaise: ticketGst,
+    fnbGstPaise: fnbGst,
+    deal: input.deal ?? null,
+    credits,
+    totalPaise: room,
   };
 }

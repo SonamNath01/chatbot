@@ -47,6 +47,8 @@ import {
 } from "./parse";
 import type { BotContext, ConversationRow, PageContext, ToolContext } from "./types";
 
+const mask = (t: string) => maskPII().mask(t);
+
 export interface TurnInput {
   channel: "web" | "whatsapp";
   conversationId?: string;
@@ -204,7 +206,7 @@ async function loadHistory(
     if (m.id === excludeId) continue;
     if (m.role === "assistant") facts.push(m.cards);
     const digest = (m.cards as ChatCard[]).map(cardDigest).join(" ");
-    const content = maskPII(m.content);
+    const content = m.content;
     const text =
       m.role === "staff"
         ? `[Box office staff] ${content}`
@@ -246,7 +248,7 @@ async function maybeSummarise(conv: ConversationRow, ctx: BotContext) {
   ).catch(() => null);
   if (!r?.summary) return 0;
   ctx.summaryUpTo = old[old.length - 1].createdAt.toISOString();
-  conv.summary = r.summary;
+  conv.summary = mask(r.summary);
   return r.tokens;
 }
 
@@ -409,7 +411,7 @@ async function turn(input: TurnInput, emit: (e: ChatStreamEvent) => void) {
       await handoff(s, "refund_dispute", `Refund dispute: ${freeText.slice(0, 140)}`);
     else if (wantsHuman(freeText)) await handoff(s, "user_request", "Customer asked for a person");
     else if (mood?.upset && (ctx.upsetTurns ?? 0) >= 2 && handoffOn)
-      await handoff(s, "user_request", `Customer sounds upset: ${maskPII(freeText).slice(0, 140)}`);
+      await handoff(s, "user_request", `Customer sounds upset: ${mask(freeText).slice(0, 140)}`);
     else if (ctx.awaitingConfirm && isAffirmative(freeText)) {
       if (ctx.awaitingConfirm.action === "pay") await executePayment(s);
       else await executeCancel(s, ctx.awaitingConfirm.bookingId);
@@ -425,17 +427,9 @@ async function turn(input: TurnInput, emit: (e: ChatStreamEvent) => void) {
       const llm = slotAnswer ? null : getLLM();
       if (llm && conv.tokensUsed < settings.tokenBudget && (await withinAiBudget(sessionId))) {
         try {
-          const phone = parsePhone(freeText);
-          const email = parseEmail(freeText);
-          if (phone || email)
-            ctx.contact = {
-              ...ctx.contact,
-              phone: phone ?? ctx.contact?.phone ?? null,
-              email: email ?? ctx.contact?.email ?? null,
-            };
           const facts: unknown[] = [];
           const history = await loadHistory(conv, ctx, userMsg?.id ?? "", facts);
-          tokens += await llmTurn(llm, s, maskPII(freeText), history, conv.summary, facts);
+          tokens += await llmTurn(llm, s, freeText, history, conv.summary, facts);
           if (s.tc.ctx.awaitingConfirm?.action === "pay") s.tc.ctx.flow = "confirm_pay";
         } catch (e) {
           if (!(e instanceof LLMUnavailableError)) throw e;

@@ -10,7 +10,7 @@ export interface PendingPayment {
   code: string;
   amountPaise: number;
   accessToken: string;
-  payment: { provider: "razorpay" | "test"; orderId: string; keyId?: string };
+  payment: { provider: "razorpay" | "test" | "counter"; orderId: string; keyId?: string };
 }
 type Paid = {
   status?: string;
@@ -79,10 +79,10 @@ export function PaymentSheet(p: Props) {
           handler: async (r: Record<string, string>) => {
             settled = true;
             const v = await post("/api/payments/verify", r);
-            if (v.ok && v.json.bookingId) {
+            if (v.ok && v.json.status !== "failed") {
               if (v.json.status === "seat_lost")
                 toast({ title: t.checkout.seatLost, tone: "warning", duration: 8000 });
-              onPaid(v.json.bookingId, v.json.accessToken ?? rzp.accessToken);
+              onPaid(v.json.bookingId ?? rzp.bookingId, v.json.accessToken ?? rzp.accessToken);
             } else onFailed();
           },
           modal: { ondismiss: () => !settled && onFailed(true) },
@@ -121,11 +121,14 @@ function TestGateway({ pending, t, onPaid, onFailed }: Props & { pending: Pendin
       orderId: pending.payment.orderId,
       outcome,
     }).catch(() => null);
-    if (outcome === "success" && r?.ok && r.json.bookingId) {
+    if (outcome === "success" && r?.ok) {
       setState("success");
       if (r.json.status === "seat_lost")
         toast({ title: c.seatLost, tone: "warning", duration: 8000 });
-      return onPaid(r.json.bookingId, r.json.accessToken ?? pending.accessToken);
+      return onPaid(
+        r.json.bookingId ?? pending.bookingId,
+        r.json.accessToken ?? pending.accessToken,
+      );
     }
     setState("idle");
     setDeclining(false);
