@@ -1,9 +1,9 @@
 import "server-only";
-import { and, avg, count, desc, eq, gt, sql } from "drizzle-orm";
+import { and, avg, count, desc, eq, gt, inArray, sql } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { db, schema } from "@/db";
 import { getShowtimes, listCinemas } from "@/lib/catalog";
-import { filmTags, health, type Health, type ShowLoad } from "@/lib/catalog/site-rules";
+import { FESTIVALS, filmTags, health, type Health, type ShowLoad } from "@/lib/catalog/site-rules";
 import { istDateKey } from "@/lib/time";
 
 type L10n = { en: string; hi: string; gu: string };
@@ -144,4 +144,12 @@ export async function serviceStatus(): Promise<ServiceStatus> {
       : (["booking", "payments", "maxi"] as const))
       parts[k] = parts[k] === "down" ? "down" : incident.level;
   return { parts, incident, checkedAt: new Date().toISOString() };
+}
+
+export async function festivalOffers() {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("offers");
+  const codes = FESTIVALS.map((f) => f.offer);
+  return db.select().from(schema.offers).where(inArray(schema.offers.code, codes));
 }
