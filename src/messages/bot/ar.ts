@@ -67,6 +67,17 @@ const bot: BotMessages = {
   heldAskContact: "حجزتُ {seats} لمدة {minutes} دقيقة. ما رقم هاتفك لإرسال التذكرة؟",
   orderReady: "هذا طلبك. الإجمالي {total}. هل أنقلك إلى الدفع؟",
   seatsLeft: "{category}: متبقٍّ {count}",
+  refundReview:
+    "يحتاج هذا الحجز إلى مراجعة سريعة من شباك التذاكر قبل الاسترداد. أرسلته إليهم وسيردّون هنا.",
+  upsetSorry: "آسف لأن الأمر كان مزعجًا. أستطيع أن أطلب أحد موظفي شباك التذاكر فورًا.",
+  groundingFallback: "هذا بالضبط ما هو متاح الآن.",
+  chooseAsk: "أخبرني بمزاجك أو النوع أو اللغة، وسأختار لك أفلامًا.",
+  chooseHere: "هذه تناسب ما طلبته:",
+  planHere: "إليك خطة: {film} الساعة {time} في {cinema}. المقاعد {seats}، حوالي {total} مع كومبو.",
+  planNone: "لم أجد عرضًا مناسبًا. هل نجرّب يومًا أو وقتًا آخر؟",
+  personalAsk: "هل أستخدم حجوزاتك السابقة لأقترح عروضًا قد تعجبك؟ يمكنك الرفض.",
+  personalHere: "اخترناها لك بناءً على زياراتك السابقة:",
+  personalNone: "لا يوجد شيء مخصص لك بعد، لكن هذه العروض متاحة للجميع:",
   cats: {
     classic: "كلاسيك",
     prime: "برايم",
@@ -104,6 +115,9 @@ const bot: BotMessages = {
     applyOffer: "طبّق عرضًا",
     noThanks: "لا، شكرًا",
     more: "أفلام أخرى",
+    helpChoose: "ساعدني في الاختيار",
+    planEvening: "خطّط لسهرتي",
+    yesSuggest: "نعم، اقترح عروضًا",
   },
 };
 export default bot;
