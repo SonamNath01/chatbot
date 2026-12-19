@@ -1,214 +1,137 @@
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation: none;
-}
-::view-transition-old(.splice) {
-  animation: none;
-  opacity: 0;
-}
-::view-transition-new(.splice) {
-  animation: vt-splice 300ms linear both;
-}
-::view-transition-group(.morph) {
-  animation-duration: 560ms;
-  animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
-}
-::view-transition-old(.morph),
-::view-transition-new(.morph) {
-  height: 100%;
-  object-fit: cover;
-}
-@keyframes vt-splice {
-  0%,
-  27% {
-    filter: brightness(0);
-  }
-  28%,
-  41% {
-    filter: brightness(1.5) contrast(0.7);
-  }
-  42%,
-  100% {
-    filter: none;
-  }
-}
-@keyframes vt-fade {
-  from {
-    opacity: 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-new(.splice) {
-    animation: vt-fade 120ms linear both;
-  }
-  ::view-transition-group(.morph) {
-    animation-duration: 0ms;
-  }
-}
-html[data-motion="reduced"]::view-transition-new(.splice) {
-  animation: vt-fade 120ms linear both;
-}
-html[data-motion="reduced"]::view-transition-group(.morph) {
-  animation-duration: 0ms;
-}
-
-/* Opening: projector flicker, countdown leader 3-2-1, screen opens on the wordmark. */
-.op {
-  animation: op-out 320ms var(--ease-in-out) 2480ms forwards;
-}
-html[data-opened] .op {
-  display: none;
-}
-.op.op-skip {
-  animation: op-out 200ms var(--ease-out) forwards;
-}
-.op-grain {
-  animation: op-grain 240ms steps(3) infinite;
-}
-.op-leader {
-  animation:
-    op-flicker 600ms linear both,
-    op-hide 1ms linear 1800ms forwards;
-}
-.op-sweep {
-  stroke-dasharray: 289 289;
-  animation: op-sweep 400ms linear 600ms 3 both;
-}
-.op-num {
-  opacity: 0;
-  animation: op-show 400ms linear 1;
-}
-.op-screen {
-  clip-path: inset(50% 0 50% 0);
-  animation: op-open 460ms var(--ease-reel) 1800ms forwards;
-}
-.op-letter {
-  display: inline-block;
-  opacity: 0;
-  transform: translateY(0.35em);
-  animation: op-letter 520ms var(--ease-out) forwards;
-}
-.op-fade-in {
-  opacity: 0;
-  animation: op-letter 500ms var(--ease-out) 2150ms forwards;
-}
-@keyframes op-out {
-  to {
-    opacity: 0;
-    visibility: hidden;
-  }
-}
-@keyframes op-grain {
-  0% {
-    transform: translate(0, 0);
-  }
-  33% {
-    transform: translate(-7%, 4%);
-  }
-  66% {
-    transform: translate(5%, -6%);
-  }
-}
-@keyframes op-flicker {
-  0% {
-    opacity: 0;
-  }
-  18% {
-    opacity: 1;
-  }
-  26% {
-    opacity: 0.3;
-  }
-  34% {
-    opacity: 1;
-  }
-  52% {
-    opacity: 0.45;
-  }
-  60%,
-  100% {
-    opacity: 1;
-  }
-}
-@keyframes op-hide {
-  to {
-    opacity: 0;
-  }
-}
-@keyframes op-sweep {
-  from {
-    stroke-dashoffset: 289;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-@keyframes op-show {
-  0%,
-  99% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-@keyframes op-open {
-  to {
-    clip-path: inset(0 0 0 0);
-  }
-}
-@keyframes op-letter {
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
+/* Shared fades kept for other surfaces (ticket, chat loader). */
 .splice-in {
   animation: splice-in 900ms var(--ease-out) both;
+}
+.loader-delay {
+  animation: splice-in 400ms var(--ease-out) 250ms both;
 }
 @keyframes splice-in {
   from {
     opacity: 0;
   }
 }
-.loader-delay {
-  animation: splice-in 400ms var(--ease-out) 250ms both;
+
+/* Lift: the focus engine. Posters and stills lean toward the pointer and rise on hover. */
+.lift {
+  position: relative;
+  display: block;
+  border-radius: 14px;
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg))
+    scale(var(--sc, 1));
+  transition:
+    transform 0.6s var(--ease-out),
+    box-shadow 0.6s var(--ease-out);
+  box-shadow: 0 10px 30px -18px rgb(0 0 0 / 0.8);
+  will-change: transform;
+}
+.lift::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgb(244 241 234 / 0.08);
+  pointer-events: none;
+}
+@media (hover: hover) {
+  a:hover > .lift,
+  a:focus-visible > .lift,
+  .lift:hover {
+    --sc: 1.035;
+    box-shadow: 0 30px 60px -24px rgb(0 0 0 / 0.9);
+  }
+}
+a:active > .lift {
+  --sc: 0.98;
 }
 
-.hero-beam {
-  animation: beam 1200ms var(--ease-reel) both;
+/* Hero: slow push-in on the active still, crossfade between stills. */
+.hero-still {
+  opacity: 0;
+  transition: opacity 1.4s var(--ease-out);
 }
-@keyframes beam {
+.hero-still[data-on] {
+  opacity: 1;
+  animation: push 12s linear both;
+}
+@keyframes push {
   from {
-    clip-path: polygon(49.5% 0, 50.5% 0, 50.5% 0, 49.5% 0);
-  }
-  45% {
-    clip-path: polygon(47% 0, 53% 0, 75% 100%, 25% 100%);
+    transform: scale(1.09) translateX(1.2%);
   }
   to {
-    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+    transform: none;
   }
 }
-.hero-splice {
-  animation: hero-splice 170ms steps(1, end) forwards;
+.hero-body > * {
+  transition:
+    opacity 0.5s,
+    transform 0.9s var(--ease-out);
 }
-@keyframes hero-splice {
-  0% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.3;
-    background: #fff;
-  }
-  100% {
-    opacity: 0;
+.hero-body > :nth-child(2) {
+  transition-delay: 60ms;
+}
+.hero-body > :nth-child(3) {
+  transition-delay: 120ms;
+}
+.hero-body > :nth-child(4) {
+  transition-delay: 180ms;
+}
+.hero-body > :nth-child(5) {
+  transition-delay: 240ms;
+}
+.hero-body[data-out] > * {
+  opacity: 0;
+  transform: translateY(14px);
+  transition-duration: 0.25s;
+  transition-delay: 0s;
+}
+.pager-fill {
+  transform-origin: left;
+  transform: scaleX(0);
+}
+[aria-current] > .pager-fill {
+  animation: pager 8s linear both;
+}
+[data-paused] [aria-current] > .pager-fill {
+  animation-play-state: paused;
+}
+@keyframes pager {
+  to {
+    transform: scaleX(1);
   }
 }
 
-:lang(gu) .micro,
-:lang(hi) .micro {
-  font-family: var(--font-sans);
-  font-size: 0.8125rem;
-  letter-spacing: 0.02em;
+.settle {
+  animation: settle 2.4s var(--ease-out) both;
+}
+@keyframes settle {
+  from {
+    transform: scale(1.06);
+    opacity: 0.4;
+  }
+}
+
+.bell-ring[aria-pressed="true"] svg {
+  animation: ring 0.6s var(--ease-out);
+}
+@keyframes ring {
+  30% {
+    transform: rotate(-16deg) scale(1.15);
+  }
+  60% {
+    transform: rotate(10deg);
+  }
+}
+
+.plan circle {
+  fill: var(--color-fg);
+  opacity: 0.16;
+  transition: opacity 0.5s var(--ease-out);
+  transition-delay: calc(var(--r) * 35ms);
+}
+.group:hover .plan circle {
+  opacity: 0.55;
+}
+.group:hover .plan circle.rec {
+  fill: var(--color-amber);
+  opacity: 0.9;
 }
