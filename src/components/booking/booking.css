@@ -1839,6 +1839,10 @@
     padding-bottom: 150px;
   }
 
+  :root:has(.bk-dock) {
+    --ask-lift: 74px;
+  }
+
   .bk-shell > .bk-summary:not(.bk-order) {
     display: none;
   }
@@ -1855,7 +1859,7 @@
     position: fixed;
     z-index: 40;
     left: 10px;
-    right: 84px;
+    right: 10px;
     bottom: max(10px, env(safe-area-inset-bottom));
     display: flex;
     align-items: center;
