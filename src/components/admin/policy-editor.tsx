@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { savePolicy } from "@/app/admin/(panel)/policy/actions";
+import { activatePolicyVersion, savePolicy } from "@/app/admin/(panel)/policy/actions";
 import { describePolicy, quoteCancellation } from "@/lib/booking/cancellation";
 import { buildBreakdown } from "@/lib/booking/pricing";
 import type { CancellationPolicy, CancellationQuote } from "@/lib/types";
@@ -35,6 +35,7 @@ export function PolicyEditor({
   canWrite: boolean;
 }) {
   const [draft, setDraft] = useState(policy);
+  const [note, setNote] = useState("");
   const [probe, setProbe] = useState(6);
   const { run, pending, fields } = useAction();
   const dirty = JSON.stringify(draft) !== JSON.stringify(policy);
@@ -264,7 +265,16 @@ export function PolicyEditor({
           )}
           {canWrite && (
             <div className="border-rule mt-6 flex items-center justify-end gap-2 border-t pt-4">
-              {dirty && <span className="micro text-caution mr-auto">Unsaved changes</span>}
+              {dirty && (
+                <Input
+                  aria-label="What changed"
+                  placeholder="What changed (saved with this version)"
+                  value={note}
+                  maxLength={200}
+                  onChange={(e) => setNote(e.target.value)}
+                  className="mr-auto max-w-sm"
+                />
+              )}
               <Btn variant="ghost" disabled={!dirty || pending} onClick={() => setDraft(policy)}>
                 Reset
               </Btn>
@@ -272,8 +282,9 @@ export function PolicyEditor({
                 variant="primary"
                 disabled={!dirty || !valid || pending}
                 onClick={() =>
-                  run(() => savePolicy(draft), {
-                    success: "Policy updated. New quotes use it now.",
+                  run(() => savePolicy(draft, note), {
+                    success: "New version published. New quotes use it now.",
+                    onOk: () => setNote(""),
                   })
                 }
               >
@@ -431,5 +442,74 @@ function Timeline({
         <rect x={-14} y={PAD.t} width={28} height={PH} fill="transparent" />
       </g>
     </svg>
+  );
+}
+
+export function PolicyVersions({
+  versions,
+  active,
+  canWrite,
+}: {
+  versions: {
+    version: number;
+    note: string | null;
+    by: string | null;
+    at: string;
+    summary: string;
+  }[];
+  active: number | null;
+  canWrite: boolean;
+}) {
+  const { run, pending } = useAction();
+  return (
+    <Panel
+      title="Versions"
+      meta={active ? `Version ${active} is live` : "The original default is live"}
+    >
+      {versions.length === 0 ? (
+        <p className="text-ink-2 text-[14px]">
+          No saved versions yet. Publishing a change creates version 1.
+        </p>
+      ) : (
+        <ol className="divide-rule flex flex-col divide-y">
+          {versions.map((v) => (
+            <li
+              key={v.version}
+              className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3 first:pt-0 last:pb-0"
+            >
+              <span className="font-mono text-[13px] tabular-nums">v{v.version}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[14px]">{v.note || v.summary}</span>
+                <span className="text-ink-3 block text-[12.5px]">
+                  {v.at}
+                  {v.by ? ` · ${v.by}` : ""}
+                </span>
+              </span>
+              {v.version === active ? (
+                <Badge tone="go">Live</Badge>
+              ) : (
+                canWrite && (
+                  <Btn
+                    size="sm"
+                    variant="ghost"
+                    disabled={pending}
+                    onClick={() =>
+                      confirm(
+                        `Make version ${v.version} the live policy? New quotes use it at once.`,
+                      ) &&
+                      run(() => activatePolicyVersion(v.version), {
+                        success: `Version ${v.version} is live.`,
+                      })
+                    }
+                  >
+                    Make live
+                  </Btn>
+                )
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
+    </Panel>
   );
 }

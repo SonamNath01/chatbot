@@ -145,13 +145,22 @@ async function BookingList({
               {total.toLocaleString("en-IN")} {total === 1 ? "booking" : "bookings"}
             </span>
           </h2>
-          <a
-            href={`/api/admin/bookings/export?${qs({ page: undefined })}`}
-            className={btnClass("outline", "sm")}
-            download
-          >
-            Export CSV
-          </a>
+          <span className="flex gap-2">
+            <a
+              href={`/api/admin/bookings/export?${qs({ page: undefined })}&format=xlsx`}
+              className={btnClass("outline", "sm")}
+              download
+            >
+              Excel
+            </a>
+            <a
+              href={`/api/admin/bookings/export?${qs({ page: undefined })}`}
+              className={btnClass("ghost", "sm")}
+              download
+            >
+              CSV
+            </a>
+          </span>
         </div>
         {rows.length === 0 ? (
           <EmptyState

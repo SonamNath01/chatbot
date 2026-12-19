@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { HumanCheck } from "@/components/human-check";
 import { cn } from "@/components/ui/cn";
 import { useStillCut } from "@/components/ui/use-reduced-motion";
 import { LOCALE_COOKIE, LOCALES, type Locale } from "@/lib/i18n/config";
@@ -54,6 +55,7 @@ export function Header({
 
   return (
     <>
+      <HumanCheck />
       <header
         data-solid={solid || undefined}
         className={cn(

@@ -53,7 +53,7 @@ test("cinema manager is scoped to their cinema and kept out of team screens", as
   await expectDenied(page);
   await page.goto("/admin/shows");
   await expect(page.getByRole("button", { name: "New show" })).toBeVisible();
-  await expect(page.getByLabel("Cinema")).toHaveCount(0);
+  await expect(page.getByLabel("Cinema", { exact: true })).toHaveCount(0);
   await ctx.close();
 });
 

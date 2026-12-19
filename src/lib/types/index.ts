@@ -178,6 +178,8 @@ export interface BotSettings {
   voiceEnabled: boolean;
   handoffEnabled: boolean;
   tokenBudget: number;
+  /** AI kill switch. False keeps Maxi in quick-help (guided) mode with no model calls. */
+  aiEnabled?: boolean;
 }
 
 export interface ChatToolCall {
