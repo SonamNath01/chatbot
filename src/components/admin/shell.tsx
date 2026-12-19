@@ -4,7 +4,6 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { toast, Toaster } from "@/components/ui/toast";
 import { chime, desktopNotify } from "./alerts";
-import { authClient } from "@/lib/auth-client";
 import { ROLE_LABEL, type NavItem } from "@/lib/admin/nav";
 import { cx } from "./ui";
 
@@ -186,6 +185,7 @@ function Account({ staff }: { staff: Props["staff"] }) {
         disabled={busy}
         onClick={async () => {
           setBusy(true);
+          const { authClient } = await import("@/lib/auth-client");
           await authClient.signOut();
           router.replace("/admin/sign-in");
           router.refresh();
