@@ -5,7 +5,7 @@ import { istDayOfWeek, istMinuteOfDay } from "@/lib/time";
 import type { Channel, Language, PriceBreakdown, PriceLine } from "@/lib/types";
 import { BookingError } from "./errors";
 import { createOrder, gatewayName } from "./gateway";
-import { getSessionHolds, getShowContext, pricesForShow } from "./holds";
+import { getSessionHolds, getShowContext, isUniqueViolation, pricesForShow } from "./holds";
 import { evaluateOffer, type OfferLike } from "./offers";
 import { buildBreakdown, PAYMENT_GRACE_MINUTES } from "./pricing";
 import { newBookingCode, newSerial } from "./tickets";
@@ -126,7 +126,7 @@ export async function createBooking(input: OrderInput & { language?: Language; c
   const expiresAt = new Date(Date.now() + PAYMENT_GRACE_MINUTES * 60_000);
   const fnb = quote.fnbItems;
 
-  const booking = await db.transaction(async (tx) => {
+  const insertBooking = () => db.transaction(async (tx) => {
     await tx
       .update(schema.bookings)
       .set({ status: "expired" })
@@ -159,6 +159,7 @@ export async function createBooking(input: OrderInput & { language?: Language; c
       .where(and(eq(schema.seatHolds.showId, input.showId), eq(schema.seatHolds.sessionId, input.sessionId)));
     return b;
   });
+  const booking = await insertBooking().catch((e) => (isUniqueViolation(e) ? insertBooking() : Promise.reject(e)));
 
   const order = await createOrder({ amountPaise: booking.totalPaise, receipt: booking.code, notes: { bookingId: booking.id, code: booking.code } });
   await db.insert(schema.payments).values({ bookingId: booking.id, provider: order.provider, providerOrderId: order.id, amountPaise: booking.totalPaise });

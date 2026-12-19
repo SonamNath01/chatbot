@@ -10,10 +10,10 @@ function secret() {
   return s;
 }
 
-/** Human booking code, e.g. "IV7K3QP". Unambiguous characters only. */
+/** Human booking code, e.g. "IV7K3QPA". Unambiguous characters only. */
 export function newBookingCode() {
   let c = "IV";
-  for (let i = 0; i < 5; i++) c += ALPHABET[randomInt(ALPHABET.length)];
+  for (let i = 0; i < 6; i++) c += ALPHABET[randomInt(ALPHABET.length)];
   return c;
 }
 
