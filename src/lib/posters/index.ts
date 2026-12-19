@@ -111,8 +111,9 @@ function splitBilling(text: string, maxChars: number) {
 export function posterSvg(f: PosterFilm, opts: PosterOptions = {}) {
   const variant = opts.variant ?? "poster";
   const F = fontStacks(opts.fonts ?? "system");
-  const p = f.palette;
-  const id = `pv-${f.slug}-${variant}-${opts.fonts ?? "system"}`;
+  const hex = (c: string, d: string) => (/^#[0-9a-f]{3,8}$/i.test(c) ? c : d);
+  const p = { ...f.palette, ground: hex(f.palette.ground, "#EDEDE8"), ink: hex(f.palette.ink, "#111110"), accent: hex(f.palette.accent, "#C8231B") };
+  const id = `pv-${f.slug.replace(/[^a-z0-9-]/gi, "")}-${variant}-${opts.fonts ?? "system"}`;
   const director = f.crew.find((c) => c.job === "Director")?.name;
   const year = f.releaseDate?.slice(0, 4);
 
