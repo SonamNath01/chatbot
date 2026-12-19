@@ -2,6 +2,10 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { Resend } from "resend";
 import { db, schema } from "@/db";
+import { blindIndex } from "@/lib/fieldcrypt";
+
+/** Dedupe keys may mention a number; only its keyed hash is stored. */
+export const hidePhones = (key: string) => key.replace(/\+?\d{10,13}/g, (m) => blindIndex(m));
 import { errorMessage } from "@/lib/http";
 import { maskPhone } from "@/lib/whatsapp/inbound";
 import { waConfigured } from "@/lib/whatsapp/client";
@@ -90,7 +94,7 @@ async function viaEmail(o: Outgoing): Promise<Status> {
 
 async function viaPush(o: Outgoing): Promise<Status | null> {
   const p = await db.query.customerProfiles.findFirst({
-    where: eq(schema.customerProfiles.phone, o.phone!),
+    where: eq(schema.customerProfiles.phoneKey, blindIndex(o.phone!)),
   });
   if (!p?.push.length) return null;
   if (!pushConfigured()) return "sink";
@@ -102,7 +106,7 @@ async function viaPush(o: Outgoing): Promise<Status | null> {
     await db
       .update(schema.customerProfiles)
       .set({ push: p.push.filter((s) => !gone.includes(s)) })
-      .where(eq(schema.customerProfiles.phone, o.phone!));
+      .where(eq(schema.customerProfiles.phoneKey, blindIndex(o.phone!)));
   return results.includes("sent") ? "sent" : "failed";
 }
 
@@ -117,7 +121,7 @@ export async function notify(o: Outgoing) {
   const [row] = await db
     .insert(schema.notifications)
     .values({
-      key: o.key,
+      key: hidePhones(o.key),
       kind: o.kind,
       to,
       language: o.language,

@@ -10,7 +10,8 @@ import { fill, notifyCopy } from "@/lib/notify/copy";
 import { notify, template } from "@/lib/notify/send";
 import { appUrl } from "@/lib/whatsapp/outbound";
 import { cta, when } from "@/lib/whatsapp/payloads";
-import { getProfile } from "./profile";
+import { decryptField, encryptField } from "@/lib/fieldcrypt";
+import { getProfile, pkey } from "./profile";
 import { preferredSeats } from "./seat-prefs";
 
 const LIVE = ["paid", "checked_in"] as const;
@@ -135,9 +136,9 @@ export async function joinWaitlist(phone: string, showId: string, seats: number)
   const language = (await getProfile(phone))?.language ?? "en";
   await db
     .insert(schema.waitlist)
-    .values({ showId, phone, seats, language })
+    .values({ showId, phoneKey: pkey(phone), phoneEnc: encryptField(phone), seats, language })
     .onConflictDoUpdate({
-      target: [schema.waitlist.showId, schema.waitlist.phone],
+      target: [schema.waitlist.showId, schema.waitlist.phoneKey],
       set: { seats, notifiedAt: null, language },
     });
   return { showId, seats };
@@ -146,7 +147,7 @@ export async function joinWaitlist(phone: string, showId: string, seats: number)
 export const leaveWaitlist = (phone: string, showId: string) =>
   db
     .delete(schema.waitlist)
-    .where(and(eq(schema.waitlist.showId, showId), eq(schema.waitlist.phone, phone)));
+    .where(and(eq(schema.waitlist.showId, showId), eq(schema.waitlist.phoneKey, pkey(phone))));
 
 /** Messages waiting customers, first come first served, when enough seats are free again. */
 export async function sweepWaitlist(onlyShowId?: string) {
@@ -188,7 +189,7 @@ export async function sweepWaitlist(onlyShowId?: string) {
       key: `waitlist:${w.id}:${w.createdAt.toISOString()}`,
       kind: "waitlist",
       language: w.language,
-      phone: w.phone,
+      phone: decryptField(w.phoneEnc),
       wa: [cta({ body, text: t.bookNow, url })],
       template: template(
         "maxcinema_waitlist",

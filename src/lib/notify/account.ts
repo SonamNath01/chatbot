@@ -1,6 +1,8 @@
 import "server-only";
 import { and, eq, gt, inArray, lt, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { hasConsent } from "@/lib/account/profile";
+import { decryptField } from "@/lib/fieldcrypt";
 import { getBookingView, type BookingView } from "@/lib/booking/lookup";
 import { signBookingAccess } from "@/lib/booking/tickets";
 import { formatINR } from "@/lib/money";
@@ -259,9 +261,6 @@ export async function alertShowChange(showId: string) {
 
 /* ---------- Marketing (consent only) ---------- */
 
-const consented = (purpose: string) =>
-  sql`exists (select 1 from customer_profiles p where p.phone = ${schema.bookings.contactPhone} and (p.consents ->> ${purpose})::boolean is true)`;
-
 /** "Your seats are still free": payment never finished, seats still open, customer opted in. */
 export async function sweepRecovery(now = new Date()) {
   const rows = await db
@@ -279,14 +278,13 @@ export async function sweepRecovery(now = new Date()) {
         lt(schema.bookings.createdAt, new Date(now.getTime() - 15 * 60_000)),
         gt(schema.shows.startsAt, new Date(now.getTime() + 3600_000)),
         eq(schema.shows.status, "scheduled"),
-        consented("recovery"),
         sql`not exists (select 1 from bookings o where o.show_id = ${schema.bookings.showId} and o.contact_phone = ${schema.bookings.contactPhone} and o.status in ('pending','paid','checked_in'))`,
-        sql`not exists (select 1 from notifications n where n.key = 'recovery:' || ${schema.bookings.showId}::text || ':' || ${schema.bookings.contactPhone})`,
       ),
     )
     .limit(200);
   let n = 0;
   for (const r of rows) {
+    if (!r.phone || !(await hasConsent(r.phone, "recovery"))) continue;
     const v = await getBookingView(r.id);
     if (!v) continue;
     const taken = await db
@@ -324,10 +322,15 @@ export async function sendCampaign(c: {
   body: Record<"en" | "hi" | "gu", string>;
   url: string;
 }) {
-  const people = await db
-    .select({ phone: schema.customerProfiles.phone, language: schema.customerProfiles.language })
-    .from(schema.customerProfiles)
-    .where(sql`(${schema.customerProfiles.consents} ->> 'offers')::boolean is true`);
+  const people = (
+    await db
+      .select({
+        phoneEnc: schema.customerProfiles.phoneEnc,
+        language: schema.customerProfiles.language,
+      })
+      .from(schema.customerProfiles)
+      .where(sql`(${schema.customerProfiles.consents} ->> 'offers')::boolean is true`)
+  ).map((p) => ({ phone: decryptField(p.phoneEnc), language: p.language }));
   let n = 0;
   for (const p of people) {
     const l = p.language;

@@ -46,9 +46,11 @@ export interface PushSub {
 
 /** Everything "My Max" remembers about a verified mobile number. */
 export const customerProfiles = pgTable("customer_profiles", {
-  phone: text("phone").primaryKey(),
+  /** Keyed hash of the mobile number (`blindIndex`), for look-ups. */
+  phoneKey: text("phone_key").primaryKey(),
+  phoneEnc: text("phone_enc").notNull(),
   name: text("name"),
-  email: text("email"),
+  emailEnc: text("email_enc"),
   language: text("language").$type<"en" | "hi" | "gu">().notNull().default("en"),
   birthday: text("birthday"),
   prefs: jsonb("prefs").$type<CustomerPrefs>().notNull().default({}),
@@ -77,7 +79,7 @@ export const accountLedger = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     kind: text("kind").$type<LedgerKind>().notNull(),
-    phone: text("phone"),
+    phoneKey: text("phone_key"),
     ref: text("ref"),
     delta: integer("delta").notNull(),
     reason: text("reason").notNull(),
@@ -86,7 +88,7 @@ export const accountLedger = pgTable(
     createdAt: createdAt(),
   },
   (t) => [
-    index("account_ledger_phone").on(t.kind, t.phone),
+    index("account_ledger_phone").on(t.kind, t.phoneKey),
     index("account_ledger_ref").on(t.kind, t.ref),
     index("account_ledger_booking").on(t.bookingId),
   ],
@@ -96,8 +98,8 @@ export const giftCards = pgTable("gift_cards", {
   id: uuid("id").primaryKey().defaultRandom(),
   code: text("code").notNull().unique(),
   amountPaise: integer("amount_paise").notNull(),
-  buyerPhone: text("buyer_phone").notNull(),
-  toPhone: text("to_phone"),
+  buyerKey: text("buyer_key").notNull(),
+  toPhoneEnc: text("to_phone_enc"),
   toName: text("to_name"),
   message: text("message"),
   orderId: uuid("order_id").notNull(),
@@ -108,7 +110,8 @@ export const giftCards = pgTable("gift_cards", {
 export const accountOrders = pgTable("account_orders", {
   id: uuid("id").primaryKey().defaultRandom(),
   kind: text("kind").$type<"gift_card" | "pass">().notNull(),
-  phone: text("phone").notNull(),
+  phoneKey: text("phone_key").notNull(),
+  phoneEnc: text("phone_enc").notNull(),
   amountPaise: integer("amount_paise").notNull(),
   provider: text("provider").notNull(),
   providerOrderId: text("provider_order_id").notNull().unique(),
@@ -126,13 +129,14 @@ export const waitlist = pgTable(
     showId: uuid("show_id")
       .notNull()
       .references(() => shows.id, { onDelete: "cascade" }),
-    phone: text("phone").notNull(),
+    phoneKey: text("phone_key").notNull(),
+    phoneEnc: text("phone_enc").notNull(),
     seats: smallint("seats").notNull(),
     language: text("language").notNull().default("en"),
     notifiedAt: tz("notified_at"),
     createdAt: createdAt(),
   },
-  (t) => [uniqueIndex("waitlist_show_phone").on(t.showId, t.phone)],
+  (t) => [uniqueIndex("waitlist_show_phone").on(t.showId, t.phoneKey)],
 );
 
 /** The notify outbox. With no provider configured a message lands here as status "sink". */

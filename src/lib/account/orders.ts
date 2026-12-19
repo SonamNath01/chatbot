@@ -12,7 +12,8 @@ import { notify, template } from "@/lib/notify/send";
 import { maskGiftCode } from "./codes";
 import { getAccountSettings } from "./config";
 import { addEntry } from "./ledger";
-import { ensureProfile, getProfile, randomCode, updateProfile } from "./profile";
+import { decryptField, encryptField, encryptMaybe } from "@/lib/fieldcrypt";
+import { ensureProfile, getProfile, pkey, randomCode, updateProfile } from "./profile";
 
 export const newGiftCode = () => {
   const r = randomCode(12);
@@ -46,7 +47,8 @@ export async function startOrder(
   });
   await db.insert(schema.accountOrders).values({
     kind,
-    phone,
+    phoneKey: pkey(phone),
+    phoneEnc: encryptField(phone),
     amountPaise,
     provider: order.provider,
     providerOrderId: order.id,
@@ -79,7 +81,7 @@ export async function completeOrder(orderId: string, paymentId: string) {
     return existing ? { kind: existing.kind, already: true as const } : null;
   }
   if (o.kind === "gift_card") return { kind: o.kind, code: await issueGiftCard(o) };
-  await activatePass(o.phone);
+  await activatePass(decryptField(o.phoneEnc));
   return { kind: o.kind };
 }
 
@@ -101,8 +103,8 @@ async function issueGiftCard(o: typeof schema.accountOrders.$inferSelect) {
   await db.insert(schema.giftCards).values({
     code,
     amountPaise: o.amountPaise,
-    buyerPhone: o.phone,
-    toPhone: p.toPhone ?? null,
+    buyerKey: o.phoneKey,
+    toPhoneEnc: encryptMaybe(p.toPhone),
     toName: p.toName ?? null,
     message: p.message ?? null,
     orderId: o.id,
@@ -148,7 +150,7 @@ async function issueGiftCard(o: typeof schema.accountOrders.$inferSelect) {
     key: `gift-bought:${code}`,
     kind: "gift_card_bought",
     language: l,
-    phone: o.phone,
+    phone: decryptField(o.phoneEnc),
     wa: [
       cta({
         body: fill(t.giftBought, { amount, to: p.toName || maskGiftCode(code), code }),

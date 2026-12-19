@@ -15,14 +15,15 @@ const { cancelBooking } = await import("@/lib/booking/refunds");
 const { addEntry, balance, earnPoints, refundToWallet, settleLedger } =
   await import("@/lib/account/ledger");
 const { accountFixtures, PHONE } = await import("./helpers");
+const { pkey } = await import("@/lib/account/profile");
 
 const GIFT = "MAXG-AAAA-BBBB-CCCC";
 
 async function setup() {
   sid = "s";
   const fx = await accountFixtures("s");
-  await addEntry({ kind: "points", phone: PHONE, delta: 300, reason: "test", key: "p" });
-  await addEntry({ kind: "wallet", phone: PHONE, delta: 5000, reason: "test", key: "w" });
+  await addEntry({ kind: "points", phoneKey: pkey(PHONE), delta: 300, reason: "test", key: "p" });
+  await addEntry({ kind: "wallet", phoneKey: pkey(PHONE), delta: 5000, reason: "test", key: "w" });
   await addEntry({ kind: "gift_card", ref: GIFT, delta: 20000, reason: "issue", key: "g" });
   const seatIds = fx.seats
     .filter((s) => s.category === "prime")
@@ -73,7 +74,13 @@ describe("account credits at checkout", () => {
 
   it("never lets credits take the payable below ₹1", async () => {
     const fx = await setup();
-    await addEntry({ kind: "wallet", phone: PHONE, delta: 10_000_000, reason: "test", key: "big" });
+    await addEntry({
+      kind: "wallet",
+      phoneKey: pkey(PHONE),
+      delta: 10_000_000,
+      reason: "test",
+      key: "big",
+    });
     const q = await quoteOrder(order(fx.show.id));
     expect(q.breakdown.totalPaise).toBe(100);
   });

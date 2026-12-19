@@ -9,7 +9,7 @@ import { appUrl } from "@/lib/whatsapp/outbound";
 import { cta } from "@/lib/whatsapp/payloads";
 import { getAccountSettings } from "./config";
 import { addEntry } from "./ledger";
-import { ensureProfile, getProfile, updateProfile } from "./profile";
+import { ensureProfile, getProfile, toProfile, updateProfile } from "./profile";
 
 const ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
@@ -53,10 +53,11 @@ export async function rewardReferral(booking: { id: string; contactPhone: string
   if (!booking.contactPhone) return false;
   const friend = await getProfile(booking.contactPhone);
   if (!friend?.referredBy || (await paidBefore(friend.phone, booking.id))) return false;
-  const referrer = await db.query.customerProfiles.findFirst({
+  const row = await db.query.customerProfiles.findFirst({
     where: eq(schema.customerProfiles.referralCode, friend.referredBy),
   });
-  if (!referrer) return false;
+  if (!row) return false;
+  const referrer = toProfile(row);
   const { club } = await getAccountSettings();
   const amount = formatINR(club.referralRewardPaise, { whole: true });
   for (const [who, copyKey] of [

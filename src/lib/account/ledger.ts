@@ -10,13 +10,15 @@ import {
   quoteBookingCancellation,
 } from "@/lib/booking/refunds";
 import { fromIST, istDateKey } from "@/lib/time";
+import { hidePhones } from "@/lib/notify/send";
 import { normaliseGiftCode } from "./codes";
 import { getAccountSettings, type AccountSettings } from "./config";
+import { pkey } from "./profile";
 
 type Exec = typeof db | Tx;
 
 const owner = (kind: LedgerKind) =>
-  kind === "gift_card" ? schema.accountLedger.ref : schema.accountLedger.phone;
+  kind === "gift_card" ? schema.accountLedger.ref : schema.accountLedger.phoneKey;
 
 export async function balance(kind: LedgerKind, who: string, since?: Date, x: Exec = db) {
   const [r] = await x
@@ -25,7 +27,7 @@ export async function balance(kind: LedgerKind, who: string, since?: Date, x: Ex
     .where(
       and(
         eq(schema.accountLedger.kind, kind),
-        eq(owner(kind), who),
+        eq(owner(kind), kind === "gift_card" ? who : pkey(who)),
         since ? gte(schema.accountLedger.createdAt, since) : undefined,
       ),
     );
@@ -53,7 +55,7 @@ export async function addEntry(
 ) {
   const rows = await x
     .insert(schema.accountLedger)
-    .values(e)
+    .values({ ...e, key: e.key ? hidePhones(e.key) : e.key })
     .onConflictDoNothing({ target: schema.accountLedger.key })
     .returning({ id: schema.accountLedger.id });
   return rows.length > 0;
@@ -73,7 +75,7 @@ export async function earnPoints(booking: {
   if (n <= 0) return 0;
   const added = await addEntry({
     kind: "points",
-    phone: booking.contactPhone,
+    phoneKey: pkey(booking.contactPhone),
     delta: n,
     reason: "earn",
     bookingId: booking.id,
@@ -122,7 +124,7 @@ export async function reserveCredits(a: {
       await addEntry(
         {
           kind,
-          phone: kind === "gift_card" ? null : who,
+          phoneKey: kind === "gift_card" ? null : pkey(who),
           ref: kind === "gift_card" ? who : null,
           delta: -amount,
           reason: "redeem",
@@ -141,15 +143,15 @@ export async function reserveCredits(a: {
  */
 export async function settleLedger() {
   const restored = await db.execute(sql`
-    insert into account_ledger (kind, phone, ref, delta, reason, booking_id, key)
-    select l.kind, l.phone, l.ref, -l.delta, 'restore', l.booking_id, 'restore:' || l.id
+    insert into account_ledger (kind, phone_key, ref, delta, reason, booking_id, key)
+    select l.kind, l.phone_key, l.ref, -l.delta, 'restore', l.booking_id, 'restore:' || l.id
     from account_ledger l join bookings b on b.id = l.booking_id
     where l.reason = 'redeem' and b.status in ('expired', 'failed')
     on conflict (key) do nothing returning id`);
   const refunded = await db.execute(sql`
-    insert into account_ledger (kind, phone, ref, delta, reason, booking_id, key)
+    insert into account_ledger (kind, phone_key, ref, delta, reason, booking_id, key)
     select * from (
-      select l.kind, l.phone, l.ref,
+      select l.kind, l.phone_key, l.ref,
         case when l.kind = 'pass' then -l.delta
           else round(-l.delta * (select max(r.percent) from refunds r where r.booking_id = b.id) / 100.0)::int end as delta,
         'restore' as reason, l.booking_id, 'restore:' || l.id as key
@@ -159,8 +161,8 @@ export async function settleLedger() {
     ) x where x.delta > 0
     on conflict (key) do nothing returning id`);
   await db.execute(sql`
-    insert into account_ledger (kind, phone, ref, delta, reason, booking_id, key)
-    select 'points', l.phone, null, -l.delta, 'unearn', l.booking_id, 'unearn:' || l.booking_id
+    insert into account_ledger (kind, phone_key, ref, delta, reason, booking_id, key)
+    select 'points', l.phone_key, null, -l.delta, 'unearn', l.booking_id, 'unearn:' || l.booking_id
     from account_ledger l join bookings b on b.id = l.booking_id
     where l.reason = 'earn' and b.status in ('cancelled', 'refunded', 'failed')
     on conflict (key) do nothing`);
@@ -185,7 +187,7 @@ export async function refundToWallet(bookingId: string, phone: string) {
       await addEntry(
         {
           kind: "wallet",
-          phone,
+          phoneKey: pkey(phone),
           delta: q.refundPaise,
           reason: "refund",
           bookingId,
@@ -208,7 +210,7 @@ export async function refundToWallet(bookingId: string, phone: string) {
         await addEntry(
           {
             kind: l.kind,
-            phone: l.phone,
+            phoneKey: l.phoneKey,
             ref: l.ref,
             delta,
             reason: "restore",

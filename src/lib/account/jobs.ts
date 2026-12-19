@@ -17,12 +17,25 @@ import { sweepWaitlist } from "./bookings";
 import { getAccountSettings } from "./config";
 import { diaryFor, prevMonthKey, monthKey } from "./diary";
 import { addEntry, balances, settleLedger } from "./ledger";
-import { updateProfile, type Profile } from "./profile";
+import { pkey, toProfile, updateProfile, type Profile } from "./profile";
 
 const FREE_TICKET_PAISE = 25000;
 
-const profilesWhere = (cond: ReturnType<typeof sql>) =>
-  db.select().from(schema.customerProfiles).where(cond).limit(2000);
+const profilesWhere = async (cond: ReturnType<typeof sql>) =>
+  (await db.select().from(schema.customerProfiles).where(cond).limit(2000)).map(toProfile);
+
+async function lastPaidAt(phone: string) {
+  const [r] = await db
+    .select({ at: sql<Date | null>`max(${schema.bookings.createdAt})` })
+    .from(schema.bookings)
+    .where(
+      and(
+        eq(schema.bookings.contactPhone, phone),
+        inArray(schema.bookings.status, ["paid", "checked_in"]),
+      ),
+    );
+  return r?.at ? new Date(r.at) : null;
+}
 
 /** "Follow a star": a followed cast member's film has started its run. */
 export async function sweepStars(now = new Date()) {
@@ -119,10 +132,14 @@ async function suggestionFor(p: Profile) {
 
 /** Win-back after 60 days away, only with the "personal suggestions" opt-in, at most every 60 days. */
 export async function sweepWinback(now = new Date()) {
-  const quiet =
-    await profilesWhere(sql`(${schema.customerProfiles.consents} ->> 'personal')::boolean is true
-    and exists (select 1 from bookings b where b.contact_phone = ${schema.customerProfiles.phone} and b.status in ('paid','checked_in'))
-    and not exists (select 1 from bookings b where b.contact_phone = ${schema.customerProfiles.phone} and b.status in ('paid','checked_in') and b.created_at > ${new Date(now.getTime() - 60 * 86400_000)})`);
+  const consenting = await profilesWhere(
+    sql`(${schema.customerProfiles.consents} ->> 'personal')::boolean is true`,
+  );
+  const quiet: Profile[] = [];
+  for (const p of consenting) {
+    const last = await lastPaidAt(p.phone);
+    if (last && last.getTime() < now.getTime() - 60 * 86400_000) quiet.push(p);
+  }
   const period = Math.floor(now.getTime() / (60 * 86400_000));
   let n = 0;
   for (const p of quiet) {
@@ -202,7 +219,7 @@ export async function sweepBirthdays(now = new Date()) {
   for (const p of people) {
     const added = await addEntry({
       kind: "points",
-      phone: p.phone,
+      phoneKey: pkey(p.phone),
       delta: s.club.birthdayPoints,
       reason: "birthday",
       key: `birthday:${p.phone}:${today.slice(0, 4)}`,
