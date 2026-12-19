@@ -8,6 +8,7 @@ const bot: BotMessages = {
   askFilm: "Kaunsi film dekhni hai?",
   askDate: "Kaunsa din chalega?",
   askShow: "Yeh rahe shows. Time choose kijiye.",
+  nextShows: "Us din koi show nahi hai, ye agle shows hain.",
   noShows: "Isme kuch nahi mila. Koi aur din ya cinema try karein?",
   askCount: "Kitne tickets?",
   askCategory: "Kaunsi seats? Price per ticket hai.",

@@ -8,6 +8,7 @@ const bot: BotMessages = {
   askFilm: "Kai film jovi che?",
   askDate: "Kayo divas faavse?",
   askShow: "Aa rahya shows. Time pasand karo.",
+  nextShows: "E divase show nathi, aa pachhi na shows che.",
   noShows: "Aama kai na malyu. Bijo divas ke cinema jovu che?",
   askCount: "Ketli tickets?",
   askCategory: "Kai seats? Price ticket dith che.",

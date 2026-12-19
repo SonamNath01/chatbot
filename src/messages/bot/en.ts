@@ -7,6 +7,7 @@ const bot = {
   askFilm: "What would you like to watch?",
   askDate: "Which day works?",
   askShow: "Here's what's playing. Pick a time.",
+  nextShows: "Nothing that day, so here are the next shows.",
   noShows: "Nothing matches that. Try another day or cinema?",
   askCount: "How many tickets?",
   askCategory: "Which seats? Prices are per ticket.",

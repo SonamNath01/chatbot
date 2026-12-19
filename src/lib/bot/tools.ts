@@ -1,4 +1,5 @@
 import "server-only";
+import { formatINR } from "@/lib/money";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
@@ -42,7 +43,8 @@ const CATEGORIES = ["classic", "prime", "recliner", "wheelchair", "companion"] a
 const FORMATS = ["2d", "3d", "vistara", "rumble", "laser"] as const;
 const labelsOf = (seats: { label: string }[]) =>
   seats.map((s) => s.label).sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
-const rupees = (paise: number) => `₹${Math.round(paise / 100).toLocaleString("en-IN")}`;
+/** Exact amount, paise included (₹565.40, ₹600). */
+export const rupees = (paise: number) => formatINR(paise).replace(/\.(\d)$/, ".$10");
 
 export class ToolError extends Error {}
 
@@ -181,9 +183,7 @@ async function seatMapCard(
   return { kind: "seat_map", showId, show: b.show, film: b.film, suggested, count };
 }
 
-export async function orderSummary(
-  tc: ToolContext,
-): Promise<{
+export async function orderSummary(tc: ToolContext): Promise<{
   card: ChatCard;
   totalPaise: number;
   offerError: string | null;
@@ -426,7 +426,12 @@ export const TOOLS = {
         toMinute,
       };
       let shows = await getShowtimes({ ...q, date: date ?? istDateKey() });
-      if (!shows.length && !date) shows = await getShowtimes({ ...q, date: istDateKey(), days: 4 });
+      let later = false;
+      if (!shows.length && film) {
+        shows = await getShowtimes({ ...q, date: date ?? istDateKey(), days: 5 });
+        later = !!date && shows.length > 0;
+      } else if (!shows.length && !date)
+        shows = await getShowtimes({ ...q, date: istDateKey(), days: 4 });
       if (a.sort === "price")
         shows = [...shows].sort(
           (x, y) => x.minPricePaise - y.minPricePaise || +x.startsAt - +y.startsAt,
@@ -434,7 +439,8 @@ export const TOOLS = {
       if (film) tc.ctx.filmId = film.id;
       if (cinema) [tc.ctx.cinemaId, tc.ctx.cityId] = [cinema.id, cinema.cityId];
       else if (city) tc.ctx.cityId = city.id;
-      if (date) tc.ctx.date = date;
+      if (date && !later) tc.ctx.date = date;
+      if (later) delete tc.ctx.date;
       if (!shows.length) return { data: { shows: [], date: date ?? istDateKey() } };
       const cinemas = await listCinemas();
       const films = film ? [film] : await listFilms();
@@ -454,6 +460,7 @@ export const TOOLS = {
             filling_fast: s.fastFilling,
           })),
           total: shows.length,
+          ...(later ? { note: `No shows on ${date}; these are the next available days.` } : {}),
         },
         cards: [
           groupShowtimes(

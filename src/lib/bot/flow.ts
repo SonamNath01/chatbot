@@ -35,7 +35,7 @@ import {
   parseTime,
   wantsCancellation,
 } from "./parse";
-import { callTool, filmsInText, ownedBooking, type ToolName } from "./tools";
+import { callTool, filmsInText, ownedBooking, rupees, type ToolName } from "./tools";
 import type { BotContext, Emit, PageContext, ToolContext } from "./types";
 
 export interface TurnState {
@@ -50,8 +50,6 @@ export interface TurnState {
   toolCalls: ChatToolCall[];
   page?: PageContext;
 }
-
-const rupees = (paise: number) => `₹${Math.round(paise / 100).toLocaleString("en-IN")}`;
 
 export function say(s: TurnState, text: string) {
   if (!text) return;
@@ -191,7 +189,7 @@ export async function advanceBooking(s: TurnState): Promise<void> {
       delete ctx.toMinute;
       return advanceBooking(s);
     }
-    say(s, found ? t.askShow : t.noShows);
+    say(s, !found ? t.noShows : r.data.note ? t.nextShows : t.askShow);
     s.replies = dateReplies(t);
     return;
   }

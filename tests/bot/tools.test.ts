@@ -307,3 +307,8 @@ describe("booking tools", () => {
     expect(h).toHaveLength(1);
   });
 });
+
+it("quotes exact amounts with paise", async () => {
+  const { rupees } = await import("@/lib/bot/tools");
+  expect([rupees(56540), rupees(60000), rupees(123680)]).toEqual(["₹565.40", "₹600", "₹1,236.80"]);
+});
