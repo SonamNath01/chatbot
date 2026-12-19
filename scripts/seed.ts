@@ -399,7 +399,11 @@ async function main() {
 
   /* ---- Funnel events ---- */
   const events: (typeof schema.analyticsEvents.$inferInsert)[] = [];
+  const paidByDay = new Map<string, B[]>();
+  for (const b of bookingRows) if (b.paidAt && b.channel === "web") paidByDay.set(istDateKey(b.paidAt as Date), [...(paidByDay.get(istDateKey(b.paidAt as Date)) ?? []), b]);
+  const funnelPaid = new Set<string>();
   for (let d = PAST_DAYS; d >= 0; d--) {
+    const dayPaid = paidByDay.get(addDaysKey(today, -d)) ?? [];
     const dayStart = fromIST(addDaysKey(today, -d), "09:00").getTime();
     const weekend = [0, 5, 6].includes(istDayOfWeek(new Date(dayStart)));
     const visits = int(weekend ? 260 : 150, weekend ? 380 : 240);
@@ -414,9 +418,14 @@ async function main() {
       if (rand() < 0.48) events.push({ name: "seat_map_view", sessionId, channel: "web", filmId: film.id, cinemaId: cinema.id, createdAt: new Date(at.getTime() + 90_000) });
       else continue;
       if (rand() < 0.55) events.push({ name: "checkout_start", sessionId, channel: "web", filmId: film.id, cinemaId: cinema.id, createdAt: new Date(at.getTime() + 180_000) });
+      else continue;
+      const b = rand() < 0.72 ? dayPaid.pop() : undefined;
+      if (!b) continue;
+      funnelPaid.add(b.id);
+      events.push({ name: "booking_paid", sessionId, channel: "web", showId: b.showId, props: { bookingId: b.id, totalPaise: b.totalPaise }, createdAt: new Date(at.getTime() + 300_000) });
     }
   }
-  for (const b of bookingRows) events.push({ name: "booking_paid", sessionId: b.sessionId, channel: b.channel, showId: b.showId, props: { bookingId: b.id, totalPaise: b.totalPaise }, createdAt: b.paidAt as Date });
+  for (const b of bookingRows.filter((x) => !funnelPaid.has(x.id))) events.push({ name: "booking_paid", sessionId: b.sessionId, channel: b.channel, showId: b.showId, props: { bookingId: b.id, totalPaise: b.totalPaise }, createdAt: b.paidAt as Date });
   await chunked(events, 2000, (c) => db.insert(schema.analyticsEvents).values(c));
 
   await db.insert(schema.auditLog).values({ actorId: staffIds[0], actorRole: "super_admin", action: "seed", entity: "system", entityId: null, after: { bookings: bookingRows.length } });
