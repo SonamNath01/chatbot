@@ -4,7 +4,7 @@ import { db, schema } from "@/db";
 import { pricesForShow } from "@/lib/booking/holds";
 import { addDaysKey, fromIST, istDateKey, istMinuteOfDay } from "@/lib/time";
 import type { CardCinema, CardFilm, CardShow, FilmFormat, Locale } from "@/lib/types";
-import { matchScore } from "./search";
+import { filmScore, SEARCH_THRESHOLD } from "./search";
 import { posterUrl } from "./urls";
 
 export type Film = typeof schema.films.$inferSelect & { languages: string[]; formats: FilmFormat[] };
@@ -60,17 +60,15 @@ export async function getFilm(slugOrId: string) {
   return row ? (await attachFilmMeta([row]))[0] : null;
 }
 
-export function filmNames(f: Pick<Film, "title" | "titleLocal" | "aliases" | "slug">) {
-  return [f.title, f.slug.replace(/-/g, " "), ...Object.values(f.titleLocal ?? {}), ...(f.aliases ?? [])].filter(Boolean) as string[];
-}
+export { filmNames } from "./search";
 
 /** Fuzzy, multilingual film search across titles, local-script titles and aliases. */
 export async function searchFilms(q: string, opts: { limit?: number; includeComingSoon?: boolean } = {}) {
   const films = await listFilms();
   return films
     .filter((f) => opts.includeComingSoon !== false || f.status === "now_showing")
-    .map((f) => ({ film: f, score: Math.max(matchScore(q, filmNames(f)), matchScore(q, f.genres) * 0.6, matchScore(q, f.cast.map((c) => c.name)) * 0.7) }))
-    .filter((r) => r.score >= 0.55)
+    .map((f) => ({ film: f, score: filmScore(q, f) }))
+    .filter((r) => r.score >= SEARCH_THRESHOLD)
     .sort((a, b) => b.score - a.score)
     .slice(0, opts.limit ?? 8);
 }
