@@ -16,25 +16,38 @@ The first 80 commits (by Sonam) built:
 
 The public pages, bot brain, WhatsApp and admin screens were missing.
 
-Work in progress: 5 parallel agents, each in its own git worktree under `../interval-cinema-wt/`.
+Merged into `main`, with typecheck passing and 314 tests passing:
 
-| Branch          | Scope                                                                                  | Port |
-| --------------- | -------------------------------------------------------------------------------------- | ---- |
-| `feat/bot`      | Gemini brain, tools, guided fallback, `/api/chat/*`, widget integration, 40+ bot tests | 3101 |
-| `feat/whatsapp` | Cloud API adapter, webhook, templates, admin simulator                                 | 3102 |
-| `feat/site`     | shell, opening sequence, home, movies, film, cinemas, offers, help                     | 3103 |
-| `feat/booking`  | seat selection (house lights), checkout, e-ticket, look-up, cancel                     | 3104 |
-| `feat/admin`    | all admin screens, inbox, layout editor, scheduler, check-in, analytics                | 3105 |
+| Branch          | Scope                                                                                            | State                       |
+| --------------- | ------------------------------------------------------------------------------------------------ | --------------------------- |
+| `feat/bot`      | Gemini brain, tools, guided fallback, `/api/chat/*`, live widget, 64 scripted conversation tests | merged                      |
+| `feat/whatsapp` | Cloud API adapter, signed webhook, templates, `/admin/whatsapp` simulator                        | merged                      |
+| `feat/site`     | shell, opening sequence, home, movies, film, cinemas, offers, help                               | merged                      |
+| `feat/booking`  | seat selection (house lights), checkout, e-ticket, look-up, cancel                               | merged                      |
+| `feat/security` | pentest of the public, chat and WhatsApp surfaces: 16 findings fixed, see `SECURITY.md`          | merged                      |
+| `feat/admin`    | all admin screens, inbox, layout editor, scheduler, check-in, analytics                          | **in progress** (port 3105) |
 
-The rules all agents follow are in `../interval-cinema-wt/TEAM-BRIEF.md`.
+The worktrees live under `../interval-cinema-wt/`. The rules agents follow are in
+`../interval-cinema-wt/TEAM-BRIEF.md`.
+
+Lead fixes on `main` after merging:
+
+- Suspense around the pathname-aware chrome (the `/book` prerender error);
+- a single toaster on booking routes;
+- the Indic `.micro` labels;
+- the WhatsApp hand-off outbound hook now loads on demand;
+- the `/pay/test/[ref]` page for test payment links;
+- no opening animation or chat greeting on the booking and payment pages.
 
 ## Next steps (lead)
 
-1. Merge the `feat/*` branches into `main`, then run typecheck, lint and tests after each merge.
-2. Audit against the spec's definition of done (§11).
-3. Security testing: CSRF, IDOR on bookings and chat, rate limits, webhook signatures, the test
-   gateway in production, prompt injection, XSS in chat and admin, and authorisation per staff role.
-4. Run e2e on desktop and mobile, then push to `origin` (SonamNath01/chatbot).
+1. Merge `feat/admin`. Then run the security pass on the admin routes (requireStaff and audit on
+   every route, analyst read-only, manager cinema scoping, XSS in admin views and CSV).
+2. Audit against the definition of done in spec §11. Run e2e on desktop and mobile for the whole
+   suite.
+3. **Push is blocked.** GitHub user `UdayPandey01` has no write access to `SonamNath01/chatbot`.
+   Sonam needs to add them as a collaborator, or we push to a fork. Everything is committed locally
+   on `main`.
 
 ## Run locally
 
@@ -42,13 +55,16 @@ The rules all agents follow are in `../interval-cinema-wt/TEAM-BRIEF.md`.
 pnpm install && pnpm db:up && pnpm db:migrate && pnpm db:seed && pnpm dev
 ```
 
-The admin is at `/admin`, login `admin@interval.test` / `interval-demo-2026`. GEMINI_API_KEY is
-blank, so the bot runs its guided mode. Add a key to switch on the AI mode (ask before any paid
-batch runs).
+The admin is at `/admin`, login `admin@interval.test` / `interval-demo-2026`. With GEMINI_API_KEY set (it is in the
+local `.env`), the bot runs in AI mode. Leave it blank and the guided mode runs instead. Tests
+always use a stubbed LLM. Ask before any paid batch runs. Set `ALLOW_TEST_GATEWAY=1` to keep the
+built-in test payments on a production demo deploy that has no Razorpay keys.
 
-## Known issues found so far
+## Known issues and residual risks
 
-- `/api/payments/test/complete` lets anyone complete a test-gateway order. It does not check
-  session ownership, and it stays enabled in production while the Razorpay keys are blank.
-- `clientIp()` trusts the first `x-forwarded-for` value. That is fine on Vercel, but spoofable
-  behind other proxies.
+See `SECURITY.md`. In short:
+
+- the CSP allows inline scripts (nonces don't work with `cacheComponents`);
+- bots can hold seats (add Vercel BotID on holds);
+- bank-offer card numbers and student/senior claims are trusted as entered;
+- the chat token budget is per conversation only.
