@@ -11,7 +11,7 @@ import { TURNAROUND_MIN } from "../src/lib/admin/schedule";
 import { addDaysKey, fromIST, istDateKey, istDayOfWeek, istMinuteOfDay } from "../src/lib/time";
 import type { FilmFormat, Language, SeatCategory } from "../src/lib/types";
 import snapshot from "./films.snapshot.json";
-import { CINEMAS, CITIES, FAQS, FNB, OFFERS, PEOPLE_NAMES } from "./seed-data";
+import { CINEMAS, CITIES, EVENTS, FAQS, FNB, OFFERS, PEOPLE_NAMES } from "./seed-data";
 import type { SnapshotFilm } from "./seed-types";
 
 const FILMS = snapshot as SnapshotFilm[];
@@ -436,6 +436,25 @@ async function main() {
   }
   for (const b of bookingRows.filter((x) => !funnelPaid.has(x.id))) events.push({ name: "booking_paid", sessionId: b.sessionId, channel: b.channel, showId: b.showId, props: { bookingId: b.id, totalPaise: b.totalPaise }, createdAt: b.paidAt as Date });
   await chunked(events, 2000, (c) => db.insert(schema.analyticsEvents).values(c));
+
+  /* ---- Live events (booking stream) ---- */
+  for (const [i, e] of EVENTS.entries()) {
+    const [film] = await db
+      .insert(schema.films)
+      .values({ slug: e.slug, title: e.title, tagline: e.tagline, synopsis: e.synopsis, genres: ["Live event"], originalLanguage: e.language, runtimeMin: e.runtimeMin, certificate: e.certificate, releaseDate: today, palette: { ground: "#101010", ink: "#F4F1EA", accent: e.accent, motif: "stripes" } })
+      .returning();
+    await db.insert(schema.filmLanguages).values({ filmId: film.id, language: e.language });
+    await db.insert(schema.filmFormats).values({ filmId: film.id, format: "2d" });
+    for (const screen of screenRecords.filter((s) => s.number === 1 && s.formats.includes("2d")).slice(i % 2, (i % 2) + 2)) {
+      const startsAt = fromIST(addDaysKey(today, e.day), e.time);
+      const endsAt = new Date(startsAt.getTime() + e.runtimeMin * 60_000);
+      const clash = await db.execute(sql`select 1 from shows where screen_id = ${screen.id} and starts_at < ${endsAt.toISOString()} and ends_at > ${startsAt.toISOString()} limit 1`);
+      if ((clash as unknown[]).length) await db.execute(sql`update shows set status = 'cancelled' where screen_id = ${screen.id} and starts_at < ${endsAt.toISOString()} and ends_at > ${startsAt.toISOString()} and not exists (select 1 from bookings b where b.show_id = shows.id)`);
+      const [show] = await db.insert(schema.shows).values({ filmId: film.id, screenId: screen.id, cinemaId: screen.cinemaId, startsAt, endsAt, language: e.language, format: "2d" }).returning();
+      await db.insert(schema.showEvents).values({ showId: show.id, kind: e.kind, host: e.host });
+    }
+  }
+  await db.insert(schema.settings).values({ key: "booking", value: { lastMinute: { enabled: true }, quietShow: { enabled: true } } });
 
   await db.insert(schema.auditLog).values({ actorId: staffIds[0], actorRole: "super_admin", action: "seed", entity: "system", entityId: null, after: { bookings: bookingRows.length } });
 
