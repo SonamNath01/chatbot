@@ -63,6 +63,8 @@ export interface BotContext {
   page?: PageContext;
   simulated?: boolean;
   handoffPending?: boolean;
+  aiDownNoticed?: boolean;
+  summaryUpTo?: string;
   greeted?: boolean;
 }
 
