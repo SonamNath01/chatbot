@@ -699,6 +699,17 @@ export function toWhatsApp(
   const quick = events.flatMap((e) => (e.type === "quick_replies" ? e.replies : []));
   const errors = events.flatMap((e) => (e.type === "error" ? [e.message] : []));
 
+  const payLinks = new Set(
+    cards.flatMap((c) => (c.kind === "payment" && c.paymentLinkUrl ? [c.paymentLinkUrl] : [])),
+  );
+  let seatMapUrl: string | undefined;
+  for (const u of lead.match(/https?:\/\/\S+/g) ?? []) {
+    const isMap = u.startsWith(o.baseUrl) && /\/book\/[0-9a-f-]{36}$/i.test(u);
+    if (!isMap && !payLinks.has(u)) continue;
+    if (isMap) seatMapUrl = u;
+    lead = lead.replace(u, "").trim().replace(/:$/, ".");
+  }
+
   const out: WAMessage[] = [];
   if (lead && !(cards[0] && ABSORBS.includes(cards[0].kind) && lead.length <= LIMITS.body - 200)) {
     out.push(...text(lead));
@@ -714,6 +725,10 @@ export function toWhatsApp(
       out[out.length - 1] = replies(last.text.body, quick, language);
     else out.push(replies(copyFor(language).choose, quick, language));
   }
+  if (seatMapUrl)
+    out.push(
+      cta({ body: copyFor(language).mapBody, text: copyFor(language).seatMap, url: seatMapUrl }),
+    );
   return out;
 }
 

@@ -315,4 +315,62 @@ describe("toWhatsApp", () => {
     out.forEach(assertLimits);
     expect(out.length).toBeGreaterThan(2);
   });
+
+  it("lifts the seat-map and payment URLs out of bot text into CTA buttons", () => {
+    const showId = "11111111-2222-3333-4444-555555555555";
+    const seats = toWhatsApp(
+      [
+        {
+          type: "token",
+          text: `Best seats together: F7, F8. Book these, or open the full seat map: https://interval.test/en/book/${showId}`,
+        },
+        {
+          type: "quick_replies",
+          replies: [
+            { label: "Book these", value: "/hold" },
+            { label: "Recliner · ₹500", value: "/cat recliner" },
+          ],
+        },
+      ],
+      base,
+    );
+    seats.forEach(assertLimits);
+    expect(seats.map((m) => (m.type === "interactive" ? m.interactive.type : m.type))).toEqual([
+      "button",
+      "cta_url",
+    ]);
+    expect(seats[0].type === "interactive" && seats[0].interactive.body.text).toBe(
+      "Best seats together: F7, F8. Book these, or open the full seat map.",
+    );
+    expect(
+      seats[1].type === "interactive" &&
+        seats[1].interactive.type === "cta_url" &&
+        seats[1].interactive.action.parameters.url,
+    ).toBe(`https://interval.test/en/book/${showId}`);
+
+    const pay = toWhatsApp(
+      [
+        {
+          type: "token",
+          text: "Pay ₹1,180 here. Your seats stay held for a few minutes: https://interval.test/pay/test/IVABC",
+        },
+        {
+          type: "card",
+          card: {
+            kind: "payment",
+            bookingId: "b",
+            amountPaise: 118000,
+            orderId: "o",
+            provider: "test",
+            paymentLinkUrl: "https://interval.test/pay/test/IVABC",
+          },
+        },
+      ],
+      base,
+    );
+    expect(pay).toHaveLength(1);
+    expect(pay[0].type === "interactive" && pay[0].interactive.body.text).toBe(
+      "Pay ₹1,180 here. Your seats stay held for a few minutes.",
+    );
+  });
 });
