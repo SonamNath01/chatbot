@@ -66,7 +66,7 @@ Seats, checkout, payments, tickets, cancellations, changes and food orders.
 `booking` (JSON, merged onto `DEFAULT_BOOKING_SETTINGS` in `src/lib/booking/config.ts`). Seed switches deals on.
 
 ## Tables
-`src/db/tables/booking.ts`: `booking_otps`, `booking_extras`, `booking_orders`, `booking_changes`, `show_events`, `sales_enquiries` (migration `drizzle/0002_*`).
+`src/db/tables/booking.ts`: `booking_otps`, `booking_extras`, `booking_orders`, `booking_changes`, `show_events`, `sales_enquiries` (migration `drizzle/0003_peaceful_shaman.sql`).
 
 ## Notes for the lead
 - `refunds` is one row per booking, so partial-cancel and change refunds live in `booking_changes` with their own reference.
@@ -78,3 +78,8 @@ Seats, checkout, payments, tickets, cancellations, changes and food orders.
 - `src/app/api/cron/maintenance/route.ts`: calls `bookingSweep()`
 - `src/app/api/admin/check-in/route.ts` + `src/components/admin/checkin-scanner.tsx`: `express` flag and "Express lane" label
 - `scripts/seed.ts`, `scripts/seed-data.ts`: events, two offers, `booking` settings row
+
+## Checks
+- `pnpm typecheck` clean, `pnpm lint` 0 errors, `pnpm test` 46 files / 412 tests pass.
+- e2e (one file at a time, port 3201): `e2e/booking/booking.spec.ts` 6/6 desktop, `e2e/booking/stream.spec.ts` 4/4 desktop and mobile, chat booking tests 2/2.
+- The phone-OTP sign-in test needs `BETTER_AUTH_URL` to match the dev port (Better Auth rejects other origins).
