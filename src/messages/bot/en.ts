@@ -51,6 +51,7 @@ const bot = {
   filmsHere: "Now showing:",
   cinemasHere: "Our cinemas:",
   offersHere: "Offers running now:",
+  showStarted: "That show has already started, so it can't be booked now.",
   pageShow: "Want seats for this show?",
   pageFilm: "Want showtimes for {film}?",
   pageCinema: "Want to see what's on at {cinema}?",

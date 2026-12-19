@@ -201,6 +201,7 @@ export async function advanceBooking(s: TurnState): Promise<void> {
 
   const show = await getShow(ctx.showId);
   if (!show || show.show.startsAt.getTime() < Date.now() - 15 * 60_000) {
+    if (show) say(s, t.showStarted);
     delete ctx.showId;
     return advanceBooking(s);
   }
