@@ -19,38 +19,107 @@ export interface ShowtimeChipProps {
   layoutId?: string;
   soldOutLabel?: string;
   fastLabel?: string;
+  delay?: number;
 }
 
-/** Time in mono, format micro-label, and a 2px bar showing how full the hall is. */
-export function ShowtimeChip({ href, onClick, time, meridiem, format, occupancy, soldOut, fastFilling, price, label, size = "md", layoutId, soldOutLabel = "Housefull", fastLabel = "Fast filling" }: ShowtimeChipProps) {
-  const fill = Math.min(1, Math.max(0, occupancy));
+/** Time, a quiet second line, and a bar showing how full the hall is: sage, amber when filling fast. */
+export function ShowtimeChip({
+  href,
+  onClick,
+  time,
+  meridiem,
+  format,
+  occupancy,
+  soldOut,
+  fastFilling,
+  price,
+  label,
+  size = "md",
+  layoutId,
+  soldOutLabel = "Housefull",
+  fastLabel = "Filling fast",
+  delay = 0,
+}: ShowtimeChipProps) {
+  const fill = Math.min(1, Math.max(0.04, occupancy));
+  const tone = soldOut ? "text-fg-3" : fastFilling ? "text-amber" : "text-sage";
   const body = (
     <motion.span
       layoutId={layoutId}
       whileHover={soldOut ? undefined : { y: -2 }}
-      whileTap={soldOut ? undefined : { scale: 0.97 }}
+      whileTap={soldOut ? undefined : { scale: 0.96 }}
       transition={spring.press}
       className={cn(
-        "relative flex flex-col overflow-hidden rounded-xs border bg-[var(--bg)] text-left transition-[border-color,box-shadow]",
-        size === "md" ? "min-w-[104px] px-3.5 pt-2.5 pb-3" : "min-w-[84px] px-2.5 pt-1.5 pb-2",
-        soldOut ? "border-rule text-ink-3 house:border-house-3" : "border-rule-strong hover:border-[var(--fg)] hover:shadow-lift house:border-house-3",
+        "relative flex w-full flex-col justify-center overflow-hidden rounded-[14px] text-left transition-[background-color,box-shadow] duration-200",
+        size === "md" ? "h-[70px] min-w-[124px] px-4 pb-1.5" : "h-[58px] min-w-[96px] px-3 pb-1",
+        soldOut
+          ? "bg-fg/3 rim text-fg-3"
+          : "bg-fg/6 rim hover:bg-fg/12 hover:shadow-[inset_0_0_0_1px_var(--color-line-2)]",
       )}
     >
       <span className="flex items-baseline gap-1">
-        <span className={cn("font-mono tabular font-medium", size === "md" ? "text-[17px]" : "text-[15px]", soldOut && "line-through decoration-1")}>{time}</span>
-        {meridiem && <span className="font-mono text-[11px] text-ink-3">{meridiem}</span>}
+        <span
+          className={cn(
+            "font-[660] tabular-nums",
+            size === "md" ? "text-[17px]" : "text-[15px]",
+            soldOut && "line-through decoration-1",
+          )}
+        >
+          {time}
+        </span>
+        {meridiem && <span className="text-fg-2 text-[12.5px] font-[560]">{meridiem}</span>}
       </span>
-      <span className="micro mt-1 flex items-center gap-1.5 text-ink-3">
-        {soldOut ? soldOutLabel : fastFilling ? <span className="animate-fast-fill text-caution">{fastLabel}</span> : (format ?? "")}
+      <span
+        className={cn(
+          "text-fg-2 flex items-center gap-1.5 truncate",
+          size === "md" ? "text-[13px]" : "text-[12px]",
+        )}
+      >
+        {soldOut ? (
+          soldOutLabel
+        ) : fastFilling ? (
+          <span className="text-amber">{fastLabel}</span>
+        ) : (
+          (format ?? "")
+        )}
         {price && !soldOut && !fastFilling && <span aria-hidden>· {price}</span>}
       </span>
-      <span aria-hidden className="absolute inset-x-0 bottom-0 h-[2px] bg-rule house:bg-house-3">
-        <span className={cn("block h-full origin-left", soldOut ? "bg-ink-3" : fastFilling ? "bg-caution" : "bg-[var(--fg)]")} style={{ transform: `scaleX(${fill})` }} />
-      </span>
+      <i
+        aria-hidden
+        className={cn(
+          "bg-fg/12 absolute bottom-2.5 h-[3px] rounded-full",
+          size === "md" ? "inset-x-4" : "inset-x-3",
+        )}
+      >
+        <span
+          className={cn("animate-grow block h-full origin-left rounded-full bg-current", tone)}
+          style={{ width: `${fill * 100}%`, animationDelay: `${delay}ms` }}
+        />
+      </i>
     </motion.span>
   );
-  const a11y = label ?? `${time}${meridiem ? " " + meridiem : ""}${format ? ", " + format : ""}, ${soldOut ? soldOutLabel : `${Math.round(fill * 100)}% full`}`;
-  if (soldOut) return <span aria-label={a11y} aria-disabled className="inline-flex cursor-not-allowed">{body}</span>;
-  if (href) return <Link href={href} aria-label={a11y} className="inline-flex rounded-xs">{body}</Link>;
-  return <button type="button" onClick={onClick} aria-label={a11y} className="inline-flex rounded-xs">{body}</button>;
+  const a11y =
+    label ??
+    `${time}${meridiem ? " " + meridiem : ""}${format ? ", " + format : ""}, ${soldOut ? soldOutLabel : `${Math.round(fill * 100)}% full`}`;
+  if (soldOut)
+    return (
+      <span aria-label={a11y} aria-disabled className="inline-flex cursor-not-allowed">
+        {body}
+      </span>
+    );
+  if (href)
+    return (
+      <Link href={href} aria-label={a11y} className="inline-flex rounded-[14px]">
+        {body}
+      </Link>
+    );
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={a11y}
+      className="inline-flex rounded-[14px]"
+    >
+      {body}
+    </button>
+  );
 }

@@ -8,32 +8,42 @@ export interface FieldProps extends React.InputHTMLAttributes<HTMLInputElement> 
   trailing?: React.ReactNode;
 }
 
-export const Field = forwardRef<HTMLInputElement, FieldProps>(function Field({ label, hint, error, trailing, className, id, ...rest }, ref) {
+export const Field = forwardRef<HTMLInputElement, FieldProps>(function Field(
+  { label, hint, error, trailing, className, id, ...rest },
+  ref,
+) {
   const auto = useId();
   const fid = id ?? auto;
   const describedBy = error ? `${fid}-err` : hint ? `${fid}-hint` : undefined;
   return (
-    <div className={cn("flex flex-col gap-1.5", className)}>
-      <label htmlFor={fid} className="micro text-ink-3 house:text-house-ink-3">
+    <div className={cn("flex flex-col gap-2", className)}>
+      <label htmlFor={fid} className="text-fg-2 text-[14px] font-[560]">
         {label}
       </label>
-      <div className={cn("flex items-center border-b transition-colors focus-within:border-[var(--fg)]", error ? "border-exit" : "border-rule-strong house:border-house-3")}>
+      <div
+        className={cn(
+          "bg-fg/6 focus-within:bg-fg/10 flex items-center rounded-[14px] pr-1.5 transition-[box-shadow,background-color] duration-200",
+          error
+            ? "shadow-[inset_0_0_0_1.5px_var(--color-coral)]"
+            : "rim focus-within:shadow-[inset_0_0_0_1.5px_var(--color-fg)]",
+        )}
+      >
         <input
           ref={ref}
           id={fid}
           aria-invalid={!!error || undefined}
           aria-describedby={describedBy}
-          className="h-11 w-full bg-transparent text-[16px] outline-none placeholder:text-ink-3/70"
+          className="placeholder:text-fg-3 h-12 w-full min-w-0 bg-transparent px-4 text-[16px] outline-none"
           {...rest}
         />
         {trailing}
       </div>
       {error ? (
-        <p id={`${fid}-err`} role="alert" className="text-sm text-exit">
+        <p id={`${fid}-err`} role="alert" className="text-coral text-sm">
           {error}
         </p>
       ) : hint ? (
-        <p id={`${fid}-hint`} className="text-sm text-ink-3">
+        <p id={`${fid}-hint`} className="text-fg-3 text-sm">
           {hint}
         </p>
       ) : null}
