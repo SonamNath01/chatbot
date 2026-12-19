@@ -39,15 +39,27 @@ Lead fixes on `main` after merging:
 - the `/pay/test/[ref]` page for test payment links;
 - no opening animation or chat greeting on the booking and payment pages.
 
-## Next steps (lead)
+## Paused 19 Dec 2026 (resume around 8–8:30 pm)
 
-1. Merge `feat/admin`. Then run the security pass on the admin routes (requireStaff and audit on
-   every route, analyst read-only, manager cinema scoping, XSS in admin views and CSV).
-2. Audit against the definition of done in spec §11. Run e2e on desktop and mobile for the whole
-   suite.
-3. **Push is blocked.** GitHub user `UdayPandey01` has no write access to `SonamNath01/chatbot`.
-   Sonam needs to add them as a collaborator, or we push to a fork. Everything is committed locally
-   on `main`.
+Everything above is merged into `main`. Typecheck passes, lint has 0 errors, and 323 unit tests
+pass. The e2e run on desktop and mobile: 34 passed, 10 skipped, 2 failed. The 2 failures are the
+staff sign-in limiter tripping during the full run; both pass when run alone.
+
+Two agents were stopped mid-task. Their worktrees and branches are kept, so resume them:
+
+| Branch / worktree                                  | Port | State when paused                                                                                                                                                                         |
+| -------------------------------------------------- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `feat/secadmin` (`../interval-cinema-wt/secadmin`) | 3107 | Admin security pentest: 1 commit, 2 uncommitted files (it was writing the auth-matrix and IDOR test). It must also make the staff sign-in limiter honour `RATE_LIMIT_DISABLED=1` for e2e. |
+| `feat/audit` (`../interval-cinema-wt/audit`)       | 3108 | Spec audit (`AUDIT.md`), Lighthouse on a prod build, 4-width screenshots, chat widget polish: had just started, no commits yet.                                                           |
+
+Then:
+
+1. Merge both branches.
+2. Rerun the full e2e with the dev server started with `GEMINI_API_KEY= RATE_LIMIT_DISABLED=1`.
+3. Update this file.
+
+**Push is blocked.** GitHub user `UdayPandey01` has no write access to `SonamNath01/chatbot`:
+either add them as a collaborator, or we push to a fork.
 
 ## Run locally
 
