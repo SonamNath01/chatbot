@@ -4,7 +4,7 @@ import { cookies, headers } from "next/headers";
 import { unstable_rethrow } from "next/navigation";
 import { NextResponse } from "next/server";
 import { ZodError, type ZodType } from "zod";
-import { db } from "@/db";
+import { db, schema } from "@/db";
 import { isBookingError } from "@/lib/booking/errors";
 import { AuthzError } from "@/lib/staff";
 
@@ -65,7 +65,7 @@ export function fail(e: unknown) {
       },
       { status: 422 },
     );
-  console.error("[api]", errorMessage(e));
+  void logError("api", e);
   return NextResponse.json(
     { error: { code: "INTERNAL", message: "Something went wrong on our side. Please try again." } },
     { status: 500 },
@@ -75,6 +75,16 @@ export function fail(e: unknown) {
 /** Error text safe for logs: drops the bound parameters (phones, emails, codes) Drizzle appends to failed queries. */
 export const errorMessage = (e: unknown) =>
   String(e instanceof Error ? e.message : e).split("\nparams:")[0];
+
+/** Console plus the `error_log` table, which the monitor cron watches. Never throws. */
+export function logError(source: string, e: unknown, route?: string, digest?: string) {
+  const message = errorMessage(e).slice(0, 1000);
+  console.error(`[${source}]`, message);
+  return db
+    .insert(schema.errorLog)
+    .values({ source, route: route?.slice(0, 300), message, digest })
+    .catch(() => {});
+}
 
 export async function parseJson<T>(req: Request, schema: ZodType<T>): Promise<T> {
   let body: unknown;

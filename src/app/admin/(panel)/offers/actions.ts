@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { ActionError, catalogChanged, runAction } from "@/lib/admin/guard";
+import { putSetting } from "@/lib/settings";
 import { audit, type StaffContext } from "@/lib/staff";
 import { fromIST } from "@/lib/time";
 
@@ -150,6 +151,18 @@ export async function setOfferActive(id: string, active: boolean) {
       { active: before.active },
       { active },
     );
+    catalogChanged();
+  });
+}
+
+/** Display order for the offers page and chat, kept in the `offer_order` setting. */
+export async function reorderOffers(ids: string[]) {
+  return runAction("offers.write", async (actor) => {
+    if (actor.role !== "super_admin")
+      throw new ActionError("Only an admin can reorder every offer.");
+    const order = z.array(z.uuid()).max(500).parse(ids);
+    await putSetting("offer_order", { ids: order }, actor.userId);
+    await audit(actor, "offer.reorder", "setting", "offer_order", null, { order });
     catalogChanged();
   });
 }

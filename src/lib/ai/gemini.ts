@@ -1,5 +1,6 @@
 import "server-only";
 import { GoogleGenAI, type Content, type GenerateContentResponse, type Part } from "@google/genai";
+import { maskPII } from "./pii";
 
 /* ---------- Provider-neutral types (the bot engine only depends on these) ---------- */
 
@@ -118,7 +119,16 @@ export class GeminiLLM implements LLM {
     const onAbort = () => ctrl.abort();
     req.signal?.addEventListener("abort", onAbort);
     try {
-      const contents: Content[] = req.messages.map((m) => ({ role: m.role, parts: m.parts.map(toGeminiPart) }));
+      const pii = maskPII();
+      const maskPart = (p: LLMPart): LLMPart =>
+        "functionCall" in p
+          ? { ...p, functionCall: { ...p.functionCall, args: pii.maskDeep(p.functionCall.args) } }
+          : "functionResponse" in p
+            ? { functionResponse: { ...p.functionResponse, response: pii.maskDeep(p.functionResponse.response) } }
+            : "text" in p && !p.thought && !p.thoughtSignature
+              ? { ...p, text: pii.mask(p.text) }
+              : p;
+      const contents: Content[] = req.messages.map((m) => ({ role: m.role, parts: m.parts.map((p) => toGeminiPart(maskPart(p))) }));
       const stream = await this.client.models.generateContentStream({
         model: this.model,
         contents,
@@ -138,6 +148,9 @@ export class GeminiLLM implements LLM {
         for (const raw of chunk.candidates?.[0]?.content?.parts ?? []) {
           const p = fromGeminiPart(raw);
           if (!p) continue;
+          // ponytail: a token split across two stream chunks stays masked; buffer deltas if the model starts echoing contact details
+          if ("text" in p && !p.thoughtSignature) p.text = pii.unmask(p.text);
+          if ("functionCall" in p) p.functionCall.args = pii.unmaskDeep(p.functionCall.args);
           if ("text" in p && !p.thought && p.text) onText?.(p.text);
           pushPart(parts, p);
         }
