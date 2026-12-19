@@ -92,7 +92,12 @@ export function ReviewSheet({
   const [before, after] = c.statusFailedBody.split("{time}");
 
   return (
-    <Sheet open={open} onClose={onClose} title={failed ? c.statusFailed : c.review} hideTitle>
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title={upiFor ? c.methodUpi : failed ? c.statusFailed : c.review}
+      hideTitle
+    >
       {upiFor ? (
         <UpiPanel
           pending={upiFor}
@@ -127,7 +132,9 @@ export function ReviewSheet({
             </div>
           ) : (
             <>
-              <h2 className="bk-review-title">{c.review}</h2>
+              <p className="bk-review-title" aria-hidden>
+                {c.review}
+              </p>
               <p className="text-fg-3 mt-1 text-[14px]">{c.reviewBody}</p>
             </>
           )}
