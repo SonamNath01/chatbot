@@ -250,16 +250,18 @@ export function PolicyEditor({
           <blockquote className="font-display text-[26px] leading-[1.2] md:text-[30px]">
             {describePolicy(draft)}
           </blockquote>
-          <p className="text-ink-3 mt-6 text-[13px]">
-            The cancellation FAQ is written by hand. If you change the windows, update it in{" "}
-            <Link
-              href="/admin/bot#faq"
-              className="text-ink decoration-rule-strong hover:decoration-ink underline underline-offset-4"
-            >
-              Bot settings
-            </Link>{" "}
-            so the assistant says the same thing.
-          </p>
+          {canWrite && (
+            <p className="text-ink-3 mt-6 text-[13px]">
+              The cancellation FAQ is written by hand. If you change the windows, update it in{" "}
+              <Link
+                href="/admin/bot#faq"
+                className="text-ink decoration-rule-strong hover:decoration-ink underline underline-offset-4"
+              >
+                Bot settings
+              </Link>{" "}
+              so the assistant says the same thing.
+            </p>
+          )}
           {canWrite && (
             <div className="border-rule mt-6 flex items-center justify-end gap-2 border-t pt-4">
               {dirty && <span className="micro text-caution mr-auto">Unsaved changes</span>}
