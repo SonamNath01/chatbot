@@ -6,9 +6,7 @@ import { setup } from "../bot/helpers";
 beforeEach(setup);
 
 const codes = async () => {
-  const res = await GET(new Request("http://localhost/api/chat/config"), {
-    params: Promise.resolve({}),
-  });
+  const res = await GET();
   return ((await res.json()) as { languages: { code: string }[] }).languages.map((l) => l.code);
 };
 
