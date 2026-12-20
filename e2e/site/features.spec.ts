@@ -64,8 +64,10 @@ test("display modes persist and shortcuts sheet opens with ?", async ({ page, is
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-contrast", "high");
   await page.locator("body").press("?");
-  await expect(page.getByRole("dialog", { name: "Keyboard shortcuts" })).toBeVisible();
+  const keys = page.getByRole("dialog", { name: "Keyboard shortcuts" });
+  await expect(keys).toBeVisible();
   await page.keyboard.press("Escape");
+  await expect(keys).toBeHidden();
   await page.locator("body").press("f");
   await expect(page).toHaveURL(/\/en\/movies$/);
 });
