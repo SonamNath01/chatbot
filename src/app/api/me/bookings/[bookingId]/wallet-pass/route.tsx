@@ -5,7 +5,6 @@ import {
   applePassFiles,
   applePassJson,
   googleWalletClaims,
-  googleWalletReady,
   googleWalletSaveUrl,
   signManifest,
   zip,
