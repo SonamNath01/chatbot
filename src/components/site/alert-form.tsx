@@ -36,21 +36,22 @@ export function AlertForm({
   const consentError = bad.includes("consent") ? t.needConsent : null;
   const formRef = useRef<HTMLFormElement>(null);
   const verified = useRef(false);
+  const [mobile, setMobile] = useState("");
+  const [agreed, setAgreed] = useState(false);
   const [otp, setOtp] = useState<{ phone: string; dev?: string } | null>(null);
   const [code, setCode] = useState("");
   const [otpError, setOtpError] = useState<string | null>(null);
   const needsCode = bad.includes("verify");
 
   useEffect(() => {
-    if (!needsCode || otp) return;
-    const phone = (formRef.current?.elements.namedItem("mobile") as HTMLInputElement | null)?.value;
-    if (!phone) return;
+    if (!needsCode || otp || !mobile) return;
+    const phone = mobile;
     api<{ devCode?: string }>("/api/booking-otp/send", "POST", { phone }).then((r) =>
       r.ok
         ? setOtp({ phone, dev: r.json.devCode })
         : setOtpError(r.status === 429 ? t.tooMany : t.error),
     );
-  }, [needsCode, otp, t]);
+  }, [needsCode, otp, mobile, t]);
 
   const confirm = async (e: React.FormEvent<HTMLFormElement>) => {
     if (!otp || verified.current) return;
@@ -81,6 +82,8 @@ export function AlertForm({
         error={mobileError}
         hint={done ? undefined : t.mobileHint}
         readOnly={!!otp}
+        value={mobile}
+        onChange={(e) => setMobile(e.target.value)}
       />
       {otp && !done && (
         <Field
@@ -107,6 +110,8 @@ export function AlertForm({
           type="checkbox"
           name="consent"
           required
+          checked={agreed}
+          onChange={(e) => setAgreed(e.target.checked)}
           disabled={done}
           aria-invalid={!!consentError}
           aria-describedby={consentError ? `${id}-c` : undefined}
