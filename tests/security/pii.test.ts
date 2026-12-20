@@ -1,5 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import { db, schema } from "@/db";
 import { maskPII } from "@/lib/ai/pii";
+import { searchConversations } from "@/lib/admin/conversations";
+import { resetFixtures } from "../helpers/fixtures";
 
 describe("maskPII coverage", () => {
   it("masks the phone formats Indian customers actually type", () => {
@@ -25,5 +28,21 @@ describe("maskPII coverage", () => {
       "pan [pan removed] upi [upi removed] or [upi removed]",
     );
     expect(maskPII().mask("mail ravi.k@axisbank.com")).toBe("mail [email 1]");
+  });
+});
+
+describe("conversation search", () => {
+  beforeEach(resetFixtures);
+
+  it("cannot be used to read masked details back one digit at a time", async () => {
+    const [c] = await db.insert(schema.conversations).values({ channel: "web" }).returning();
+    await db.insert(schema.messages).values({
+      conversationId: c.id,
+      role: "user",
+      content: "my card is 4111 1111 1111 1111 and phone 9876543210",
+    });
+    for (const q of ["4111 1111", "98765", "9876543210", "card is 4"])
+      expect((await searchConversations({ q })).rows, q).toHaveLength(0);
+    expect((await searchConversations({ q: "my card" })).rows).toHaveLength(1);
   });
 });
