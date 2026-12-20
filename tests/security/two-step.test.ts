@@ -35,8 +35,10 @@ describe("two-step brute force", () => {
       const wrong = ["000000", "111111", "222222", "333333", "444444", "555555", "666666"].filter(
         (c) => !good.has(c),
       );
-      for (const code of wrong.slice(0, 6))
-        if (!(await submitCode(code)).error?.includes("Too many")) accepted++;
+      for (const code of wrong.slice(0, 6)) {
+        const r = await submitCode(code);
+        if (r.ok || !r.error.includes("Too many")) accepted++;
+      }
     }
     vi.useRealTimers();
     expect(accepted).toBeLessThanOrEqual(20);
