@@ -29,7 +29,14 @@ export interface SalesKpis {
   fnbPaise: number;
 }
 
+/**
+ * Gross is ticket bookings plus paid snack and change orders, and (chain-wide only) gift card and
+ * Pass sales. Refunds cover full and partial cancels and change refunds, but not refunds of payments
+ * that never became a booking (seat lost), since those never entered gross.
+ */
 async function salesKpis(r: RangeFilter): Promise<SalesKpis> {
+  const inRange = (col: string) =>
+    sql`${sql.raw(col)} >= ${ts(r.from)} and ${sql.raw(col)} < ${ts(r.to)}`;
   const [row] = await rows<Record<string, unknown>>(sql`
     select
       coalesce(sum(b.total_paise), 0)::bigint as gross,
@@ -37,11 +44,23 @@ async function salesKpis(r: RangeFilter): Promise<SalesKpis> {
       coalesce(sum(case when b.status in ('paid','checked_in') then b.seat_count else 0 end), 0)::int as tickets,
       count(*) filter (where jsonb_array_length(b.fnb) > 0)::int as with_fnb,
       coalesce(sum((b.breakdown->>'fnbPaise')::int), 0)::bigint as fnb,
+      coalesce((select sum(o.amount_paise) from booking_orders o join bookings b2 on b2.id = o.booking_id join shows s2 on s2.id = b2.show_id
+        where o.kind in ('snacks','change') and o.status = 'paid' and ${inRange("o.paid_at")} ${cinemaCond(r, "s2")}), 0)::bigint as extras,
+      coalesce((select sum(o.amount_paise) from booking_orders o join bookings b2 on b2.id = o.booking_id join shows s2 on s2.id = b2.show_id
+        where o.kind = 'snacks' and o.status = 'paid' and ${inRange("o.paid_at")} ${cinemaCond(r, "s2")}), 0)::bigint as snacks,
+      ${
+        r.cinemaId
+          ? sql`0`
+          : sql`coalesce((select sum(a.amount_paise) from account_orders a where a.status = 'paid' and ${inRange("a.paid_at")}), 0)`
+      }::bigint as account_sales,
       coalesce((select sum(rf.amount_paise) from refunds rf join bookings b2 on b2.id = rf.booking_id join shows s2 on s2.id = b2.show_id
-        where rf.status in ('processed','processing') and rf.created_at >= ${ts(r.from)} and rf.created_at < ${ts(r.to)} ${cinemaCond(r, "s2")}), 0)::bigint as refunds
+        where rf.status in ('processed','processing') and b2.paid_at is not null and ${inRange("rf.created_at")} ${cinemaCond(r, "s2")}), 0)::bigint
+      + coalesce((select sum(c.refund_paise) from booking_changes c join bookings b2 on b2.id = c.booking_id join shows s2 on s2.id = b2.show_id
+        where c.refund_status in ('processed','processing') and ${inRange("c.created_at")} ${cinemaCond(r, "s2")}), 0)::bigint as refunds
     from bookings b join shows s on s.id = b.show_id
-    where ${SOLD} and b.paid_at >= ${ts(r.from)} and b.paid_at < ${ts(r.to)} ${cinemaCond(r)}`);
-  const gross = n(row.gross);
+    where ${SOLD} and ${inRange("b.paid_at")} ${cinemaCond(r)}`);
+  const tickets = n(row.gross);
+  const gross = tickets + n(row.extras) + n(row.account_sales);
   const orders = n(row.orders);
   const refunds = n(row.refunds);
   return {
@@ -50,9 +69,9 @@ async function salesKpis(r: RangeFilter): Promise<SalesKpis> {
     netPaise: gross - refunds,
     orders,
     tickets: n(row.tickets),
-    aovPaise: orders ? Math.round(gross / orders) : 0,
+    aovPaise: orders ? Math.round(tickets / orders) : 0,
     fnbAttach: orders ? n(row.with_fnb) / orders : 0,
-    fnbPaise: n(row.fnb),
+    fnbPaise: n(row.fnb) + n(row.snacks),
   };
 }
 
