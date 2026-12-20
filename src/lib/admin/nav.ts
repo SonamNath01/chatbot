@@ -72,6 +72,7 @@ export const NAV: { group: string; items: NavItem[] }[] = [
     items: [
       { href: "/admin/notices", label: "Notices", permission: "analytics.read" },
       { href: "/admin/brand", label: "Brand", permission: "analytics.read" },
+      { href: "/admin/embed", label: "Website widget", permission: "analytics.read" },
     ],
   },
   {
