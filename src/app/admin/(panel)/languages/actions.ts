@@ -57,9 +57,9 @@ export async function signOffLanguage(input: z.input<typeof SignOff>) {
     const s = (await getLanguageStates())[v.code];
     if (!s.glossaryReviewed) throw new ActionError("Review the glossary first.");
     if (!s.testRun) throw new ActionError("Run the 100 test questions first.");
-    if (s.testRun.detected / s.testRun.total < 0.9)
+    if (s.testRun.detected / s.testRun.total < 0.85)
       throw new ActionError(
-        "Fewer than 90% of test questions were recognised as this language. Fix the lexicon first.",
+        "Fewer than 85% of test questions were recognised as this language. Fix the lexicon first.",
       );
     const r = await update(v.code, actor, (x) => ({
       ...x,

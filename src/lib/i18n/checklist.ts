@@ -12,6 +12,9 @@ const FILLS = [
   { film: "Chaal Jeevi Laiye", city: "Ahmedabad", n: "5", code: "IV6B1N4D" },
 ];
 
+/** Romanised Urdu and Hinglish are written the same way; answering either in Hinglish is right. */
+const SAME_WRITING: Record<string, string> = { "ur-Latn": "hinglish" };
+
 export interface TestQuestion {
   text: string;
   style: "native" | "romanised";
@@ -59,7 +62,7 @@ export function romanisedQuestions(code: LangCode): TestQuestion[] {
       intent: TEST_INTENTS[i],
       detected,
       routed,
-      langOk: detected === r,
+      langOk: detected === r || SAME_WRITING[r] === detected,
       intentOk: routed === TEST_INTENTS[i],
     };
   });
