@@ -38,6 +38,7 @@ import {
 } from "./parse";
 import { suggestBestSeats } from "@/lib/booking/seat-rules";
 import { digest, looksLikeInjection } from "@/lib/ai/guard";
+import { requireVerifiedMobile, sendOtp, submitOtp } from "./otp";
 import { callTool, filmsInText, ownedBooking, rupees, type ToolName } from "./tools";
 import type { BotContext, Emit, PageContext, ToolContext } from "./types";
 
@@ -348,6 +349,7 @@ export async function executePayment(s: TurnState) {
     name: ctx.contact?.name ?? null,
   };
   if (!contact.phone && !contact.email) return orderStep(s);
+  if (await requireVerifiedMobile(s, contact.phone)) return;
   try {
     const b = await createBooking({
       showId: ctx.showId,
@@ -827,6 +829,20 @@ export async function action(
       return true;
     case "page":
       return pageAction(s);
+    case "otp_resend":
+      if (!ctx.otpPhone) return false;
+      await sendOtp(s, ctx.otpPhone);
+      return true;
+    case "otp_change":
+      delete ctx.otpPhone;
+      if (ctx.contact) ctx.contact = { ...ctx.contact, phone: null };
+      ctx.flow = "contact";
+      say(s, s.t.askContact);
+      s.replies = [];
+      return true;
+    case "otp_submit":
+      if (await submitOtp(s, String(p.code ?? ""))) await executePayment(s);
+      return true;
     case "help_choose":
       return import("./choose").then((m) => m.helpChoose(s, "")).then(() => true);
     case "plan_evening":
@@ -883,6 +899,7 @@ export function parseCommand(
     page: () => ({ type: "page", payload: {} }),
     choose: () => ({ type: "help_choose", payload: {} }),
     plan: () => ({ type: "plan_evening", payload: {} }),
+    otp: () => ({ type: arg === "change" ? "otp_change" : "otp_resend", payload: {} }),
     personal: () => ({ type: "personal_offers", payload: { consent: arg === "yes" } }),
     restart: () => ({ type: "restart", payload: {} }),
   };

@@ -29,11 +29,14 @@ export type FlowStep =
   | "lookup_code"
   | "lookup_phone"
   | "cancel_confirm"
-  | "callback_phone";
+  | "callback_phone"
+  | "otp";
 
 /** Everything the bot remembers about a conversation (stored in conversations.context). */
 export interface BotContext {
   turn: number;
+  /** Mobile waiting for its OTP before payment. */
+  otpPhone?: string;
   cityId?: string;
   filmId?: string;
   cinemaId?: string;

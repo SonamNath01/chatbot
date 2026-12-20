@@ -33,6 +33,7 @@ import { maskPII } from "@/lib/ai/pii";
 import { baseLanguage, dirOf, isChatLang, type ChatLang } from "@/lib/i18n/languages";
 import { gateLanguage, liveLanguages } from "@/lib/i18n/status";
 import { helpChoose, planEveningGuided } from "./choose";
+import { isOtpCode } from "./otp";
 import { detectChatLang } from "./language";
 import { llmTurn, summarise } from "./llm";
 import {
@@ -343,7 +344,10 @@ async function turn(input: TurnInput, emit: (e: ChatStreamEvent) => void) {
   const guess = freeText ? classifyIntent(freeText) : null;
   s.intentHint = guess && guess.intent !== "unknown" ? guess.intent : undefined;
 
-  const display = (cmd && input.display ? input.display : text).slice(0, 2000);
+  const otpTyped = !cmd && ctx.flow === "otp" && isOtpCode(text);
+  const display = otpTyped
+    ? "••••••"
+    : (cmd && input.display ? input.display : text).slice(0, 2000);
   const now = new Date();
   const [userMsg] = display
     ? await db
@@ -392,6 +396,7 @@ async function turn(input: TurnInput, emit: (e: ChatStreamEvent) => void) {
       say(s, page?.text ?? t.menuPrompt);
       s.replies = page ? [page.reply, ...menuReplies(t)] : menuReplies(t);
     } else if (wantsStartOver(freeText)) await startOver(s);
+    else if (otpTyped) await action(s, "otp_submit", { code: freeText.trim() });
     else if (looksLikeInjection(freeText)) {
       s.intent = "injection";
       say(s, t.injection);
