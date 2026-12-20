@@ -86,13 +86,16 @@ export const GET = route(async (req: Request, ctx: RouteContext<"/api/me/share/[
           alt=""
           width={1080}
           height={1180}
-          style={{ position: "absolute", inset: 0, objectFit: "cover", opacity: 0.92 }}
+          style={{ position: "absolute", left: 0, top: 0, objectFit: "cover", opacity: 0.92 }}
         />
         <div
           style={{
             position: "absolute",
-            inset: 0,
-            background:
+            left: 0,
+            top: 0,
+            width: 1080,
+            height: 1180,
+            backgroundImage:
               "linear-gradient(180deg, rgba(10,10,9,0.15) 0%, rgba(10,10,9,0) 40%, #0a0a09 100%)",
           }}
         />
