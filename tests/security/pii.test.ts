@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { db, schema } from "@/db";
 import { maskPII } from "@/lib/ai/pii";
+import { getBotStats } from "@/lib/admin/analytics";
 import { searchConversations } from "@/lib/admin/conversations";
+import { parseRange } from "@/lib/admin/filters";
 import { resetFixtures } from "../helpers/fixtures";
 
 describe("maskPII coverage", () => {
@@ -44,5 +46,21 @@ describe("conversation search", () => {
     for (const q of ["4111 1111", "98765", "9876543210", "card is 4"])
       expect((await searchConversations({ q })).rows, q).toHaveLength(0);
     expect((await searchConversations({ q: "my card" })).rows).toHaveLength(1);
+  });
+
+  it("masks customer questions on the analytics dashboard and its export", async () => {
+    const [c] = await db.insert(schema.conversations).values({ channel: "web" }).returning();
+    await db.insert(schema.messages).values([
+      {
+        conversationId: c.id,
+        role: "user",
+        content: "refund to card 4111 1111 1111 1111, call 9876543210",
+      },
+      { conversationId: c.id, role: "assistant", content: "Sorry?", failed: true },
+    ]);
+    const stats = await getBotStats(parseRange(new URLSearchParams()));
+    const text = JSON.stringify([stats.topQuestions, stats.failedIntents]);
+    expect(text).toContain("refund to card");
+    expect(text).not.toMatch(/4111|98765/);
   });
 });
