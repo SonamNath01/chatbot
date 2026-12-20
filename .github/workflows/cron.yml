@@ -1,17 +1,38 @@
-name: Monitor cron
+name: Crons
 
+# Runs the frequent jobs on any Vercel plan (Hobby allows daily Vercel crons only).
+# The daily jobs (daily-report, brain) stay in vercel.json. Needs repo secrets APP_URL and CRON_SECRET.
 on:
   schedule:
     - cron: "*/5 * * * *"
+    - cron: "*/10 * * * *"
+    - cron: "*/15 * * * *"
   workflow_dispatch:
+    inputs:
+      job:
+        type: choice
+        options: [monitor, maintenance, account, care]
+        default: monitor
 
 jobs:
-  monitor:
+  run:
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 3
     steps:
-      - name: Run /api/cron/monitor
+      - name: Call the cron routes
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
+          JOB: ${{ github.event.inputs.job }}
         run: |
-          curl --fail-with-body --silent --show-error --max-time 60 \
-            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
-            "${{ secrets.APP_URL }}/api/cron/monitor"
+          case "$SCHEDULE" in
+            "*/5 * * * *") jobs="maintenance monitor" ;;
+            "*/10 * * * *") jobs="account" ;;
+            "*/15 * * * *") jobs="care" ;;
+            *) case "$JOB" in monitor | maintenance | account | care) jobs="$JOB" ;; *) exit 1 ;; esac ;;
+          esac
+          for job in $jobs; do
+            curl --fail-with-body --silent --show-error --max-time 60 \
+              -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+              "${{ secrets.APP_URL }}/api/cron/$job"
+            echo
+          done
