@@ -21,7 +21,15 @@ describe("conversation search", () => {
         conversationId: c.id,
         role: "assistant",
         content: "Sure.",
-        toolCalls: [{ name: "find_booking", args: { phone: "9876543210" }, ok: true, ms: 12 }],
+        toolCalls: [
+          {
+            name: "find_booking",
+            args: { phone: "9876543210" },
+            ok: true,
+            ms: 12,
+            result: { found: true, phone: "9876543210" },
+          },
+        ],
       },
     ]);
     const other = await db.insert(schema.conversations).values({ channel: "whatsapp" }).returning();
@@ -43,6 +51,7 @@ describe("conversation search", () => {
     expect(replay.steps[1].tools[0]).toMatchObject({
       name: "find_booking",
       args: { phone: "[phone 1]" },
+      result: { found: true, phone: "[phone 1]" },
     });
     expect(JSON.stringify(replay)).not.toContain("9876543210");
   });

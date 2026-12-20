@@ -190,6 +190,12 @@ export function Replay({ data }: { data: ReplayData }) {
                     {JSON.stringify(t.args, null, 1)}
                   </pre>
                   {t.error && <p className="text-exit-ink mt-1 text-[12.5px]">{t.error}</p>}
+                  {t.result !== undefined && (
+                    <pre className="text-ink-3 mt-2 overflow-x-auto font-mono text-[12px] leading-relaxed whitespace-pre-wrap">
+                      {"→ "}
+                      {JSON.stringify(t.result, null, 1)}
+                    </pre>
+                  )}
                 </li>
               ))}
             </ul>

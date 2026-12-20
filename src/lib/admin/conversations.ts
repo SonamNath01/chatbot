@@ -139,6 +139,7 @@ export async function getReplay(id: string) {
         ok: t.ok,
         ms: t.ms,
         error: t.error,
+        result: t.result === undefined ? undefined : pii.maskDeep(t.result),
       })),
       intent: m.intent,
       failed: m.failed,
