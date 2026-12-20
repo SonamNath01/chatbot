@@ -1,7 +1,7 @@
-# Stream: site (paused 20 Dec 2026)
+# Stream: site (paused again 20 Dec 2026, nearly done)
 
 Branch `mc/site`, worktree `mc-site`, port 3206. Main merged twice (chat, then admin + booking).
-Migration: `drizzle/0005_colossal_wolf_cub.sql` (5 site tables). Typecheck clean at pause.
+Main merged three times (chat, admin + booking, then handoff docs). Migration: `drizzle/0005_colossal_wolf_cub.sql` (5 site tables). At this pause typecheck is clean, `pnpm lint` has 0 errors, and `pnpm test` passes 462/462.
 
 ## FEATURES.md items
 
@@ -22,35 +22,35 @@ Migration: `drizzle/0005_colossal_wolf_cub.sql` (5 site tables). Typecheck clean
 ### Getting ready and travel
 - Add to calendar: **done**. Linked from the visit page to the existing `/api/tickets/{id}/ics`.
 - Pre-show checklist: **done** (`checklist()` on the visit page).
-- "Leave now" nudge: **partial**. It estimates from distance at 22 km/h average (`geo.ts travelMinutes`); a real traffic API would replace that one function. It is on the visit page only. **TODO:** booking should mount `<LeaveNow>` from `components/site/visit.tsx` on the ticket.
+- "Leave now" nudge: **done**. It estimates from distance at 22 km/h average (`geo.ts travelMinutes`); a real traffic API would replace that one function. It shows on the visit page and on the ticket (`TicketLeave`).
 
 ### At the cinema
 - Directions, parking, ride links (Google Maps, Uber, Ola): **done** on the cinema page.
 - Lost and found: **done**. `/lost-found` reports an item; tracking needs the reference plus the mobile number.
-- In-cinema help: **partial**. The ticket-scoped page `/help/visit/[bookingId]?t=` creates `site_cinema_alerts` and links to the snack order on the ticket. **TODO:** the admin list at `src/app/admin/in-cinema/**` and its nav entry.
+- In-cinema help: **done**. The ticket-scoped page `/help/visit/[bookingId]?t=` creates `site_cinema_alerts`. Staff work the alerts and lost-item cases at `/admin/in-cinema` (scoped to their cinema; `checkin` permission plus `audit`), and the nav entry is under Box office.
 - Family information: **done**. Per-cinema data in `site-rules.ts FAMILY`, plus a `/family` page.
-- Lobby kiosk: **todo**.
+- Lobby kiosk: **done**. `/{locale}/kiosk` has big touch targets, the chat full screen through CSS only, and an idle reset (90 s, then a 15 s warning) that clears the `ivl:chat:*` keys.
 
 ### Events and enquiries
-- Events listing and private screening enquiry: **todo**. Booking has merged `/book/events`, `/book/private`, `listEventShows()` and `EnquiryForm`. Plan: build `/events` and `/private-screenings` as site pages that reuse them.
+- Events listing and private screening enquiry: **done**. `/events` uses `listEventShows()` and `/private-screenings` uses booking's `EnquiryForm`.
 
 ### Trust pages
-- How Maxi works: **todo**. Copy is in `more-en.ts howMaxi`. Then change the chat link in `src/components/chat/header.tsx:310` from `/help` to `/how-maxi-works`.
-- Service status: **todo** (page only). Logic is done: `serviceStatus()` in `extras.ts` with the `site.incident` override, and `health()` is unit-tested.
-- Security badges (pending): **todo**. Copy is ready (`trust`).
-- Official WhatsApp and "Official links only" in the footer: **todo**. Data is `trustSettings()` (`site.official` setting).
-- Grievance officer block in the footer and help: **todo**. It reads `grievance.officer`, with a placeholder fallback (`trustSettings()`).
+- How Maxi works: **done**. The chat link now points to it.
+- Service status: **done**. `/status`, with a manual incident switch at `/admin/in-cinema/status` (`site.incident`).
+- Security badges (pending): **done** on `/trust`.
+- Official WhatsApp and "Official links only" in the footer: **done**.
+- Grievance officer block: **done** in the footer, on help, on how-maxi-works and on trust.
 - Verified viewer reviews: **done**. Ticket holders only, after the show, one per booking; shown on the film page with a verified badge.
 
 ### Accessibility and inclusion
 - Indian formats: **done** on site pages (`lib/catalog/format.ts`, tested): ₹1,250, 20 Dec, 8:00 pm. Booking, chat and the PDF keep their own formatters, which belong to their streams.
-- High contrast, easy read, keyboard shortcuts (`?`), RTL `dir`: **todo**. `dirOf()` helper exists.
+- High contrast, easy read, keyboard shortcuts (`?`), RTL `dir`: **done**. The toggles are in the footer and persist in localStorage; the boot script applies them before paint.
 
 ## Routes added
-`/calendar`, `/festivals`, `/festivals/[slug]`, `/family`, `/lost-found`, `/help/visit/[bookingId]`.
+`/calendar`, `/festivals`, `/festivals/[slug]`, `/family`, `/lost-found`, `/help/visit/[bookingId]`, `/how-maxi-works`, `/status`, `/trust`, `/events`, `/private-screenings`, `/kiosk`. Admin: `/admin/in-cinema`, `/admin/in-cinema/status`.
 
 ## Settings keys
-`site.official`, `site.incident` (written by the admin status override, todo); `grievance.officer` is read only (care owns it).
+`site.official`, `site.incident` (written by the admin status override); `grievance.officer` is read only (care owns it).
 
 ## Tables (`src/db/tables/site.ts`)
 `site_alerts`, `site_film_flags`, `site_lost_items`, `site_cinema_alerts`, `site_reviews`.
@@ -58,13 +58,26 @@ Migration: `drizzle/0005_colossal_wolf_cub.sql` (5 site tables). Typecheck clean
 ## Edits outside my folders
 - `scripts/seed.ts`: 2 lines (import and call `seedSite`). New file `scripts/seed-site.ts`.
 - `drizzle/` regenerated (0005).
+- `src/components/chat/header.tsx:310`: the "How Maxi works" link goes to `/{locale}/how-maxi-works` (1 line).
+- `src/components/booking/ticket-view.tsx`: an optional `visit` prop plus a `<TicketLeave>` mount for paid tickets. `src/app/[locale]/bookings/[bookingId]/page.tsx` passes the site `visit` strings.
+- `src/app/[locale]/layout.tsx`: adds `dir={dirOf(locale)}` on `<html>` (`SiteExtras` kept).
+- `src/components/site/header.tsx`: adds a `data-site-header` attribute (`HumanCheck` kept).
+- `src/lib/admin/nav.ts`: one "In-cinema help" entry under Box office.
 - Deleted `components/site/home/notify-form.tsx` and the `notifyMe` action. Notify me now uses `AlertForm` (mobile + consent) into `site_alerts`.
 
 ## Resume here
-1. **Translate** `src/messages/site/more-gu.ts` and `more-hi.ts`. They currently re-export English as placeholders.
-2. Build the trust pages: `/how-maxi-works`, `/status`, `/trust`. Then update the footer (WhatsApp number, official-links notice, grievance block, Display toggles) and add a grievance block and links on `/help`. Change the chat link (`header.tsx:310`).
-3. Build `/events` and `/private-screenings`, reusing booking's `listEventShows` and `EnquiryForm`.
-4. Build the admin pages `src/app/admin/in-cinema/page.tsx` (alerts and lost-item cases, `requireStaff` + `audit`) and `src/app/admin/in-cinema/status/page.tsx` (incident override → `site.incident`), and add the nav entry in `components/admin/shell.tsx`.
-5. Build `/kiosk`: a large touch layout that dispatches `interval:chat {open:true}`, plus CSS `html[data-kiosk] .ivl-chat {inset:0}` and an idle reset that clears the `ivl:chat:*` storage keys and reloads.
-6. Add the Display settings: `data-contrast=high` / `data-read=easy` in the boot script and `site.css`, the `?` shortcuts sheet, and `dir={dirOf(locale)}` in `[locale]/layout.tsx` (keep admin's `SiteExtras`).
-7. Write e2e `e2e/site/features.spec.ts` (tabs/strip/filters, calendar alert, lost-found report+track, visit page, map). Then run `pnpm lint` and `pnpm test`. Screenshot at 375, 768 and 1440 in en, gu and hi.
+Everything is built and translated (`more-hi.ts` and `more-gu.ts` are real now). What's left is verification only:
+1. Start the dev server: `RATE_LIMIT_DISABLED=1 pnpm exec next dev --port 3206`.
+2. Run `E2E_BASE_URL=http://localhost:3206 pnpm exec playwright test e2e/site/features.spec.ts`. The last run had 3 failures, and all have fixes committed but not yet re-run:
+   - people search for "directed by" (`FILLER` regex)
+   - the lost-and-found track form selector
+   - the `f` shortcut, which was blocked by the chat greeting's `role=dialog` (it now checks `aria-modal`)
+3. Then run `e2e/site/site.spec.ts` on its own.
+4. Take screenshots that haven't been reviewed yet, with `node .shots/bin/shot.mjs http://localhost:3206 .shots "<path>@375,768,1440@name"`:
+   - ticket page leave card (needs a paid booking with a token)
+   - `/admin/in-cinema` (staff password is in the seed output)
+   - high contrast and easy read
+   - `/hi/how-maxi-works` and `/gu/events`
+
+   Already reviewed: how-maxi-works, status, trust (gu), events, kiosk (hi), plus the earlier pages.
+5. Run the final gates (`pnpm typecheck`, `pnpm lint`, `pnpm test`), stop the dev server, and write the final report.
