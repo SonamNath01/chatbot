@@ -4,14 +4,14 @@ import { headers } from "next/headers";
 import { db, schema } from "@/db";
 import { auth } from "@/lib/auth";
 import { getSessionId } from "@/lib/http";
-import { getStaff } from "@/lib/staff";
 import { normalisePhone } from "./checkout";
 import { verifyShareToken } from "./orders";
 import { verifyBookingAccess } from "./tickets";
 
 /**
  * A booking is visible to: the browser session that made it, a holder of a signed access token
- * (from the e-ticket link or a successful code+phone look-up), the signed-in owner, or staff.
+ * (from the e-ticket link or a successful code+phone look-up), or the signed-in owner. Staff use the
+ * admin panel, which checks role and cinema.
  */
 export async function canAccessBooking(bookingId: string, token?: string | null) {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(bookingId))
@@ -29,7 +29,6 @@ export async function canAccessBooking(bookingId: string, token?: string | null)
     if (phone && session.user.phoneNumberVerified && b.contactPhone === phone)
       return { booking: b, allowed: true };
   }
-  if (await getStaff(h)) return { booking: b, allowed: true };
   return { booking: b, allowed: false };
 }
 

@@ -3,6 +3,7 @@ import { createBooking } from "@/lib/booking/checkout";
 import { holdSeats } from "@/lib/booking/holds";
 import { signBookingAccess } from "@/lib/booking/tickets";
 import { resetFixtures } from "../helpers/fixtures";
+import { clearStaffUsers, signInAs } from "./admin-session";
 
 let incoming = new Headers();
 vi.mock("next/headers", () => ({
@@ -70,5 +71,14 @@ describe("booking access", () => {
       booking: null,
       allowed: false,
     });
+  });
+
+  it("gives staff no customer-side access (analysts and other cinemas could cancel through it)", async () => {
+    await clearStaffUsers();
+    for (const role of ["analyst", "box_office", "super_admin"] as const) {
+      const { cookie } = (await signInAs(role))!;
+      incoming = new Headers({ "x-ivl-sid": stranger, cookie });
+      expect((await canAccessBooking(bookingId)).allowed).toBe(false);
+    }
   });
 });
