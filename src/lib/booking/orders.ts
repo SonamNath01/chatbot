@@ -148,6 +148,10 @@ export async function isShareOrder(orderId: string) {
   return o?.kind === "share";
 }
 
+/**
+ * A capture counts after a failed attempt too. A share voided because the organiser paid in full is
+ * still marked paid, so the sweep refunds the friend.
+ */
 export async function fulfilExtraOrder(args: { orderId: string; providerPaymentId: string }) {
   const [order] = await db
     .update(schema.bookingOrders)
@@ -155,7 +159,10 @@ export async function fulfilExtraOrder(args: { orderId: string; providerPaymentI
     .where(
       and(
         eq(schema.bookingOrders.providerOrderId, args.orderId),
-        eq(schema.bookingOrders.status, "created"),
+        or(
+          inArray(schema.bookingOrders.status, ["created", "failed"]),
+          and(eq(schema.bookingOrders.kind, "share"), eq(schema.bookingOrders.status, "void")),
+        ),
       ),
     )
     .returning();
