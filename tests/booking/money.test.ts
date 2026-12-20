@@ -1,13 +1,20 @@
-import { eq } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
+import { eq, sql } from "drizzle-orm";
+import { describe, expect, it, vi } from "vitest";
 import { db, schema } from "@/db";
+import { completeOrder, startOrder } from "@/lib/account/orders";
 import { createBooking } from "@/lib/booking/checkout";
 import { fulfilPayment } from "@/lib/booking/fulfil";
 import { holdSeats } from "@/lib/booking/holds";
 import { resetFixtures } from "../helpers/fixtures";
 
+vi.mock("next/headers", () => ({
+  headers: async () => new Headers(),
+  cookies: async () => ({ get: () => undefined }),
+}));
+
 async function pendingBooking(hoursAhead = 10) {
   const fx = await resetFixtures({ hoursAhead });
+  await db.execute(sql`truncate stray_captures, account_ledger`);
   const ids = fx.seats
     .filter((s) => s.category === "prime")
     .slice(0, 2)
@@ -49,16 +56,14 @@ describe("money state guards", () => {
 
   it("a late payment on an expired booking that used credits is refunded, not honoured", async () => {
     const { b } = await pendingBooking();
-    await db
-      .insert(schema.accountLedger)
-      .values({
-        kind: "wallet",
-        phoneKey: "x",
-        delta: -5000,
-        reason: "redeem",
-        bookingId: b.bookingId,
-        key: `redeem:wallet:${b.bookingId}`,
-      });
+    await db.insert(schema.accountLedger).values({
+      kind: "wallet",
+      phoneKey: "x",
+      delta: -5000,
+      reason: "redeem",
+      bookingId: b.bookingId,
+      key: `redeem:wallet:${b.bookingId}`,
+    });
     await db
       .update(schema.bookings)
       .set({ status: "expired" })
@@ -99,5 +104,20 @@ describe("money state guards", () => {
       },
     ]);
     expect((await bookingOf(b.bookingId))?.status).toBe("paid");
+  });
+
+  it("a second capture on a paid gift-card order is refunded, the card is issued once", async () => {
+    await resetFixtures();
+    await db.execute(sql`truncate account_orders, gift_cards, stray_captures cascade`);
+    const o = await startOrder("+919876500077", "gift_card", {
+      amountPaise: 50000,
+      language: "en",
+    });
+    await completeOrder(o.orderId, "pay_test_a");
+    expect(await completeOrder(o.orderId, "pay_test_b")).toMatchObject({ already: true });
+    expect(await db.select().from(schema.giftCards)).toHaveLength(1);
+    expect(await db.select().from(schema.strayCaptures)).toMatchObject([
+      { providerPaymentId: "pay_test_b", source: "account_order", amountPaise: 50000 },
+    ]);
   });
 });

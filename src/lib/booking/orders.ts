@@ -6,7 +6,7 @@ import { completeChangeOrder } from "./changes";
 import { intervalAt } from "./config";
 import { BookingError } from "./errors";
 import { createOrder, gatewayName, refundPayment } from "./gateway";
-import { cancelBooking, refundedSoFar } from "./refunds";
+import { cancelBooking, refundedSoFar, refundStrayCapture } from "./refunds";
 import { getBookingSettings } from "./settings";
 import { hmac, safeEqual } from "./tickets";
 
@@ -170,9 +170,15 @@ export async function fulfilExtraOrder(args: { orderId: string; providerPaymentI
     const known = await db.query.bookingOrders.findFirst({
       where: eq(schema.bookingOrders.providerOrderId, args.orderId),
     });
-    return known
-      ? { status: "fulfilled" as const, bookingId: known.bookingId, already: true }
-      : null;
+    if (!known) return null;
+    if (known.providerPaymentId !== args.providerPaymentId)
+      await refundStrayCapture({
+        providerPaymentId: args.providerPaymentId,
+        providerOrderId: args.orderId,
+        source: "order",
+        amountPaise: known.amountPaise,
+      });
+    return { status: "fulfilled" as const, bookingId: known.bookingId, already: true };
   }
   if (order.kind === "change") {
     const ok = await completeChangeOrder(order);
