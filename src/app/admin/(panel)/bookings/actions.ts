@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { ActionError, assertCinemaScope, runAction } from "@/lib/admin/guard";
-import { cancelBooking } from "@/lib/booking/refunds";
+import { cancelBooking, markCashRefunded, sendRefund } from "@/lib/booking/refunds";
 import { resendTicket } from "@/lib/notify";
 import { audit, type StaffContext } from "@/lib/staff";
 
@@ -98,5 +98,38 @@ export async function manualRefund(input: z.input<typeof Refund>) {
       { status: "cancelled", refundPaise: r.refundPaise, reason: v.reason },
     );
     return { refundPaise: r.refundPaise };
+  });
+}
+
+const Settle = z.object({ bookingId: z.uuid(), action: z.enum(["retry", "cash"]) });
+
+/** Retries a failed refund, or records that the box office handed a cash refund back. */
+export async function settleRefund(input: z.input<typeof Settle>) {
+  return runAction("bookings.manage", async (staff) => {
+    const v = Settle.parse(input);
+    await scopedBooking(staff, v.bookingId);
+    const r = await db.query.refunds.findFirst({
+      where: eq(schema.refunds.bookingId, v.bookingId),
+    });
+    if (!r) throw new ActionError("This booking has no refund.");
+    const done =
+      v.action === "retry"
+        ? r.status === "failed" && !!(await sendRefund(r.id))
+        : !!(await markCashRefunded(v.bookingId, staff.name));
+    await audit(
+      staff,
+      `refund.${v.action}`,
+      "booking",
+      v.bookingId,
+      { status: r.status },
+      { done },
+    );
+    if (!done)
+      throw new ActionError(
+        v.action === "retry"
+          ? "The refund failed again. Check the payment in Razorpay."
+          : "This refund isn't waiting for cash.",
+      );
+    return { ok: true };
   });
 }

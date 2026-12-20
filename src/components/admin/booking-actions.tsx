@@ -5,6 +5,7 @@ import {
   cancelWithinPolicy,
   manualRefund,
   resendBookingTicket,
+  settleRefund,
 } from "@/app/admin/(panel)/bookings/actions";
 import { rupees } from "@/lib/admin/format";
 import type { BookingStatus, CancellationQuote } from "@/lib/types";
@@ -29,6 +30,8 @@ interface Props {
   refundLocked: boolean;
   canManage: boolean;
   canOverride: boolean;
+  /** A failed refund to retry, or a pay-at-counter refund waiting for the cash. */
+  refundTodo?: "retry" | "cash" | null;
 }
 
 export function BookingActions(p: Props) {
@@ -36,6 +39,7 @@ export function BookingActions(p: Props) {
   const resend = useAction();
   const live = p.status === "paid" || p.status === "checked_in";
 
+  if (p.canManage && p.refundTodo) return <RefundTodo {...p} todo={p.refundTodo} />;
   if (!p.canManage || !live)
     return (
       <Panel title="Actions">
@@ -257,5 +261,37 @@ function RefundForm({ bookingId, totalPaise, onDone }: Props & { onDone: () => v
         </Btn>
       </div>
     </form>
+  );
+}
+
+function RefundTodo({ bookingId, totalPaise, todo }: Props & { todo: "retry" | "cash" }) {
+  const { pending, run } = useAction();
+  return (
+    <Panel title="Refund">
+      <div className="flex flex-col gap-3">
+        <p className="text-ink-2 text-[14px]">
+          {todo === "retry"
+            ? "The refund didn't go through. It's retried automatically three times; you can try again now."
+            : `Hand the cash back at the counter (up to ${rupees(totalPaise)}), then mark it here.`}
+        </p>
+        <Btn
+          variant="primary"
+          disabled={pending}
+          onClick={() =>
+            run(() => settleRefund({ bookingId, action: todo }), {
+              success: todo === "retry" ? "Refund sent." : "Marked as handed back.",
+            })
+          }
+        >
+          {pending
+            ? todo === "retry"
+              ? "Retrying…"
+              : "Saving…"
+            : todo === "retry"
+              ? "Retry refund"
+              : "Cash handed back"}
+        </Btn>
+      </div>
+    </Panel>
   );
 }
