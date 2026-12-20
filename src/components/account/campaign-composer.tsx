@@ -50,8 +50,9 @@ export function CampaignComposer({
           {LANGS.map((l) => (
             <fieldset key={l.id} className="grid gap-3">
               <legend className="mb-2 text-sm font-semibold">{l.label}</legend>
-              <Field label="Title" error={fields[`title.${l.id}`]}>
+              <Field label="Title" htmlFor={`c-title-${l.id}`} error={fields[`title.${l.id}`]}>
                 <Input
+                  id={`c-title-${l.id}`}
                   value={title[l.id]}
                   maxLength={60}
                   lang={l.id}
@@ -61,8 +62,9 @@ export function CampaignComposer({
                   }}
                 />
               </Field>
-              <Field label="Message" error={fields[`body.${l.id}`]}>
+              <Field label="Message" htmlFor={`c-body-${l.id}`} error={fields[`body.${l.id}`]}>
                 <Textarea
+                  id={`c-body-${l.id}`}
                   rows={3}
                   value={body[l.id]}
                   maxLength={300}
@@ -77,10 +79,11 @@ export function CampaignComposer({
           ))}
           <Field
             label="Link"
+            htmlFor="c-url"
             hint="A site path. Each customer gets it in their language."
             error={fields.url}
           >
-            <Input value={url} onChange={(e) => setUrl(e.target.value)} />
+            <Input id="c-url" value={url} onChange={(e) => setUrl(e.target.value)} />
           </Field>
           <div className="flex flex-wrap items-center gap-3">
             <Btn
