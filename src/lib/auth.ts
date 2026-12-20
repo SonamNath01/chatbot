@@ -97,6 +97,26 @@ const throttleByIdentity = createAuthMiddleware(async (ctx) => {
   }
 });
 
+/** Staff password sign-ins, good and bad, go to the audit log with the caller's IP. */
+const auditStaffSignIn = createAuthMiddleware(async (ctx) => {
+  if (ctx.path !== "/sign-in/email" || typeof ctx.body?.email !== "string") return;
+  const [row] = await db
+    .select({ userId: schema.staff.userId, role: schema.staff.role })
+    .from(schema.staff)
+    .innerJoin(schema.user, eq(schema.user.id, schema.staff.userId))
+    .where(sql`lower(${schema.user.email}) = ${ctx.body.email.toLowerCase()}`)
+    .limit(1);
+  if (!row) return;
+  await db.insert(schema.auditLog).values({
+    actorId: row.userId,
+    actorRole: row.role,
+    action: ctx.context.newSession ? "staff.sign_in" : "staff.sign_in_failed",
+    entity: "staff",
+    entityId: row.userId,
+    ip: (process.env.VERCEL && ctx.headers?.get("x-real-ip")) || null,
+  });
+});
+
 export const auth = betterAuth({
   baseURL: process.env.BETTER_AUTH_URL ?? process.env.NEXT_PUBLIC_APP_URL,
   secret: process.env.BETTER_AUTH_SECRET,
@@ -124,7 +144,7 @@ export const auth = betterAuth({
     updateAge: 60 * 60 * 24,
     cookieCache: { enabled: true, maxAge: 300 },
   },
-  hooks: { before: throttleByIdentity },
+  hooks: { before: throttleByIdentity, after: auditStaffSignIn },
   rateLimit: {
     enabled: process.env.RATE_LIMIT_DISABLED !== "1",
     window: 60,
