@@ -444,7 +444,7 @@ async function turn(input: TurnInput, emit: (e: ChatStreamEvent) => void) {
       } else {
         fallback = true;
         if (guess?.intent === "choose") await helpChoose(s, freeText);
-        else if (guess?.intent === "plan") await planEveningGuided(s, freeText);
+        else if (guess?.intent === "plan") await planEveningGuided(s);
         else await guided(s, freeText);
       }
     }

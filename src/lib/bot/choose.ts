@@ -245,9 +245,13 @@ export function offerFit(
 
 const reply = (label: string, value: string): QuickReply => ({ label, value });
 
-export async function helpChoose(s: TurnState, _text: string) {
+export async function helpChoose(s: TurnState, text: string) {
   s.intent = "choose";
-  const r = await runTool(s, "help_me_choose", {});
+  const r = await runTool(
+    s,
+    "help_me_choose",
+    text.trim() ? { mood: text.trim().slice(0, 120) } : {},
+  );
   const n = (r.data.films as unknown[] | undefined)?.length ?? 0;
   say(s, n ? s.t.chooseHere : s.t.chooseAsk);
   if (!n) {
@@ -260,7 +264,7 @@ export async function helpChoose(s: TurnState, _text: string) {
   }
 }
 
-export async function planEveningGuided(s: TurnState, _text: string) {
+export async function planEveningGuided(s: TurnState) {
   s.intent = "plan";
   const r = await runTool(s, "plan_my_evening", {}, false);
   if (!r.data.found) {

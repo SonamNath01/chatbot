@@ -830,7 +830,7 @@ export async function action(
     case "help_choose":
       return import("./choose").then((m) => m.helpChoose(s, "")).then(() => true);
     case "plan_evening":
-      return import("./choose").then((m) => m.planEveningGuided(s, "")).then(() => true);
+      return import("./choose").then((m) => m.planEveningGuided(s)).then(() => true);
     case "personal_offers": {
       s.intent = "offers";
       if (p.consent === true) ctx.personalOffersConsent = true;
