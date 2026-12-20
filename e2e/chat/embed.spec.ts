@@ -86,9 +86,10 @@ test("a listed site gets the launcher, the chosen language, the API and strict m
   await setOrigins([CLIENT], baseURL!, page);
   const frame = await clientSite(page, baseURL!, 'data-lang="gu" data-theme="light"');
   await expect(frame).toHaveCSS("visibility", "visible", WAIT);
-  await expect(frame).toHaveCSS("color-scheme", "light");
+  await expect(frame).toHaveCSS("color-scheme", "normal");
   expect(await frame.getAttribute("src")).toContain(`host=${encodeURIComponent(CLIENT)}`);
   const inside = page.frameLocator("iframe[data-maxi]");
+  await expect(inside.locator("html")).toHaveAttribute("data-chat-theme", "light");
 
   await page.evaluate(() => {
     const evil = document.createElement("iframe");

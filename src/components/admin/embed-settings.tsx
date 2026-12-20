@@ -6,14 +6,14 @@ import { Btn, Field, Input, Panel, Select } from "./ui";
 import { useAction } from "./use-action";
 
 const LANGS = [
-  ["auto", "Match the visitor (page language, then browser)"],
+  ["auto", "Auto"],
   ["en", "English"],
-  ["hi", "हिन्दी Hindi"],
-  ["gu", "ગુજરાતી Gujarati"],
+  ["hi", "हिन्दी"],
+  ["gu", "ગુજરાતી"],
 ] as const;
 const THEMES = [
-  ["auto", "Match the visitor's device"],
-  ["dark", "Dark (Max Cinema night)"],
+  ["auto", "Auto"],
+  ["dark", "Dark"],
   ["light", "Light"],
 ] as const;
 
@@ -129,7 +129,11 @@ export function EmbedSettings({
 
       <Panel title="Install on the client's site">
         <div className="grid gap-4 sm:grid-cols-3">
-          <Field label="Language" htmlFor="embed-lang">
+          <Field
+            label="Language"
+            htmlFor="embed-lang"
+            hint="Auto follows the page, then the browser"
+          >
             <Select
               id="embed-lang"
               value={opts.lang}
@@ -142,7 +146,7 @@ export function EmbedSettings({
               ))}
             </Select>
           </Field>
-          <Field label="Theme" htmlFor="embed-theme">
+          <Field label="Theme" htmlFor="embed-theme" hint="Auto follows the visitor's device">
             <Select
               id="embed-theme"
               value={opts.theme}
@@ -168,7 +172,9 @@ export function EmbedSettings({
         </div>
         <p className="micro text-ink-2 mt-5">One line, just before &lt;/body&gt;</p>
         <div className="border-rule-strong bg-paper-2 mt-2 flex items-start gap-3 border p-3">
-          <code className="min-w-0 flex-1 text-[13px] leading-relaxed break-all">{snippet}</code>
+          <code className="min-w-0 flex-1 text-[13px] leading-relaxed [overflow-wrap:anywhere]">
+            {snippet}
+          </code>
           <Btn
             size="sm"
             onClick={() =>
