@@ -238,6 +238,10 @@ export async function createBooking(
       "CONTACT_REQUIRED",
       "Add a phone number or email so we can send your ticket.",
     );
+  if (input.offerCode?.trim() && !phone)
+    throw new BookingError("OFFER_INVALID", "Add your mobile number to use an offer code.", {
+      code: "phone_required",
+    });
   const payMode = input.payMode ?? "online";
   const settings = await getBookingSettings();
   if (payMode !== "counter") assertPaymentsAvailable();

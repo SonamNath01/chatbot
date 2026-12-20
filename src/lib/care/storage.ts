@@ -16,6 +16,46 @@ export function sniffImage(b: Uint8Array): "image/jpeg" | "image/png" | "image/w
   return null;
 }
 
+/**
+ * Drops camera metadata (EXIF GPS and device, XMP, comments, text chunks) so a photo can't locate or
+ * identify the person who sent it. Pixel data is untouched.
+ */
+export function stripMetadata(b: Uint8Array, mime: string): Uint8Array {
+  const buf = Buffer.from(b);
+  const out: Buffer[] = [];
+  if (mime === "image/jpeg") {
+    out.push(buf.subarray(0, 2));
+    let i = 2;
+    while (i + 4 <= buf.length && buf[i] === 0xff) {
+      const marker = buf[i + 1];
+      if (marker === 0xda) break;
+      const end = i + 2 + buf.readUInt16BE(i + 2);
+      const meta = (marker >= 0xe1 && marker <= 0xef && marker !== 0xe2) || marker === 0xfe;
+      if (!meta) out.push(buf.subarray(i, end));
+      i = end;
+    }
+    out.push(buf.subarray(i));
+    return new Uint8Array(Buffer.concat(out));
+  }
+  const png = mime === "image/png";
+  const drop = png ? ["eXIf", "tEXt", "iTXt", "zTXt", "tIME"] : ["EXIF", "XMP "];
+  let i = png ? 8 : 12;
+  out.push(buf.subarray(0, i));
+  while (i + 8 <= buf.length) {
+    const size = png
+      ? buf.readUInt32BE(i) + 12
+      : 8 + buf.readUInt32LE(i + 4) + (buf.readUInt32LE(i + 4) & 1);
+    const type = buf.toString("latin1", png ? i + 4 : i, png ? i + 8 : i + 4);
+    const chunk = Buffer.from(buf.subarray(i, i + size));
+    if (type === "VP8X") chunk[8] &= ~0x0c;
+    if (!drop.includes(type)) out.push(chunk);
+    i += size;
+  }
+  const all = Buffer.concat(out);
+  if (!png) all.writeUInt32LE(all.length - 8, 4);
+  return new Uint8Array(all);
+}
+
 const mode = () => process.env.CARE_STORAGE ?? (process.env.VERCEL ? "none" : "local");
 const localDir = () => process.env.CARE_STORAGE_DIR ?? path.join(process.cwd(), "storage", "care");
 const safeKey = (key: string) => {
@@ -81,10 +121,11 @@ export const storageReady = () => mode() === "local" || mode() === "s3";
 export async function putEvidence(folder: string, bytes: Uint8Array, mime: string) {
   const ext = mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : "jpg";
   const key = safeKey(`${folder}/${randomUUID()}.${ext}`);
-  if (mode() === "s3") await s3("PUT", key, bytes, mime);
+  const clean = stripMetadata(bytes, mime);
+  if (mode() === "s3") await s3("PUT", key, clean, mime);
   else if (mode() === "local") {
     await mkdir(path.join(localDir(), folder), { recursive: true });
-    await writeFile(path.join(localDir(), key), bytes);
+    await writeFile(path.join(localDir(), key), clean);
   } else throw new Error("Evidence storage is not configured");
   return key;
 }

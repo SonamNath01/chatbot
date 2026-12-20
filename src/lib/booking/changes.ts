@@ -128,6 +128,7 @@ export interface ChangeQuote {
   feePaise: number;
   /** Positive: the customer pays this. Negative: refunded. */
   diffPaise: number;
+  fromSeatIds: string[];
 }
 
 /** Moving to the seats this session holds on `toShowId`, valued against what the current seats cost. */
@@ -166,6 +167,7 @@ export async function quoteChange(args: {
     newTicketsPaise,
     feePaise,
     diffPaise: newTicketsPaise - oldNetPaise + feePaise,
+    fromSeatIds: active ?? [],
   };
   const no = (reason: string): ChangeQuote => ({ ...out, allowed: false, reason });
   if (!cancel.allowed) return no(cancelMessage(cancel));
@@ -184,6 +186,7 @@ type ChangePlan = {
   feePaise: number;
   chargePaise: number;
   refundPaise: number;
+  fromSeatIds?: string[];
 };
 
 /** Swaps the booking onto the new show and seats. Runs inside the caller's transaction. */
@@ -201,6 +204,15 @@ async function applyChange(tx: Tx, bookingId: string, plan: ChangePlan, initiate
     .set({ releasedAt: new Date() })
     .where(and(eq(schema.bookingSeats.bookingId, b.id), isNull(schema.bookingSeats.releasedAt)))
     .returning({ seatId: schema.bookingSeats.seatId, label: schema.bookingSeats.label });
+  if (
+    plan.fromSeatIds &&
+    (released.length !== plan.fromSeatIds.length ||
+      released.some((r) => !plan.fromSeatIds!.includes(r.seatId)))
+  )
+    throw new BookingError(
+      "INVALID_STATE",
+      "This booking changed a moment ago. Reload and try again.",
+    );
   const [taken, othersHolding] = await Promise.all([
     tx
       .select({ id: schema.bookingSeats.id })
@@ -293,6 +305,7 @@ export async function changeBooking(args: {
     feePaise: q.feePaise,
     chargePaise: Math.max(0, q.diffPaise),
     refundPaise: Math.max(0, -q.diffPaise),
+    fromSeatIds: q.fromSeatIds,
   };
   if (plan.chargePaise > 0) {
     const order = await createOrder({

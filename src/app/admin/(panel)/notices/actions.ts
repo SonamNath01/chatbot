@@ -25,7 +25,7 @@ const Notices = z
   .max(12);
 
 export async function saveNotices(input: z.input<typeof Notices>) {
-  return runAction("catalog.write", async (actor) => {
+  return runAction("brand.write", async (actor) => {
     const items = Notices.parse(input);
     const before = await getSetting<{ items: Notice[] }>("notices", { items: [] });
     await putSetting("notices", { items }, actor.userId);

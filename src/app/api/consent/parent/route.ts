@@ -17,6 +17,7 @@ export const POST = route(async (req: Request) => {
     if (!phone) throw new HttpError(422, "INVALID_PHONE", "Enter a 10-digit mobile number.");
     await rateLimit("parent-otp-send", 3, 900, sessionId);
     await rateLimit("parent-otp-phone", 3, 900, phone);
+    await rateLimit("parent-otp-ip", 10, 3600);
     const sent = await sendParentOtp(sessionId, phone).catch(() => null);
     if (!sent) throw new HttpError(503, "OTP_UNAVAILABLE", "We can't send a code right now.");
     return ok(sent);

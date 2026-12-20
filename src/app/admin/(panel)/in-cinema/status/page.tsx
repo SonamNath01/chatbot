@@ -26,5 +26,12 @@ export default function StatusNoticePage() {
 async function Content() {
   const { staff, allowed } = await pageStaffWith("ops.read");
   if (!allowed) return <Denied what="the status notice" />;
-  return <IncidentEditor value={await getIncident()} canWrite={can(staff.role, "catalog.write")} />;
+  return (
+    <IncidentEditor
+      value={await getIncident()}
+      canWrite={
+        can(staff.role, "catalog.write") && (!staff.cinemaId || staff.role === "super_admin")
+      }
+    />
+  );
 }

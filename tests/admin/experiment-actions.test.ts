@@ -25,7 +25,7 @@ const g = (en: string) => ({ en, hi: `${en} hi`, gu: `${en} gu` });
 
 describe("A/B test actions", () => {
   it("allows one running test per kind and keeping a greeting makes it Maxi's greeting", async () => {
-    await signInAs("manager");
+    await signInAs("super_admin");
     const { createExperiment, endExperiment } =
       await import("@/app/admin/(panel)/experiments/actions");
     const input = {
@@ -47,10 +47,12 @@ describe("A/B test actions", () => {
     expect(row).toMatchObject({ status: "ended", winner: "b" });
   });
 
-  it("refuses box office staff", async () => {
-    await signInAs("box_office");
+  it("refuses managers and box office staff (tests change chain-wide greetings and offers)", async () => {
     const { createExperiment } = await import("@/app/admin/(panel)/experiments/actions");
-    const r = await createExperiment({ kind: "greeting", name: "x test", variants: [] });
-    expect(r.ok).toBe(false);
+    for (const role of ["manager", "box_office"] as const) {
+      await signInAs(role);
+      const r = await createExperiment({ kind: "greeting", name: "x test", variants: [] });
+      expect(r).toMatchObject({ ok: false, error: "Your role can't do that." });
+    }
   });
 });

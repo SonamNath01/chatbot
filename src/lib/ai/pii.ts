@@ -1,15 +1,15 @@
 const PATTERNS: { kind: string; re: RegExp; keep: boolean }[] = [
   { kind: "card", re: /\b(?:\d[ -]?){13,19}\b/g, keep: false },
+  { kind: "phone", re: /(?<!\d)(?:(?:\+|00)?91[ -]?|0)?[6-9](?:[ .-]?\d){9}(?!\d)/g, keep: true },
   { kind: "aadhaar", re: /\b[2-9]\d{3}[ -]?\d{4}[ -]?\d{4}\b/g, keep: false },
-  { kind: "pan", re: /\b[A-Z]{5}\d{4}[A-Z]\b/g, keep: false },
-  {
-    kind: "upi",
-    re: /\b[\w.-]{2,}@(?:ok\w+|ybl|ibl|axl|upi|paytm|apl|icici|hdfcbank|sbi)\b/gi,
-    keep: false,
-  },
+  { kind: "pan", re: /\b[A-Z]{5}\d{4}[A-Z]\b/gi, keep: false },
+  { kind: "upi", re: /\b[\w.-]{2,}@[a-z]{2,}\b(?![.@\w])/gi, keep: false },
   { kind: "email", re: /\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b/g, keep: true },
-  { kind: "phone", re: /(?:\+?91[ -]?)?\b[6-9]\d{4}[ -]?\d{5}\b/g, keep: true },
 ];
+
+/** Devanagari and Gujarati digits as ASCII, so numbers typed in either script are caught too. */
+const asciiDigits = (t: string) =>
+  t.replace(/[\u0966-\u096F\u0AE6-\u0AEF]/g, (d) => String((d.charCodeAt(0) - 0x966) % 0x180));
 
 /**
  * Replaces personal details with placeholders before text reaches the model. Phones and emails get
@@ -34,7 +34,7 @@ export function maskPII() {
           }
           return token;
         }),
-      text,
+      asciiDigits(text),
     );
   const unmask = (text: string) =>
     text.replace(/\[(?:phone|email) \d+\]/g, (t) => tokens.get(t) ?? t);

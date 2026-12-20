@@ -8,6 +8,7 @@ const Body = z.object({ showIds: z.array(z.string().uuid()).min(2).max(3) });
 export const POST = route(async (req: Request) => {
   const sessionId = await getSessionId();
   await rateLimit("chat-poll", 10, 3600, sessionId);
+  await rateLimit("chat-poll-ip", 30, 3600);
   const b = await parseJson(req, Body);
   return ok({ id: await createPoll(sessionId, b.showIds) }, { status: 201 });
 });

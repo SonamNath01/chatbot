@@ -13,7 +13,7 @@ import {
   type Tone,
 } from "@/components/admin/ui";
 import { db, schema } from "@/db";
-import { pageStaffWith } from "@/lib/admin/guard";
+import { pageStaffWith, scopeCinema } from "@/lib/admin/guard";
 import { can } from "@/lib/staff";
 import { AlertActions, LostActions } from "./row-actions";
 
@@ -67,7 +67,7 @@ export default function InCinemaPage() {
 async function Content() {
   const { staff, allowed } = await pageStaffWith("checkin");
   if (!allowed) return <Denied what="in-cinema help" />;
-  const scope = staff.role === "box_office" && staff.cinemaId ? staff.cinemaId : null;
+  const scope = scopeCinema(staff);
   const [alerts, lost, cinemas] = await Promise.all([
     db
       .select()

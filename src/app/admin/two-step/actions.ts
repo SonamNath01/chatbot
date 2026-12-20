@@ -1,5 +1,5 @@
 "use server";
-import { eq } from "drizzle-orm";
+import { and, eq, lt } from "drizzle-orm";
 import QRCode from "qrcode";
 import { z } from "zod";
 import { db, schema } from "@/db";
@@ -53,6 +53,16 @@ export async function submitCode(input: string): Promise<ActionResult> {
     if (e instanceof HttpError) return { ok: false, error: "Too many tries. Wait five minutes." };
     throw e;
   }
+  try {
+    await rateLimit("two-step-day", 20, 86400, gate.staff.userId);
+  } catch (e) {
+    if (e instanceof HttpError)
+      return {
+        ok: false,
+        error: "Too many tries today. Try again tomorrow.",
+      };
+    throw e;
+  }
   const row = await db.query.staffTwoStep.findFirst({
     where: eq(schema.staffTwoStep.userId, gate.staff.userId),
   });
@@ -66,10 +76,17 @@ export async function submitCode(input: string): Promise<ActionResult> {
     };
   }
   const enabling = !row.enabledAt;
-  await db
+  const [used] = await db
     .update(schema.staffTwoStep)
     .set({ lastStep: step, ...(enabling ? { enabledAt: new Date() } : {}) })
-    .where(eq(schema.staffTwoStep.userId, gate.staff.userId));
+    .where(
+      and(
+        eq(schema.staffTwoStep.userId, gate.staff.userId),
+        lt(schema.staffTwoStep.lastStep, step),
+      ),
+    )
+    .returning({ userId: schema.staffTwoStep.userId });
+  if (!used) return { ok: false, error: "That code was just used. Wait for the next one." };
   await db
     .insert(schema.staffTwoStepSessions)
     .values({ sessionId: gate.sessionId })

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isPhoneVerified } from "@/lib/booking/otp";
 import { getTranscript } from "@/lib/bot/handoff";
 import { parsePhone } from "@/lib/bot/parse";
 import { HttpError, ok, parseJson, rateLimit, route } from "@/lib/http";
@@ -17,7 +18,9 @@ export const POST = route(
     const { conversationId } = await ctx.params;
     const { conv, sessionId } = await ownConversation(conversationId);
     await rateLimit("chat-transcript", 4, 3600, sessionId);
+    await rateLimit("chat-transcript-ip", 20, 3600);
     const b = await parseJson(req, Body);
+    await rateLimit("chat-transcript-to", 3, 86400, b.to.toLowerCase());
     const t = await getTranscript(conv.id);
     const lines = t.messages
       .filter((m) => m.role !== "tool" && m.role !== "system" && m.content.trim())
@@ -37,7 +40,7 @@ export const POST = route(
           "INVALID_PHONE",
           "That doesn't look like a 10-digit mobile number.",
         );
-      sent = await whatsappTranscript(phone, body);
+      sent = (await isPhoneVerified(phone, sessionId)) && (await whatsappTranscript(phone, body));
     }
     return ok({ sent });
   },

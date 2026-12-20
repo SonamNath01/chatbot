@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Locale } from "@/lib/i18n";
+import { endKioskSession } from "./actions";
 import type { SiteMessages } from "@/messages/site";
 import { Icon } from "./icons";
 
@@ -17,7 +18,7 @@ const openChat = (ask?: string) =>
 function reset() {
   for (const store of [localStorage, sessionStorage])
     for (const k of Object.keys(store)) if (k.startsWith("ivl:chat:")) store.removeItem(k);
-  location.reload();
+  endKioskSession().finally(() => location.reload());
 }
 
 /** Lobby kiosk: big touch targets, the chat full screen, and an idle reset between guests. */

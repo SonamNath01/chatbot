@@ -30,6 +30,6 @@ async function Content() {
   if (!allowed) return <Denied what="notices" />;
   const { items } = await getSetting<{ items: Notice[] }>("notices", { items: [] });
   return (
-    <NoticesEditor value={items} canWrite={can(staff.role, "catalog.write")} today={istDateKey()} />
+    <NoticesEditor value={items} canWrite={can(staff.role, "brand.write")} today={istDateKey()} />
   );
 }
