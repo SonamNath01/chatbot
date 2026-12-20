@@ -294,8 +294,6 @@ const chat = {
     offers: "Today's offers",
     find: "Find my booking",
   },
-  genres: {} as Record<string, string>,
-  offerKinds: {} as Record<string, string>,
 };
 export default chat;
 export type ChatMessages = typeof chat;

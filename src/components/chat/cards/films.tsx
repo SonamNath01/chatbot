@@ -1,6 +1,7 @@
 "use client";
 
 import type { CardFilm } from "@/lib/types";
+import { CARD_TERMS } from "@/messages/chat/terms";
 import { useChatCtx } from "../context";
 import { fill } from "../format";
 import { StarIcon } from "../icons";
@@ -9,7 +10,7 @@ import { Art } from "./primitives";
 const runtime = (m: number) => `${Math.floor(m / 60)}h ${m % 60}m`;
 
 export function FilmsCard({ films }: { films: CardFilm[] }) {
-  const { t, chat, live } = useChatCtx();
+  const { t, chat, live, locale } = useChatCtx();
   return (
     <ul className="c-rail" aria-label="Films">
       {films.map((f) => (
@@ -36,7 +37,7 @@ export function FilmsCard({ films }: { films: CardFilm[] }) {
                 <span>
                   {(f.genres.length ? f.genres : f.languages)
                     .slice(0, 2)
-                    .map((g) => t.genres[g] ?? g)
+                    .map((g) => CARD_TERMS[locale]?.genres[g] ?? g)
                     .join(", ")}
                 </span>
               </span>
