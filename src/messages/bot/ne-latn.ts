@@ -63,6 +63,8 @@ const bot: BotMessages = {
   offerFailed: "Yo code yo order ma chaldaina. {reason}",
   offerSaved: "{code} save gare. Checkout ma lagaidinchhu.",
   foodAdded: "{item} thapiyo. Naya total {total}.",
+  limitReached:
+    "Eutai number bata ek ghantama dherai booking bhaisake. Kehi berpachhi pheri prayas garnuhos, wa kasaisanga kura garnuhos.",
   needSeatsFirst: "Pahila seat chhanau, ani payment tira jaau.",
   tooManyLookups:
     "Yo chat ma dherai choti try bhayo. Box office le tapai ko booking khojna help garchha.",

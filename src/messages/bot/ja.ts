@@ -64,6 +64,8 @@ const bot: BotMessages = {
   offerFailed: "このコードは今回のご注文には使えません。{reason}",
   offerSaved: "{code} を保存しました。お支払いのときに適用します。",
   foodAdded: "{item} を追加しました。新しい合計は {total} です。",
+  limitReached:
+    "同じ番号から1時間に多くの予約がありました。しばらくしてからもう一度お試しいただくか、スタッフにご相談ください。",
   needSeatsFirst: "まず座席を選んでから、お支払いに進みましょう。",
   tooManyLookups: "このチャットでの試行回数が多すぎます。チケット窓口で探すお手伝いができます。",
   pickCity: "街を選ぶか、そのまま入力してください。",

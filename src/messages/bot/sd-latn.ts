@@ -66,6 +66,8 @@ const bot: BotMessages = {
   offerFailed: "Hee code hin order te nato hale. {reason}",
   offerSaved: "{code} save kare chhadyo. Checkout te lagaai chhadindus.",
   foodAdded: "{item} add kare chhadyo. Naon total {total}.",
+  limitReached:
+    "Hika number taan hika kalaak mein tamaam ghaniyoon bookingoon thee wayoon aahin. Thori der khaan poi beehar koshish kariyo, ya kanhin saan galhaayo.",
   needSeatsFirst: "Pehriyan seats chundyun tha, poi payment dahan halandaseen.",
   tooManyLookups:
     "Hin chat me tamam ghanyun koshishun thi wayun. Box office tavhan ji booking golan me madad kandi.",

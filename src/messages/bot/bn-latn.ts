@@ -65,6 +65,8 @@ const bot: BotMessages = {
   offerFailed: "Ei code ei order e cholbe na. {reason}",
   offerSaved: "{code} save kore rakhlam. Checkout e lagiye debo.",
   foodAdded: "{item} add korlam. Notun total {total}.",
+  limitReached:
+    "Ekoi number theke ek ghontay onek booking hoye geche. Ektu pore abar cheshta korun, othoba karo shonge kotha bolun.",
   needSeatsFirst: "Age seat bechhe nii, tarpor payment e jabo.",
   tooManyLookups: "Ei chat e onekbar try hoye gechhe. Box office apnar booking khuje dite parbe.",
   pickCity: "City bachhun, ba type kore din.",

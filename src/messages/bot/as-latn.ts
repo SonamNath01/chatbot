@@ -64,6 +64,8 @@ const bot: BotMessages = {
   offerFailed: "Ei code ei order t nosole. {reason}",
   offerSaved: "{code} save kori rakhilu. Checkout t lagai dim.",
   foodAdded: "{item} add korilu. Notun total {total}.",
+  limitReached:
+    "Eta numberor pora eghontat bohut booking hoi goise. Olop pisot akou chesta korok, naiba karubar logot kotha patok.",
   needSeatsFirst: "Prothome seat basi lou, tar pisot payment loi jam.",
   tooManyLookups: "Ei chat t bohut bar try hol. Box office e apunar booking bisari dibo paribo.",
   pickCity: "Sohor basok, ba type kori diyok.",

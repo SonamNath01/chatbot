@@ -63,6 +63,8 @@ const bot: BotMessages = {
   offerFailed: "Eh code is order te nahi chalu. {reason}",
   offerSaved: "{code} save kar litta. Checkout te la dyanga.",
   foodAdded: "{item} add kar ditta. Navaan total {total}.",
+  limitReached:
+    "Ikk number ton ikk ghante vich bahut saariyan bookingan ho gaiyan han. Thodi der baad phir koshish karo, ja kise naal gall karo.",
   needSeatsFirst: "Pehlan seats chun lainde haan, fer payment val chalange.",
   tooManyLookups:
     "Is chat vich bahut vaari try ho gaya. Box office tuhadi booking labhan vich help karu.",

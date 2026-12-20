@@ -70,6 +70,8 @@ const bot: BotMessages = {
   offerFailed: "Ce code ne fonctionne pas pour cette commande. {reason}",
   offerSaved: "{code} enregistré. Je l'appliquerai au paiement.",
   foodAdded: "{item} ajouté. Nouveau total {total}.",
+  limitReached:
+    "Beaucoup de réservations pour un même numéro en une heure. Réessayez un peu plus tard, ou parlez à une personne.",
   needSeatsFirst: "Choisissons d'abord vos places, puis je vous emmène au paiement.",
   tooManyLookups:
     "Trop de tentatives dans cette conversation. La billetterie peut vous aider à la retrouver.",

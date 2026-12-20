@@ -65,6 +65,8 @@ const bot: BotMessages = {
   offerFailed: "Etat code asmin order madhye na chalati. {reason}",
   offerSaved: "{code} save kritam. Checkout samaye yojayishyami.",
   foodAdded: "{item} yojitam. Nutanam total {total}.",
+  limitReached:
+    "Ekasmat sankhyatah ekasmin horayam bahuni arakshanani jatani. Kinchitkalanantaram punah prayatatam, athava kenachit saha vadatu.",
   needSeatsFirst: "Prathamam seats chinumah, tatah payment-aya gachchhamah.",
   tooManyLookups:
     "Asmin chat madhye bahuvaram prayatnah kritah. Box office bhavatah booking anveshtum sahayyam karishyati.",

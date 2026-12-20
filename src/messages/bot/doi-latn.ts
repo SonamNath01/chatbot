@@ -65,6 +65,8 @@ const bot: BotMessages = {
   offerFailed: "Eh code is order par nei chalda. {reason}",
   offerSaved: "{code} sambh lea. Checkout par laa deang.",
   foodAdded: "{item} add kar ditta. Nava total {total}.",
+  limitReached:
+    "Ik number kola ik ghainte ch badiyan bookingan hoi geiyan n. Thode chire baad phi koshish karo, jan kuse kanne gall karo.",
   needSeatsFirst: "Pehlen seats chun laichai, fhi main payment par lei chalang.",
   tooManyLookups:
     "Is chat ch mati baari try hoi gei. Box office tuhaadi booking labbne ch help karug.",

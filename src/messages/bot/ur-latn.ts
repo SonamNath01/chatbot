@@ -65,6 +65,8 @@ const bot: BotMessages = {
   offerFailed: "Yeh code is order par nahi chalega. {reason}",
   offerSaved: "{code} save kar liya. Checkout par laga doonga.",
   foodAdded: "{item} shamil kar diya. Naya total {total}.",
+  limitReached:
+    "Ek number se ek ghante mein bohat saari booking ho gayi hain. Thodi der baad dobara koshish karein, ya kisi se baat karein.",
   needSeatsFirst: "Pehle seats chun lete hain, phir payment ki taraf chalenge.",
   tooManyLookups:
     "Is chat mein bahut zyada koshishein ho gayin. Box office aapki booking dhoondhne mein madad karega.",

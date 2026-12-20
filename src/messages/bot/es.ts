@@ -63,6 +63,8 @@ const bot: BotMessages = {
   offerFailed: "Ese código no sirve para este pedido. {reason}",
   offerSaved: "{code} guardado. Lo aplicaré al pagar.",
   foodAdded: "{item} añadido. Nuevo total {total}.",
+  limitReached:
+    "Son muchas reservas para un mismo número en una hora. Inténtalo un poco más tarde o habla con una persona.",
   needSeatsFirst: "Primero elegimos tus asientos y luego te llevo al pago.",
   tooManyLookups: "Demasiados intentos en este chat. La taquilla puede ayudarte a encontrarla.",
   pickCity: "Elige una ciudad o escríbela.",

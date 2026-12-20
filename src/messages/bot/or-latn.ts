@@ -63,6 +63,8 @@ const bot: BotMessages = {
   offerFailed: "Ei code ei order re chaliba nahin. {reason}",
   offerSaved: "{code} save kari deli. Checkout re lagei debi.",
   foodAdded: "{item} add kari deli. Nua total {total}.",
+  limitReached:
+    "Gotie number ru ghantaka re bahut booking hoigalani. Tike pare puni cheshta karantu, kimba kaha saha katha huantu.",
   needSeatsFirst: "Agaru seat bachhi neba, tapare payment ku jiba.",
   tooManyLookups:
     "Ei chat re bahut thara try heigala. Box office apananka booking khojibare help kariba.",
