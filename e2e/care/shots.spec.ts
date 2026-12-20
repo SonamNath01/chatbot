@@ -48,21 +48,22 @@ test("public care pages", async ({ page, baseURL }, info) => {
   expect(errors).toEqual([]);
 });
 
-test("chat cards", async ({ page }, info) => {
+test("chat cards", async ({ browser }, info) => {
   test.skip(desktopOnly(info));
-  await page.addInitScript(() => {
-    sessionStorage.setItem("interval:opened", "1");
-    localStorage.setItem("ivl:chat:greeted", "1");
-  });
   for (const [w, text, name] of [
     [375, "I want to raise a complaint", "complaint"],
     [1440, "Change my privacy settings", "consent"],
   ] as const) {
-    await page.setViewportSize({ width: w, height: w < 768 ? 812 : 1000 });
+    const ctx = await browser.newContext({ viewport: { width: w, height: w < 768 ? 812 : 1000 } });
+    const page = await ctx.newPage();
+    await page.addInitScript(() => {
+      sessionStorage.setItem("interval:opened", "1");
+      localStorage.setItem("ivl:chat:greeted", "1");
+    });
     await page.goto("/en");
     const panel = page.locator("[data-chat-panel]");
     await expect(async () => {
-      await page.locator("[data-chat-launcher]").first().click();
+      if (!(await panel.isVisible())) await page.locator("[data-chat-launcher]").first().click();
       await expect(panel).toBeVisible({ timeout: 2000 });
     }).toPass({ timeout: 25_000 });
     const box = panel.getByRole("textbox");
@@ -72,6 +73,7 @@ test("chat cards", async ({ page }, info) => {
     await expect(panel.getByTestId(`chat-${name}`).last()).toBeVisible({ timeout: 25_000 });
     await page.waitForTimeout(600);
     await page.screenshot({ path: `.shots/care-chat-${name}-${w}.png` });
+    await ctx.close();
   }
 });
 

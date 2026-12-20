@@ -21,6 +21,14 @@ describe("care in the guided chat", () => {
     expect(c.last.text).toMatch(/raise it with the team/);
   });
 
+  it("moves on to privacy choices after a complaint card", async () => {
+    const c = chat();
+    await c.say("I want to raise a complaint");
+    c.card("complaint");
+    await c.say("Change my privacy settings");
+    expect(c.card("consent").choices).toBeTruthy();
+  });
+
   it("raises a complaint on WhatsApp from the sender's number, then tracks it", async () => {
     const c = chat({ channel: "whatsapp", waPhone: "919812345678" });
     await c.say("मुझे शिकायत करनी है");
