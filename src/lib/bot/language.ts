@@ -7,7 +7,7 @@ import {
 } from "@/lib/i18n/languages";
 import { nativeLanguage } from "@/lib/i18n/script";
 import type { Language, Locale } from "@/lib/types";
-import { packEntries } from "@/messages/bot";
+import { botMessages, packEntries } from "@/messages/bot";
 
 const GU = /[\u0A80-\u0AFF]/g;
 const DEVA = /[\u0900-\u097F]/g;
@@ -483,6 +483,54 @@ function romanLexicon() {
   return romanIndex;
 }
 
+const latinWords = (texts: unknown[]) =>
+  texts
+    .flatMap((t) =>
+      typeof t === "string" ? [t] : t && typeof t === "object" ? Object.values(t) : [],
+    )
+    .filter((t): t is string => typeof t === "string")
+    .flatMap((t) =>
+      t
+        .replace(/\{\w+\}/g, " ")
+        .toLowerCase()
+        .normalize("NFC")
+        .split(/[^\p{L}]+/u),
+    )
+    .filter((w) => w.length > 1 && /^[a-z\u00C0-\u024F]+$/.test(w));
+
+let intlIndex: Map<string, Map<ChatLang, number>> | null = null;
+/** European-language words from each pack and its bot replies, minus anything the English strings also use. */
+function intlLexicon() {
+  if (intlIndex) return intlIndex;
+  const english = new Set(
+    latinWords([...Object.values(botMessages("en")), ...packEntries()[0].pack.testQuestions]),
+  );
+  const seen = new Map<string, Set<ChatLang>>();
+  for (const l of Object.keys(INTL_LATIN) as LangCode[]) {
+    const pack = packEntries().find((p) => p.lang === l)?.pack;
+    const words = latinWords([
+      ...(INTL_LATIN[l] ?? []),
+      ...Object.values(botMessages(l)),
+      ...(pack
+        ? [
+            ...pack.testQuestions,
+            ...Object.values(pack.intentKeywords).flat(),
+            ...Object.values(pack.glossary),
+          ]
+        : []),
+    ]);
+    for (const w of words) {
+      if (ENGLISH.has(w) || english.has(w)) continue;
+      if (!seen.has(w)) seen.set(w, new Set());
+      seen.get(w)!.add(l);
+    }
+  }
+  intlIndex = new Map();
+  for (const [w, langs] of seen)
+    intlIndex.set(w, new Map([...langs].map((l) => [l, langs.size === 1 ? 1.5 : 0.5])));
+  return intlIndex;
+}
+
 let nativeExtra: Partial<Record<LangCode, Set<string>>> | null = null;
 /** Words from each native pack's test questions that no other language in the same script uses. */
 function nativeLexicon() {
@@ -530,16 +578,17 @@ export function detectChatLang(text: string, previous?: ChatLang | null): ChatLa
   const scores = new Map<ChatLang, number>();
   const bump = (l: ChatLang, n: number) => scores.set(l, (scores.get(l) ?? 0) + n);
   const lex = romanLexicon();
+  const intl = intlLexicon();
   let english = 0;
   for (const w of ws) {
     if (ENGLISH.has(w)) english += 1;
     for (const [l, n] of lex.get(w) ?? []) bump(l, n);
-    for (const [l, list] of Object.entries(INTL_LATIN))
-      if (list.includes(w)) bump(l as ChatLang, 1.5);
+    for (const [l, n] of intl.get(w) ?? []) bump(l, n);
   }
   for (const [re, l] of DIACRITIC) if (re.test(text)) bump(l, 2);
   const [best] = [...scores].sort((a, b) => b[1] - a[1]);
-  if (!best || best[1] < 2 || best[1] <= english * 0.5) {
+  const short = ws.length <= 2 && !english && (best?.[1] ?? 0) >= 1.5;
+  if (!best || (best[1] < 2 && !short) || best[1] <= english * 0.5) {
     if (!english && previous && previous !== "en")
       return { lang: previous, script: "latin", confidence: 0.2 };
     return { lang: "en", script: "latin", confidence: Math.min(1, 0.4 + english / 6) };
