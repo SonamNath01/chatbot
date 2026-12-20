@@ -37,6 +37,8 @@ import { requestHandoff } from "./handoff";
 import { localeOf } from "./language";
 import { parseBookingCode, parseCity, parseDate, parseTime } from "./parse";
 import type { ToolContext, ToolResult } from "./types";
+import { privacyTool, raiseComplaintTool, trackComplaintTool } from "@/lib/care/bot";
+import { CATEGORIES as CARE_CATEGORIES } from "@/lib/care/rules";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CATEGORIES = ["classic", "prime", "recliner", "wheelchair", "companion"] as const;
@@ -822,6 +824,39 @@ export const TOOLS = {
             : [];
       return { data: { status: r.status, message: r.message }, cards, handoff: true };
     },
+  }),
+
+  raise_complaint: tool({
+    description:
+      "Raise a complaint or grievance (booking, refund, payment, staff, cleanliness, food, sound or picture, safety, privacy, accessibility, other). On the web this shows a form; on WhatsApp pass the category and the customer's own description.",
+    schema: z.object({
+      category: z.enum(CARE_CATEGORIES).optional(),
+      description: z.string().trim().max(2000).optional(),
+      booking: z.string().trim().max(20).optional(),
+    }),
+    run: raiseComplaintTool,
+  }),
+
+  track_complaint: tool({
+    description:
+      "Status and expected resolution date of a complaint. Needs the reference (like MC-2612-ABC123) and the mobile used, except on WhatsApp.",
+    schema: z.object({
+      reference: z.string().trim().max(40).optional(),
+      phone: z.string().trim().max(20).optional(),
+    }),
+    run: trackComplaintTool,
+  }),
+
+  privacy_choices: tool({
+    description:
+      "Show or change the customer's privacy and consent choices (WhatsApp updates, offers, personalisation, analytics, saved details). Use when they ask about privacy, consent, their data or to stop messages.",
+    schema: z.object({
+      purpose: z
+        .enum(["whatsapp", "marketing", "personalisation", "analytics", "saved_details"])
+        .optional(),
+      allow: z.boolean().optional(),
+    }),
+    run: privacyTool,
   }),
 
   get_faq: tool({

@@ -3,6 +3,7 @@
   "crons": [
     { "path": "/api/cron/maintenance", "schedule": "*/5 * * * *" },
     { "path": "/api/cron/monitor", "schedule": "*/5 * * * *" },
-    { "path": "/api/cron/daily-report", "schedule": "0 3 * * *" }
+    { "path": "/api/cron/daily-report", "schedule": "0 3 * * *" },
+    { "path": "/api/cron/care", "schedule": "*/15 * * * *" }
   ]
 }

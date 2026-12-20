@@ -29,6 +29,13 @@ export const NAV: { group: string; items: NavItem[] }[] = [
     ],
   },
   {
+    group: "Care",
+    items: [
+      { href: "/admin/complaints", label: "Complaints", permission: "inbox" },
+      { href: "/admin/privacy", label: "Privacy desk", permission: "audit.read" },
+    ],
+  },
+  {
     group: "Programme",
     items: [
       { href: "/admin/shows", label: "Shows", permission: "bookings.read" },

@@ -11,6 +11,7 @@ import { botMessages } from "@/messages/bot";
 import {
   action,
   card,
+  careTurn,
   executeCancel,
   executePayment,
   exactFaq,
@@ -347,6 +348,8 @@ async function turn(input: TurnInput, emit: (e: ChatStreamEvent) => void) {
       say(s, r.message);
       if (r.status === "callback") card(s, { kind: "handoff", status: "callback" });
       s.replies = [];
+    } else if (await careTurn(s, freeText)) {
+      delete ctx.awaitingConfirm;
     } else if (mentionsDispute(freeText))
       await handoff(s, "refund_dispute", `Refund dispute: ${freeText.slice(0, 140)}`);
     else if (wantsHuman(freeText)) await handoff(s, "user_request", "Customer asked for a person");
