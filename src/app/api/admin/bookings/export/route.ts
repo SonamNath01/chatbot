@@ -2,12 +2,19 @@ import { exportBookings, parseBookingFilter } from "@/app/admin/(panel)/bookings
 import { csvResponse, toCsv } from "@/lib/admin/csv";
 import { adminRoute } from "@/lib/admin/guard";
 import { toXlsx, xlsxResponse } from "@/lib/admin/xlsx";
+import { audit } from "@/lib/staff";
 import { istDateKey, fmtIST } from "@/lib/time";
 
 export const GET = adminRoute("bookings.read", async (staff, req) => {
   const params = new URL(req.url).searchParams;
   const xlsx = params.get("format") === "xlsx";
-  const rows = await exportBookings(parseBookingFilter(params), staff);
+  const filter = parseBookingFilter(params);
+  const rows = await exportBookings(filter, staff);
+  await audit(staff, "bookings.export", "booking", null, null, {
+    format: xlsx ? "xlsx" : "csv",
+    filter,
+    rows: rows.length,
+  });
   const out = rows.map((r) => ({
     code: r.code,
     serial: r.serial,
