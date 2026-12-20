@@ -1,12 +1,13 @@
 "use server";
 import { randomInt } from "node:crypto";
 import { and, eq } from "drizzle-orm";
+import { cookies } from "next/headers";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import type { CaseStep } from "@/db/tables/site";
 import { canAccessBooking } from "@/lib/booking/access";
 import { caseRef, helpWindowOpen } from "@/lib/catalog/site-rules";
-import { rateLimit } from "@/lib/http";
+import { rateLimit, SESSION_COOKIE } from "@/lib/http";
 
 const mobile = z
   .string()
@@ -226,4 +227,11 @@ export async function postReview(_: FormState, form: FormData): Promise<FormStat
   } catch {
     return { status: "error" };
   }
+}
+
+/** Kiosk reset: drops the guest's browsing session and any sign-in, so the next guest can't reach their bookings. */
+export async function endKioskSession() {
+  const jar = await cookies();
+  for (const c of jar.getAll())
+    if (c.name === SESSION_COOKIE || c.name.includes("better-auth.")) jar.delete(c.name);
 }
