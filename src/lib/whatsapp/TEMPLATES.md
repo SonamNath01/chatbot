@@ -88,3 +88,34 @@ English only; the bot passes the code as the body parameter and the button param
 
 - **Body (fixed by Meta):** `{{1}} is your verification code. For your security, do not share this code.`
 - **Code expiry:** 10 minutes.
+
+## Account templates (My Max, Max Club, gift cards)
+
+Sent by `src/lib/notify/send.ts` when the customer is outside the 24-hour window. Inside it the
+free-form version goes instead. The Hindi and Gujarati bodies are the matching lines in
+`src/lib/notify/copy.ts`; submit all three languages. Every template below has one URL button,
+`https://maxcinema.in/{{1}}`, and the bot passes the path.
+
+| Name | Category | Body variables | Button path |
+| --- | --- | --- | --- |
+| `maxcinema_booking_update` | Utility | `{{1}}` the full update (reminder, cancellation, refund, show delay or change) | `<locale>/bookings/<id>?t=…` |
+| `maxcinema_ticket_for_you` | Utility | `{{1}}` sender, `{{2}}` film, `{{3}}` date and time, `{{4}}` cinema | `<locale>/bookings/<id>?t=…` |
+| `maxcinema_waitlist` | Utility | `{{1}}` film, `{{2}}` time, `{{3}}` cinema | `<locale>/book/<showId>` |
+| `maxcinema_gift_card` | Utility | `{{1}}` sender, `{{2}}` amount, `{{3}}` gift code | `<locale>/gift-cards?code=…` |
+| `maxcinema_seats_waiting` | Marketing | `{{1}}` the reminder text (needs "unfinished bookings" consent) | `<locale>/book/<showId>` |
+| `maxcinema_offer` | Marketing | `{{1}}` title, `{{2}}` message (needs "offers" consent) | any site path |
+| `maxcinema_star_alert` | Marketing | `{{1}}` star, `{{2}}` film (needs "picks for you" consent) | `<locale>/movies/<slug>` |
+| `maxcinema_winback` | Marketing | `{{1}}` film, `{{2}}` cinema (needs "picks for you" consent) | `<locale>/movies/<slug>` |
+| `maxcinema_birthday` | Marketing | `{{1}}` bonus points | `<locale>/club` |
+
+Sample English bodies:
+
+- `maxcinema_booking_update`: `{{1}}`
+- `maxcinema_ticket_for_you`: `{{1}} booked you a seat: {{2}}, {{3}} at {{4}}. Your ticket and QR are below.`
+- `maxcinema_waitlist`: `Seats just opened for {{1}} at {{2}}, {{3}}. First come, first served.`
+- `maxcinema_gift_card`: `{{1}} sent you a Max Cinema gift card worth {{2}}. Your code: {{3}}`
+- `maxcinema_seats_waiting`: `{{1}}`
+- `maxcinema_offer`: `{{1}}. {{2}}`
+- `maxcinema_star_alert`: `{{1}} is back on the big screen in {{2}}. Shows are open now.`
+- `maxcinema_winback`: `It's been a while. {{1}} is playing at {{2}} this week.`
+- `maxcinema_birthday`: `Happy birthday from Max Cinema. {{1}} bonus points are in your Max Club account.`
