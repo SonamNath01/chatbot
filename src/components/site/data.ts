@@ -12,6 +12,9 @@ import {
   listFaqs,
   listFilms,
 } from "@/lib/catalog";
+import { dayPart } from "@/lib/catalog/site-rules";
+import { sortOffers } from "@/lib/settings";
+import { istMinuteOfDay } from "@/lib/time";
 
 export async function cities() {
   "use cache";
@@ -52,7 +55,7 @@ export async function offers() {
   "use cache";
   cacheLife("minutes");
   cacheTag("offers");
-  return listActiveOffers();
+  return sortOffers(await listActiveOffers());
 }
 
 export async function faqs() {
@@ -69,6 +72,8 @@ export interface FilmIndex {
   minPrice: Record<string, number>;
   subtitled: boolean;
   loop: boolean;
+  /** `${dateKey}|${dayPart}` for every show. */
+  parts: string[];
 }
 
 /** Per-film summary of the next 7 days of shows, for the films page filters. */
@@ -93,6 +98,7 @@ export async function filmIndex(today: string) {
       minPrice: {},
       subtitled: false,
       loop: false,
+      parts: [],
     };
     if (l.subtitles) out[l.filmId].subtitled = true;
   }
@@ -104,7 +110,10 @@ export async function filmIndex(today: string) {
       minPrice: {},
       subtitled: false,
       loop: false,
+      parts: [],
     });
+    const part = `${s.dateKey}|${dayPart(istMinuteOfDay(s.startsAt))}`;
+    if (!f.parts.includes(part)) f.parts.push(part);
     if (!f.dates.includes(s.dateKey)) f.dates.push(s.dateKey);
     if (!f.cinemas.includes(s.cinemaId)) f.cinemas.push(s.cinemaId);
     if (!f.formats.includes(s.format)) f.formats.push(s.format);
