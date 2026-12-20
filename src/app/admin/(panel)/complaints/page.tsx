@@ -201,7 +201,7 @@ async function Desk({
                   <td>
                     <Link
                       href={`/admin/complaints/${r.id}`}
-                      className="font-mono font-medium tracking-[0.04em] underline-offset-4 hover:underline"
+                      className="font-mono font-medium tracking-[0.04em] whitespace-nowrap underline-offset-4 hover:underline"
                     >
                       {r.ref}
                     </Link>
