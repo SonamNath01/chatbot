@@ -229,6 +229,7 @@ const chat = {
     staffBadge: "Max Cinema staff",
     pricePromise: "Price promise: if Maxi quotes you a wrong price, we honour the lower one.",
     transcript: "Get a copy of this chat",
+    continueWhatsApp: "Continue on WhatsApp",
     transcriptEmail: "Email",
     transcriptWhatsApp: "WhatsApp",
     transcriptTo: "Email address",

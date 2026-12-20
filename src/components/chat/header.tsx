@@ -252,10 +252,12 @@ export function ChatMenu({
   t,
   onPick,
   hasChat,
+  resumeHref,
 }: {
   t: ChatMessages;
   onPick: (p: Panel) => void;
   hasChat: boolean;
+  resumeHref?: string;
 }) {
   const prefs = usePrefs();
   const item = (label: string, panel: Panel, icon?: ReactNode) => (
@@ -294,6 +296,11 @@ export function ChatMenu({
       <hr />
       {hasChat ? item(t.mx.search, "search") : null}
       {hasChat ? item(t.mx.transcript, "transcript") : null}
+      {resumeHref ? (
+        <a className="c-mitem" href={resumeHref} target="_blank" rel="noreferrer">
+          {t.mx.continueWhatsApp}
+        </a>
+      ) : null}
       {item(t.startOver, "reset")}
       {hasChat ? item(t.mx.endChat, "end") : null}
     </div>

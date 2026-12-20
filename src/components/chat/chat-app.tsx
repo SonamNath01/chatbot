@@ -611,7 +611,14 @@ export default function ChatApp({
               quickHelp={!config.ai}
             />
             {panel === "menu" ? (
-              <ChatMenu t={t} hasChat={chat.messages.length > 0} onPick={pickPanel} />
+              <ChatMenu
+                t={t}
+                hasChat={chat.messages.length > 0}
+                onPick={pickPanel}
+                resumeHref={
+                  chat.conversationId ? `/api/me/resume?c=${chat.conversationId}` : undefined
+                }
+              />
             ) : null}
             {panel === "about" ? (
               <div className="c-drop">

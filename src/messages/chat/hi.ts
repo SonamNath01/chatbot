@@ -229,6 +229,7 @@ const chat: ChatMessages = {
     staffBadge: "Max Cinema स्टाफ़",
     pricePromise: "दाम का वादा: अगर Maxi गलत दाम बताए, तो कम दाम ही मान्य होगा।",
     transcript: "इस चैट की कॉपी पाएँ",
+    continueWhatsApp: "WhatsApp पर जारी रखें",
     transcriptEmail: "ईमेल",
     transcriptWhatsApp: "WhatsApp",
     transcriptTo: "ईमेल पता",
