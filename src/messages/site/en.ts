@@ -1,3 +1,4 @@
+import more from "./more-en";
 import { STATES } from "./states";
 const site = {
   nav: {
@@ -268,6 +269,7 @@ const site = {
   },
   channels: { web: "website", whatsapp: "WhatsApp", box_office: "box office", admin: "admin" },
   data: {} as Record<string, string>,
+  more,
 };
 export default site;
 export type SiteMessages = typeof site;

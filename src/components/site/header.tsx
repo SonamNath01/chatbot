@@ -57,6 +57,7 @@ export function Header({
     <>
       <HumanCheck />
       <header
+        data-site-header
         data-solid={solid || undefined}
         className={cn(
           "gutter group/bar z-40 flex h-[60px] items-center gap-1.5 transition-[background-color,box-shadow,backdrop-filter] duration-400 lg:h-[68px] lg:gap-7",
