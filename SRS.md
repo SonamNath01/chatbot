@@ -4,7 +4,7 @@
 | --- | --- |
 | Product | Max Cinema web platform (code name "Interval"), with the Maxi assistant |
 | Document | Software Requirements Specification (SRS), IEEE Std 830-1998 layout |
-| Version | 1.0 |
+| Version | 1.1 |
 | Date | 20 December 2026 |
 | Repository | `interval-cinema` (Next.js 16 app) |
 | Status of the build | Demo deploy: built-in test payment gateway, real Razorpay not yet switched on |
@@ -55,7 +55,7 @@ Main goals:
   grievance timelines, and DPDP-style consent and data rights.
 
 **Out of scope** (listed as "not code" in the client feature list; no software requirement is set for them):
-phone voice bot, Meta verified-business approval, Indian Sign Language videos (only the player slot
+fully spoken booking over the phone (only the phone menu in FR-CHN-06 is built), Meta verified-business approval, Indian Sign Language videos (only the player slot
 exists), ISO 27001 badges, Cloudflare/DDoS set-up, AWS Mumbai hosting and AWS PostgreSQL/Redis/S3/SQS
 provisioning, secrets-manager key rotation, external penetration tests, CERT-In and Data Protection
 Board incident reporting, backup and rollback runbooks, and joining the National Consumer Helpline
@@ -80,6 +80,7 @@ convergence programme.
 | `ivl_sid` | Anonymous session cookie that owns holds, chats and OTP verifications |
 | API | Application Programming Interface |
 | CSP | Content Security Policy |
+| DLT | Distributed Ledger Technology registry that Indian telecoms use to approve SMS senders and message templates |
 | CSRF | Cross-Site Request Forgery |
 | DFD | Data Flow Diagram |
 | DPDP | Digital Personal Data Protection Act, 2023 (India) |
@@ -89,6 +90,7 @@ convergence programme.
 | HMAC | Hash-based Message Authentication Code |
 | IDOR | Insecure Direct Object Reference |
 | IST | India Standard Time (UTC+5:30) |
+| IVR | Interactive Voice Response: a phone menu answered by key presses |
 | LLM | Large Language Model |
 | MCP | Model Context Protocol |
 | NCH | National Consumer Helpline |
@@ -142,7 +144,8 @@ Max Cinema is a new, self-contained product. One Next.js 16 application, hosted 
 the public site, the chat (web, kiosk, embed), the WhatsApp webhook, My Max and the admin panel.
 Postgres (Neon in production) is the single source of truth. Every outside service is optional:
 with no keys the app runs on a built-in test payment gateway, a guided (no-AI) bot and a console
-"sink" for messages.
+"sink" for messages. A demo switch (`DEMO_MODE=1`) makes such a deploy easy to try and turns itself
+off as soon as any Razorpay key is set.
 
 ```mermaid
 flowchart LR
@@ -152,6 +155,7 @@ flowchart LR
     KU(["Kiosk user"])
     WU(["WhatsApp user"])
     TP(["Third-party website visitor"])
+    PC(["Phone caller"])
     ST(["Staff"])
   end
   subgraph App["Max Cinema app on Vercel"]
@@ -162,6 +166,7 @@ flowchart LR
     ENG["Booking engine"]
     CARE["Care and privacy"]
     JOBS["Cron job routes"]
+    PHONE["Phone line webhook"]
   end
   DB[("Postgres on Neon")]
   RZ["Razorpay or test gateway"]
@@ -169,6 +174,7 @@ flowchart LR
   WA["WhatsApp Cloud API"]
   RS["Resend email"]
   TM["TMDB"]
+  TW["MSG91 or Twilio"]
   CR["Vercel Cron and GitHub Actions"]
   GC --> SITE
   GC --> CHAT
@@ -194,6 +200,10 @@ flowchart LR
   ENG --> WA
   ENG --> RS
   SITE --> TM
+  ENG --> TW
+  PC --> TW
+  TW --> PHONE
+  PHONE --> WA
   CR --> JOBS
   JOBS --> ENG
   JOBS --> CARE
@@ -209,7 +219,7 @@ flowchart LR
 5. **Cancel and refund**: policy quote, full or partial cancel, change show or seats, automatic
    refunds, refund to wallet, refunds for cinema-cancelled shows.
 6. **Converse**: Maxi on web, kiosk, embed and WhatsApp, in AI or guided mode, with voice and
-   33-language support (3 live), and hand-off to staff.
+   33-language support (3 live), hand-off to staff, and a phone menu that sends a booking link.
 7. **Care**: complaints with SLA routing and escalation, tracking, reopen, safety reports, lost and
    found, in-cinema help.
 8. **Privacy**: per-purpose consent, append-only consent log, rights requests, parent consent,
@@ -217,7 +227,8 @@ flowchart LR
 9. **Account**: My Max profile, points, gift cards, Max Pass, referrals, waitlist, push.
 10. **Administer**: staff sign-in with two-step, roles, audit, inbox, catalogue, pricing, offers,
     policy, bot settings, analytics, alerts, A/B tests, campaigns.
-11. **Automate**: scheduled jobs for holds, reminders, escalation, monitoring, reports and AI drafts.
+11. **Automate**: scheduled jobs for holds, reminders, escalation, refund retries, monitoring, reports,
+    log retention and AI drafts.
 
 ### 2.3 User classes and characteristics
 
@@ -236,16 +247,17 @@ flowchart LR
 | WhatsApp Cloud API (Meta) | Messaging channel | Token, phone number id; signed webhooks | External system |
 | Resend | Email delivery | API key | External system |
 | TMDB | Film data and posters | API key for the snapshot script; images loaded from `image.tmdb.org` | External system |
-| Cron (Vercel Cron, GitHub Actions) | Scheduler for background jobs | `Authorization: Bearer CRON_SECRET` | External system |
+| MSG91 or Twilio | Backup SMS; Twilio also carries the phone line | API keys; DLT template IDs for SMS; Twilio signature on the voice webhook | External system |
+| Cron (Vercel Cron, GitHub Actions) | Scheduler for background jobs: Vercel Cron for the two daily jobs, GitHub Actions for the 5, 10 and 15-minute jobs | `Authorization: Bearer CRON_SECRET` | External system |
 
 ### 2.4 Operating environment
 
 | Layer | Environment |
 | --- | --- |
-| Hosting | Vercel (Node.js functions, CDN, Vercel Cron); region matched to the database (for example `sin1`) |
+| Hosting | Vercel (Node.js functions, CDN, Vercel Cron for daily jobs); GitHub Actions for the frequent crons; region matched to the database (for example `sin1`) |
 | Database | Neon Postgres in production (pooled and direct URLs); `postgres:17-alpine` in Docker locally; CI on `postgres:16-alpine` |
 | Framework | Next.js 16.5 (App Router, `cacheComponents`, `proxy.ts`), React 19.3, TypeScript (strict), Tailwind CSS 4.3 |
-| Libraries | Drizzle ORM, postgres.js, Better Auth, `@google/genai`, `razorpay`, `resend`, Zod 4, date-fns(-tz), `qrcode`, `jspdf`, `motion` |
+| Libraries | Drizzle ORM, postgres.js, Better Auth, `@google/genai`, `razorpay`, `resend`, Zod 4, date-fns(-tz), `qrcode`, `jspdf`, `motion`, `sharp`, `@vercel/analytics`, `@vercel/speed-insights` |
 | Customer clients | Current mobile and desktop browsers (Android, iOS, Windows, macOS); installable PWA; WhatsApp app |
 | Kiosk | Touch-screen device running a current browser, full screen on `/[locale]/kiosk` |
 | Staff clients | Desktop or phone browser; admin installable as its own PWA; camera with `BarcodeDetector` for QR check-in (typing the code is the fallback) |
@@ -261,7 +273,10 @@ flowchart LR
   connection, because Neon's pooler cannot hold `LISTEN`.
 - **Next.js 16 conventions** (`proxy.ts`, `after()`, `"use cache"`); the CSP keeps
   `'unsafe-inline'` scripts because nonces would make every cached page dynamic.
-- **Vercel plan**: the 5, 10 and 15-minute crons need Vercel Pro; on Hobby they must be daily.
+- **Vercel plan**: Hobby allows only daily Vercel crons, so the 5, 10 and 15-minute jobs run from
+  GitHub Actions (`.github/workflows/cron.yml`) and only the two daily jobs are in `vercel.json`.
+- **Guarded state changes**: every status column that matters changes only through `move()` in
+  `src/lib/states.ts`, a conditional update from the allowed previous states.
 - **WhatsApp rules**: outside Meta's 24-hour window only approved templates may be sent.
 - **Razorpay minimums**: payment links need at least 15 minutes of validity; at least ₹1 must be
   charged (`MIN_PAY_PAISE = 100`).
@@ -278,7 +293,8 @@ flowchart LR
 - Payments run on the built-in test gateway until the owner adds Razorpay keys
   (`ALLOW_TEST_GATEWAY=1` on the demo). No real money moves in the current build.
 - Without WhatsApp keys, OTPs cannot be delivered on a deploy, so My Max sign-in is unavailable and
-  checkout skips the phone-code step.
+  checkout skips the phone-code step, unless `DEMO_MODE=1`, which shows the code on screen.
+- SMS goes out only with MSG91 or Twilio keys and a DLT-approved template ID for each message kind.
 - Without `GEMINI_API_KEY`, Maxi runs in guided mode, voice is off and brain jobs use rules.
 - Without `RESEND_API_KEY`, emails are stored in the `notifications` outbox as `sink`.
 - Complaint photo storage needs `CARE_STORAGE=s3` (or `local` off Vercel); the Vercel default is
@@ -286,8 +302,10 @@ flowchart LR
 - Film data comes from a committed TMDB snapshot (`scripts/films.snapshot.json`); refreshing it
   needs `TMDB_API_KEY`.
 - Production boot requires `DATABASE_URL`, `BETTER_AUTH_SECRET`, `TICKET_SIGNING_SECRET`,
-  `NEXT_PUBLIC_APP_URL` (secrets at least 32 characters), plus `FIELD_ENCRYPTION_KEY` and
-  `CRON_SECRET` for encrypted data and crons.
+  `NEXT_PUBLIC_APP_URL` (secrets, and `CRON_SECRET` when set, at least 32 characters and not a
+  placeholder), and refuses a partial set of the three Razorpay keys. `FIELD_ENCRYPTION_KEY` and
+  `CRON_SECRET` are needed for encrypted data and crons.
+- The frequent crons need the GitHub repository secrets `APP_URL` and `CRON_SECRET`.
 - Client IPs are trusted only from Vercel's `x-real-ip`; hosted elsewhere, IP limits share one bucket.
 - Languages other than English, Hindi and Gujarati are machine-drafted and stay in draft (English
   replies) until a native reviewer signs them off.
@@ -308,12 +326,12 @@ system. "Partial" means part of the feature is built; the gap is named.
 | --- | --- | --- | --- | --- | --- |
 | FR-CAT-01 | Show films now showing and coming soon, with a 7-day date strip and Now/Coming soon tabs. | Locale, city, date | Read films through cached helpers (`"use cache"`, tag `films`); admin changes revalidate | Poster rails and grids with TMDB art; "notify me" on coming-soon films | High |
 | FR-CAT-02 | List show times by film, city and date with language, format, certificate and running time. | Film, city, date, filter chips (language, format, time of day, price) | `getShowtimes()` reads shows, booked and held counts and price rules, always fresh | Showtime chips with lowest price, availability bar, "fast filling" / "sold out" / "80% booked" tags | High |
-| FR-CAT-03 | Show a film detail sheet. | Film slug | Load film, languages, formats; tint page from backdrop | Poster, trailer (youtube-nocookie), cast, certificate, languages, formats, rating, short summary in en/hi/gu | Medium |
+| FR-CAT-03 | Show a film detail sheet. | Film slug | Load film, languages, formats; tint page from backdrop; Hindi and Gujarati synopses come from TMDB's translations and fall back to English where TMDB has none | Poster, trailer (youtube-nocookie), cast, certificate, languages, formats, rating, short summary in en/hi/gu | Medium |
 | FR-CAT-04 | Search films across scripts and by star or director. | Query text | Fuzzy match on English, Gujarati and Devanagari titles and aliases, with transliteration | Ranked film list | Medium |
 | FR-CAT-05 | Show cinemas with details and a map. | City, optional customer location | Read cinemas, screens, amenities, accessibility; compute distance | Address, phone, screens, facilities, parking, family information, map link, map view with distance | High |
 | FR-CAT-06 | Show current offers on the site and in chat. | Locale | Read active offers inside their validity dates | Offer cards (benefit shown large) | High |
 | FR-CAT-07 | Show approved FAQs in three languages. | Locale, topic | Read active FAQs | Expandable FAQ list on `/help` and in chat | High |
-| FR-CAT-08 | Let customers sign up for "bookings open" and re-release alerts. Partial: sign-up works, but there are no re-release films in the data, so that list is empty. | Film, verified mobile, consent | Store `site_alerts` only for a verified mobile; account cron sends the alert | Confirmation; later WhatsApp alert | Low |
+| FR-CAT-08 | Let customers sign up for "bookings open" and re-release alerts. | Film, verified mobile, consent | Store `site_alerts` only for a verified mobile; account cron sends the alert; the film snapshot includes six re-release classics, some playing now and some returning soon | Confirmation; later WhatsApp alert | Low |
 | FR-CAT-09 | Recommend films ("Help me choose") and build an evening plan ("Plan my evening"). | Mood, genre, language, format, price; or one free-text question | Rank films and shows from catalogue data; pick seats and a combo | Suggestions with show, seats and combo | Medium |
 | FR-CAT-10 | Provide special line-ups and filters: festivals (Navratri, Diwali, Uttarayan, Eid), events (cricket, concerts, comedy, gaming), family and regional filters, accessibility filters. | Filter choice | Filter shows by `show_events`, film flags, certificate, runtime, language, seat types, audio description flag | Filtered film and show lists | Medium |
 | FR-CAT-11 | Accept verified viewer reviews. | Rating, text, booking access | Allow one review per booking, only for ticket holders after the show ends | Stored review shown on the film | Low |
@@ -323,7 +341,7 @@ system. "Partial" means part of the feature is built; the gap is named.
 | ID | Requirement | Inputs | Processing | Outputs | Priority |
 | --- | --- | --- | --- | --- | --- |
 | FR-BOOK-01 | Show a live seat map for a show. | Show id, session id | `getSeatMap()` releases expired holds for the show, then returns every seat with state (`available`, `held`, `booked`, `mine`) and price after any deal; client subscribes to `/api/shows/[id]/live` (SSE) | Seat map that updates without reload | High |
-| FR-BOOK-02 | Hold selected seats for the session, all or nothing. | Show id, seat ids | One transaction; unique index `(show_id, seat_id)` decides races; refuse seats in active `booking_seats`; max 10 seats per session per show; one shared expiry (default 8 min); publish `show:<id>` | `200 {ok, expiresAt}` or `409 SEAT_UNAVAILABLE` with seat labels | High |
+| FR-BOOK-02 | Hold selected seats for the session, all or nothing. | Show id, seat ids | Refuse a cancelled show; one transaction; unique index `(show_id, seat_id)` decides races; refuse seats in active `booking_seats`; max 10 seats per session per show; one shared expiry (default 8 min); publish `show:<id>` | `200 {ok, expiresAt}` or `409 SEAT_UNAVAILABLE` with seat labels | High |
 | FR-BOOK-03 | Release seats when the customer removes them or the hold expires. | Seat ids, or time | Delete holds; expired holds are cleared on every seat-map read and by the maintenance cron; broadcast freed seats | Seats return to `available` for everyone | High |
 | FR-BOOK-04 | Provide seat-picking aids. | Taps, keys, seat count, price limit | Best available, tap a row letter for best seats together, undo and clear, price filter, pinch to zoom, hall mini-map, seat details on tap, special seat icons (wheelchair, companion, couple, recliner), arrow keys, light vibration on phones, view from seat | Selected seats | High |
 | FR-BOOK-05 | Remember seat preferences and offer "same seats as last time". | Verified phone, preferences (aisle, middle, away from front, near exit) | Store in profile prefs; `/api/me/repeat` finds the previous seats | Pre-selected seats | Low |
@@ -331,12 +349,12 @@ system. "Partial" means part of the feature is built; the gap is named.
 | FR-BOOK-07 | Collect customer details and terms acceptance. | Name, mobile, optional email, terms tick, saved-details consent | Validate; prefill for returning customers only with `saved_details` consent; "Book now" disabled until terms are ticked | Contact block for checkout | High |
 | FR-BOOK-08 | Verify a new mobile number by OTP before checkout. | Phone, 6-digit code | If a phone is given and `otpRequired` is on: send code on WhatsApp, valid 5 min, 5 attempts, stored as HMAC; skip if the signed-in account already owns that verified number, or if no channel can deliver codes | Verified flag for this `ivl_sid` (30 days) | High |
 | FR-BOOK-09 | Quote the order on the server. | Held seats, food, offer code, credits | `quoteOrder()`: price rules, deal, food, one offer, fee and GST, credits; the client never sends a price | Price breakdown | High |
-| FR-BOOK-10 | Create a booking and a payment order. | Show id, contact, food, offer code, pay mode, credits | `createBooking()`: re-quote from live holds, expire older pending booking for this session and show, insert `pending` booking with frozen breakdown, extend holds to the payment grace (8 min), reserve credits, create gateway order and `payments` row. Limits: 6 bookings per mobile per hour, checkout 10/min per session and 20/hour per mobile | `{bookingId, orderId, keyId, accessToken}` | High |
+| FR-BOOK-10 | Create a booking and a payment order. | Show id, contact, food, offer code, pay mode, credits | `createBooking()`: refuse a cancelled show, re-quote from live holds, expire older pending booking for this session and show, insert `pending` booking with frozen breakdown, extend holds to the payment grace (8 min), reserve credits, create gateway order and `payments` row. Limits: 6 bookings per mobile per hour, checkout 10/min per session and 20/hour per mobile | `{bookingId, orderId, keyId, accessToken}` | High |
 | FR-BOOK-11 | Allow "reserve now, pay at counter". | `payMode: "counter"`, mobile | Needs a mobile; hold 30 min but never later than 60 min before the show; refused if under 10 min remain; works without an online gateway | Pending booking with `counter_` order; staff later marks it paid | Low |
 | FR-BOOK-12 | Allow group booking with split payment. | `payMode: "split"`, number of shares, mobile | One gateway order per share (`floor(total/n)`, share 1 takes the remainder), 30 min; booking is paid when all shares are paid; unpaid shares are voided if the organiser pays in full; paid extra shares are refunded by the sweep | Share links for friends (UPI) | Low |
 | FR-BOOK-13 | Pre-order food and order interval snacks. | Items and quantities (1 to 20 per line), pick-up time | Food priced from active `fnb_items`; interval snacks are a separate paid order (`booking_orders.kind = snacks`) | Food on the booking or a snack order | Medium |
 | FR-BOOK-14 | Offer upgrades at checkout. | Booking context | `/api/checkout/upgrades` offers recliner upgrade and quieter-show discount | Upgrade choices | Low |
-| FR-BOOK-15 | Keep a waitlist for sold-out shows. Note: the API also accepts joins on shows that are not sold out. | Show, own verified mobile | Store `waitlist`; account cron tells waiting customers when seats free up | Waitlist confirmation; alert later | Medium |
+| FR-BOOK-15 | Keep a waitlist for sold-out shows. | Show, own verified mobile | Accept a join only when the show can't seat the party (otherwise `409`, and WhatsApp offers a "pick seats" button); store `waitlist`; account cron tells waiting customers when seats free up; rejoining starts a fresh notice | Waitlist confirmation; alert later | Medium |
 | FR-BOOK-16 | Take private screening, party, school and corporate bulk enquiries. | Enquiry form | Store `sales_enquiries`; notify sales | Enquiry reference | Low |
 
 #### 3.1.3 Payments and pricing (PAY)
@@ -348,23 +366,25 @@ system. "Partial" means part of the feature is built; the gap is named.
 | FR-PAY-03 | Apply one offer code per booking with rules and clear reasons. | Code, booking context, mobile | `evaluateOffer()` checks active, dates, usage and per-user limits, new customers, channel, ticket counts, day, time, format, cinema, category, card BIN, work email domain, student/senior declaration, minimum subtotal; benefit types `percent`, `flat`, `bogo`, `seat_price`, `fnb_combo`; needs a mobile; at most 6 redemptions per mobile per 30 days | Discount or a reason it does not apply | High |
 | FR-PAY-04 | Show the full price, with taxes and fees, before payment. | Breakdown | GST is inside ticket (12% up to ₹100, else 18%) and food (5%) prices; convenience fee ₹30 per ticket plus 18% GST is added on top; rates editable in `booking.taxes` | Itemised summary (sticky on scroll) | High |
 | FR-PAY-05 | Apply customer credits. | Max Pass, gift card code, points to use, wallet | In order Pass, gift card, points, wallet; each clamped so ₹1 is left to pay; reserved under an advisory lock per balance. Chat and WhatsApp bookings do not use credits | Reduced total; ledger debits | Low |
-| FR-PAY-06 | Choose the payment gateway. | Environment keys, `ALLOW_TEST_GATEWAY`, `NODE_ENV` | Razorpay when both key id and secret are set; otherwise the test gateway if enabled; otherwise refuse online payment and point to the box office; pay at counter works either way | Gateway name | High |
-| FR-PAY-07 | Verify Razorpay Checkout results. | `order_id`, `payment_id`, `signature` | HMAC-SHA256(`order_id|payment_id`, key secret), constant-time compare; then fulfil | `{status: fulfilled, accessToken}` | High |
-| FR-PAY-08 | Accept payment and refund webhooks safely. | Raw body, `x-razorpay-signature`, `x-razorpay-event-id` | HMAC over the raw body with `RAZORPAY_WEBHOOK_SECRET`; insert event id into `webhook_events` (duplicate stops); handle `payment.captured`, `order.paid`, `payment_link.paid`, `qr_code.credited`, `payment.failed`, `refund.processed`, `refund.failed` | `{ok}` or `{ok, duplicate}`; 400 without secret or header | High |
-| FR-PAY-09 | Turn a captured payment into a ticket exactly once. | Order id from verify, webhook, link callback, counter settle or split completion | `fulfilPayment()`: lock payment and booking `FOR UPDATE`; if already captured return `already`; delete session holds; check no other hold or active seat; insert `booking_seats` (partial unique index is the last guard); set `paid`; record offer redemption; after commit publish seats, send ticket, earn points. If seats were lost, mark `failed` and refund 100% | Paid booking or failed booking with refund | High |
-| FR-PAY-10 | Offer UPI payment. | Order | Mobile: one-tap UPI intent (GPay, PhonePe, Paytm). Desktop: single-use, fixed-amount Razorpay QR that closes after 15 min, confirmed by the `qr_code.credited` webhook while the browser polls | Paid order | High |
+| FR-PAY-06 | Choose the payment gateway. | Environment keys, `ALLOW_TEST_GATEWAY`, `NODE_ENV` | Razorpay when both key id and secret are set; any Razorpay key turns the test gateway off, so a half-set pair refuses online payment (and production refuses to start without all three Razorpay keys once one is set); otherwise the test gateway if enabled; otherwise refuse online payment and point to the box office; pay at counter works either way | Gateway name | High |
+| FR-PAY-07 | Verify Razorpay Checkout results. | `order_id`, `payment_id`, `signature` | HMAC-SHA256(`order_id|payment_id`, key secret), constant-time compare; ask Razorpay whether the payment is captured; fulfil only a captured payment, otherwise answer `processing` and let the webhook fulfil it; a `{failed: true}` report is recorded only for someone who can pay the order | `{status: fulfilled, accessToken}` or `{status: processing}` | High |
+| FR-PAY-08 | Accept payment and refund webhooks safely. | Raw body, `x-razorpay-signature`, `x-razorpay-event-id` | HMAC over the raw body with `RAZORPAY_WEBHOOK_SECRET`; insert event id into `webhook_events` (duplicate stops); handle `payment.captured`, `order.paid`, `payment_link.paid`, `qr_code.credited`, `payment.failed`, `refund.processed`, `refund.failed`; refund events update full refunds, change and goodwill refunds, each part of a split refund and stray-capture refunds; if handling fails, the event row is removed so the provider's retry runs | `{ok}` or `{ok, duplicate}`; 400 without secret or header | High |
+| FR-PAY-09 | Turn a captured payment into a ticket exactly once. | Order id from verify, webhook, link callback, counter settle or split completion | `fulfilPayment()`: lock payment and booking `FOR UPDATE` and the show `FOR SHARE`; if already captured return `already` (a different payment id is a second payment, see FR-PAY-14); delete session holds; check no other hold or active seat; insert `booking_seats` (partial unique index is the last guard); set `paid`; record offer redemption; after commit publish seats, send ticket, earn points. Mark `failed` and refund 100% if the seats were lost, the show was cancelled, the booking was closed, or an expired booking's credits were already given back | Paid booking or failed booking with refund | High |
+| FR-PAY-10 | Offer UPI payment. | Order | Mobile: one-tap UPI intent (GPay, PhonePe, Paytm). Desktop: single-use, fixed-amount Razorpay QR that closes after 15 min, confirmed by the `qr_code.credited` webhook while the browser polls. The test gateway shows no scannable UPI code | Paid order | High |
 | FR-PAY-11 | Show a clear payment result. | Payment outcome | Map to success, pending or failed | Status screen with retry | High |
 | FR-PAY-12 | Provide a GST invoice. | Booking access, optional business GSTIN | `cgst = floor(gst/2)`, `sgst = gst - cgst`; legal name, GSTIN, SAC codes from `booking.invoice` | Invoice download from My bookings | Low |
-| FR-PAY-13 | Provide a built-in test gateway for demos. | Order `order_test_*`, outcome Pay or Decline | Page `/[locale]/pay/test/[reference]` (random 128-bit reference) and `/api/payments/test/complete`, which returns 404 unless the test gateway is enabled; test refunds return `rfnd_test_*` processed | Fulfilled or failed demo payment | High |
+| FR-PAY-13 | Provide a built-in test gateway for demos. | Order `order_test_*`, outcome Pay or Decline | Page `/[locale]/pay/test/[reference]` (random 128-bit reference) and `/api/payments/test/complete`, which returns 404 unless the test gateway is enabled; test signatures are rejected when it is off; test refunds return `rfnd_test_*` processed; with `DEMO_MODE=1` checkout shows a "no real payments" notice | Fulfilled or failed demo payment | High |
+| FR-PAY-14 | Refund a second payment on the same order automatically. | A capture whose payment id differs from the one already recorded on a paid booking, extra order (change, snacks, share), voided order or gift card / Pass order | Record it in `stray_captures` (unique payment id, so once only) and refund it in full; failed refunds retried by the sweep (FR-CAN-10); cash and split ids skipped | Refunded second payment | High |
+| FR-PAY-15 | Change money states only along allowed paths. | Any status change on bookings, payments, refunds, change refunds, stray captures, orders, account orders and shows | `move()` in `src/lib/states.ts`: one transition map per machine and a conditional `UPDATE … WHERE status IN (allowed from-states) RETURNING`; an illegal move or a lost race returns no row and the caller stops; `CHECK` constraints on order, change-refund and stray-capture statuses | Consistent status; no double step | High |
 
 #### 3.1.4 Tickets and entry (TKT)
 
 | ID | Requirement | Inputs | Processing | Outputs | Priority |
 | --- | --- | --- | --- | --- | --- |
 | FR-TKT-01 | Sign tickets and booking links. | Booking id, code | HMAC with `TICKET_SIGNING_SECRET`: QR `IVL1.<bookingId>.<code>.<hmac>`; access token (full control, 30 days); view token (read-only, 30 days) | QR payload and links | High |
-| FR-TKT-02 | Restrict booking access. | Session, token, signed-in user | `canAccessBooking()` allows the booking session, a valid access token, the signed-in owner, or a signed-in user whose verified phone matches; staff use admin routes only | Allow or 401/404 | High |
+| FR-TKT-02 | Restrict booking access. | Session, token, signed-in user | `canAccessBooking()` allows the booking session, a valid access token, the signed-in owner, or a signed-in user whose verified phone matches; the read-only view link hides payment, order and GSTIN details; staff use admin routes only | Allow or 401/404 | High |
 | FR-TKT-03 | Show the ticket screen with extras. | Booking access | Big QR with screen wake lock, PDF (`jspdf`), `.ics` calendar file, share card image, directions, pre-show checklist (ID for A films, 3D glasses, arrival, parking) | Ticket page and downloads | Medium |
-| FR-TKT-04 | Offer Apple and Google Wallet passes. Partial: needs Wallet issuer credentials, otherwise not offered. | Booking access, wallet keys | Build pass when keys are configured | Wallet pass | Low |
+| FR-TKT-04 | Offer Apple and Google Wallet passes. Partial: built and tested (signed Google JWT, signed `.pkpass`); needs the Wallet issuer credentials, otherwise not offered. | Booking access, wallet keys | Build pass when every key for that wallet is configured | Wallet pass | Low |
 | FR-TKT-05 | Let guests look up a booking. | Booking code and phone or email | Match both; 10 tries per 10 min per code and per contact, shared by web, chat and WhatsApp | Booking page link | High |
 | FR-TKT-06 | List my bookings and resend the ticket. | Session or verified phone | Read upcoming bookings; resend through the notification outbox | Booking list; ticket re-sent | High |
 | FR-TKT-07 | Check tickets in at the door. | QR scan (camera) or typed code; staff session with `checkin` | Verify HMAC; same cinema as the staff member; booking `paid`; doors open 3 h before and show not ended; conditional update to `checked_in`; audit `booking.checkin` | Admitted, already admitted, or refused (with reason) | High |
@@ -375,15 +395,16 @@ system. "Partial" means part of the feature is built; the gap is named.
 
 | ID | Requirement | Inputs | Processing | Outputs | Priority |
 | --- | --- | --- | --- | --- | --- |
-| FR-CAN-01 | Quote a cancellation before confirming. | Booking, seats to cancel, time to show | Policy (editable): 4 h or more 100% minus ₹20 per ticket; 1 to 4 h 50%; under 1 h not allowed; fee and its GST kept; food refunded only if all seats are cancelled; `refund = clamp(round(refundable × pct/100) - fee × seats, 0, paid - refunded so far)`; only `paid` bookings unless staff override | Cancel pop-up with tier, time left and refund breakdown | High |
-| FR-CAN-02 | Cancel a whole booking. | `confirm: true` | Lock booking, re-quote, set `cancelled`, release seats (`released_at`), insert `refunds` row, call gateway refund | Cancelled booking; refund reference | High |
+| FR-CAN-01 | Quote a cancellation before confirming. | Booking, seats to cancel, time to show | Policy (editable): 4 h or more 100% minus ₹20 per ticket; 1 to 4 h 50%; under 1 h not allowed; fee and its GST kept; food refunded only if all seats are cancelled; `refund = clamp(round(refundable × pct/100) - fee × seats - credits back, 0, paid - refunded so far)`, where on a full cancel the gift card, points and wallet credit that goes back to the ledger (credit × pct) is taken off the cash refund so the fee applies once; allowed when cash or credits come back; only `paid` bookings unless staff override | Cancel pop-up with tier, time left and refund breakdown | High |
+| FR-CAN-02 | Cancel a whole booking. | `confirm: true` | Lock booking, re-quote, set `cancelled`, release seats (`released_at`), give credits back by the refund percent in the same transaction, insert `refunds` row, claim it (`requested` → `processing`) and call the gateway refund | Cancelled booking; refund reference | High |
 | FR-CAN-03 | Cancel some seats and keep the rest. | Seat ids | `cancelSeats()`; record `booking_changes`; all seats means a full cancel | Updated booking; partial refund | High |
-| FR-CAN-04 | Change to another show or seats under the same policy. | New show and seats | Change fee = cancellation fee per seat; dearer change creates a change order to pay; cheaper change refunds the difference; if the new seats are lost while paying, the change order is refunded in full | Moved booking | High |
+| FR-CAN-04 | Change to another show or seats under the same policy. | New show and seats | The new show must not be cancelled; change fee = cancellation fee per seat; dearer change creates a change order to pay; cheaper change refunds the difference; if the new seats are lost while paying, the change order payment is refunded in full | Moved booking | High |
 | FR-CAN-05 | Refund to the Max Cinema wallet instead of the bank. | Booking, signed-in phone that matches | Policy check under the booking lock; credit at once; 10 per hour per phone | Wallet credit | Low |
-| FR-CAN-06 | Refund everyone when the cinema cancels a show. | Admin `cancelShow` or POS webhook | `bookingSweep()` (every 5 min) cancels and refunds everything not yet refunded, fee included | Full refunds; notices | High |
-| FR-CAN-07 | Send refunds to the right place. | Latest captured payment | Razorpay `payments.refund` (normal speed); split shares refunded one by one; counter bookings marked for cash return; test payments return a fake processed refund; webhook updates `refunds`; a gateway error sets status `failed` | Refund status `processing` or `processed` (booking becomes `refunded`) | High |
+| FR-CAN-06 | Refund everyone when the cinema cancels a show. | Admin `cancelShow` or POS webhook | `cancelShowAndRefund()` once: show `scheduled` → `cancelled` (never back), holds deleted, pending bookings expired, every paid or checked-in booking cancelled and refunded in full, fee included, at once; `bookingSweep()` (every 5 min) repeats the refund step as a backstop | Full refunds; notices | High |
+| FR-CAN-07 | Send refunds to the right place. | Latest captured payment | Razorpay `payments.refund` (normal speed); split shares refunded one by one; counter bookings marked for cash return; test payments return a fake processed refund; webhooks update `refunds`, change refunds and each part of a split refund (closed when every part is processed); a gateway error sets status `failed` | Refund status `processing` or `processed` (booking becomes `refunded`) | High |
 | FR-CAN-08 | Track a refund from raised to credited. | Booking access or reference | Read refund status and timeline | Refund tracker | Medium |
 | FR-CAN-09 | Apply policy-based refund checks in the bot. | Cancel request in chat or WhatsApp | `assessRefund`: hand to a human if over ₹3,000, checked in, or more than 2 cancellations in 30 days; clear cases approved by rules | Cancel or hand-off | High |
+| FR-CAN-10 | Retry failed refunds and close cash refunds. | Failed or stuck refunds, change refunds and stray-capture refunds; staff action | Maintenance sweep retries each up to 3 times (stuck `requested` rows after 10 min too); what still fails raises the "Refunds are stuck" alert and shows **Retry refund** on the admin booking page; a pay-at-counter refund closes when staff press **Cash handed back**; both actions need `bookings.manage` and are audited | Refund `processed`, or an alert for staff | High |
 
 #### 3.1.6 Maxi assistant (CHAT)
 
@@ -393,19 +414,19 @@ system. "Partial" means part of the feature is built; the gap is named.
 | FR-CHAT-02 | Stream each chat turn. | `{message (max 2,000 chars), conversationId, lang, page}` or a button action | `POST /api/chat`; rate limit 40/min per session and 150/min per IP; `runTurn()` streams NDJSON events `meta`, `thinking`, `token`, `card`, `quick_replies`, `done`, `error` | Streamed reply | High |
 | FR-CHAT-03 | Decide how to answer, in a fixed order. | Conversation state, message | First match wins: with a human (store, notify inbox); button or `/command` action; start over, OTP during OTP step, injection pattern (refused), callback number; care intents, refund disputes, "talk to a person", two upset messages; yes/no to a pending confirmation; exact FAQ; else AI mode if allowed, else guided mode | One reply path | High |
 | FR-CHAT-04 | Answer in AI mode with booking tools. | Masked history, summary, tool declarations | Gemini function calling (default `gemini-flash-latest`, 20 s timeout); 27 tools (catalogue, seats, holds, offers, food, payment prepare, booking, cancel quote and cancel, hand-off, complaints, privacy, recommendations, FAQ); at most 10 tool calls and 5 rounds per turn; per-tool caps (`create_payment` 1, `hold_seats` 2, `cancel_booking` 1); tool errors returned as data | Grounded reply, cards | High |
-| FR-CHAT-05 | Answer in guided mode without AI. | Message or button | Rule-based state machine reads dates, times, counts, money, phones and booking codes in English, Hindi, Gujarati and romanised forms; used when no key, kill switch on, budget used up, or the model fails mid-turn (said once) | Buttons and fixed answers that complete bookings | High |
-| FR-CHAT-06 | Require explicit confirmation for money actions. | User "yes" | Payment and cancellation only start on the user's yes; the model can only prepare them; read-back of show, seats and total before charging | Payment card or cancellation | High |
+| FR-CHAT-05 | Answer in guided mode without AI. | Message or button | Rule-based state machine reads dates, times, counts, money, phones and booking codes in English, Hindi, Gujarati and romanised forms, plus word lists (native script and romanised) for Marathi, Tamil, Telugu, Kannada, Malayalam, Bengali, Punjabi, Odia, Urdu and Assamese and shorter lists for Nepali, Konkani, Maithili, Dogri, Kashmiri and Sanskrit, with every Indic digit set; used when no key, kill switch on, budget used up, or the model fails mid-turn (said once) | Buttons and fixed answers that complete bookings | High |
+| FR-CHAT-06 | Require explicit confirmation for money actions. | User "yes" | Payment and cancellation only start on the user's yes; the model can only prepare them; read-back of show, seats and total before charging; a pending prompt older than the previous turn, or left from before a staff hand-off or a reopened chat, is dropped | Payment card or cancellation | High |
 | FR-CHAT-07 | Keep replies grounded and safe. | Draft reply, tool data | Every time and rupee amount must appear in tool data, cards or the user's words, else the sentence is dropped; prompt-leak canary and 8-word instruction overlap check; plain text only (no markup, foreign links, card or OTP-shaped data); unsure twice in a row hands off | Safe reply or fallback | High |
 | FR-CHAT-08 | Mask personal data before any model call. | User text | `maskPII()` swaps phones and emails for numbered tokens (restored in tool arguments and replies); removes card, Aadhaar, PAN and UPI ids for good | Masked prompt | High |
 | FR-CHAT-09 | Limit booking tools to bookings the user owns. | Booking reference | Allowed only if looked up with code and phone, made in this chat, or the WhatsApp sender's own | Booking data or refusal | High |
 | FR-CHAT-10 | Use rich, guided UI in the chat. | Stream events | Typing dots, ticket and offer cards, FAQ list, film carousel, mini seat preview, date strip and time chips, 2 to 3 smart reply chips, tap to copy, source and freshness tags, mascot moods, confetti on a confirmed booking (off for reduced motion) | Chat UI | High |
-| FR-CHAT-11 | Detect and switch languages. | Message text, language menu | Script first, then word lists for shared scripts and romanised text; short Latin messages keep the previous language; replies in a language only when it is live (en, hi, gu, Hinglish, Gujlish); others answer in English. Partial: 30 more languages (Indian phase 2 and 3, international) are machine-drafted, awaiting native review; mixed-language and romanised parsing for new languages works only in AI mode | Reply language; RTL layout for Urdu, Kashmiri, Sindhi, Arabic | High |
+| FR-CHAT-11 | Detect and switch languages. | Message text, language menu | Script first, then word lists for shared scripts and romanised text; short Latin messages keep the previous language; replies in a language only when it is live (en, hi, gu, Hinglish, Gujlish); others answer in English. Partial: 30 more languages (Indian phase 2 and 3, international) are machine-drafted, awaiting native review; guided mode reads booking messages in 16 of the Indian ones (FR-CHAT-05), while Bodo, Manipuri, Santali and Sindhi need AI mode | Reply language; RTL layout for Urdu, Kashmiri, Sindhi, Arabic | High |
 | FR-CHAT-12 | Support voice in and out. | Audio (up to 2.5 MB) or text to speak | `/api/voice/transcribe` (Gemini STT, browser Web Speech as live backup); `/api/voice/speak` (Gemini TTS, WAV, cached in memory); Text or Voice mode, mute, stop; needs a Gemini key | Transcript; spoken reply | High |
-| FR-CHAT-13 | Hand the chat to a person. | Request, upset mood twice, refund dispute, unsure twice, `request_human_handoff` | In working hours (default 09:00 to 23:00): conversation `waiting_human`, `handoffs` row, notify inbox; route first to agents who speak the language, to everyone after 120 s; out of hours: take a callback number and give the box office number | Waiting status; staff joins with name and "Max Cinema staff" badge | High |
+| FR-CHAT-13 | Hand the chat to a person. | Request, upset mood twice, refund dispute, unsure twice, `request_human_handoff` | In working hours (default 09:00 to 23:00): conversation `waiting_human`, `handoffs` row, notify inbox; route first to agents who speak the language, to everyone after 120 s; only one agent can accept (a second gets `409`); a bot turn never undoes a staff takeover; returning to the bot clears pending prompts; out of hours: take a callback number and give the box office number | Waiting status; staff joins with name and "Max Cinema staff" badge | High |
 | FR-CHAT-14 | Collect answer feedback. | Thumbs up/down, reason, note | Store `chat_feedback`; staff reply from answer reports (target 24 h) | Acknowledgement | High |
 | FR-CHAT-15 | Send a chat transcript. | Email or WhatsApp destination | Limited to 3 per recipient per day and 20 per network per hour; WhatsApp only to the chat's own verified number | Transcript copy | Medium |
 | FR-CHAT-16 | Keep chat history and continuity. | Conversation id | History endpoint; resume banner; search in chat; long chats keep the last 12 messages and fold older ones into a masked summary after 24; reset; continue on WhatsApp through a signed resume link (24 h) | Restored chat | Medium |
-| FR-CHAT-17 | Enforce AI budgets and a kill switch. | Token use | Per conversation 60,000 tokens (admin setting); 2,000,000 per day site-wide and 150,000 per session per day (`rate_limits`); kill switch sets budget to 0 | Guided mode when over budget | High |
+| FR-CHAT-17 | Enforce AI budgets and a kill switch. | Token use | Per conversation 60,000 tokens (admin setting); 2,000,000 per day site-wide and 150,000 per session per day (`rate_limits`); voice, quality judging and drafts also count toward the site-wide cap; on-call staff are alerted once a day when it is reached; kill switch sets budget to 0 | Guided mode when over budget | High |
 | FR-CHAT-18 | Help friends decide together. | Poll of 2 to 3 shows; shared plan | Watch-party poll shared to a WhatsApp group (winner opens for booking); shared plan link with film, show and held seats; limited per session and per IP | Poll and plan links | Low |
 | FR-CHAT-19 | Adapt the chat display. | User preferences, network | Five text sizes (A−/A+), senior, easy-read, high contrast and lite modes (lite offered on slow networks); dark mode follows the phone; offline banner with retry; proactive hello after 20 s on a booking page | Adjusted chat | High |
 
@@ -435,21 +456,22 @@ system. "Partial" means part of the feature is built; the gap is named.
 
 | ID | Requirement | Inputs | Processing | Outputs | Priority |
 | --- | --- | --- | --- | --- | --- |
-| FR-EMB-01 | Install Maxi on any website with one script tag. | `<script src=".../maxi.js" data-lang="gu" async>`; optional `data-side="left"` | `public/maxi.js` adds a fixed iframe to `/embed/chat?lang=..`; file cached 1 h | Launcher on the host page | High |
-| FR-EMB-02 | Resize the iframe safely. | `postMessage` events | Start as a 104 px launcher, grow when opened; accept messages only from the app origin and the iframe source | Resized widget | High |
-| FR-EMB-03 | Keep sessions working inside third-party pages. | Embed requests | `ivl_sid` set `SameSite=None; Secure; Partitioned` under `/embed/`; `/embed/*` CSP allows `frame-ancestors *`; HumanCheck solves PoW inside the embed | Holds and chats work in the iframe | High |
+| FR-EMB-01 | Install Maxi on any website with one script tag. | `<script src=".../maxi.js" async>`; optional `data-lang` (`auto`, `en`, `hi`, `gu`), `data-theme` (`auto`, `dark`, `light`), `data-side` (`right`, `left`) | `public/maxi.js` adds a fixed iframe to `/embed/chat?lang=..&theme=..&host=..`; `auto` language reads the page, then the browser; the page can call `Maxi.open()`, `Maxi.open(question)` and `Maxi.close()`; file cached 1 h | Launcher on the host page | High |
+| FR-EMB-02 | Resize the iframe safely. | `postMessage` events | The frame stays hidden until the chat says it is ready; starts as a 104 px launcher, grows when opened (full screen with the page scroll locked on phones); `maxi.js` accepts messages only from the app origin and its own frame, and the frame posts only to its approved parent origin | Resized widget | High |
+| FR-EMB-03 | Keep sessions working inside third-party pages, on approved sites only. | Embed requests | `ivl_sid` set `SameSite=None; Secure; Partitioned` under `/embed/`; the embed's `frame-ancestors` is `'self'` plus the allowed sites, and the chat renders only for those; HumanCheck solves PoW inside the embed | Holds and chats work in the iframe | High |
 | FR-EMB-04 | Keep the widget light. | First load | Under 150 KB at first load; seat map loads only when opened | Fast launcher | High |
+| FR-EMB-05 | Let staff choose which sites may show Maxi. | Site addresses, widget options | **Admin → Website widget** (`/admin/embed`; view with `analytics.read`, save with `brand.write`, audited): `https` origins only (`localhost` allowed for testing), saved in the `embed` setting and applied within about 15 s; writes the install line for the chosen options; `/embed-test.html` is a stand-in partner page | Allowed sites; install snippet | High |
 
 #### 3.1.10 My Max account (ACC)
 
 | ID | Requirement | Inputs | Processing | Outputs | Priority |
 | --- | --- | --- | --- | --- | --- |
-| FR-ACC-01 | Sign in with a mobile OTP, no password. | Phone, code | Same OTP as checkout (`/api/booking-otp/send`, `/verify`); PoW after 4 sends per IP, 3 per phone per 10 min; binds the phone to `ivl_sid` for 30 days; also Better Auth phone or email OTP on "My bookings"; `DELETE /api/me/session` signs out | Signed-in My Max | Medium |
+| FR-ACC-01 | Sign in with a mobile OTP, no password. | Phone, code | Same OTP as checkout (`/api/booking-otp/send`, `/verify`); PoW after 4 sends per IP, 3 per phone per 10 min; 30 code guesses a day per mobile or email, shared by every code path; binds the phone to `ivl_sid` for 30 days; also Better Auth phone or email OTP on "My bookings"; `DELETE /api/me/session` signs out; with `DEMO_MODE=1` and no WhatsApp the code is shown on screen | Signed-in My Max | Medium |
 | FR-ACC-02 | Show the My Max page. | Verified phone | Bookings, preferences, consent, points, balances in one place | My Max overview | Low |
 | FR-ACC-03 | Keep a customer profile. | Name, email, language, birthday, prefs | Keyed by a blind index of the phone; phone and email encrypted | Profile | Low |
 | FR-ACC-04 | Run Max Club points. | Paid bookings, birthday | Earn 5 points per ₹100 paid (once per booking); 150 birthday points once a year; spend at checkout (1 point = ₹1); take back on cancel | Points balance | Low |
-| FR-ACC-05 | Sell and redeem gift cards. | Amount ₹250 to ₹10,000 (whole rupees), recipient | Signed-in phone; 10 per hour; code `MAXG-XXXX-XXXX-XXXX` issued only on capture; sent to recipient and buyer; balance check limited per browser and IP; redeem with code at checkout (20 tries per 10 min per IP); partial use leaves a balance | Gift card code; balance | Low |
-| FR-ACC-06 | Sell the Max Pass. | Purchase, stop renewal | ₹499 for 30 days (stacked on unexpired time); 4 films per IST month; 20% off, cap ₹200 per booking; `DELETE /api/me/pass` stops renewal; expiry sweep | Active pass | Low |
+| FR-ACC-05 | Sell and redeem gift cards. | Amount ₹250 to ₹10,000 (whole rupees), recipient | Signed-in phone; 10 per hour; code `MAXG-XXXX-XXXX-XXXX` issued only on capture; a second capture on the same order is refunded; sent to recipient and buyer (the outbox keeps only a hash and the last four characters); balance check limited per browser and IP; redeem with code at checkout (20 tries per 10 min per IP); partial use leaves a balance | Gift card code; balance | Low |
+| FR-ACC-06 | Sell the Max Pass. | Purchase, stop renewal | ₹499 for 30 days (stacked on unexpired time); 4 films per IST month; 20% off, cap ₹200 per booking; `DELETE /api/me/pass` stops renewal; expiry sweep that never expires a pass renewed in the meantime | Active pass | Low |
 | FR-ACC-07 | Run referrals. | Friend's code | Link before the friend's first paid booking (not own code, once); pay ₹100 credit to both only when that first booking is paid or checked in and its show has ended | Credit codes | Low |
 | FR-ACC-08 | Keep a wallet. | Refund to wallet | Filled only by refund to wallet; spent at checkout; no cash-out | Wallet balance | Low |
 | FR-ACC-09 | Offer personal extras. | Follows, history | Follow a star (alert on new film), monthly film diary with loyalty nudge, "paper tickets saved" counter | Alerts and diary | Low |
@@ -459,8 +481,8 @@ system. "Partial" means part of the feature is built; the gap is named.
 
 | ID | Requirement | Inputs | Processing | Outputs | Priority |
 | --- | --- | --- | --- | --- | --- |
-| FR-NOTIF-01 | Send every customer message through one outbox, at most once. | Message key, channels | `notify()` writes one `notifications` row per key with each channel's result (`sent`, `sink`, `failed`) | Delivered or recorded message | High |
-| FR-NOTIF-02 | Confirm bookings. | Paid booking | Email with inline QR (Resend); WhatsApp ticket (template outside 24 h) with PDF; push. The SMS backup channel is a placeholder: no SMS provider is wired, so it is recorded as `sink` | Ticket messages | High |
+| FR-NOTIF-01 | Send every customer message through one outbox, at most once. | Message key, channels | `notify()` writes one `notifications` row per key with each channel's result (`sent`, `sink`, `failed`); phone numbers and gift card codes are hashed in the key; failed channels are logged to `error_log` | Delivered or recorded message | High |
+| FR-NOTIF-02 | Confirm bookings. | Paid booking | Email with inline QR (Resend); WhatsApp ticket (template outside 24 h) with PDF; push; backup SMS through MSG91 or Twilio (`SMS_PROVIDER`), sent only to Indian mobiles and only for message kinds mapped to a DLT-approved template ID, otherwise recorded as `sink` | Ticket messages | High |
 | FR-NOTIF-03 | Remind before the show. | Upcoming bookings | Account cron sends a reminder 3 h before | Reminder | High |
 | FR-NOTIF-04 | Tell customers about cancellations and refunds. | Cancel or refund event | Amount, date and reference | Notice | High |
 | FR-NOTIF-05 | Alert ticket holders about show changes. | POS webhook (time, screen, status) | Message each holder once per change | Change alert | High |
@@ -478,8 +500,8 @@ system. "Partial" means part of the feature is built; the gap is named.
 | FR-CARE-04 | Route and set deadlines. | Category | Team: finance (payment, refund), food team, privacy officer, senior management (safety), else cinema manager. Acknowledge target 1 h (safety at once), legal 48 h; resolve 24 h (payment, refund), 48 h (others), safety at once; legal 1 month | Team and SLA timestamps | High |
 | FR-CARE-05 | Escalate automatically. | Time, deadlines | Care cron every 15 min: level 0 cinema manager, 1 regional head, 2 grievance officer as deadlines near; safety starts at 2; reopened at least 1; add event and email the next level | Raised level | High |
 | FR-CARE-06 | Let staff acknowledge, reply and add notes. | Staff action | Reply translated to the customer's language when the AI is on; Gujarati and Hindi complaints auto-translated for staff | Timeline events; customer messages | High |
-| FR-CARE-07 | Resolve with manager approval. | Proposal: refund, rebooking, goodwill coupon or apology, amount | Propose with `inbox`; approve with `bookings.refund_override`; refunds run through `cancelBooking` with override; coupon `SORRY<ref>` single use, 90 days | Status `resolved` | High |
-| FR-CARE-08 | Let customers track and reopen. | Signed link, or reference plus phone or email | `/[locale]/track`, rate-limited per IP and per reference; "Was this resolved?" yes closes, no reopens and raises the level | Status, timeline, expected date | High |
+| FR-CARE-07 | Resolve with manager approval. | Proposal: refund, rebooking, goodwill coupon or apology, amount | Propose with `inbox` (refused once resolved); approve with `bookings.refund_override`; the approval is claimed once with a conditional update and undone if the refund fails; a refund is a goodwill refund (`booking_changes` kind `goodwill`) capped at what is left to refund, which keeps the booking and its seats; coupon `SORRY<ref>` single use, 90 days | Status `resolved` | High |
+| FR-CARE-08 | Let customers track and reopen. | Signed link, or reference plus phone or email | `/[locale]/track`, rate-limited per IP and per reference; "Was this resolved?" yes closes, no reopens, raises the level and clears the old resolution so a new one can be proposed | Status, timeline, expected date | High |
 | FR-CARE-09 | Take safety and harassment reports, optionally anonymous. | Report | No session or chat id stored when anonymous; visible to super admin (senior management) only | Safety complaint | Low |
 | FR-CARE-10 | Show grievance officer and outside help. | Locale | Officer name, designation and contact; National Consumer Helpline 1915 or WhatsApp 8800001915; Data Protection Board for privacy. Note: designation and hours are English data on hi/gu pages | Help information in chat and site | High |
 | FR-CARE-11 | Provide a complaints desk and monthly report. | Staff filters, month | Open and overdue by category and cinema, on-time %; monthly CSV without personal details (audited) | Desk view; CSV | High |
@@ -504,18 +526,18 @@ system. "Partial" means part of the feature is built; the gap is named.
 
 | ID | Requirement | Inputs | Processing | Outputs | Priority |
 | --- | --- | --- | --- | --- | --- |
-| FR-ADM-01 | Sign staff in with email and password only. | Email, password (10+ chars, bounded) | Better Auth; sign-up disabled; email-OTP sign-in, verify and reset refused for staff emails; per-IP and per-email limits; staff checks bypass the cookie cache | Staff session | High |
-| FR-ADM-02 | Require a two-step code. | 6-digit TOTP | Secret encrypted in `staff_two_step`; required by default in production (editable); enrol on first sign-in; 6 guesses per 5 min and 20 a day; one code accepted once across sessions; sessions owing the code cannot change account settings | Session marked as passed | High |
+| FR-ADM-01 | Sign staff in with email and password only. | Email, password (10+ chars, bounded) | Better Auth; sign-up disabled; email-OTP and phone-code sign-in, verify and reset refused for staff, and a staff session can't attach a phone number; per-IP and per-email limits; staff checks bypass the cookie cache; signed-out `/admin` requests are redirected to sign-in at the edge | Staff session | High |
+| FR-ADM-02 | Require a two-step code. | 6-digit TOTP | Secret encrypted in `staff_two_step`; required by default in production unless `DEMO_MODE=1` (editable); enrol on first sign-in; 6 guesses per 5 min and 20 a day (turning two-step off is limited to 6 per 5 min too); one code accepted once across sessions; sessions owing the code cannot change account settings | Session marked as passed | High |
 | FR-ADM-03 | Enforce roles and cinema scope. | Staff role, permission, record | `PERMISSIONS` table for `super_admin`, `manager`, `box_office`, `analyst`; every page, route and server action checks one; managers and box office limited to their cinema; nav filtered by role | Allowed action or 403 | High |
-| FR-ADM-04 | Audit every staff change. | Admin action | `audit()` writes actor, role, action, entity, before and after (about 86 action types, including exports and conversation views) | `/admin/audit` (super admin) | High |
+| FR-ADM-04 | Audit every staff change. | Admin action | `audit()` writes actor, role, action, entity, before and after, and the caller's IP (about 90 action types, including exports, conversation views, refund retries and cash refunds); staff password sign-ins and failed sign-ins are recorded too | `/admin/audit` (super admin) | High |
 | FR-ADM-05 | Run the live support inbox. | Waiting chats | SSE inbox stream; sound and badge for new waiting chats; accept, reply, return to bot, close; customer side panel (bookings, language, consent); canned replies in three languages; agent assist (summary and suggested replies) | Staff replies in the customer's chat or WhatsApp | High |
-| FR-ADM-06 | Manage bookings. | Filters, booking | List and detail (payment, refund timeline, changes); resend; cancel within policy (`bookings.manage`); manual refund override (`bookings.refund_override`); "Mark paid" for counter bookings (cinema-scoped); CSV/XLSX export with formula defusing, audited | Booking views and exports | High |
-| FR-ADM-07 | Manage the catalogue. | Films, cinemas, screens, layouts, shows | Managers edit only films playing at their own cinema; cinema hours and holiday notices; layout JSON validated (size, duplicates, grid); bulk scheduling stops at 600 shows; cancel show triggers refunds | Updated catalogue; site revalidated | High |
+| FR-ADM-06 | Manage bookings. | Filters, booking | List and detail (payment, refund timeline, changes); resend; cancel within policy (`bookings.manage`); manual refund override (`bookings.refund_override`); "Mark paid" for counter bookings (cinema-scoped); "Retry refund" for a failed refund and "Cash handed back" for a counter refund (`bookings.manage`); CSV/XLSX export with formula defusing, audited | Booking views and exports | High |
+| FR-ADM-07 | Manage the catalogue. | Films, cinemas, screens, layouts, shows | Managers edit only films playing at their own cinema; cinema hours and holiday notices; layout JSON validated (size, duplicates, grid); bulk scheduling stops at 600 shows; cancelling a show is one guarded step that refunds every ticket at once and can't be undone (FR-CAN-06) | Updated catalogue; site revalidated | High |
 | FR-ADM-08 | Edit price rules. | Rule fields | Super admin only (`pricing.write`); prices clamp at ₹0 | Price rules | High |
 | FR-ADM-09 | Manage offers and coupons. | Offer fields | Add, edit, delete, rules, limits, active switch, scheduled start and stop dates, drag to reorder, three-language preview | Offers | High |
 | FR-ADM-10 | Edit the cancellation policy with versions. | Tiers, percentages, fees | Super admin (`policy.write`); save history in `policy_versions` | Active policy | High |
 | FR-ADM-11 | Edit bot settings and FAQs. | Greeting, working hours, hand-off, token budget, AI switch, FAQ text in en/hi/gu | Super admin (`bot.write`); kill switch keeps guided mode | Bot behaviour | High |
-| FR-ADM-12 | Show the analytics dashboard. | Date range, cinema | Net takings, tickets, AOV, F&B attach, occupancy (by cinema, screen, weekday and hour), top films, cancellations and refunds; assistant figures (conversations, conversion, containment, hand-off wait, voice share, ratings, AI cost, bookings by source, languages, top questions, failed intents); CSV export. Partial: the visit-to-paid funnel shows seeded data only, because web pages do not yet send funnel events | Dashboard | High |
+| FR-ADM-12 | Show the analytics dashboard. | Date range, cinema | Net takings (gross = tickets plus paid snack and change orders, plus gift card and Max Pass sales in the chain-wide view; refunds = full, partial, change and goodwill refunds, leaving out refunds of payments that never became a booking), tickets, AOV (tickets only), F&B attach and takings (including interval snacks), occupancy (by cinema, screen, weekday and hour), top films, cancellations and refunds; visit-to-paid funnel from live page events; assistant figures (conversations, conversion, containment, hand-off wait, voice share, ratings, AI cost including voice, quality judging and drafts, bookings by source, languages, top questions, failed intents); CSV export | Dashboard | High |
 | FR-ADM-13 | Show live occupancy and agent performance. | Day; agents | Seat heatmap (sold, held, capacity per show); per-agent hand-offs, wait, first reply, rating | Heatmap; agent table | Medium |
 | FR-ADM-14 | Search and replay conversations with PII masked. | Search text | Search masked text; replay with intent, failed flag, tokens and tool calls with timings; opening one is audited | Conversation replay | High |
 | FR-ADM-15 | Configure security and alerts. | Two-step policy, fraud limits, thresholds, on-call contacts | Super admin writes, manager reads; test alert; last 12 alerts; last 30 server errors | Security page | High |
@@ -527,6 +549,7 @@ system. "Partial" means part of the feature is built; the gap is named.
 | FR-ADM-21 | Publish notices and a status incident. | Notice text; incident parts | Role-checked (site-wide notices and chain-wide incidents are not open to single-cinema managers) | Public notice; status override | Low |
 | FR-ADM-22 | Provide an internal staff assistant. | Staff question | Answers only from policies, procedures and FAQs | Answer | Low |
 | FR-ADM-23 | Work on phones and at night. | Device | Admin usable on a phone and installable as a PWA; admin dark mode | Mobile admin | Low |
+| FR-ADM-24 | Configure the website widget. | Allowed sites, language, theme, side | See FR-EMB-05 | Allowed sites list and install line | High |
 
 #### 3.1.15 AI automation, the "brain" (AI)
 
@@ -546,11 +569,16 @@ system. "Partial" means part of the feature is built; the gap is named.
 | ID | Requirement | Inputs | Processing | Outputs | Priority |
 | --- | --- | --- | --- | --- | --- |
 | FR-OPS-01 | Authenticate cron calls. | `Authorization: Bearer` header | Constant-time compare with `CRON_SECRET`; without a secret crons run only outside production | Job result or 401 | High |
-| FR-OPS-02 | Run maintenance every 5 minutes. | Time | Release expired holds (broadcast), expire stale pending bookings, prune rate-limit windows older than a day, `bookingSweep()` refunds | JSON summary | High |
+| FR-OPS-02 | Run maintenance every 5 minutes. | Time | Release expired holds (broadcast), expire stale pending bookings, prune rate-limit windows older than a day, `bookingSweep()` refunds (cancelled shows, split shares) and refund retries (FR-CAN-10) | JSON summary | High |
 | FR-OPS-03 | Run account jobs every 10 minutes. | Time | Ledger settle, show reminders, refund notices, waitlist, recovery, ratings, followed stars, site alerts, win-back, diary, birthdays, Pass expiry, referrals | Outbox messages | High |
-| FR-OPS-04 | Detect anomalies and alert on-call staff. | Counts | Every 5 min: server errors in 5 min (10), failed payments in 15 min (5), refund-dispute hand-offs in an hour (5); 30-min cooldown; WhatsApp `ops_update`, email, or `log` | `ops_alerts` rows; alerts | High |
+| FR-OPS-04 | Detect anomalies and alert on-call staff. | Counts | Every 5 min: server errors in 5 min (10), failed payments in 15 min (5), refund-dispute hand-offs in an hour (5), any refund still failed after the retries, and the site-wide AI token cap (alerted once per budget day); 30-min cooldown; WhatsApp `ops_update`, email, or `log` | `ops_alerts` rows; alerts | High |
 | FR-OPS-05 | Publish a service status page. | Last 60 min data | Booking, Payments and Maxi rated OK, degraded (15%+ failed) or down (40%+), fewer than 5 events shows OK; manual incident overrides | `/[locale]/status` | Low |
-| FR-OPS-06 | Log server errors and check configuration at boot. | Errors, env | `logError()` to console and `error_log` with parameters stripped; production refuses to start without required secrets | Error rows; clear boot failure | High |
+| FR-OPS-06 | Log server errors and check configuration at boot. | Errors, env | `logError()` to console and `error_log` with parameters stripped, from unhandled request errors, routes, admin actions, the bot turn, WhatsApp, each notification channel, voice and brain cron steps; production refuses to start without required secrets, with a short or placeholder `CRON_SECRET`, or with only some of the three Razorpay keys | Error rows; clear boot failure | High |
+| FR-OPS-07 | Answer a health check. | `GET /api/health` | Run `select 1`; never cached; no other details | `200 {ok, db: "up"}` or `503` | High |
+| FR-OPS-08 | Report browser errors and funnel events. | Page views, browser errors | Global error page, locale error page and window error listeners post to `/api/client-error` (10 an hour per session, 300 an hour site-wide) into `error_log`; pages send `visit`, `showtime_view`, `seat_map_view`, `checkout_start` and the chat sends `chat_hello`, `chat_end` to `/api/track`; Vercel Analytics and Speed Insights on Vercel deploys | Error rows; live funnel | Medium |
+| FR-OPS-09 | Keep log tables bounded. | Time | Daily-report cron deletes `error_log` rows after 90 days, `notifications` after 180 and `analytics_events` after 400 | Pruned row counts | Medium |
+| FR-OPS-10 | Offer a demo mode for keyless deploys. | `DEMO_MODE=1` | Off whenever any Razorpay key is set; two-step optional by default; booking and consent codes shown on screen when WhatsApp can't send them; checkout notice "no real payments" in en/hi/gu | Demo deploy anyone can try | Medium |
+| FR-OPS-11 | Run each scheduled job from one place. | Schedules | `vercel.json`: daily report (03:00 UTC) and brain (03:30 UTC); `.github/workflows/cron.yml`: maintenance and monitor every 5 min, account every 10, care every 15, plus a manual run; all with `Bearer CRON_SECRET` | Jobs run once each | High |
 
 #### 3.1.17 Other channels (CHN)
 
@@ -559,8 +587,9 @@ system. "Partial" means part of the feature is built; the gap is named.
 | FR-CHN-01 | Offer a read-only MCP server for AI assistants. Partial: built; ChatGPT app registration needs an OpenAI account. | JSON-RPC calls (60/min per IP, up to 10 per batch) | Films, show times, cinemas and offers only; never books, holds or reads personal data | Data and a booking link | Low |
 | FR-CHN-02 | Answer Instagram direct messages. Partial: webhook built, needs Meta app review. | Signed Instagram webhook | Same engine; replies recorded until approved | Recorded replies | Low |
 | FR-CHN-03 | Answer RCS business messages. Partial: webhook built, needs Google RBM agent launch. | RCS webhook with client token | Same engine; replies recorded | Recorded replies | Low |
-| FR-CHN-04 | Receive show changes from the box-office POS. | Signed POS webhook | Constant-time HMAC with `POS_WEBHOOK_SECRET`; update show; message ticket holders once per change; cancellations refunded by the sweep | Updated show; alerts | High |
+| FR-CHN-04 | Receive show changes from the box-office POS. | Signed POS webhook | Constant-time HMAC with `POS_WEBHOOK_SECRET`; update show time or screen; message ticket holders once per change; a cancellation runs the same one-step cancel and refund as the admin (FR-CAN-06) and can't be undone from the POS; an event for an unknown show is released so it can be retried | Updated show; alerts | High |
 | FR-CHN-05 | Install the site as an app. | Browser | `manifest.webmanifest` and `sw.js` | Home-screen app | Low |
+| FR-CHN-06 | Answer the "Call Maxi" phone line. | Twilio voice webhook (`POST /api/webhooks/voice`), key press | Twilio signature (HMAC-SHA1) checked, rate-limited; menu in English, Hindi and Gujarati: 1 sends a booking link on WhatsApp (SMS as backup) to an Indian mobile, 2 rings the box office (`BOX_OFFICE_PHONE`) or says it is closed | Spoken menu; booking link message | Low |
 
 ### 3.2 External interface requirements
 
@@ -580,9 +609,11 @@ system. "Partial" means part of the feature is built; the gap is named.
 - **Admin panel** (`/admin`): sign-in, two-step, and role-filtered pages (dashboard, inbox,
   conversations, bookings, check-in, complaints, privacy, shows, films, cinemas, pricing, offers,
   campaigns, policy, bot, canned replies, A/B tests, WhatsApp simulator, FAQ learning, quality,
-  insights, languages, notices, brand, staff, security, audit).
+  insights, languages, notices, brand, website widget, staff, security, audit). A booking with a
+  failed or cash refund shows a **Retry refund** or **Cash handed back** panel.
 - **Errors**: every API error uses one JSON shape `{ error: { code, message, details? } }`; pages
-  show translated, plain messages and a retry.
+  show translated, plain messages and a retry; a crash in the root layout shows a last-resort error
+  page (`global-error.tsx`).
 
 #### 3.2.2 Hardware interfaces
 
@@ -603,11 +634,15 @@ No dedicated hardware (printers, turnstiles) is driven by the software.
 | Google Gemini (`@google/genai`) | Out | Chat with function calling, STT, TTS | Maxi AI mode, voice, brain jobs |
 | WhatsApp Cloud API (Graph `v23.0` default) | Out and in | Send messages and templates, mark read, download media; webhook `/api/whatsapp/webhook` | WhatsApp bot, OTPs, tickets, alerts |
 | Resend | Out | Email API | Tickets, OTPs, transcripts, care and alert mail |
+| MSG91 or Twilio SMS | Out | MSG91 `v2/sendsms` with `DLT_TE_ID`, or Twilio Messages API | Backup SMS for message kinds with a DLT-approved template |
+| Twilio Voice | In | Signed webhook `POST /api/webhooks/voice`, TwiML replies | "Call Maxi" phone menu |
+| Vercel Analytics and Speed Insights | Out | Vercel's own scripts, only on Vercel deploys | Page views, Core Web Vitals |
 | TMDB | Out | REST API (script) and `image.tmdb.org` images | Film data snapshot, posters |
 | Web Push services | Out | VAPID-signed push | Browser notifications |
 | Google and Apple Wallet | Out | Pass APIs (when configured) | Wallet tickets |
 | S3-compatible storage | Out | SigV4 REST client | Complaint evidence |
 | POS, NCH, Instagram, RCS | In | Signed webhooks under `/api/webhooks/*` | Show changes, external complaints, extra channels |
+| Uptime monitors | In | `GET /api/health` | Database reachability |
 | AI assistants | In | `POST /api/mcp` (read-only) | Catalogue access |
 
 #### 3.2.4 Communication interfaces
@@ -615,9 +650,11 @@ No dedicated hardware (printers, turnstiles) is driven by the software.
 - HTTPS only in production (HSTS); JSON request and response bodies validated with Zod.
 - Chat replies stream as NDJSON over HTTP; seat maps, chat status and the staff inbox use
   Server-Sent Events (`maxDuration` 300 s, browser reconnects).
-- Cross-frame messaging for the embed uses `postMessage` with origin checks.
-- Webhooks are authenticated by HMAC signatures over the raw body; crons by a bearer secret.
-- Email via Resend; WhatsApp via Meta Graph API; no SMS provider is connected.
+- Cross-frame messaging for the embed uses `postMessage` with a named target origin and origin and
+  source checks on both sides.
+- Webhooks are authenticated by HMAC signatures over the raw body (the phone line by Twilio's
+  signature); crons by a bearer secret.
+- Email via Resend; WhatsApp via Meta Graph API; SMS via MSG91 or Twilio when configured.
 
 ### 3.3 Non-functional requirements
 
@@ -639,15 +676,17 @@ No dedicated hardware (printers, turnstiles) is driven by the software.
 | --- | --- | --- |
 | NFR-SEC-01 | Unsafe API calls shall be same-origin. | `proxy.ts` Origin check on POST/PUT/PATCH/DELETE to `/api/*` (webhooks, auth, cron and MCP exempt and self-authenticated) |
 | NFR-SEC-02 | Abuse-prone endpoints shall resist bots without a third-party CAPTCHA. | Proof-of-work after free allowances (holds 40, OTP sends 4, complaints 3 per 10 min per IP); single-use solutions |
-| NFR-SEC-03 | Rate limits shall hold across serverless instances. | Fixed windows in `rate_limits` keyed by session, phone, code or IP (`x-real-ip` only) |
+| NFR-SEC-03 | Rate limits shall hold across serverless instances. | Fixed windows in `rate_limits` keyed by session, phone, code or IP (`x-real-ip` only); public seat map 240/min and live stream 60/min per IP |
 | NFR-SEC-04 | Prices and money state shall be decided only on the server. | Server re-quote, frozen breakdown, HMAC checks, idempotent `FOR UPDATE` fulfilment |
 | NFR-SEC-05 | Tickets and links shall be tamper-proof. | HMAC tokens with expiry, constant-time compare |
 | NFR-SEC-06 | Staff access shall need password plus TOTP and match a role. | FR-ADM-01 to FR-ADM-03; staff sessions checked against the database on every request |
-| NFR-SEC-07 | Responses shall carry security headers. | Strict CSP (scripts from self and Razorpay), `frame-ancestors 'none'` except `/embed`, `X-Frame-Options: DENY`, `nosniff`, Referrer-Policy, Permissions-Policy, COOP, HSTS |
+| NFR-SEC-07 | Responses shall carry security headers. | Strict CSP (scripts from self and Razorpay), `frame-ancestors 'none'` except `/embed`, which allows only Max Cinema and the sites saved in Website widget; `X-Frame-Options: DENY`, `nosniff`, Referrer-Policy, Permissions-Policy, COOP, HSTS |
 | NFR-SEC-08 | Uploads shall be safe. | Magic-byte sniffing, metadata stripped, size caps (voice 2.5 MB, photos 5 MB × 3), private serving |
-| NFR-SEC-09 | The AI shall follow OWASP LLM controls. Partial: OWASP mapping done; an on-call alert when the AI token cap is hit is still to do. | FR-CHAT-04 to FR-CHAT-09, FR-CHAT-17; attack suite in CI |
+| NFR-SEC-09 | The AI shall follow OWASP LLM controls. | FR-CHAT-04 to FR-CHAT-09, FR-CHAT-17 (including the on-call alert when the AI token cap is hit); attack suite in CI |
 | NFR-SEC-10 | Card and UPI data shall never touch the app. | Razorpay Checkout, links and QR; the bot refuses card/OTP-shaped data; "We will never ask" banner |
 | NFR-SEC-11 | Exports shall not enable formula injection. | Cells starting with `=`, `+`, `-`, `@`, tab or CR prefixed with `'` |
+| NFR-SEC-12 | Sign-in codes shall resist guessing. | One budget of 30 code guesses a day per mobile or email, shared by the booking code and every Better Auth code path, on top of the per-15-minute limits; staff password sign-in is not counted |
+| NFR-SEC-13 | Staff actions and sign-ins shall be traceable. | `audit_log` with before and after and the caller's IP; staff sign-ins and failed sign-ins recorded |
 
 #### 3.3.3 Privacy and DPDP consent (PRIV)
 
@@ -671,15 +710,18 @@ No dedicated hardware (printers, turnstiles) is driven by the software.
 | NFR-REL-04 | The assistant shall keep working when the AI fails. | Guided mode fallback; FAQ answers; budgets |
 | NFR-REL-05 | Missing optional services shall degrade, not break. | Test gateway, guided bot, `sink` outbox, snapshot catalogue |
 | NFR-REL-06 | Holds shall expire even without crons. | Expired holds cleared on every seat-map read |
+| NFR-REL-07 | Two writers shall never move a record through the same step twice. | `move()` conditional updates for every money, show, complaint, conversation and hand-off status; refunds and approvals claimed before paying (FR-PAY-15) |
+| NFR-REL-08 | Money owed to a customer shall not be forgotten. | Refund retries (3 tries), "Refunds are stuck" alert, admin Retry refund and Cash handed back; second payments refunded automatically |
+| NFR-REL-09 | A webhook that fails half-way shall be processed again. | Razorpay and POS handlers release the claimed event so the provider's retry runs |
 
 #### 3.3.5 Availability (AVL)
 
 | ID | Requirement | How it is met / status |
 | --- | --- | --- |
 | NFR-AVL-01 | The service shall run on managed, auto-scaling hosting. | Vercel functions and CDN; Neon Postgres |
-| NFR-AVL-02 | Staff shall be alerted within 5 minutes of a spike in errors, payment failures or refund disputes. | Monitor cron every 5 min (also from GitHub Actions) |
+| NFR-AVL-02 | Staff shall be alerted within 5 minutes of a spike in errors, payment failures or refund disputes, and of stuck refunds or the AI cap. | Monitor cron every 5 min from GitHub Actions |
 | NFR-AVL-03 | Customers shall see service health. | Public status page (FR-OPS-05) |
-| NFR-AVL-04 | Uptime checks, a health route, cron heartbeats and 180-day log retention are not built. | To be added with external monitors and a log drain |
+| NFR-AVL-04 | The service shall offer a health check and bounded logs. Partial: `/api/health` (database probe) and daily pruning of log tables (FR-OPS-07, FR-OPS-09) are built; external uptime monitors, cron heartbeats and a log drain for long-term function logs are not set up. | Health route and retention in the app; monitors and log drain to be added outside it |
 
 #### 3.3.6 Accessibility (ACC)
 
@@ -717,7 +759,7 @@ No dedicated hardware (printers, turnstiles) is driven by the software.
 | --- | --- | --- |
 | NFR-MNT-01 | Business rules shall live in one place. | Booking engine in `lib/booking`; bot tools call it |
 | NFR-MNT-02 | Business settings shall change without a deploy. | `settings` table: taxes, invoice, holds, deals, policy, bot, languages, security, account |
-| NFR-MNT-03 | Schema changes shall be versioned. | Drizzle migrations `0000` to `0009` |
+| NFR-MNT-03 | Schema changes shall be versioned. | Drizzle migrations `0000` to `0012` |
 | NFR-MNT-04 | Changes shall pass automated checks. | CI: migrate, seed, typecheck, lint, Vitest (booking, bot, WhatsApp, care, account, admin, security, realtime) and Playwright e2e; smoke script for deploys |
 | NFR-MNT-05 | The LLM shall be swappable. | Small `LLM` interface in `lib/ai/gemini.ts`; fake injected in tests |
 | NFR-MNT-06 | Code shall be typed and formatted. | Strict TypeScript, ESLint, Prettier |
@@ -736,6 +778,7 @@ flowchart LR
   MM(["My Max member"])
   KU(["Kiosk user"])
   WU(["WhatsApp user"])
+  PC(["Phone caller"])
   subgraph SYS["Max Cinema system"]
     UC01("Browse films, cinemas and showtimes")
     UC02("Select and hold seats")
@@ -751,6 +794,7 @@ flowchart LR
     UC12("Use points, wallet, gift cards and Max Pass")
     UC13("Join waitlist, follow stars, refer a friend")
     UC14("Pay by WhatsApp payment link")
+    UC15("Get a booking link from the phone line")
   end
   RZ(("Razorpay"))
   GM(("Gemini"))
@@ -779,6 +823,8 @@ flowchart LR
   UC08 --- GM
   UC14 --- WAPI
   UC03 --- WAPI
+  PC --- UC15
+  UC15 --- WAPI
 ```
 
 #### 4.1.2 Staff use cases
@@ -805,6 +851,8 @@ flowchart LR
     S13("Manage staff, security and audit log")
     S14("Run privacy desk")
     S15("Use WhatsApp simulator")
+    S16("Retry a failed refund or record a cash refund")
+    S17("Allow sites for the website widget")
   end
   RZ(("Razorpay"))
   WAPI(("WhatsApp Cloud API"))
@@ -828,8 +876,11 @@ flowchart LR
   SA --- S12
   SA --- S13
   SA --- S14
+  BO --- S16
+  SA --- S17
   S07 -.->|"include"| S06
   S07 --- RZ
+  S16 --- RZ
   S03 --- WAPI
 ```
 
@@ -850,6 +901,7 @@ flowchart LR
   WAC["WhatsApp Cloud API"]
   RS["Resend"]
   TM["TMDB"]
+  SMS["MSG91 or Twilio"]
   CRN["Cron scheduler"]
   P0(("0 Max Cinema System"))
   CUS -->|"seat picks, contact, chat text, complaints, consent"| P0
@@ -866,6 +918,8 @@ flowchart LR
   GEM -->|"text, tool calls, transcripts, speech"| P0
   P0 -->|"ticket, OTP, care and alert emails"| RS
   TM -->|"film data snapshot, poster images"| P0
+  P0 -->|"backup SMS"| SMS
+  SMS -->|"signed phone-line webhook"| P0
   CRN -->|"authorised job calls"| P0
 ```
 
@@ -948,6 +1002,7 @@ flowchart TB
   CRN -->|"job call"| P10
   P10 -->|"expire holds"| D2
   P10 -->|"expire, sweep refunds"| D3
+  P10 -->|"refund retries"| RZ
   P10 -->|"escalations"| D5
   P10 -->|"messages"| D9
   D9 -->|"emails"| RS
@@ -1006,6 +1061,7 @@ flowchart TB
   P31 -->|"payment created"| D3b
   P31 -->|"order id, key id"| CUS
   CUS -->|"order id, payment id, signature"| P32
+  P32 -->|"is it captured?"| RZ
   RZ -->|"signed captured event"| P33
   P33 -->|"event id"| D9
   P32 -->|"order id"| P34
@@ -1013,7 +1069,7 @@ flowchart TB
   P34 <-->|"lock, captured"| D3b
   P34 <-->|"paid, booking seats"| D3a
   P34 -->|"delete holds"| D2
-  P34 -->|"seat lost refund"| RZ
+  P34 -->|"seat lost, cancelled show or second payment refund"| RZ
   P34 -->|"paid booking"| P35
   P35 -->|"ticket messages"| D9
   P35 -->|"signed QR ticket"| CUS
@@ -1040,6 +1096,7 @@ erDiagram
   bookings ||--o| refunds : "refunded by"
   payments ||--o{ refunds : funds
   bookings ||--o{ booking_orders : "extra orders"
+  bookings ||--o{ booking_changes : "partial cancels, changes, goodwill"
   offers ||--o{ offer_redemptions : "redeemed in"
   bookings ||--o{ offer_redemptions : uses
   user ||--o| staff : "is staff"
@@ -1169,6 +1226,14 @@ erDiagram
     int amount_paise
     text status
   }
+  booking_changes {
+    uuid id PK
+    uuid booking_id FK
+    text kind "partial_cancel, change, goodwill"
+    int refund_paise
+    text refund_status
+    smallint refund_attempts
+  }
   user {
     text id PK
     text email UK
@@ -1233,8 +1298,9 @@ erDiagram
 ```
 
 Stand-alone tables used with these: `consent_records` (keyed by subject hash, append-only),
-`rights_requests`, `settings`, `audit_log`, `webhook_events`, `notifications`, `rate_limits`.
-The full list of 71 tables is in ARCHITECTURE.md section 6.
+`rights_requests`, `settings`, `audit_log`, `webhook_events`, `notifications`, `rate_limits`, and
+`stray_captures` (second payments on an already paid order, keyed by the gateway payment id).
+The full list of 72 tables is in ARCHITECTURE.md section 6.
 
 ### 4.4 Class diagram (main domain objects)
 
@@ -1319,6 +1385,17 @@ classDiagram
     +cancelBooking(input) Refund
     +cancelSeats(input) BookingChange
     +changeBooking(input) BookingChange
+    +goodwillRefund(bookingId, amount) BookingChange
+    +cancelShowAndRefund(showId) Result
+    +retryRefunds() int
+    +refundStrayCapture(capture) void
+  }
+  class States {
+    <<utility>>
+    +BOOKING Machine
+    +PAYMENT Machine
+    +REFUND Machine
+    +move(table, machine, where, to) Row[]
   }
   class Gateway {
     +gatewayName() string
@@ -1405,6 +1482,7 @@ classDiagram
   BookingEngine ..> SeatHold : manages
   BookingEngine ..> Booking : manages
   BookingEngine --> Gateway : uses
+  BookingEngine --> States : moves status with
   Conversation "1" *-- "many" Message : contains
   Conversation "1" --> "many" Handoff : raises
   BotEngine --> LLM : uses
@@ -1526,12 +1604,16 @@ flowchart TD
   N -->|"No"| P["Call gateway refund"]
   P --> Q{"Gateway accepted?"}
   Q -->|"No"| R["Refund marked failed"]
+  R --> R1["Sweep retries, up to 3 tries"]
+  R1 --> R2{"Accepted now?"}
+  R2 -->|"Yes"| S
+  R2 -->|"No"| R3["Stuck-refund alert, staff press Retry refund"]
   Q -->|"Yes"| S["Refund processing"]
-  S --> T["Webhook refund processed"]
+  S --> T["Webhook refund processed, or cash handed back at the counter"]
   T --> U["Booking refunded"]
   O --> U
   U --> V["Send refund notice"]
-  R --> V
+  R3 --> V
   V --> Z
 ```
 
@@ -1554,10 +1636,10 @@ flowchart TD
   K --> L["Staff propose resolution"]
   L --> M{"Manager approves?"}
   M -->|"No"| L
-  M -->|"Yes"| N["Run refund or coupon, mark resolved"]
+  M -->|"Yes"| N["Goodwill refund (booking kept) or coupon, mark resolved"]
   N --> O{"Customer says resolved?"}
   O -->|"Yes"| P["Close complaint"]
-  O -->|"No"| Q["Reopen and raise level"]
+  O -->|"No"| Q["Reopen, clear the resolution, raise level"]
   Q --> K
   P --> Z(("End"))
 ```
@@ -1596,16 +1678,22 @@ sequenceDiagram
   RZ-->>C: order_id, payment_id, signature
   C->>VF: signature
   VF->>VF: HMAC check of order_id and payment_id
-  VF->>BK: fulfilPayment(orderId)
-  BK->>DB: lock payment and booking FOR UPDATE
-  alt seats still free
-    BK->>DB: insert booking_seats, booking paid
-    BK->>NT: ticket email and WhatsApp
-    VF-->>C: fulfilled with accessToken
-  else seats lost
-    BK->>DB: booking failed
-    BK->>GW: refund 100 percent
-    VF-->>C: failed, refund started
+  VF->>GW: paymentCaptured(paymentId)
+  GW->>RZ: fetch payment
+  alt only authorised
+    VF-->>C: processing, the webhook will issue the ticket
+  else captured
+    VF->>BK: fulfilPayment(orderId)
+    BK->>DB: lock payment and booking FOR UPDATE, show FOR SHARE
+    alt seats still free and show open
+      BK->>DB: insert booking_seats, booking paid
+      BK->>NT: ticket email and WhatsApp
+      VF-->>C: fulfilled with accessToken
+    else seats lost or show cancelled
+      BK->>DB: booking failed
+      BK->>GW: refund 100 percent
+      VF-->>C: failed, refund started
+    end
   end
   RZ->>WH: payment.captured
   WH->>WH: HMAC over raw body
@@ -1617,6 +1705,7 @@ sequenceDiagram
     BK-->>WH: already fulfilled, no-op
     WH-->>RZ: ok
   end
+  Note over WH,DB: if handling throws, the event row is deleted so Razorpay's retry runs
 ```
 
 #### 4.6.2 WhatsApp message
@@ -1689,7 +1778,9 @@ sequenceDiagram
     BUS-->>CU: status waiting for an agent
     Note over HO,ST: Agents who speak the language first, everyone after 120 seconds
     ST->>API: accept
-    API->>HO: acceptHandoff, conversation human
+    API->>HO: acceptHandoff, guarded waiting to active
+    Note over API,HO: a second agent accepting the same chat gets 409
+    HO->>DB: conversation human
     HO->>BUS: staff joined notice
     BUS-->>CU: named agent with staff badge
     opt WhatsApp chat
@@ -1703,7 +1794,7 @@ sequenceDiagram
     API->>BUS: notify conv
     BUS-->>CU: staff message
     ST->>API: return to bot or close
-    API->>DB: handoff returned or closed
+    API->>DB: handoff returned or closed, pending pay or cancel prompt cleared
   else out of hours
     HO->>DB: handoffs callback with phone
     HO-->>CU: we will call back, box office number
@@ -1714,20 +1805,22 @@ sequenceDiagram
 
 #### 4.7.1 Booking
 
+The moves below are the `BOOKING` map in `src/lib/states.ts`; no other move is possible (FR-PAY-15).
+
 ```mermaid
 stateDiagram-v2
   [*] --> pending : checkout creates booking
   pending --> paid : payment fulfilled and seats free
   pending --> expired : grace time passed, newer checkout, or show cancelled
-  pending --> failed : payment captured but seats taken
-  expired --> paid : late payment and seats still free
-  expired --> failed : late payment and seats taken
+  pending --> failed : payment captured but seats taken or show cancelled
+  expired --> paid : late payment, seats still free, credits not yet returned
+  expired --> failed : late payment, seats taken or credits already returned
   failed --> refunded : automatic full refund processed
-  paid --> paid : partial cancel or change of show or seats
+  paid --> paid : partial cancel, change of show or seats, or goodwill refund
   paid --> checked_in : QR scanned at the door
   paid --> cancelled : customer, staff or show cancellation
-  checked_in --> cancelled : staff override, complaint refund, or show cancelled
-  cancelled --> refunded : gateway refund processed or wallet refund
+  checked_in --> cancelled : staff override or show cancelled
+  cancelled --> refunded : gateway refund processed, cash handed back, or wallet refund
   expired --> [*]
   checked_in --> [*]
   refunded --> [*]
@@ -1765,6 +1858,23 @@ stateDiagram-v2
   booked --> [*] : show ends
 ```
 
+#### 4.7.4 Refund
+
+The `REFUND` map in `src/lib/states.ts`. Change, goodwill and stray-capture refunds follow the same
+pattern (`CHANGE_REFUND`, `STRAY`).
+
+```mermaid
+stateDiagram-v2
+  [*] --> requested : cancellation records the refund
+  requested --> processing : sendRefund claims it
+  requested --> failed : gateway error
+  processing --> processed : gateway done, webhook, or cash handed back
+  processing --> failed : gateway error or refund.failed webhook
+  failed --> processing : sweep retry (3 tries) or staff Retry refund
+  processed --> [*]
+  note right of failed : still failed after the retries raises an on-call alert
+```
+
 ### 4.8 Deployment diagram
 
 ```mermaid
@@ -1779,16 +1889,16 @@ flowchart TB
   subgraph Vercel["Vercel"]
     CDN["CDN: static assets, maxi.js, cached pages"]
     FN["Node.js functions: proxy, pages, route handlers, server actions"]
-    VCR["Vercel Cron: 6 jobs"]
+    VCR["Vercel Cron: 2 daily jobs"]
   end
   subgraph Neon["Neon Postgres"]
     POOL["Pooled endpoint: DATABASE_URL"]
     DIRECT["Direct endpoint: DATABASE_URL_UNPOOLED"]
-    PG[("Postgres database, 71 tables")]
+    PG[("Postgres database, 72 tables")]
   end
   subgraph GitHub["GitHub"]
     CI["Actions CI: migrate, seed, typecheck, lint, tests"]
-    GCR["Actions cron: monitor every 5 min"]
+    GCR["Actions cron: maintenance, monitor, account, care"]
   end
   RZ["Razorpay"]
   GEM["Google Gemini"]
@@ -1796,6 +1906,8 @@ flowchart TB
   RS["Resend"]
   TMDB["TMDB image CDN"]
   S3["S3-compatible storage"]
+  TW["MSG91 or Twilio"]
+  UP["Uptime monitor"]
   BR -->|"HTTPS"| CDN
   KI -->|"HTTPS"| CDN
   TP -->|"iframe /embed/chat"| CDN
@@ -1815,6 +1927,9 @@ flowchart TB
   FN --> WAC
   FN --> RS
   FN --> S3
+  FN -->|"backup SMS"| TW
+  TW -->|"signed phone-line webhook"| FN
+  UP -->|"GET /api/health"| FN
   BR -->|"poster images"| TMDB
   CI -->|"deploy on push"| Vercel
 ```
@@ -1837,12 +1952,12 @@ Paths are relative to `src/`. `app/api/...` entries are route handlers; `app/[lo
 | FR-CAT-05 | `lib/catalog/geo.ts`, `components/site/*` | `/cinemas`, `/family` |
 | FR-CAT-06 | `lib/booking/offers.ts`, `components/site/data.ts` | `/offers` |
 | FR-CAT-07 | `faqs` table, `components/site/data.ts` | `/help`, `GET /api/chat/faqs` |
-| FR-CAT-08 | `components/site/actions.ts` (`subscribeAlert`), `lib/account/site-alerts.ts` | `/calendar`, film pages |
+| FR-CAT-08 | `components/site/actions.ts` (`subscribeAlert`), `lib/account/site-alerts.ts`, `scripts/tmdb.ts` (`CLASSICS`) | `/calendar`, film pages |
 | FR-CAT-09 | `lib/ai/recommend.ts`, `lib/bot/choose.ts` | chat tools `help_me_choose`, `plan_my_evening` |
 | FR-CAT-10 | `lib/booking/events.ts`, `lib/catalog/site-rules.ts` | `/festivals`, `/events`, `/book/events`, `/family` |
 | FR-CAT-11 | `components/site/actions.ts` (`postReview`) | film pages |
 | FR-BOOK-01 | `lib/booking/holds.ts` (`getSeatMap`), `lib/realtime/bus.ts`, `components/seat-map` | `GET /api/shows/[showId]/seats`, `/api/shows/[showId]/live`, `/book/[showId]` |
-| FR-BOOK-02 | `lib/booking/holds.ts` (`holdSeats`) | `POST /api/holds` |
+| FR-BOOK-02 | `lib/booking/holds.ts` (`holdSeats`, `getOpenShow`) | `POST /api/holds` |
 | FR-BOOK-03 | `lib/booking/holds.ts` | `DELETE /api/holds`, `/api/cron/maintenance` |
 | FR-BOOK-04 | `components/seat-map/*`, `lib/booking/seat-rules.ts` | `/book/[showId]` |
 | FR-BOOK-05 | `lib/account/seat-prefs.ts` | `/api/me/repeat`, `/api/me/profile` |
@@ -1855,7 +1970,7 @@ Paths are relative to `src/`. `app/api/...` entries are route handlers; `app/[lo
 | FR-BOOK-12 | `lib/booking/orders.ts` | `/api/bookings/[bookingId]/split`, `/api/payments/shares/[shareId]` |
 | FR-BOOK-13 | `lib/booking/checkout.ts`, `orders.ts` | `POST /api/checkout`, `/api/bookings/[bookingId]/snacks` |
 | FR-BOOK-14 | `lib/booking/upgrades.ts` | `/api/checkout/upgrades` |
-| FR-BOOK-15 | `lib/account/jobs.ts` | `/api/me/waitlist` |
+| FR-BOOK-15 | `lib/account/bookings.ts`, `lib/account/jobs.ts` | `/api/me/waitlist` |
 | FR-BOOK-16 | `lib/booking/enquiries.ts` | `/api/booking-enquiries`, `/private-screenings`, `/book/private` |
 | FR-PAY-01 | `lib/booking/pricing.ts` (`priceSeat`) | all quote paths |
 | FR-PAY-02 | `lib/booking/holds.ts` (`dealFor`, `currentDeal`) | `/book/deals` |
@@ -1863,13 +1978,15 @@ Paths are relative to `src/`. `app/api/...` entries are route handlers; `app/[lo
 | FR-PAY-04 | `lib/booking/checkout.ts` (`buildBreakdown`), `lib/money.ts` | checkout summary |
 | FR-PAY-05 | `lib/account/credits.ts`, `lib/account/ledger.ts` | `POST /api/checkout` |
 | FR-PAY-06 | `lib/booking/gateway.ts` (`gatewayName`, `testGatewayEnabled`) | all payment routes |
-| FR-PAY-07 | `lib/booking/gateway.ts`, `fulfil.ts` | `POST /api/payments/verify` |
+| FR-PAY-07 | `lib/booking/gateway.ts` (`paymentCaptured`), `fulfil.ts`, `access.ts` (`canPayOrder`) | `POST /api/payments/verify` |
 | FR-PAY-08 | `lib/booking/fulfil.ts`, `refunds.ts` | `POST /api/webhooks/razorpay` |
 | FR-PAY-09 | `lib/booking/fulfil.ts` (`fulfilPayment`) | verify, webhook, link-callback, counter settle |
 | FR-PAY-10 | `lib/booking/gateway.ts` (`upiIntent`) | `POST /api/payments/upi` |
 | FR-PAY-11 | `components/booking/*` | `/book/[showId]/checkout`, `/bookings/[bookingId]` |
 | FR-PAY-12 | `lib/booking/invoice.ts` | `/api/bookings/[bookingId]/invoice` |
 | FR-PAY-13 | `lib/booking/gateway.ts` | `/pay/test/[reference]`, `/api/payments/test/complete` |
+| FR-PAY-14 | `lib/booking/refunds.ts` (`refundStrayCapture`), `fulfil.ts`, `orders.ts`, `lib/account/orders.ts`, `stray_captures` table | verify, webhook, `/api/me/pay` |
+| FR-PAY-15 | `lib/states.ts` (`move`), `drizzle/0012_hard_hellion.sql` | every status change |
 | FR-TKT-01 | `lib/booking/tickets.ts` | all ticket links |
 | FR-TKT-02 | `lib/booking/access.ts` (`canAccessBooking`) | `/api/bookings/[bookingId]/*`, `/api/tickets/*` |
 | FR-TKT-03 | `components/booking/ticket-extras.tsx`, `lib/booking/tickets.ts` | `/bookings/[bookingId]`, `/api/tickets/[bookingId]/pdf`, `/ics` |
@@ -1880,20 +1997,21 @@ Paths are relative to `src/`. `app/api/...` entries are route handlers; `app/[lo
 | FR-TKT-08 | `lib/care/trackers.ts` (`ticketVerdict`) | `/ticket-check`, `/api/track/ticket` |
 | FR-TKT-09 | `lib/notify/account.ts` | `/api/me/bookings/[bookingId]/send` |
 | FR-CAN-01 | `lib/booking/cancellation.ts` (`quoteCancellation`) | `/api/bookings/[bookingId]/cancel/quote` |
-| FR-CAN-02 | `lib/booking/refunds.ts` (`cancelBooking`) | `POST /api/bookings/[bookingId]/cancel` |
+| FR-CAN-02 | `lib/booking/refunds.ts` (`cancelBooking`, `sendRefund`) | `POST /api/bookings/[bookingId]/cancel` |
 | FR-CAN-03 | `lib/booking/changes.ts` (`cancelSeats`) | `POST /api/bookings/[bookingId]/cancel` |
 | FR-CAN-04 | `lib/booking/changes.ts` (`changeBooking`) | `/api/bookings/[bookingId]/change` |
 | FR-CAN-05 | `lib/account/ledger.ts`, `lib/booking/refunds.ts` | `/api/me/bookings/[bookingId]/wallet-refund` |
-| FR-CAN-06 | `lib/booking/orders.ts` (`bookingSweep`) | admin `shows` actions, `/api/webhooks/pos`, `/api/cron/maintenance` |
-| FR-CAN-07 | `lib/booking/refunds.ts`, `gateway.ts` | `/api/webhooks/razorpay` |
+| FR-CAN-06 | `lib/booking/orders.ts` (`cancelShowAndRefund`, `bookingSweep`) | admin `shows` actions, `/api/webhooks/pos`, `/api/cron/maintenance` |
+| FR-CAN-07 | `lib/booking/refunds.ts` (`gatewayRefund`, `applyRefundWebhook`), `gateway.ts` | `/api/webhooks/razorpay` |
 | FR-CAN-08 | `lib/care/trackers.ts` | `/api/track/refund`, `/track` |
 | FR-CAN-09 | `lib/ai/refund-policy.ts`, `lib/bot/flow.ts` | `/api/chat`, WhatsApp |
+| FR-CAN-10 | `lib/booking/refunds.ts` (`retryRefunds`, `markCashRefunded`), `lib/admin/ops.ts`, admin `bookings` actions (`settleRefund`) | `/api/cron/maintenance`, `/admin/bookings/[id]` |
 | FR-CHAT-01 | `components/chat/*` | all pages |
 | FR-CHAT-02 | `lib/bot/engine.ts` | `POST /api/chat` |
 | FR-CHAT-03 | `lib/bot/engine.ts`, `flow.ts`, `lib/ai/intent.ts` | `POST /api/chat` |
 | FR-CHAT-04 | `lib/bot/llm.ts`, `tools.ts`, `lib/ai/gemini.ts`, `lib/ai/guard.ts` | `POST /api/chat` |
-| FR-CHAT-05 | `lib/bot/flow.ts`, `parse.ts` | `POST /api/chat` |
-| FR-CHAT-06 | `lib/bot/flow.ts` | `POST /api/chat` |
+| FR-CHAT-05 | `lib/bot/flow.ts`, `parse.ts`, `lexicon.ts` | `POST /api/chat` |
+| FR-CHAT-06 | `lib/bot/flow.ts`, `engine.ts` | `POST /api/chat` |
 | FR-CHAT-07 | `lib/ai/guard.ts`, `grounding.ts` | `POST /api/chat` |
 | FR-CHAT-08 | `lib/ai/pii.ts` | every model call |
 | FR-CHAT-09 | `lib/bot/tools.ts` | `POST /api/chat` |
@@ -1904,7 +2022,7 @@ Paths are relative to `src/`. `app/api/...` entries are route handlers; `app/[lo
 | FR-CHAT-14 | `chat_feedback` table | `/api/chat/[conversationId]/feedback`, `/admin/reports` |
 | FR-CHAT-15 | `lib/notify/transcript.ts` | `/api/chat/[conversationId]/transcript` |
 | FR-CHAT-16 | `lib/bot/engine.ts`, `lib/account/resume.ts` | `GET /api/chat/[conversationId]`, `/reset`, `/api/me/resume` |
-| FR-CHAT-17 | `lib/ai/budget.ts`, `lib/settings.ts` | `GET /api/chat/config` |
+| FR-CHAT-17 | `lib/ai/budget.ts` (`recordAiUsage`), `lib/settings.ts`, `lib/admin/ops.ts` | `GET /api/chat/config`, `/api/cron/monitor` |
 | FR-CHAT-18 | `watch_polls`, `shared_plans` tables | `/api/chat/polls`, `/api/chat/plans`, `/poll/[id]`, `/plan/[id]` |
 | FR-CHAT-19 | `components/chat/prefs.ts` | chat widget |
 | FR-WA-01 | `lib/whatsapp/inbound.ts` | `GET/POST /api/whatsapp/webhook` |
@@ -1921,9 +2039,10 @@ Paths are relative to `src/`. `app/api/...` entries are route handlers; `app/[lo
 | FR-KIOSK-02 | `components/site/kiosk.tsx`, `components/site/actions.ts` (`endKioskSession`) | `/[locale]/kiosk` |
 | FR-EMB-01 | `public/maxi.js` | `/maxi.js`, `/embed/chat` |
 | FR-EMB-02 | `public/maxi.js`, `app/embed` | `/embed/chat` |
-| FR-EMB-03 | `proxy.ts`, `next.config.ts` | `/embed/*` |
+| FR-EMB-03 | `proxy.ts`, `lib/embed.ts`, `lib/csp.ts`, `next.config.ts` | `/embed/*` |
 | FR-EMB-04 | `components/chat/*`, `public/maxi.js` | `/embed/chat` |
-| FR-ACC-01 | `lib/account/session.ts`, `lib/booking/otp.ts`, `lib/auth.ts` | `/me`, `/api/booking-otp/*`, `/api/me/session`, `/api/auth/[...all]` |
+| FR-EMB-05 | `lib/embed.ts`, `components/admin/embed-settings.tsx`, `public/embed-test.html` | `/admin/embed`, `/embed-test.html` |
+| FR-ACC-01 | `lib/account/session.ts`, `lib/booking/otp.ts`, `lib/auth.ts` (`capCodeGuessesPerDay`), `lib/demo.ts` | `/me`, `/api/booking-otp/*`, `/api/me/session`, `/api/auth/[...all]` |
 | FR-ACC-02 | `lib/account/overview.ts` | `/me` |
 | FR-ACC-03 | `lib/account/profile.ts` | `/api/me/profile` |
 | FR-ACC-04 | `lib/account/ledger.ts`, `jobs.ts` | `/club`, `/api/me/balances` |
@@ -1934,7 +2053,7 @@ Paths are relative to `src/`. `app/api/...` entries are route handlers; `app/[lo
 | FR-ACC-09 | `lib/account/diary.ts`, `jobs.ts` | `/me/diary`, `/api/me/stars` |
 | FR-ACC-10 | `lib/notify/push.ts` | `/api/me/push`, `public/sw.js` |
 | FR-NOTIF-01 | `lib/notify/send.ts` | all senders |
-| FR-NOTIF-02 | `lib/notify/index.ts`, `email.ts`, `account.ts` | after fulfilment |
+| FR-NOTIF-02 | `lib/notify/index.ts`, `email.ts`, `account.ts`, `sms.ts` | after fulfilment |
 | FR-NOTIF-03 | `lib/notify/account.ts`, `lib/account/jobs.ts` | `/api/cron/account` |
 | FR-NOTIF-04 | `lib/notify/account.ts` | `/api/cron/account` |
 | FR-NOTIF-05 | `lib/notify/account.ts` | `/api/webhooks/pos` |
@@ -1947,7 +2066,7 @@ Paths are relative to `src/`. `app/api/...` entries are route handlers; `app/[lo
 | FR-CARE-04 | `lib/care/rules.ts` (`routeFor`, `slaFor`) | `POST /api/complaints` |
 | FR-CARE-05 | `lib/care/complaints.ts` (`runEscalation`) | `/api/cron/care` |
 | FR-CARE-06 | `lib/care/complaints.ts`, `translate.ts` | `/admin/complaints/[id]` |
-| FR-CARE-07 | `lib/care/complaints.ts` (`proposeResolution`, `approveResolution`) | `/admin/complaints/[id]` |
+| FR-CARE-07 | `lib/care/complaints.ts` (`proposeResolution`, `approveResolution`), `lib/booking/refunds.ts` (`goodwillRefund`) | `/admin/complaints/[id]` |
 | FR-CARE-08 | `lib/care/complaints.ts` (`giveFeedback`), `trackers.ts` | `/track`, `/api/track/complaint`, `/api/complaints/[ref]/feedback` |
 | FR-CARE-09 | `lib/care/complaints.ts` (`staffCanSee`) | `/safety`, `POST /api/complaints` |
 | FR-CARE-10 | `lib/care/settings.ts` | `/help`, `/complaints`, chat |
@@ -1966,10 +2085,10 @@ Paths are relative to `src/`. `app/api/...` entries are route handlers; `app/[lo
 | FR-ADM-01 | `lib/auth.ts` | `/admin/sign-in`, `/api/auth/[...all]` |
 | FR-ADM-02 | `lib/admin/totp.ts`, `lib/staff.ts` | `/admin/two-step` |
 | FR-ADM-03 | `lib/staff.ts` (`PERMISSIONS`), `lib/admin/guard.ts`, `nav.ts` | every admin page and `/api/admin/*` |
-| FR-ADM-04 | `lib/staff.ts` (`audit`) | `/admin/audit` |
+| FR-ADM-04 | `lib/staff.ts` (`audit`), `lib/auth.ts` (sign-in hook) | `/admin/audit` |
 | FR-ADM-05 | `lib/bot/handoff.ts`, `lib/admin/live.ts`, `canned.ts`, `customer.ts`, `lib/ai/assist.ts` | `/admin/inbox`, `/api/admin/inbox/*`, `/admin/canned`, `/admin/assist` |
-| FR-ADM-06 | `lib/admin/csv.ts`, `xlsx.ts`, `lib/booking/refunds.ts` | `/admin/bookings`, `/api/admin/bookings/export` |
-| FR-ADM-07 | `app/admin/(panel)/shows/actions.ts`, `lib/admin/schedule.ts` | `/admin/films`, `/admin/cinemas`, `/admin/shows` |
+| FR-ADM-06 | `lib/admin/csv.ts`, `xlsx.ts`, `lib/booking/refunds.ts`, `components/admin/booking-actions.tsx` | `/admin/bookings`, `/admin/bookings/[id]`, `/api/admin/bookings/export` |
+| FR-ADM-07 | `app/admin/(panel)/shows/actions.ts`, `lib/admin/schedule.ts`, `lib/booking/orders.ts` | `/admin/films`, `/admin/cinemas`, `/admin/shows` |
 | FR-ADM-08 | `lib/booking/pricing.ts` | `/admin/pricing` |
 | FR-ADM-09 | `lib/booking/offers.ts` | `/admin/offers` |
 | FR-ADM-10 | `lib/booking/cancellation.ts`, `policy_versions` | `/admin/policy` |
@@ -1986,6 +2105,7 @@ Paths are relative to `src/`. `app/api/...` entries are route handlers; `app/[lo
 | FR-ADM-21 | `lib/admin/site-settings.ts` | `/admin/notices`, `/admin/in-cinema/status` |
 | FR-ADM-22 | `lib/ai/assist.ts` | `/admin/staff-assistant` |
 | FR-ADM-23 | `app/admin` manifest and icons | `/admin` |
+| FR-ADM-24 | `lib/embed.ts`, `app/admin/(panel)/embed` | `/admin/embed` |
 | FR-AI-01 | `lib/ai/quality.ts` | `/api/cron/brain`, `/admin/quality` |
 | FR-AI-02 | `lib/ai/drafts.ts` | `/api/cron/brain`, `/admin/faq-learning` |
 | FR-AI-03 | `lib/ai/drafts.ts` | `/api/cron/brain`, `/admin/insights` |
@@ -1995,20 +2115,28 @@ Paths are relative to `src/`. `app/api/...` entries are route handlers; `app/[lo
 | FR-AI-07 | `lib/ai/intent.ts`, `mood.ts` | `POST /api/chat` |
 | FR-AI-08 | `tests/bot` | CI (`.github/workflows/ci.yml`) |
 | FR-OPS-01 | cron route handlers | `/api/cron/*` |
-| FR-OPS-02 | `lib/booking/holds.ts`, `orders.ts`, `lib/http.ts` | `/api/cron/maintenance` |
+| FR-OPS-02 | `lib/booking/holds.ts`, `orders.ts`, `refunds.ts`, `lib/http.ts` | `/api/cron/maintenance` |
 | FR-OPS-03 | `lib/account/jobs.ts` | `/api/cron/account` |
-| FR-OPS-04 | `lib/admin/ops.ts` (`detectAnomalies`) | `/api/cron/monitor`, `.github/workflows/cron.yml` |
+| FR-OPS-04 | `lib/admin/ops.ts` (`detectAnomalies`, `currentCounts`) | `/api/cron/monitor`, `.github/workflows/cron.yml` |
 | FR-OPS-05 | `components/site/extras.ts` (`serviceStatus`) | `/[locale]/status` |
 | FR-OPS-06 | `lib/http.ts` (`logError`), `instrumentation.ts` | all routes |
+| FR-OPS-07 | health route handler | `GET /api/health` |
+| FR-OPS-08 | `components/site/telemetry.tsx`, `app/global-error.tsx` | `/api/client-error`, `/api/track` |
+| FR-OPS-09 | `lib/admin/ops.ts` (`pruneOldRows`) | `/api/cron/daily-report` |
+| FR-OPS-10 | `lib/demo.ts`, `lib/settings.ts`, `lib/booking/otp.ts` | checkout, `/api/booking-otp/send` |
+| FR-OPS-11 | `vercel.json`, `.github/workflows/cron.yml` | `/api/cron/*` |
 | FR-CHN-01 | MCP route handler | `POST /api/mcp` |
 | FR-CHN-02 | Instagram route handler, `lib/bot/engine.ts` | `/api/webhooks/instagram` |
 | FR-CHN-03 | RCS route handler, `lib/bot/engine.ts` | `/api/webhooks/rcs` |
 | FR-CHN-04 | POS route handler, `lib/notify/account.ts` | `/api/webhooks/pos` |
 | FR-CHN-05 | `public/manifest.webmanifest`, `public/sw.js` | site |
+| FR-CHN-06 | `lib/voice-call.ts`, `lib/notify/send.ts` | `POST /api/webhooks/voice` |
 | NFR-SEC-01 to 03 | `proxy.ts`, `lib/pow.ts`, `lib/http.ts`, `components/human-check.tsx` | all `/api/*` |
-| NFR-SEC-07 | `next.config.ts` | all responses |
+| NFR-SEC-07 | `next.config.ts`, `lib/csp.ts`, `proxy.ts` | all responses |
+| NFR-SEC-12 to 13 | `lib/auth.ts`, `lib/staff.ts` | `/api/auth/*`, `/api/booking-otp/verify`, admin actions |
 | NFR-PRIV-02 to 03 | `lib/fieldcrypt.ts`, `lib/care/consent.ts`, migration `0009` | |
 | NFR-REL-01 to 03 | `db/schema.ts` indexes, `lib/booking/fulfil.ts`, `lib/account/ledger.ts` | |
+| NFR-REL-07 to 09 | `lib/states.ts`, `lib/booking/refunds.ts`, `lib/admin/ops.ts`, webhook route handlers | `/api/webhooks/razorpay`, `/api/webhooks/pos` |
 | NFR-MNT-04 | `tests/`, `e2e/`, `.github/workflows/ci.yml`, `scripts/smoke.ts` | |
 
 ### 5.2 Glossary
@@ -2019,13 +2147,17 @@ Paths are relative to `src/`. `app/api/...` entries are route handlers; `app/[lo
 | Advisory lock | Postgres lock per balance used so two checkouts cannot spend one gift card twice |
 | Blind index | Keyed HMAC of a phone or email, used to look up encrypted values without decrypting |
 | Booking code | Short public booking reference such as `IV7K3QPA` |
-| Booking sweep | Maintenance step that refunds cancelled shows and settles split shares |
+| Booking sweep | Maintenance step that refunds cancelled shows, settles split shares and retries failed refunds |
 | Canary | Hidden marker in the system prompt; a reply that repeats it is replaced |
 | Containment | Share of chats finished without a human hand-off |
 | Convenience fee | Per-ticket fee added on top of GST-inclusive prices |
+| Demo mode | `DEMO_MODE=1`: codes on screen, two-step optional and a "no real payments" notice; off whenever a Razorpay key is set |
+| DLT template | Message template registered with Indian telecoms; SMS that doesn't match one is dropped |
 | Escalation level | 0 cinema manager, 1 regional head, 2 grievance officer |
+| Goodwill refund | Complaint refund that keeps the booking and its seats (`booking_changes` kind `goodwill`) |
 | Grace time | Minutes a held seat stays locked while the customer pays (default 8) |
 | Grounding | Check that every time and amount in a reply comes from tool data or the user |
+| Guarded move | Status change done as a conditional update from the allowed previous states (`move()` in `lib/states.ts`) |
 | Guided mode | Rule-based chat used without AI |
 | HumanCheck | Browser helper that solves the proof-of-work puzzle and retries the request |
 | Kill switch | Admin switch that turns the AI off and keeps guided mode |
@@ -2036,6 +2168,7 @@ Paths are relative to `src/`. `app/api/...` entries are route handlers; `app/[lo
 | Proof-of-work | Small computing puzzle the browser solves after a free allowance |
 | Quiet show | Show likely to be under 20% full, eligible for a discount when enabled |
 | Sink | Placeholder delivery result when a channel has no provider configured |
+| Stray capture | A second payment on an order that was already paid or voided; refunded automatically |
 | Test gateway | Built-in demo payment provider used when Razorpay keys are blank |
 | View token | Signed read-only ticket link for sharing |
 | 24-hour window | WhatsApp rule: free-form replies only within 24 h of the customer's last message |
