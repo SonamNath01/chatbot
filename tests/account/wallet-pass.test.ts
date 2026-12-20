@@ -112,7 +112,7 @@ describe("Apple Wallet", () => {
       expect(appleWalletReady()).toBe(true);
 
       const icon = Buffer.from("png-bytes");
-      const files = applePassFiles(view, { "icon.png": icon });
+      const files: Record<string, Buffer> = applePassFiles(view, { "icon.png": icon });
       const manifest = JSON.parse(files["manifest.json"].toString());
       expect(manifest["icon.png"]).toBe(createHash("sha1").update(icon).digest("hex"));
       expect(manifest["pass.json"]).toBe(
