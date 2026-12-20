@@ -43,6 +43,14 @@ async function Invoice({ params, searchParams }: Props) {
   const [t, settings] = await Promise.all([getBookingMessages(locale), getBookingSettings()]);
   const d = invoiceDoc(view, settings);
   const x = t.extra;
+  const describe = (s: string) =>
+    s.startsWith("Admission, ")
+      ? `${x.invoiceAdmission}, ${t.map.categories[s.slice(11) as keyof typeof t.map.categories] ?? s.slice(11)}`
+      : s === "Food and beverages"
+        ? x.invoiceFood
+        : s === "Convenience fee"
+          ? t.checkout.convenience
+          : s;
   const back = `/${locale}/bookings/${bookingId}${token ? `?t=${encodeURIComponent(token)}` : ""}`;
   return (
     <div className="bk-page">
@@ -128,7 +136,7 @@ async function Invoice({ params, searchParams }: Props) {
               <tbody>
                 {d.lines.map((l, i) => (
                   <tr key={i}>
-                    <td>{l.description}</td>
+                    <td>{describe(l.description)}</td>
                     <td>{l.sac}</td>
                     <td>{l.qty}</td>
                     <td>{inr(l.taxablePaise)}</td>

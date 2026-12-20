@@ -447,6 +447,8 @@ const booking: BookingMessages = {
     sent: "આભાર. તમારો રેફરન્સ {ref} છે. અમારી ઇવેન્ટ ટીમ એક કામકાજી દિવસમાં કૉલ કરશે.",
     bulkNote: "10થી વધુ લોકોની બલ્ક ટિકિટ પર તમારી કંપનીના નામે GST ઇન્વૉઇસ મળે છે.",
     invoiceTitle: "ટૅક્સ ઇન્વૉઇસ",
+    invoiceAdmission: "પ્રવેશ",
+    invoiceFood: "ખાણી-પીણી",
     invoiceNo: "ઇન્વૉઇસ નં.",
     invoiceDate: "તારીખ",
     seller: "સપ્લાયર",

@@ -449,6 +449,8 @@ const booking: BookingMessages = {
     sent: "धन्यवाद। आपका रेफ़रेंस {ref} है। हमारी इवेंट टीम एक कामकाजी दिन में कॉल करेगी।",
     bulkNote: "10 से ज़्यादा लोगों के बल्क टिकट पर आपकी कंपनी के नाम से GST इनवॉइस मिलता है।",
     invoiceTitle: "टैक्स इनवॉइस",
+    invoiceAdmission: "प्रवेश",
+    invoiceFood: "खाना और पेय",
     invoiceNo: "इनवॉइस नं.",
     invoiceDate: "तारीख़",
     seller: "सप्लायर",
