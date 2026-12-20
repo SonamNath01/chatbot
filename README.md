@@ -38,6 +38,8 @@ Add keys one at a time to light up Razorpay, Gemini, WhatsApp and email.
 | Analyst (read-only)        | `analyst@interval.test`     |
 
 Password: `interval-demo-2026` (override with `SEED_STAFF_PASSWORD` before seeding). Admin is at `/admin`.
+The default password is for local use only: always set your own `SEED_STAFF_PASSWORD` before seeding a
+deployed database.
 
 ## Environment variables
 
