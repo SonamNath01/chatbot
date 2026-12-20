@@ -76,6 +76,7 @@ export function DoorMode({
         </svg>
       </button>
       {b.express && <p className="bk-door-express">{t.ticket.express}</p>}
+      {/* eslint-disable-next-line @next/next/no-img-element -- inline QR data URL */}
       <img src={qr} alt={b.code} className="bk-door-qr" />
       <p className="bk-door-code">{b.code}</p>
       <p className="bk-door-meta">

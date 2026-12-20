@@ -15,6 +15,8 @@ const eslintConfig = defineConfig([
     ".claude/**",
     "playwright-report/**",
     "test-results/**",
+    // Static design concept prototypes, not part of the app.
+    "design/**",
   ]),
 ]);
 
