@@ -63,6 +63,15 @@ export function CardView({ card }: { card: ChatCard }) {
               <details>
                 <summary>{f.q}</summary>
                 <p>{f.a}</p>
+                {f.isl ? (
+                  <video
+                    className="c-faq-isl"
+                    src={f.isl}
+                    controls
+                    preload="none"
+                    aria-label={`Indian Sign Language: ${f.q}`}
+                  />
+                ) : null}
               </details>
             </li>
           ))}

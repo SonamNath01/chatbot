@@ -28,6 +28,7 @@ import { findBookingByCodeAndContact, getBookingView } from "@/lib/booking/looku
 import { quoteBookingCancellation } from "@/lib/booking/refunds";
 import { suggestBestSeats } from "@/lib/booking/seat-rules";
 import { resendTicket } from "@/lib/notify";
+import { getSetting } from "@/lib/settings";
 import { fmtIST, istDateKey } from "@/lib/time";
 import type { CardFilm, ChatCard } from "@/lib/types";
 import { bookingCard, showBundle, ticketCard, whenLabel } from "./cards";
@@ -890,6 +891,7 @@ export const TOOLS = {
           found: true,
           question: best.f.question[loc] ?? best.f.question.en,
           answer: best.f.answer[loc] ?? best.f.answer.en,
+          signLanguageVideo: (await getSetting<Record<string, string>>("faq_isl", {}))[best.f.id],
         },
       };
     },

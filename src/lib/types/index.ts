@@ -269,7 +269,7 @@ export type ChatCard =
   | { kind: "offers"; offers: { code: string; title: string; description: string; kind: string }[] }
   | { kind: "handoff"; status: "waiting" | "joined" | "returned" | "callback"; staffName?: string }
   | { kind: "confirm"; action: "pay" | "cancel"; bookingId: string; prompt: string }
-  | { kind: "faq"; items: { q: string; a: string }[] };
+  | { kind: "faq"; items: { q: string; a: string; isl?: string }[] };
 
 export interface CardFilm {
   id: string;
