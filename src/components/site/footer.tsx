@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { Locale } from "@/lib/i18n";
 import type { SiteMessages } from "@/messages/site";
+import { ConsentPopup } from "@/components/care/consent-popup";
+import { getCareMessages } from "@/messages/care";
 import { cinemas } from "./data";
 import { MotionToggle } from "./motion-toggle";
 import { TmdbCredit } from "./tmdb-credit";
@@ -9,7 +11,7 @@ import { Wordmark } from "./wordmark";
 const link = "hover:text-fg transition-colors";
 
 export async function Footer({ locale, t }: { locale: Locale; t: SiteMessages }) {
-  const list = await cinemas();
+  const [list, care] = await Promise.all([cinemas(), getCareMessages(locale)]);
   const cols = [
     {
       title: t.footer.explore,
@@ -32,6 +34,12 @@ export async function Footer({ locale, t }: { locale: Locale; t: SiteMessages })
         { href: "/bookings/lookup", label: t.footer.lookup },
         { href: "/bookings", label: t.nav.bookings },
         { href: "/help", label: t.nav.help },
+        { href: "/complaints", label: care.footer.complaints },
+        { href: "/track", label: care.footer.track },
+        { href: "/ticket-check", label: care.footer.ticketCheck },
+        { href: "/privacy", label: care.footer.privacy },
+        { href: "/my-data", label: care.footer.myData },
+        { href: "/safety", label: care.footer.safety },
       ],
     },
   ];
@@ -72,6 +80,7 @@ export async function Footer({ locale, t }: { locale: Locale; t: SiteMessages })
           <TmdbCredit />
         </div>
         <MotionToggle t={t.footer} />
+        <ConsentPopup t={care.consent} purposes={care.purposes} locale={locale} />
       </div>
     </footer>
   );

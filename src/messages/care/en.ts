@@ -232,6 +232,7 @@ const care = {
     withdraw: "Withdraw",
     history: "Your consent history",
     historyEmpty: "No choices recorded yet.",
+    requestsEmpty: "No requests yet.",
     given: "Allowed",
     withdrawn: "Withdrawn",
     requests: "Your requests",
@@ -251,6 +252,7 @@ const care = {
   },
   consent: {
     title: "Your privacy, your choice",
+    needed: "Needed",
     body: "We need your details to book tickets. Everything else is up to you, and you can change it any time in Privacy and consent.",
     age: "Are you 18 or older?",
     adult: "Yes, 18 or older",
