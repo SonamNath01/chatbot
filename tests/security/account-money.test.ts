@@ -66,3 +66,24 @@ describe("gift card and Pass orders", () => {
     expect(await completeOrder(o.orderId, "pay_retry")).toMatchObject({ already: true });
   });
 });
+
+describe("gift card redemption", () => {
+  it("can't spend the same balance in two checkouts at once", async () => {
+    const { addEntry } = await import("@/lib/account/ledger");
+    const code = "MAXG-AAAA-BBBB-CCCC";
+    await addEntry({ kind: "gift_card", ref: code, delta: 20000, reason: "issue", key: "gc-test" });
+    const book = async (label: string, session: string) => {
+      const seatIds = [fx.seats.find((s) => s.label === label)!.id];
+      await holdSeats({ showId: fx.show.id, seatIds, sessionId: session });
+      return createBooking({
+        showId: fx.show.id,
+        sessionId: session,
+        contact: { email: `${session}@example.com` },
+        redeem: { giftCard: code },
+      });
+    };
+    const results = await Promise.allSettled([book("D1", "g1"), book("D2", "g2")]);
+    expect(results.filter((r) => r.status === "fulfilled").length).toBe(1);
+    expect(await balance("gift_card", code)).toBeGreaterThanOrEqual(0);
+  });
+});
