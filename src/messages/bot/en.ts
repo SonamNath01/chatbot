@@ -70,6 +70,18 @@ const bot = {
   heldAskContact: "Held {seats} for {minutes} minutes. Your phone number for the ticket?",
   orderReady: "Here's your order. Total {total}. Shall I take you to payment?",
   seatsLeft: "{category}: {count} left",
+  refundReview:
+    "This one needs a quick check by the box office before the refund. I've passed it on and they'll reply here.",
+  upsetSorry:
+    "I'm sorry this has been frustrating. I can bring in someone from the box office right away.",
+  groundingFallback: "Here's exactly what's available right now.",
+  chooseAsk: "Tell me a mood, a genre or a language and I'll pick films for you.",
+  chooseHere: "These fit what you asked for:",
+  planHere: "Here's a plan: {film} at {time}, {cinema}. Seats {seats}, about {total} with a combo.",
+  planNone: "I couldn't find a show that fits. Try another day or time?",
+  personalAsk: "Shall I use your past bookings to suggest offers you'd like? You can say no.",
+  personalHere: "Picked for you from your past visits:",
+  personalNone: "Nothing personal yet, but these are running for everyone:",
   cats: {
     classic: "Classic",
     prime: "Prime",
@@ -107,7 +119,144 @@ const bot = {
     applyOffer: "Apply an offer",
     noThanks: "No, thanks",
     more: "More films",
+    helpChoose: "Help me choose",
+    planEvening: "Plan my evening",
+    yesSuggest: "Yes, suggest offers",
   },
 };
 export default bot;
 export type BotMessages = typeof bot;
+
+/** Intents the router knows. Test questions below follow this order, one intent per template. */
+export const TEST_INTENTS = [
+  "book",
+  "showtimes",
+  "showtimes",
+  "showtimes",
+  "book",
+  "cancel",
+  "lookup",
+  "lookup",
+  "offers",
+  "cinemas",
+  "cinemas",
+  "faq",
+  "faq",
+  "faq",
+  "human",
+  "complaint",
+  "complaint",
+  "choose",
+  "plan",
+  "greeting",
+] as const;
+
+export const pack = {
+  glossary: {
+    ticket: "ticket",
+    show: "show",
+    showtime: "showtime",
+    seat: "seat",
+    screen: "screen",
+    film: "film",
+    cinema: "cinema",
+    booking: "booking",
+    bookingId: "booking ID",
+    cancel: "cancel",
+    refund: "refund",
+    offer: "offer",
+    coupon: "coupon code",
+    snacks: "snacks",
+    combo: "combo",
+    interval: "interval (intermission)",
+    recliner: "recliner",
+    today: "today",
+    tomorrow: "tomorrow",
+    evening: "evening",
+    night: "night",
+    price: "price",
+    payment: "payment",
+    boxOffice: "box office",
+    subtitles: "subtitles",
+  },
+  /** 20 templates; the checklist fills {film}, {city}, {n} and {code} five ways to make 100 questions. */
+  testQuestions: [
+    "Book {n} tickets for {film} tomorrow",
+    "What time is {film} showing today in {city}?",
+    "Which films are playing tonight?",
+    "Show me the cheapest show of {film}",
+    "Are recliner seats available for {film}?",
+    "I want to cancel my booking",
+    "Where is my ticket? Booking ID {code}",
+    "Please resend my ticket",
+    "Any offers or discounts today?",
+    "Which cinemas do you have in {city}?",
+    "What is the address of the cinema?",
+    "Is there parking at the cinema?",
+    "Can I bring outside food?",
+    "What is the refund policy?",
+    "I want to talk to a person",
+    "My payment failed but the money was deducted",
+    "This is terrible service, I am very angry",
+    "Help me choose a film for a family evening",
+    "Plan my evening: {film}, {n} people, after 7 pm",
+    "Hello",
+  ],
+  /** Words that point to an intent, matched as whole words (substrings for scripts without spaces). */
+  intentKeywords: {
+    book: ["book", "booking", "tickets", "ticket", "seats", "seat", "reserve"],
+    showtimes: [
+      "showtime",
+      "showtimes",
+      "show",
+      "shows",
+      "playing",
+      "showing",
+      "timings",
+      "time",
+      "tonight",
+      "films",
+      "movies",
+      "cheapest",
+    ],
+    cancel: ["cancel", "cancellation", "cancel my booking", "cancel booking", "cancel ticket"],
+    lookup: ["my booking", "my ticket", "resend", "booking id", "where is my"],
+    offers: ["offer", "offers", "discount", "discounts", "coupon", "promo", "deal"],
+    cinemas: ["cinema", "cinemas", "theatre", "address", "location", "directions"],
+    faq: [
+      "parking",
+      "food",
+      "outside food",
+      "refund policy",
+      "policy",
+      "wheelchair",
+      "age",
+      "rules",
+    ],
+    human: ["person", "human", "agent", "staff", "someone", "call me"],
+    complaint: [
+      "complaint",
+      "terrible",
+      "worst",
+      "angry",
+      "deducted",
+      "failed",
+      "pathetic",
+      "fraud",
+      "cheated",
+    ],
+    choose: ["help me choose", "recommend", "suggest", "what should i watch", "choose"],
+    plan: ["plan my evening", "plan", "evening out"],
+    greeting: ["hello", "hi", "hey", "good evening", "good morning"],
+  },
+};
+
+export type Glossary = Record<keyof typeof pack.glossary, string>;
+export interface LanguagePack {
+  glossary: Glossary;
+  /** Exactly 20, in the same order and meaning as the English list. Keep the {placeholders}. */
+  testQuestions: string[];
+  intentKeywords: Partial<Record<keyof typeof pack.intentKeywords, string[]>>;
+  /** Romanised packs only: 30–60 common words people type in English letters, most distinctive first. */
+  romanWords?: string[];
+}

@@ -1,13 +1,13 @@
 import "server-only";
 import type { Showtime } from "@/lib/catalog";
 import { INTL_LOCALE, type Locale } from "@/lib/i18n";
-import { formatINR } from "@/lib/money";
-import { addDaysKey, istTime12 } from "@/lib/time";
+import { inr, time12 } from "@/lib/catalog/format";
+import { addDaysKey } from "@/lib/time";
 import type { SiteMessages } from "@/messages/site";
 import type { MatrixDay, MatrixShow } from "./film/showtimes";
 
 export function toShow(s: Showtime, t: SiteMessages): MatrixShow {
-  const [time, meridiem] = istTime12(s.startsAt).split(" ");
+  const [time, meridiem] = time12(s.startsAt).split(" ");
   return {
     id: s.id,
     time,
@@ -18,7 +18,7 @@ export function toShow(s: Showtime, t: SiteMessages): MatrixShow {
     occupancy: s.occupancy,
     soldOut: s.soldOut,
     fastFilling: s.fastFilling,
-    price: formatINR(s.minPricePaise, { whole: true }),
+    price: inr(s.minPricePaise),
     seatsLeft: Math.max(0, s.capacity - s.taken),
   };
 }

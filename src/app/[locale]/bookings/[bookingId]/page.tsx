@@ -42,11 +42,11 @@ export default async function BookingPage({
 }: PageProps<"/[locale]/bookings/[bookingId]">) {
   const [{ locale, bookingId }, sp] = await Promise.all([params, searchParams]);
   if (!isLocale(locale) || !/^[0-9a-f-]{36}$/i.test(bookingId)) notFound();
-  const [t, tiers, { menu, opts }, { langs }] = await Promise.all([
+  const [t, site, tiers, { menu, opts }] = await Promise.all([
     getBookingMessages(locale),
+    getSiteMessages(locale),
     policyTiers(),
     snackMenu(locale),
-    getSiteMessages(locale),
   ]);
   const token = typeof sp.t === "string" ? sp.t : null;
   return (
@@ -59,7 +59,8 @@ export default async function BookingPage({
       tiers={tiers}
       menu={menu}
       opts={opts}
-      langs={langs}
+      langs={site.langs}
+      visit={{ ...site.more.visit, locate: site.more.cinemas.useLocation }}
     />
   );
 }

@@ -307,7 +307,7 @@ export function AboutMaxi({ t, locale }: { t: ChatMessages; locale: Locale }) {
           <li key={l}>{l}</li>
         ))}
       </ul>
-      <a className="c-link" href={`/${locale}/help`}>
+      <a className="c-link" href={`/${locale}/how-maxi-works`}>
         {t.mx.aiMore}
       </a>
     </div>

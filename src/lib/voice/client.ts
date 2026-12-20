@@ -2,7 +2,7 @@
 
 import type { Language } from "@/lib/types";
 import { VoiceServiceUnavailable } from "./player";
-import { BCP47 } from "./text";
+import { bcp47For, hintFor } from "./text";
 
 export { VoiceServiceUnavailable };
 
@@ -51,7 +51,7 @@ export interface Recording {
 const MAX_MS = 60_000;
 
 /** Starts the mic. Records audio for server STT and, where supported, runs Web Speech as a live backup. */
-export async function startRecording(lang: Language, onAutoStop: () => void): Promise<Recording> {
+export async function startRecording(lang: string, onAutoStop: () => void): Promise<Recording> {
   const stream = await navigator.mediaDevices.getUserMedia({
     audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 },
   });
@@ -95,7 +95,7 @@ export async function startRecording(lang: Language, onAutoStop: () => void): Pr
   if (SR) {
     try {
       recognition = new SR();
-      recognition.lang = BCP47[lang];
+      recognition.lang = bcp47For(lang);
       recognition.continuous = true;
       recognition.interimResults = true;
       recognition.onresult = (e) => {
@@ -150,11 +150,11 @@ export async function startRecording(lang: Language, onAutoStop: () => void): Pr
 
 export async function transcribe(
   blob: Blob,
-  hint: Language,
+  hint: string,
 ): Promise<{ text: string; language: Language }> {
   const form = new FormData();
   form.set("audio", blob, "voice.webm");
-  form.set("hint", hint);
+  form.set("hint", hintFor(hint));
   const res = await fetch("/api/voice/transcribe", { method: "POST", body: form });
   if (res.status === 503) {
     serverSttDown = true;
