@@ -7,7 +7,7 @@ export const GUARDED: { prefix: string; group: string; free: number }[] = [
   { prefix: "/api/holds", group: "holds", free: 40 },
   { prefix: "/api/auth/phone-number/send-otp", group: "otp", free: 4 },
   { prefix: "/api/auth/email-otp/send-verification-otp", group: "otp", free: 4 },
-  { prefix: "/api/bookings/otp", group: "otp", free: 4 },
+  { prefix: "/api/booking-otp/send", group: "otp", free: 4 },
   { prefix: "/api/complaints", group: "complaints", free: 3 },
   { prefix: "/api/care", group: "complaints", free: 3 },
 ];
