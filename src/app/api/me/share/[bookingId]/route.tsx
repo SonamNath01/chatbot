@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import sharp from "sharp";
 import { currentPhone } from "@/lib/account/session";
 import { canAccessBooking } from "@/lib/booking/access";
 import { getBookingView } from "@/lib/booking/lookup";
@@ -48,7 +49,7 @@ function fonts(locale: Locale) {
   return cache.get(locale)!;
 }
 
-/** A 1080×1920 story card for a booking: film art, title, when and where. No seat or code details. */
+/** A 1080×1920 JPEG story card for a booking: film art, title, when and where. No seat or code details. */
 export const GET = route(async (req: Request, ctx: RouteContext<"/api/me/share/[bookingId]">) => {
   await rateLimit("share-card", 30, 600);
   const { bookingId } = await ctx.params;
@@ -67,7 +68,7 @@ export const GET = route(async (req: Request, ctx: RouteContext<"/api/me/share/[
   const seen = new Date(v.show.startsAt).getTime() < Date.now();
   const family = faces.map((f) => f.name).join(", ") || "sans-serif";
 
-  return new ImageResponse(
+  const png = new ImageResponse(
     <div
       style={{
         width: "100%",
@@ -158,7 +159,12 @@ export const GET = route(async (req: Request, ctx: RouteContext<"/api/me/share/[
         weight: f.weight,
         style: "normal" as const,
       })),
-      headers: { "cache-control": "private, max-age=3600" },
     },
   );
+  const jpeg = await sharp(Buffer.from(await png.arrayBuffer()))
+    .jpeg({ quality: 82, mozjpeg: true })
+    .toBuffer();
+  return new Response(new Uint8Array(jpeg), {
+    headers: { "content-type": "image/jpeg", "cache-control": "private, max-age=3600" },
+  });
 });
