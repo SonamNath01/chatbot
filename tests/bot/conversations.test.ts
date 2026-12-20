@@ -208,6 +208,13 @@ describe("guided booking (no model)", () => {
     const c = chat();
     expect((await c.say("any offers today?")).cards[0]).toMatchObject({ kind: "offers" });
     expect((await c.say("where are your cinemas?")).cards[0]).toMatchObject({ kind: "cinemas" });
+    expect((await c.say("which cinemas are in Ahmedabad?")).cards[0]).toMatchObject({
+      kind: "cinemas",
+      cinemas: [expect.objectContaining({ slug: "test-cinema" })],
+    });
+    expect((await chat().say("book tickets at a cinema in Ahmedabad")).cards[0]).toMatchObject({
+      kind: "films",
+    });
     expect((await c.say("is there parking?")).text).toBe("Yes, free parking for 3 hours.");
   });
 
