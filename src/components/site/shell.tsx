@@ -6,11 +6,12 @@ import { getCommonMessages } from "@/messages/common";
 import { getSiteMessages } from "@/messages/site";
 import { HideOnBooking } from "./chrome";
 import { cities } from "./data";
+import { Shortcuts } from "./display";
 import { Footer } from "./footer";
 import { Header } from "./header";
 import "./site.css";
 
-const BOOT = `try{if(localStorage.getItem('ivl:motion')==='reduced')document.documentElement.dataset.motion='reduced'}catch(e){}`;
+const BOOT = `try{var d=document.documentElement.dataset,l=localStorage;if(l.getItem('ivl:motion')==='reduced')d.motion='reduced';if(l.getItem('ivl:contrast'))d.contrast='high';if(l.getItem('ivl:read'))d.read='easy';if(/^\\/[a-z]{2}\\/kiosk/.test(location.pathname))d.kiosk='1'}catch(e){}`;
 
 /** Site chrome: skip link, floating top bar, footer and toasts. */
 export async function SiteShell({
@@ -54,6 +55,7 @@ export async function SiteShell({
           <Toaster />
         </HideOnBooking>
       </Suspense>
+      <Shortcuts locale={locale} t={t.more.keys} />
     </>
   );
 }
