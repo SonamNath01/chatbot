@@ -3,6 +3,7 @@ import { cacheLife } from "next/cache";
 import { Checkout, type FnbItem, type OfferChip } from "@/components/booking/checkout";
 import { otpDeliverable } from "@/lib/booking/otp";
 import { getBookingSettings } from "@/lib/booking/settings";
+import { demoMode } from "@/lib/demo";
 import { listActiveOffers, listFnb } from "@/lib/catalog";
 import type { Locale } from "@/lib/i18n";
 import { getBookingMessages } from "@/messages/booking";
@@ -35,6 +36,7 @@ async function payOptions() {
   const s = await getBookingSettings();
   return {
     otp: s.otpRequired && otpDeliverable(),
+    demo: demoMode(),
     preShowMinutes: s.preShowMinutes,
     counter: { enabled: s.payAtCounter.enabled, holdMinutes: s.payAtCounter.holdMinutes },
     split: { enabled: s.split.enabled, maxShares: s.split.maxShares },

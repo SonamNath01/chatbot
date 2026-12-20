@@ -4,6 +4,7 @@ import { and, desc, eq, gt, inArray, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { normalisePhone } from "@/lib/booking/checkout";
 import { hmac, safeEqual } from "@/lib/booking/tickets";
+import { demoMode } from "@/lib/demo";
 import { sendOtpOnWhatsApp } from "@/lib/whatsapp/otp";
 import { decryptField, encryptField, encryptMaybe } from "@/lib/fieldcrypt";
 import { mobileSubject } from "./pii";
@@ -108,6 +109,7 @@ export async function sendParentOtp(sessionId: string, rawPhone: string) {
   });
   const sent = await sendOtpOnWhatsApp(phone, code).catch(() => false);
   if (sent) return { id, phone: maskPhone(phone) };
+  if (demoMode()) return { id, phone: maskPhone(phone), devCode: code };
   if (process.env.NODE_ENV === "production") throw new Error("OTP delivery is not configured");
   console.info(`[dev otp] parent ${maskPhone(phone)} → ${code}`);
   return { id, phone: maskPhone(phone), devCode: code };

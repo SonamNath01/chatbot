@@ -156,6 +156,9 @@ const booking = {
     pay: "Pay {amount}",
     secureRazorpay: "Secure payment by Razorpay",
     secureTest: "Test mode. No money moves.",
+    demoTitle: "Demo site, no real payments",
+    demoBody:
+      "Pay on the test screen. No card, UPI or bank is charged, and tickets are for trying things out.",
     expiredTitle: "Your seats went back to the hall",
     expiredBody: "Holds last 8 minutes so nobody waits forever. Picking again takes a moment.",
     repick: "Pick seats again",
