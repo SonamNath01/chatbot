@@ -3,6 +3,7 @@ import { and, desc, eq, inArray, or } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { pickShow, prefsFromText, rankFilms } from "@/lib/ai/recommend";
 import { getSeatMap } from "@/lib/booking/holds";
+import { isPhoneVerified } from "@/lib/booking/otp";
 import { suggestBestSeats } from "@/lib/booking/seat-rules";
 import {
   getShowtimes,
@@ -176,10 +177,16 @@ export async function planEvening(a: PlanArgs, tc: ToolContext): Promise<ToolRes
   };
 }
 
-/** Offers that fit a customer's past bookings. Needs the customer's yes first; uses only this chat's own contact. */
+/** Offers that fit a customer's past bookings. Needs the customer's yes first; uses only this chat's own verified contact. */
 export async function personalOffers(tc: ToolContext): Promise<ToolResult> {
   if (!tc.ctx.personalOffersConsent) return { data: { needs_consent: true } };
-  const phone = tc.ctx.contact?.phone ?? (tc.channel === "whatsapp" ? tc.conv.externalId : null);
+  const typed = tc.ctx.contact?.phone;
+  const phone =
+    typed && (await isPhoneVerified(typed, tc.sessionId))
+      ? typed
+      : tc.channel === "whatsapp"
+        ? tc.conv.externalId
+        : null;
   const ids = tc.ctx.verifiedBookingIds ?? [];
   const where = [
     ...(phone ? [eq(schema.bookings.contactPhone, phone)] : []),
