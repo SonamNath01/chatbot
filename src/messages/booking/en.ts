@@ -182,6 +182,7 @@ const booking = {
     codeDev: "Test mode: your code is {code}.",
     verified: "Verified",
     otpNeeded: "Verify your mobile number to continue.",
+    phoneNeeded: "Add your mobile number for this. We'll send a code to confirm it.",
     otpWrong: "That code didn't match.",
     otpExpired: "That code has expired. Send a new one.",
     remember: "Remember my details on this device",
