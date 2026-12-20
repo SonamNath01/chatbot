@@ -216,7 +216,7 @@ test("shared plan: held seats are visible and friends can join", async ({ page, 
   await fp.getByRole("textbox", { name: en.friends.name }).fill("Meera");
   await fp.getByRole("button", { name: en.friends.imIn }).click();
   await expect(fp.getByText(en.friends.joined)).toBeVisible(WAIT);
-  await expect(fp.getByText("Meera")).toBeVisible();
+  await expect(fp.getByText("Meera", { exact: true })).toBeVisible();
   await friend.close();
   await page.request.delete("/api/holds", { data: { showId }, headers: origin(page) });
 });
