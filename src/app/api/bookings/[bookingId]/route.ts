@@ -1,14 +1,14 @@
 import { canAccessBooking } from "@/lib/booking/access";
 import { getBookingView } from "@/lib/booking/lookup";
 import { quoteBookingCancellation } from "@/lib/booking/refunds";
-import { ticketQrDataUrl } from "@/lib/booking/tickets";
+import { signBookingView, ticketQrDataUrl } from "@/lib/booking/tickets";
 import { HttpError, ok, route } from "@/lib/http";
 
 export const GET = route(async (req: Request, ctx: RouteContext<"/api/bookings/[bookingId]">) => {
   const { bookingId } = await ctx.params;
   const token = new URL(req.url).searchParams.get("t");
-  const { allowed } = await canAccessBooking(bookingId, token);
-  if (!allowed) throw new HttpError(404, "NOT_FOUND", "Booking not found.");
+  const { allowed, view: canView } = await canAccessBooking(bookingId, token);
+  if (!canView) throw new HttpError(404, "NOT_FOUND", "Booking not found.");
   const view = await getBookingView(bookingId);
   if (!view) throw new HttpError(404, "NOT_FOUND", "Booking not found.");
   const [qr, cancellation] = await Promise.all([
@@ -17,8 +17,18 @@ export const GET = route(async (req: Request, ctx: RouteContext<"/api/bookings/[
       : null,
     quoteBookingCancellation(bookingId),
   ]);
+  if (!allowed)
+    return ok(
+      {
+        booking: { ...view, contact: { phone: null, email: null, name: view.contact.name } },
+        qrDataUrl: qr,
+        cancellation,
+        viewOnly: true,
+      },
+      { headers: { "cache-control": "no-store" } },
+    );
   return ok(
-    { booking: view, qrDataUrl: qr, cancellation },
+    { booking: view, qrDataUrl: qr, cancellation, shareToken: signBookingView(bookingId) },
     { headers: { "cache-control": "no-store" } },
   );
 });

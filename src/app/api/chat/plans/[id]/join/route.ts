@@ -9,6 +9,7 @@ export const POST = route(async (req: Request, ctx: RouteContext<"/api/chat/plan
   const { id } = await ctx.params;
   const sessionId = await getSessionId();
   await rateLimit("chat-join", 10, 600, sessionId);
+  await rateLimit("chat-join-ip", 30, 600);
   const b = await parseJson(req, Body);
   await joinPlan(id, sessionId, b.name);
   return ok(await getPlan(id, sessionId));

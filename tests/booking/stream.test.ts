@@ -207,6 +207,27 @@ describe("split payment", () => {
       .where(eq(schema.bookingOrders.id, shares[0].id));
     expect(row.status).toBe("refunded");
   });
+
+  it("refunds paid shares and voids the rest when the organiser pays in full", async () => {
+    await holdSeats({ showId: fx.show.id, seatIds: ids("D1", "D2", "D3"), sessionId: "g" });
+    const b = await createBooking({
+      showId: fx.show.id,
+      sessionId: "g",
+      contact: { phone: PHONE },
+      payMode: "split",
+    });
+    const shares = await createSplitShares(b.bookingId, 3);
+    await fulfilPayment({ orderId: shares[0].providerOrderId, providerPaymentId: "pay_test_1" });
+    await fulfilPayment({ orderId: b.payment.orderId, providerPaymentId: "pay_test_full" });
+    expect((await getBookingView(b.bookingId))!.status).toBe("paid");
+    expect((await bookingSweep()).splitRefunds).toBe(1);
+    const rows = await db
+      .select()
+      .from(schema.bookingOrders)
+      .where(eq(schema.bookingOrders.bookingId, b.bookingId));
+    expect(rows.map((r) => r.status).sort()).toEqual(["refunded", "void", "void"]);
+    expect((await bookingSweep()).splitRefunds).toBe(0);
+  });
 });
 
 describe("pay at counter", () => {

@@ -1,6 +1,6 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
-import { and, asc, eq, inArray, isNull, lt, ne, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { completeChangeOrder } from "./changes";
 import { intervalAt } from "./config";
@@ -231,7 +231,8 @@ export async function settleCounterPayment(bookingId: string) {
 
 /**
  * Cron sweep: full refunds (fee included) for bookings on shows the cinema cancelled, and refunds of
- * split shares whose booking never completed.
+ * split shares whose booking never completed or that the organiser then paid in full (unpaid shares
+ * of a fully paid booking are voided so friends can't pay twice).
  */
 export async function bookingSweep() {
   const stranded = await db
@@ -255,24 +256,39 @@ export async function bookingSweep() {
     }).catch(() => null);
   }
 
+  const paidInFull = sql`exists (select 1 from payments p where p.booking_id = ${schema.bookings.id} and p.status = 'captured' and coalesce(p.method, '') <> 'split')`;
+  await db
+    .update(schema.bookingOrders)
+    .set({ status: "void" })
+    .where(
+      and(
+        eq(schema.bookingOrders.kind, "share"),
+        eq(schema.bookingOrders.status, "created"),
+        sql`exists (select 1 from payments p where p.booking_id = ${schema.bookingOrders.bookingId} and p.status = 'captured' and coalesce(p.method, '') <> 'split')`,
+      ),
+    );
+
   const orphanShares = await db
-    .select({ order: schema.bookingOrders })
+    .select({ order: schema.bookingOrders, bookingStatus: schema.bookings.status })
     .from(schema.bookingOrders)
     .innerJoin(schema.bookings, eq(schema.bookings.id, schema.bookingOrders.bookingId))
     .where(
       and(
         eq(schema.bookingOrders.kind, "share"),
         eq(schema.bookingOrders.status, "paid"),
-        inArray(schema.bookings.status, ["expired", "failed"]),
+        or(inArray(schema.bookings.status, ["expired", "failed"]), paidInFull),
       ),
     )
     .orderBy(asc(schema.bookingOrders.createdAt))
     .limit(200);
-  for (const { order } of orphanShares) {
+  for (const { order, bookingStatus } of orphanShares) {
     if (!order.providerPaymentId) continue;
     const r = await refundPayment(order.providerPaymentId, order.amountPaise, {
       bookingId: order.bookingId,
-      reason: "split_incomplete",
+      reason:
+        bookingStatus === "expired" || bookingStatus === "failed"
+          ? "split_incomplete"
+          : "split_paid_in_full",
     }).catch(() => null);
     if (r)
       await db

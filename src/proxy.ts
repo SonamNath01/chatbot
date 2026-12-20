@@ -19,29 +19,43 @@ export const LOCALE_PAGES = new Set([
   "bookings",
   "calendar",
   "cinemas",
+  "club",
   "complaints",
   "events",
   "family",
   "festivals",
+  "gift-cards",
   "help",
   "how-maxi-works",
   "kiosk",
   "lost-found",
+  "me",
   "movies",
   "my-data",
   "offers",
+  "pass",
   "pay",
   "plan",
   "poll",
   "privacy",
   "private-screenings",
+  "refer",
   "safety",
   "status",
   "ticket-check",
   "track",
   "trust",
 ]);
-const UNLOCALISED = ["/api", "/admin", "/_next", "/.well-known", "/embed", "/maxi.js"];
+const UNLOCALISED = [
+  "/api",
+  "/admin",
+  "/_next",
+  "/.well-known",
+  "/embed",
+  "/maxi.js",
+  "/sw.js",
+  "/manifest.webmanifest",
+];
 
 function preferredLocale(req: NextRequest) {
   const c = req.cookies.get(LOCALE_COOKIE)?.value;
@@ -139,6 +153,7 @@ export async function proxy(req: NextRequest) {
 
 export const config = {
   matcher: [
+    "/api/:path*",
     "/((?!_next/static|_next/image|favicon.ico|fonts/|media/|.*\\.(?:png|jpg|jpeg|svg|webp|avif|mp4|webm|woff2|ico|txt|xml)$).*)",
   ],
 };

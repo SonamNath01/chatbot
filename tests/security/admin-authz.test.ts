@@ -24,6 +24,17 @@ const policy = (await import("@/app/admin/(panel)/policy/actions")) as unknown a
 const pricing = (await import("@/app/admin/(panel)/pricing/actions")) as unknown as Actions;
 const shows = (await import("@/app/admin/(panel)/shows/actions")) as unknown as Actions;
 const staff = (await import("@/app/admin/(panel)/staff/actions")) as unknown as Actions;
+const brand = (await import("@/app/admin/(panel)/brand/actions")) as unknown as Actions;
+const canned = (await import("@/app/admin/(panel)/canned/actions")) as unknown as Actions;
+const experiments = (await import("@/app/admin/(panel)/experiments/actions")) as unknown as Actions;
+const notices = (await import("@/app/admin/(panel)/notices/actions")) as unknown as Actions;
+const reports = (await import("@/app/admin/(panel)/reports/actions")) as unknown as Actions;
+const security = (await import("@/app/admin/(panel)/security/actions")) as unknown as Actions;
+const complaints = (await import("@/app/admin/(panel)/complaints/actions")) as unknown as Actions;
+const learning = (await import("@/app/admin/(panel)/faq-learning/actions")) as unknown as Actions;
+const inCinema = (await import("@/app/admin/(panel)/in-cinema/actions")) as unknown as Actions;
+const languages = (await import("@/app/admin/(panel)/languages/actions")) as unknown as Actions;
+const assist = (await import("@/app/admin/(panel)/assist/actions")) as unknown as Actions;
 
 type Role = "analyst" | "box_office" | "manager" | "super_admin";
 const ALL: Role[] = ["analyst", "box_office", "manager", "super_admin"];
@@ -34,6 +45,59 @@ const call =
     fn(...(args as never[])) as Promise<{ ok: boolean; error?: string }>;
 
 const MATRIX: [string, () => Promise<{ ok: boolean; error?: string }>, Role[]][] = [
+  [
+    "acknowledgeComplaint",
+    call(complaints.acknowledgeComplaint, BAD),
+    ["box_office", "manager", "super_admin"],
+  ],
+  [
+    "replyToComplaint",
+    call(complaints.replyToComplaint, BAD, ""),
+    ["box_office", "manager", "super_admin"],
+  ],
+  [
+    "noteOnComplaint",
+    call(complaints.noteOnComplaint, BAD, ""),
+    ["box_office", "manager", "super_admin"],
+  ],
+  [
+    "proposeComplaintResolution",
+    call(complaints.proposeComplaintResolution, BAD, {}),
+    ["box_office", "manager", "super_admin"],
+  ],
+  [
+    "approveComplaintResolution",
+    call(complaints.approveComplaintResolution, BAD),
+    ["manager", "super_admin"],
+  ],
+  ["saveCareSettings", call(complaints.saveCareSettings, {}), ["super_admin"]],
+  ["updatePrivacyRequest", call(complaints.updatePrivacyRequest, BAD, {}), ["super_admin"]],
+  ["rejectDraft", call(learning.rejectDraft, BAD, "faq"), ["super_admin"]],
+  ["approveFaqDraft", call(learning.approveFaqDraft, {}), ["super_admin"]],
+  ["approveTranslation", call(learning.approveTranslation, {}), ["super_admin"]],
+  ["approveContent", call(learning.approveContent, BAD), ["analyst", "manager", "super_admin"]],
+  ["approveCoupon", call(learning.approveCoupon, BAD), ["manager", "super_admin"]],
+  [
+    "updateCinemaAlert",
+    call(inCinema.updateCinemaAlert, null, new FormData()),
+    ["box_office", "manager", "super_admin"],
+  ],
+  [
+    "updateLostItem",
+    call(inCinema.updateLostItem, null, new FormData()),
+    ["box_office", "manager", "super_admin"],
+  ],
+  ["saveIncident", call(inCinema.saveIncident, {}), ["manager", "super_admin"]],
+  ["reviewGlossary", call(languages.reviewGlossary, BAD), ["super_admin"]],
+  ["signOffLanguage", call(languages.signOffLanguage, {}), ["super_admin"]],
+  ["returnToDraft", call(languages.returnToDraft, BAD), ["super_admin"]],
+  ["saveIslVideo", call(languages.saveIslVideo, {}), ["super_admin"]],
+  ["getAssist", call(assist.getAssist, BAD), ["box_office", "manager", "super_admin"]],
+  [
+    "askStaffAssistant",
+    call(assist.askStaffAssistant, ""),
+    ["box_office", "manager", "super_admin"],
+  ],
   [
     "resendBookingTicket",
     call(bookings.resendBookingTicket, {}),
@@ -68,6 +132,23 @@ const MATRIX: [string, () => Promise<{ ok: boolean; error?: string }>, Role[]][]
   ["createBulk", call(shows.createBulk, {}), ["manager", "super_admin"]],
   ["createStaff", call(staff.createStaff, {}), ["super_admin"]],
   ["updateStaff", call(staff.updateStaff, {}), ["super_admin"]],
+  ["resetTwoStep", call(staff.resetTwoStep, ""), ["super_admin"]],
+  ["setAiEnabled", call(bot.setAiEnabled, "x"), ["super_admin"]],
+  ["reorderFaqs", call(bot.reorderFaqs, "x"), ["super_admin"]],
+  ["activatePolicyVersion", call(policy.activatePolicyVersion, -1), ["super_admin"]],
+  ["reorderOffers", call(offers.reorderOffers, "x"), ["manager", "super_admin"]],
+  ["saveBrand", call(brand.saveBrand, {}), ["super_admin"]],
+  ["saveNotices", call(notices.saveNotices, "x"), ["super_admin"]],
+  ["saveCanned", call(canned.saveCanned, {}), ["manager", "super_admin"]],
+  ["createExperiment", call(experiments.createExperiment, {}), ["super_admin"]],
+  ["endExperiment", call(experiments.endExperiment, BAD, null), ["super_admin"]],
+  ["resolveReport", call(reports.resolveReport, {}), ["box_office", "manager", "super_admin"]],
+  ["setRequireTwoStep", call(security.setRequireTwoStep, "x"), ["super_admin"]],
+  ["saveFraudLimits", call(security.saveFraudLimits, {}), ["super_admin"]],
+  ["saveThresholds", call(security.saveThresholds, {}), ["super_admin"]],
+  ["saveContact", call(security.saveContact, {}), ["super_admin"]],
+  ["deleteContact", call(security.deleteContact, BAD), ["super_admin"]],
+  ["sendReportNow", call(security.sendReportNow, "x"), ["manager", "super_admin"]],
 ];
 
 let fx: Awaited<ReturnType<typeof resetFixtures>>;

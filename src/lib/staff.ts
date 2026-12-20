@@ -33,7 +33,7 @@ export const PERMISSIONS = {
   "security.write": ["super_admin"],
   "ops.read": ["super_admin", "manager"],
   "brand.write": ["super_admin"],
-  "experiments.write": ["super_admin", "manager"],
+  "experiments.write": ["super_admin"],
   "conversations.read": ["super_admin", "manager", "analyst"],
 } as const satisfies Record<string, StaffRole[]>;
 

@@ -25,6 +25,8 @@ interface Data {
   booking: BookingView;
   qrDataUrl: string | null;
   cancellation: CancellationQuote;
+  shareToken?: string;
+  viewOnly?: boolean;
 }
 
 export function TicketSkeleton() {
@@ -431,7 +433,8 @@ export function TicketView({
             : k.expiredBody;
   const maps = `https://www.google.com/maps/dir/?api=1&destination=${b.cinema.lat},${b.cinema.lng}`;
   const nativeShare = async () => {
-    const url = `${window.location.origin}/${locale}/bookings/${b.id}${q}`;
+    const view = data.shareToken ? `?t=${encodeURIComponent(data.shareToken)}` : "";
+    const url = `${window.location.origin}/${locale}/bookings/${b.id}${view}`;
     if (navigator.share)
       return navigator.share({ title: b.film.title, text: share, url }).catch(() => {});
     await navigator.clipboard?.writeText(url).catch(() => {});
@@ -566,9 +569,11 @@ export function TicketView({
             <Action icon="map" href={maps}>
               {k.directions}
             </Action>
-            <Action icon="invoice" href={`/${locale}/bookings/${b.id}/invoice${q}`}>
-              {k.invoice}
-            </Action>
+            {!data.viewOnly && (
+              <Action icon="invoice" href={`/${locale}/bookings/${b.id}/invoice${q}`}>
+                {k.invoice}
+              </Action>
+            )}
             {(b.contact.email || b.contact.phone) && (
               <Action icon="resend" onClick={doResend} state={resend}>
                 {resend === "loading" ? (
@@ -627,7 +632,7 @@ export function TicketView({
             >
               {b.refund && <RefundTimeline refund={b.refund} locale={locale} t={k} />}
               <ChangesList b={b} t={k} />
-              {live && (
+              {live && !data.viewOnly && (
                 <>
                   <PolicyWindows tiers={tiers} quote={cancellation} t={k} />
                   {cancellation.allowed ? (
@@ -674,7 +679,7 @@ export function TicketView({
               )}
             </section>
 
-            {b.status === "paid" && menu.length > 0 && (
+            {b.status === "paid" && !data.viewOnly && menu.length > 0 && (
               <SnacksPanel
                 b={b}
                 token={token}

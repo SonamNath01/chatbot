@@ -22,6 +22,7 @@ const esc = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
 /** Initial plus dots: "Priya Shah" → "P••••". */
 export const maskName = (n: string | null | undefined) => (n ? `${n.trim()[0] ?? ""}••••` : null);
 
+/** Matches count only where the text still matches once masked, so search can't probe hidden details. */
 export async function searchConversations(f: ConversationQuery) {
   const where: SQL[] = [];
   if (f.channel) where.push(eq(schema.conversations.channel, f.channel));
@@ -66,14 +67,16 @@ export async function searchConversations(f: ConversationQuery) {
   return {
     page,
     more: rows.length > PAGE,
-    rows: rows.slice(0, PAGE).map((r) => {
+    rows: rows.slice(0, PAGE).flatMap((r) => {
       const pii = maskPII();
+      const hit = r.hit ? pii.mask(r.hit) : null;
+      if (q && !hit?.toLowerCase().includes(q.toLowerCase())) return [];
       return {
         ...r,
         createdAt: r.createdAt.toISOString(),
         lastMessageAt: r.lastMessageAt?.toISOString() ?? null,
         first: r.first ? pii.mask(r.first).slice(0, 160) : null,
-        hit: r.hit ? snippet(pii.mask(r.hit), q!) : null,
+        hit: hit ? snippet(hit, q!) : null,
       };
     }),
   };

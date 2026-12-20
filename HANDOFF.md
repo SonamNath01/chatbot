@@ -47,8 +47,8 @@ parallel agents. The rules are in `../interval-cinema-wt/FEATURES-BRIEF.md`.
 - Streams: each runs on branch `mc/<stream>` in worktree `../interval-cinema-wt/mc-<stream>` on port
   32xx, with its own DBs `interval_<stream>{,_test}`, made by `../interval-cinema-wt/mkwt.sh <stream>`.
   The streams are booking (3201), chat (3202), admin (3203), brain (3204), account (3205),
-  site (3206) and care (3207). At most 3 run at once. Merged: chat, booking, admin, site (its `e2e/site/features.spec.ts` rerun is left for the final audit). **Resumed 20 Dec**: brain, account, site and care are finishing from
-  their "Resume here" notes. Running (3 max for Mac load): brain, account, care. Paused: audit (6 fixes) and security (19 fixes; the ticket share-link leak is still open). They resume after the last merge. `mc/audit` (spec and functional audit of merged main,
+  site (3206) and care (3207). At most 3 run at once. **All 7 streams merged** plus security passes 1 and 2 (S1–S28). Migrations go up to 0008, and main is green with 881 tests. **Resumed 20 Dec**: brain, account, site and care are finishing from
+  their "Resume here" notes. Running: audit (whole app, plus the WhatsApp resume button and per-item status in FEATURES.md) and the final security pass (account areas and leftovers). Merge both when done. `mc/audit` (spec and functional audit of merged main,
   port 3208) and `mc/security` (pentest of merged main, port 3209). Then: merge everything, regenerate
   one migration over the three 0005s, then a final audit and pentest of the full app.
 - New tables live only in `src/db/tables/<stream>.ts`. On merge, delete the branch migrations and

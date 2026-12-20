@@ -1,6 +1,7 @@
 import "server-only";
 import { sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
+import { maskPII } from "@/lib/ai/pii";
 import { addDaysKey } from "@/lib/time";
 import { previousRange, type RangeFilter } from "./filters";
 import { hasChatFeedback } from "./live";
@@ -356,8 +357,12 @@ export async function getBotStats(r: RangeFilter) {
       medianSeconds: h.median_s == null ? null : Math.round(n(h.median_s)),
       p90Seconds: h.p90_s == null ? null : Math.round(n(h.p90_s)),
     },
-    topQuestions: topQ.map((q) => ({ question: q.q, count: n(q.count), intent: q.intent })),
-    failedIntents: failed.map((q) => ({ question: q.q, count: n(q.count) })),
+    topQuestions: topQ.map((q) => ({
+      question: maskPII().mask(q.q),
+      count: n(q.count),
+      intent: q.intent,
+    })),
+    failedIntents: failed.map((q) => ({ question: maskPII().mask(q.q), count: n(q.count) })),
   };
 }
 

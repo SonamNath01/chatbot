@@ -6,6 +6,7 @@ import { istDayOfWeek, istMinuteOfDay } from "@/lib/time";
 import type { Channel, Language, PriceBreakdown, PriceLine } from "@/lib/types";
 import { BookingError } from "./errors";
 import { assertPaymentsAvailable, createOrder, gatewayName } from "./gateway";
+import { reserveCredits } from "@/lib/account/ledger";
 import { creditsFor, type Redeem } from "./credits";
 import { dealPricesForShow, getSessionHolds, getShowContext, isUniqueViolation } from "./holds";
 import { evaluateOffer, type OfferLike } from "./offers";
@@ -26,6 +27,7 @@ export interface OrderInput {
   channel?: Channel;
   redeem?: Redeem;
   userId?: string | null;
+  language?: Language;
 }
 
 export const normalisePhone = (p?: string | null) => {
@@ -183,6 +185,7 @@ export async function quoteOrder(input: OrderInput): Promise<Quote> {
     email: input.contact?.email ?? null,
     totalPaise: pre.totalPaise,
     redeem: input.redeem,
+    language: input.language,
   });
   const breakdown = credits.length
     ? buildBreakdown(
@@ -235,6 +238,10 @@ export async function createBooking(
       "CONTACT_REQUIRED",
       "Add a phone number or email so we can send your ticket.",
     );
+  if (input.offerCode?.trim() && !phone)
+    throw new BookingError("OFFER_INVALID", "Add your mobile number to use an offer code.", {
+      code: "phone_required",
+    });
   const payMode = input.payMode ?? "online";
   const settings = await getBookingSettings();
   if (payMode !== "counter") assertPaymentsAvailable();
@@ -340,6 +347,12 @@ export async function createBooking(
   const booking = await insertBooking().catch((e) =>
     isUniqueViolation(e) ? insertBooking() : Promise.reject(e),
   );
+  await reserveCredits({
+    bookingId: booking.id,
+    phone,
+    giftCard: input.redeem?.giftCard,
+    lines: quote.breakdown.credits,
+  });
 
   const order =
     payMode === "counter"

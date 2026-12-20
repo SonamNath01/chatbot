@@ -1,4 +1,5 @@
 import "server-only";
+import { accountCredits } from "@/lib/account/credits";
 
 /** What the customer asked to redeem at checkout. */
 export interface Redeem {
@@ -14,15 +15,15 @@ export interface CreditContext {
   /** Order total before any credit. Credits beyond it are trimmed. */
   totalPaise: number;
   redeem?: Redeem;
+  language?: string;
 }
 
 /**
  * Hook for the account stream: points, gift-card and wallet redemptions taken off an order.
- * Each returned line shows in the price summary and reduces the total. Returns nothing until wired.
+ * Each returned line shows in the price summary and reduces the total.
  */
 export async function creditsFor(
   ctx: CreditContext,
 ): Promise<{ kind: string; label: string; paise: number }[]> {
-  void ctx;
-  return [];
+  return accountCredits(ctx);
 }

@@ -19,6 +19,12 @@ export const POST = route(async (req: Request) => {
   const session = await auth.api.getSession({ headers: await headers() }).catch(() => null);
   const phone = normalisePhone(body.contact?.phone);
   const settings = await getBookingSettings();
+  if (!phone && (body.payMode === "counter" || body.payMode === "split"))
+    throw new HttpError(
+      422,
+      "PHONE_REQUIRED",
+      "Add your mobile number to reserve now and pay later.",
+    );
   if (phone && settings.otpRequired && otpDeliverable()) {
     const own =
       session?.user.phoneNumberVerified &&
