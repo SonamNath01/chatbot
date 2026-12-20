@@ -17,7 +17,6 @@ const subscribe = (endpoint: string) =>
       method: "POST",
       body: JSON.stringify({ endpoint, keys: { p256dh: "x", auth: "y" } }),
     }),
-    { params: Promise.resolve({}) } as never,
   );
 
 describe("push subscriptions", () => {
