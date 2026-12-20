@@ -26,9 +26,9 @@ async function main() {
     sql`truncate table complaint_events, complaints, consent_records, rights_requests, parent_otps restart identity cascade`,
   );
   for (const [key, value] of [
-    ["grievance.officer", DEFAULT_OFFICER],
-    ["care.contacts", DEFAULT_CONTACTS],
-  ] as const)
+    ["grievance.officer", { ...DEFAULT_OFFICER }],
+    ["care.contacts", { ...DEFAULT_CONTACTS }],
+  ] as [string, Record<string, unknown>][])
     await db
       .insert(schema.settings)
       .values({ key, value })
