@@ -71,6 +71,13 @@
       "when": 1797758131765,
       "tag": "0009_consent_append_only",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797770323416,
+      "tag": "0010_yellow_santa_claus",
+      "breakpoints": true
     }
   ]
 }

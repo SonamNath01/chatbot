@@ -90,7 +90,7 @@ export async function move<T extends PgTable>(
   m: Machine,
   where: SQL | undefined,
   to: string,
-  set: Partial<T["$inferInsert"]> = {},
+  set: { [K in keyof T["$inferInsert"]]?: T["$inferInsert"][K] | SQL } = {},
   key = "status",
 ): Promise<T["$inferSelect"][]> {
   const col = (table as unknown as Record<string, PgColumn>)[key];

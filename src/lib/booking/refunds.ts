@@ -253,6 +253,33 @@ export async function applyRefundWebhook(providerRefundId: string, status: "proc
   if (status === "processed") await markRefunded(r.bookingId);
 }
 
+/** Refunds a capture that has nothing left to pay for (a second payment on a paid or voided order). Once per payment id. */
+export async function refundStrayCapture(c: {
+  providerPaymentId: string;
+  providerOrderId: string;
+  source: "booking" | "order" | "account_order";
+  amountPaise: number;
+}) {
+  if (/^(cash_|split_)/.test(c.providerPaymentId) || c.amountPaise <= 0) return;
+  const [row] = await db.insert(schema.strayCaptures).values(c).onConflictDoNothing().returning();
+  if (row) await retryStrayRefund(row);
+}
+
+export async function retryStrayRefund(row: typeof schema.strayCaptures.$inferSelect) {
+  const r = await refundPayment(row.providerPaymentId, row.amountPaise, {
+    reason: "duplicate_capture",
+    orderId: row.providerOrderId,
+  }).catch(() => null);
+  await db
+    .update(schema.strayCaptures)
+    .set({
+      providerRefundId: r?.id ?? null,
+      status: r?.status ?? "failed",
+      attempts: row.attempts + 1,
+    })
+    .where(eq(schema.strayCaptures.id, row.id));
+}
+
 export function cancelMessage(q: CancellationQuote) {
   switch (q.reason) {
     case "too_late":

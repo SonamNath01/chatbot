@@ -6,7 +6,8 @@ import { publish } from "@/lib/realtime/bus";
 import { afterBookingPaid } from "@/lib/notify";
 import { isUniqueViolation } from "./holds";
 import { fulfilExtraOrder, markExtraOrderFailed } from "./orders";
-import { gatewayRefund } from "./refunds";
+import { BOOKING, canMove, move, PAYMENT } from "@/lib/states";
+import { gatewayRefund, refundStrayCapture } from "./refunds";
 import { normalisePhone } from "./checkout";
 
 export type FulfilResult =
@@ -41,23 +42,55 @@ export async function fulfilPayment(args: {
         .where(eq(schema.bookings.id, payment.bookingId))
         .for("update");
 
-      if (
-        payment.status === "captured" ||
-        booking.status === "paid" ||
-        booking.status === "checked_in"
-      )
-        return { status: "fulfilled" as const, bookingId: booking.id, already: true };
+      const [show] = await tx
+        .select({ status: schema.shows.status })
+        .from(schema.shows)
+        .where(eq(schema.shows.id, booking.showId))
+        .for("share");
 
-      await tx
-        .update(schema.payments)
-        .set({
-          status: "captured",
-          providerPaymentId: args.providerPaymentId,
-          method: args.method ?? null,
-          raw: (args.raw ?? null) as never,
-          attempts: sql`${schema.payments.attempts} + 1`,
-        })
-        .where(eq(schema.payments.id, payment.id));
+      if (payment.status === "captured") {
+        const stray = payment.providerPaymentId !== args.providerPaymentId;
+        return {
+          status: "fulfilled" as const,
+          bookingId: booking.id,
+          already: true,
+          stray: stray ? { orderId: payment.providerOrderId, amount: payment.amountPaise } : null,
+        };
+      }
+
+      await move(tx, schema.payments, PAYMENT, eq(schema.payments.id, payment.id), "captured", {
+        providerPaymentId: args.providerPaymentId,
+        method: args.method ?? null,
+        raw: (args.raw ?? null) as never,
+        attempts: sql`${schema.payments.attempts} + 1`,
+      });
+      const lost = (reason: string) =>
+        move(tx, schema.bookings, BOOKING, eq(schema.bookings.id, booking.id), "failed").then(
+          () => ({
+            status: "seat_lost" as const,
+            bookingId: booking.id,
+            paymentRowId: payment.id,
+            amount: payment.amountPaise,
+            reason,
+          }),
+        );
+
+      if (!canMove(BOOKING, booking.status, "paid"))
+        return lost("This booking was closed before the payment arrived");
+      if (show?.status !== "scheduled") return lost("The show was cancelled");
+      if (booking.status === "expired") {
+        const [credit] = await tx
+          .select({ id: schema.accountLedger.id })
+          .from(schema.accountLedger)
+          .where(
+            and(
+              eq(schema.accountLedger.bookingId, booking.id),
+              eq(schema.accountLedger.reason, "redeem"),
+            ),
+          )
+          .limit(1);
+        if (credit) return lost("The payment arrived after the booking expired");
+      }
 
       const seats = booking.breakdown.seats;
       const seatIds = seats.map((s) => s.seatId);
@@ -94,18 +127,8 @@ export async function fulfilPayment(args: {
             isNull(schema.bookingSeats.releasedAt),
           ),
         );
-      if (othersHolding.length || alreadyBooked.length) {
-        await tx
-          .update(schema.bookings)
-          .set({ status: "failed" })
-          .where(eq(schema.bookings.id, booking.id));
-        return {
-          status: "seat_lost" as const,
-          bookingId: booking.id,
-          paymentRowId: payment.id,
-          amount: payment.amountPaise,
-        };
-      }
+      if (othersHolding.length || alreadyBooked.length)
+        return lost("Seats were no longer available when payment completed");
 
       await tx.insert(schema.bookingSeats).values(
         seats.map((s) => ({
@@ -117,10 +140,10 @@ export async function fulfilPayment(args: {
           pricePaise: s.pricePaise,
         })),
       );
-      await tx
-        .update(schema.bookings)
-        .set({ status: "paid", paidAt: new Date(), expiresAt: null })
-        .where(eq(schema.bookings.id, booking.id));
+      await move(tx, schema.bookings, BOOKING, eq(schema.bookings.id, booking.id), "paid", {
+        paidAt: new Date(),
+        expiresAt: null,
+      });
 
       if (booking.offerCode) {
         const offer = await tx.query.offers.findFirst({
@@ -153,6 +176,7 @@ export async function fulfilPayment(args: {
         status: "fulfilled" as const,
         bookingId: booking.id,
         already: false,
+        stray: null,
         showId: booking.showId,
         seats,
       };
@@ -164,25 +188,22 @@ export async function fulfilPayment(args: {
           .from(schema.payments)
           .where(eq(schema.payments.providerOrderId, args.orderId));
         if (!p) throw e;
-        await db
-          .update(schema.payments)
-          .set({ status: "captured", providerPaymentId: args.providerPaymentId })
-          .where(and(eq(schema.payments.id, p.id), ne(schema.payments.status, "captured")));
+        await move(db, schema.payments, PAYMENT, eq(schema.payments.id, p.id), "captured", {
+          providerPaymentId: args.providerPaymentId,
+        });
         const [b] = await db
           .select()
           .from(schema.bookings)
           .where(eq(schema.bookings.id, p.bookingId));
         if (b.status === "paid")
-          return { status: "fulfilled" as const, bookingId: b.id, already: true };
-        await db
-          .update(schema.bookings)
-          .set({ status: "failed" })
-          .where(eq(schema.bookings.id, b.id));
+          return { status: "fulfilled" as const, bookingId: b.id, already: true, stray: null };
+        await move(db, schema.bookings, BOOKING, eq(schema.bookings.id, b.id), "failed");
         return {
           status: "seat_lost" as const,
           bookingId: b.id,
           paymentRowId: p.id,
           amount: p.amountPaise,
+          reason: "Seats were no longer available when payment completed",
         };
       }
       throw e;
@@ -200,7 +221,7 @@ export async function fulfilPayment(args: {
         providerRefundId: refund?.id ?? null,
         amountPaise: outcome.amount,
         percent: 100,
-        reason: "Seats were no longer available when payment completed",
+        reason: outcome.reason,
         status: refund ? (refund.status === "processed" ? "processed" : "processing") : "failed",
         initiatedBy: "system",
         timeline: [{ at: new Date().toISOString(), status: refund ? "initiated" : "failed" }],
@@ -209,6 +230,13 @@ export async function fulfilPayment(args: {
     return { status: "seat_lost", bookingId: outcome.bookingId, refunded: !!refund };
   }
 
+  if (outcome.status === "fulfilled" && "stray" in outcome && outcome.stray)
+    await refundStrayCapture({
+      providerPaymentId: args.providerPaymentId,
+      providerOrderId: outcome.stray.orderId,
+      source: "booking",
+      amountPaise: outcome.stray.amount,
+    });
   if (outcome.status === "fulfilled" && !outcome.already && "seats" in outcome) {
     publish(`show:${outcome.showId}`, {
       type: "seats",
@@ -230,26 +258,25 @@ export async function fulfilPayment(args: {
 
 export async function markPaymentFailed(orderId: string, reason: string) {
   if (await markExtraOrderFailed(orderId)) return null;
-  const [p] = await db
-    .update(schema.payments)
-    .set({
-      status: "failed",
-      failureReason: reason.slice(0, 500),
-      attempts: sql`${schema.payments.attempts} + 1`,
-    })
-    .where(
-      and(eq(schema.payments.providerOrderId, orderId), ne(schema.payments.status, "captured")),
-    )
-    .returning();
+  const [p] = await move(
+    db,
+    schema.payments,
+    PAYMENT,
+    eq(schema.payments.providerOrderId, orderId),
+    "failed",
+    { failureReason: reason.slice(0, 500), attempts: sql`${schema.payments.attempts} + 1` },
+  );
   return p ?? null;
 }
 
 /** Marks stale pending bookings as expired. */
 export async function expireStaleBookings() {
-  const rows = await db
-    .update(schema.bookings)
-    .set({ status: "expired" })
-    .where(and(eq(schema.bookings.status, "pending"), lt(schema.bookings.expiresAt, new Date())))
-    .returning({ id: schema.bookings.id });
+  const rows = await move(
+    db,
+    schema.bookings,
+    BOOKING,
+    lt(schema.bookings.expiresAt, new Date()),
+    "expired",
+  );
   return rows.length;
 }

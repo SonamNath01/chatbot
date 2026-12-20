@@ -125,3 +125,19 @@ export const salesEnquiries = pgTable(
   },
   (t) => [uniqueIndex("sales_enquiries_ref").on(t.ref)],
 );
+
+/** A second capture on an order that was already paid or voided; refunded automatically. */
+export const strayCaptures = pgTable("stray_captures", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  providerPaymentId: text("provider_payment_id").notNull().unique(),
+  providerOrderId: text("provider_order_id").notNull(),
+  source: text("source").$type<"booking" | "order" | "account_order">().notNull(),
+  amountPaise: integer("amount_paise").notNull(),
+  providerRefundId: text("provider_refund_id"),
+  status: text("status")
+    .$type<"processing" | "processed" | "failed">()
+    .notNull()
+    .default("processing"),
+  attempts: smallint("attempts").notNull().default(0),
+  createdAt: createdAt(),
+});
