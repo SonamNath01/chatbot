@@ -3264,6 +3264,15 @@ html[data-motion="reduced"] .maxi * {
   color: var(--c-fg-2);
 }
 
+.c-faq-isl {
+  display: block;
+  width: calc(100% - 24px);
+  margin: 0 12px 12px;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  background: rgb(var(--c-ink) / 0.06);
+}
+
 .c-confetti {
   position: absolute;
   inset: 0;

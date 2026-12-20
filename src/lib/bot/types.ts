@@ -1,4 +1,5 @@
 import type { schema } from "@/db";
+import type { ChatLang } from "@/lib/i18n/languages";
 import type { ChatCard, ChatStreamEvent, Language, QuickReply, SeatCategory } from "@/lib/types";
 
 export type ConversationRow = typeof schema.conversations.$inferSelect;
@@ -28,11 +29,14 @@ export type FlowStep =
   | "lookup_code"
   | "lookup_phone"
   | "cancel_confirm"
-  | "callback_phone";
+  | "callback_phone"
+  | "otp";
 
 /** Everything the bot remembers about a conversation (stored in conversations.context). */
 export interface BotContext {
   turn: number;
+  /** Mobile waiting for its OTP before payment. */
+  otpPhone?: string;
   cityId?: string;
   filmId?: string;
   cinemaId?: string;
@@ -67,6 +71,12 @@ export interface BotContext {
   aiDownNoticed?: boolean;
   summaryUpTo?: string;
   greeted?: boolean;
+  /** Reply language including the extra languages and romanised styles; `conversations.language` keeps the base. */
+  lang?: ChatLang;
+  moodScore?: number;
+  upsetTurns?: number;
+  /** The customer agreed to offers picked from their booking history. */
+  personalOffersConsent?: boolean;
 }
 
 export interface ToolContext {
@@ -75,6 +85,7 @@ export interface ToolContext {
   sessionId: string;
   channel: BotChannel;
   language: Language;
+  lang: ChatLang;
   userText: string;
   baseUrl: string;
 }

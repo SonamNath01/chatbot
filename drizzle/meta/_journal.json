@@ -50,6 +50,13 @@
       "when": 1797755200586,
       "tag": "0006_flowery_doomsday",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797755612052,
+      "tag": "0007_public_xavin",
+      "breakpoints": true
     }
   ]
 }

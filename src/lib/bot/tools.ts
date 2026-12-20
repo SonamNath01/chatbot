@@ -28,14 +28,16 @@ import { findBookingByCodeAndContact, getBookingView } from "@/lib/booking/looku
 import { quoteBookingCancellation } from "@/lib/booking/refunds";
 import { suggestBestSeats } from "@/lib/booking/seat-rules";
 import { resendTicket } from "@/lib/notify";
+import { getSetting } from "@/lib/settings";
 import { fmtIST, istDateKey } from "@/lib/time";
 import type { CardFilm, ChatCard } from "@/lib/types";
 import { bookingCard, showBundle, ticketCard, whenLabel } from "./cards";
 import { fmt } from "@/lib/i18n";
 import { botMessages } from "@/messages/bot";
+import { chooseFilms, personalOffers, planEvening } from "./choose";
 import { requestHandoff } from "./handoff";
 import { localeOf } from "./language";
-import { parseBookingCode, parseCity, parseDate, parseTime } from "./parse";
+import { parseBookingCode, parseCity, parseDate, parseEmail, parseTime } from "./parse";
 import type { ToolContext, ToolResult } from "./types";
 import { privacyTool, raiseComplaintTool, trackComplaintTool } from "@/lib/care/bot";
 import { CATEGORIES as CARE_CATEGORIES } from "@/lib/care/rules";
@@ -683,10 +685,11 @@ export const TOOLS = {
       "Prepare payment for the held seats. Needs a phone number (or email) for the ticket. This never charges: it shows the order and asks the user to confirm; payment starts only after the user taps or says yes.",
     schema: z.object({
       phone: z.string().trim().max(20).optional(),
-      email: z.string().trim().email().max(120).optional(),
+      email: z.string().trim().max(120).optional(),
       name: z.string().trim().max(60).optional(),
     }),
-    async run({ phone, email, name }, tc) {
+    async run({ phone, email: rawEmail, name }, tc) {
+      const email = rawEmail ? parseEmail(rawEmail) : null;
       const wa =
         tc.channel === "whatsapp" && tc.conv.externalId ? normalisePhone(tc.conv.externalId) : null;
       const contact = {
@@ -741,7 +744,8 @@ export const TOOLS = {
         return { data: { found: false, error: "too_many_attempts" } };
       const code = parseBookingCode(booking_code) ?? booking_code.toUpperCase();
       const wa = tc.channel === "whatsapp" && tc.conv.externalId ? tc.conv.externalId : null;
-      const contact = wa || phone;
+      const given = phone && !phone.startsWith("[") ? phone : null;
+      const contact = wa || given || tc.ctx.contact?.phone || tc.ctx.contact?.email;
       if (!contact) return { data: { found: false, needs_phone: true } };
       const b = await findBookingByCodeAndContact(code, contact).catch((e: { code?: string }) =>
         e?.code === "RATE_LIMITED" ? ("limited" as const) : Promise.reject(e),
@@ -859,6 +863,45 @@ export const TOOLS = {
     run: privacyTool,
   }),
 
+  help_me_choose: tool({
+    description:
+      "Recommend films that have bookable shows, by mood (fun, thrilling, scary, emotional, romantic, family), genre, show language, format and a per-ticket budget in rupees. Shows film cards.",
+    schema: z.object({
+      mood: str("Mood or occasion in the user's words").optional(),
+      genre: str("Genre, e.g. Comedy").optional(),
+      language: str("Show language, e.g. Hindi").optional(),
+      format: z.enum(FORMATS).optional(),
+      max_price: z.number().int().min(50).max(5000).optional().describe("Max rupees per ticket"),
+      family: z.boolean().optional(),
+      city: str("City").optional(),
+      date: str("yyyy-mm-dd or today/tomorrow").optional(),
+    }),
+    run: chooseFilms,
+  }),
+
+  plan_my_evening: tool({
+    description:
+      "Plan an evening from one request: picks the best show (time window, budget, group size), the best seats together and a snack combo, with an estimated total. Nothing is held: hold_seats afterwards if the user agrees.",
+    schema: z.object({
+      movie: str("Film, if named").optional(),
+      city: str("City").optional(),
+      date: str("yyyy-mm-dd or today/tomorrow").optional(),
+      from_time: str("Earliest start HH:MM 24h").optional(),
+      to_time: str("Latest start HH:MM 24h").optional(),
+      count: z.number().int().min(1).max(10).optional(),
+      budget: z.number().int().min(100).max(50000).optional().describe("Total budget in rupees"),
+      format: z.enum(FORMATS).optional(),
+    }),
+    run: planEvening,
+  }),
+
+  personal_offers: tool({
+    description:
+      "Offers picked from this customer's own past bookings. Needs their consent first: if it returns needs_consent, ask them whether you may use their booking history.",
+    schema: z.object({}),
+    run: (_a, tc) => personalOffers(tc),
+  }),
+
   get_faq: tool({
     description:
       "Cinema policies and FAQs: cancellation, refunds, arrival, food, parking, accessibility, age ratings, payment.",
@@ -883,6 +926,7 @@ export const TOOLS = {
           found: true,
           question: best.f.question[loc] ?? best.f.question.en,
           answer: best.f.answer[loc] ?? best.f.answer.en,
+          signLanguageVideo: (await getSetting<Record<string, string>>("faq_isl", {}))[best.f.id],
         },
       };
     },

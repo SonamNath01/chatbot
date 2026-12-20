@@ -63,7 +63,16 @@ describe("care in the guided chat", () => {
     const { conv, ctx } = await wa.ctx();
     await privacyTool(
       { purpose: "marketing", allow: false },
-      { conv, ctx, sessionId: "", channel: "whatsapp", language: "en", userText: "", baseUrl: "" },
+      {
+        conv,
+        ctx,
+        sessionId: "",
+        channel: "whatsapp",
+        language: "en",
+        lang: "en",
+        userText: "",
+        baseUrl: "",
+      },
     );
     expect(await hasConsent("+919811112222", "marketing")).toBe(false);
     const rows = await db.select().from(schema.consentRecords);
