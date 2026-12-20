@@ -35,6 +35,8 @@ describe("new cron endpoints", () => {
     const routes = await Promise.all([
       import("@/app/api/cron/monitor/route"),
       import("@/app/api/cron/daily-report/route"),
+      import("@/app/api/cron/brain/route"),
+      import("@/app/api/cron/care/route"),
     ]);
     for (const { GET: get } of routes) {
       env.CRON_SECRET = "cron-secret-123";

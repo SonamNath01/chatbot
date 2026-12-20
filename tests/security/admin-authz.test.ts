@@ -30,6 +30,11 @@ const experiments = (await import("@/app/admin/(panel)/experiments/actions")) as
 const notices = (await import("@/app/admin/(panel)/notices/actions")) as unknown as Actions;
 const reports = (await import("@/app/admin/(panel)/reports/actions")) as unknown as Actions;
 const security = (await import("@/app/admin/(panel)/security/actions")) as unknown as Actions;
+const complaints = (await import("@/app/admin/(panel)/complaints/actions")) as unknown as Actions;
+const learning = (await import("@/app/admin/(panel)/faq-learning/actions")) as unknown as Actions;
+const inCinema = (await import("@/app/admin/(panel)/in-cinema/actions")) as unknown as Actions;
+const languages = (await import("@/app/admin/(panel)/languages/actions")) as unknown as Actions;
+const assist = (await import("@/app/admin/(panel)/assist/actions")) as unknown as Actions;
 
 type Role = "analyst" | "box_office" | "manager" | "super_admin";
 const ALL: Role[] = ["analyst", "box_office", "manager", "super_admin"];
@@ -40,6 +45,59 @@ const call =
     fn(...(args as never[])) as Promise<{ ok: boolean; error?: string }>;
 
 const MATRIX: [string, () => Promise<{ ok: boolean; error?: string }>, Role[]][] = [
+  [
+    "acknowledgeComplaint",
+    call(complaints.acknowledgeComplaint, BAD),
+    ["box_office", "manager", "super_admin"],
+  ],
+  [
+    "replyToComplaint",
+    call(complaints.replyToComplaint, BAD, ""),
+    ["box_office", "manager", "super_admin"],
+  ],
+  [
+    "noteOnComplaint",
+    call(complaints.noteOnComplaint, BAD, ""),
+    ["box_office", "manager", "super_admin"],
+  ],
+  [
+    "proposeComplaintResolution",
+    call(complaints.proposeComplaintResolution, BAD, {}),
+    ["box_office", "manager", "super_admin"],
+  ],
+  [
+    "approveComplaintResolution",
+    call(complaints.approveComplaintResolution, BAD),
+    ["manager", "super_admin"],
+  ],
+  ["saveCareSettings", call(complaints.saveCareSettings, {}), ["super_admin"]],
+  ["updatePrivacyRequest", call(complaints.updatePrivacyRequest, BAD, {}), ["super_admin"]],
+  ["rejectDraft", call(learning.rejectDraft, BAD, "faq"), ["super_admin"]],
+  ["approveFaqDraft", call(learning.approveFaqDraft, {}), ["super_admin"]],
+  ["approveTranslation", call(learning.approveTranslation, {}), ["super_admin"]],
+  ["approveContent", call(learning.approveContent, BAD), ["analyst", "manager", "super_admin"]],
+  ["approveCoupon", call(learning.approveCoupon, BAD), ["manager", "super_admin"]],
+  [
+    "updateCinemaAlert",
+    call(inCinema.updateCinemaAlert, null, new FormData()),
+    ["box_office", "manager", "super_admin"],
+  ],
+  [
+    "updateLostItem",
+    call(inCinema.updateLostItem, null, new FormData()),
+    ["box_office", "manager", "super_admin"],
+  ],
+  ["saveIncident", call(inCinema.saveIncident, {}), ["manager", "super_admin"]],
+  ["reviewGlossary", call(languages.reviewGlossary, BAD), ["super_admin"]],
+  ["signOffLanguage", call(languages.signOffLanguage, {}), ["super_admin"]],
+  ["returnToDraft", call(languages.returnToDraft, BAD), ["super_admin"]],
+  ["saveIslVideo", call(languages.saveIslVideo, {}), ["super_admin"]],
+  ["getAssist", call(assist.getAssist, BAD), ["box_office", "manager", "super_admin"]],
+  [
+    "askStaffAssistant",
+    call(assist.askStaffAssistant, ""),
+    ["box_office", "manager", "super_admin"],
+  ],
   [
     "resendBookingTicket",
     call(bookings.resendBookingTicket, {}),
