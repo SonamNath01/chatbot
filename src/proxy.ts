@@ -7,7 +7,16 @@ const CSRF_EXEMPT = ["/api/webhooks", "/api/whatsapp/webhook", "/api/auth", "/ap
 const UNSAFE = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 const LOCALES = ["en", "gu", "hi"];
 const LOCALE_COOKIE = "ivl_lang";
-const UNLOCALISED = ["/api", "/admin", "/_next", "/.well-known", "/embed", "/maxi.js"];
+const UNLOCALISED = [
+  "/api",
+  "/admin",
+  "/_next",
+  "/.well-known",
+  "/embed",
+  "/maxi.js",
+  "/sw.js",
+  "/manifest.webmanifest",
+];
 
 function preferredLocale(req: NextRequest) {
   const c = req.cookies.get(LOCALE_COOKIE)?.value;

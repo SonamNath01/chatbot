@@ -1,0 +1,20 @@
+{
+  "name": "Max Cinema",
+  "short_name": "Max Cinema",
+  "description": "Films, showtimes and tickets at Max Cinema across Gujarat.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0a0a09",
+  "theme_color": "#0a0a09",
+  "icons": [
+    { "src": "/admin/app-icon/192", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/admin/app-icon/512", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/admin/app-icon/512", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "My Max", "url": "/en/me" },
+    { "name": "Films", "url": "/en/movies" }
+  ]
+}
