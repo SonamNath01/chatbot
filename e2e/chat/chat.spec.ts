@@ -70,6 +70,15 @@ async function finishBooking(
   const chip = panel.getByRole("button", { name: TIME }).and(panel.locator(":enabled"));
   for (let i = 0; i < 5 && !(await book.isVisible()); i++) {
     await later.click(WAIT);
+    const ready = await chip
+      .first()
+      .waitFor({ timeout: 10_000 })
+      .then(
+        () => true,
+        () => false,
+      );
+    if (!ready)
+      await panel.getByRole("list", { name: "Suggestions" }).getByRole("button").nth(1).click();
     await expect(chip.first()).toBeVisible(WAIT);
     await chip.nth(pick(await chip.count())).click();
     await expect(count.or(cat).or(grid).first()).toBeVisible(WAIT);
