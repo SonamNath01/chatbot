@@ -7,7 +7,9 @@ import { db, schema } from "@/db";
 import type { CaseStep } from "@/db/tables/site";
 import { canAccessBooking } from "@/lib/booking/access";
 import { caseRef, helpWindowOpen } from "@/lib/catalog/site-rules";
-import { rateLimit, SESSION_COOKIE } from "@/lib/http";
+import { currentPhone } from "@/lib/account/session";
+import { isPhoneVerified } from "@/lib/booking/otp";
+import { getSessionId, rateLimit, SESSION_COOKIE } from "@/lib/http";
 
 const mobile = z
   .string()
@@ -35,7 +37,7 @@ const alertInput = z.object({
   language: locale,
 });
 
-/** "Tell me when bookings open" / re-release alerts, stored with the exact consent wording shown. */
+/** "Tell me when bookings open" / re-release alerts, stored with the exact consent wording shown, for a mobile verified in this browser. */
 export async function subscribeAlert(_: FormState, form: FormData): Promise<FormState> {
   const parsed = alertInput.safeParse({
     kind: form.get("kind"),
@@ -50,6 +52,9 @@ export async function subscribeAlert(_: FormState, form: FormData): Promise<Form
     await rateLimit("site-alert", 8, 600);
     const { consent, ...row } = parsed.data;
     void consent;
+    const sid = await getSessionId();
+    if (!(await isPhoneVerified(row.mobile, sid)) && (await currentPhone()) !== row.mobile)
+      return { status: "invalid", fields: ["verify"] };
     await db
       .insert(schema.siteAlerts)
       .values({ ...row, consent: true })

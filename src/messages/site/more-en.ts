@@ -52,6 +52,11 @@ const more = {
     invalid: "Enter a 10-digit Indian mobile number.",
     needConsent: "Tick the box so we're allowed to message you.",
     error: "That didn't go through. Try once more?",
+    code: "Code sent on WhatsApp to {to}",
+    codeHint: "Enter it to confirm the number is yours.",
+    wrongCode: "That code doesn't match. Try again.",
+    tooMany: "Too many tries. Wait a few minutes and try again.",
+    devCode: "Test code: {code}",
   },
   calendar: {
     title: "Release calendar",
