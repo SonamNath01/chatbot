@@ -34,3 +34,21 @@ describe("parent consent OTP", () => {
     expect(sent).toBeLessThanOrEqual(10);
   });
 });
+
+describe("consent log", () => {
+  it("is append-only in the database, not just in code", async () => {
+    const { recordConsent } = await import("@/lib/care/consent");
+    const refused = (q: ReturnType<typeof sql>) =>
+      db.execute(q).then(
+        () => "allowed",
+        (e: Error) => String((e.cause as Error | undefined)?.message ?? e.message),
+      );
+    await db.execute(sql`truncate consent_records`);
+    await recordConsent(["+919876500400"], { marketing: true }, "centre");
+    expect(await refused(sql`update consent_records set granted = false`)).toMatch(/append-only/);
+    expect(await refused(sql`delete from consent_records`)).toMatch(/append-only/);
+    expect(
+      (await db.execute(sql`select count(*)::int as n from consent_records`))[0],
+    ).toMatchObject({ n: 2 });
+  });
+});

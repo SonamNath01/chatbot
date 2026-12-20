@@ -1,12 +1,13 @@
 "use client";
-import { useActionState, useEffect, useId } from "react";
+import { useActionState, useEffect, useId, useRef, useState } from "react";
+import { api } from "@/components/account/api";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
-import type { Locale } from "@/lib/i18n";
+import { fmt, type Locale } from "@/lib/i18n";
 import type { SiteMessages } from "@/messages/site";
 import { subscribeAlert, type FormState } from "./actions";
 
-/** Mobile + explicit consent sign-up for "bookings open" and re-release alerts. */
+/** Mobile + explicit consent sign-up for "bookings open" and re-release alerts. An unverified mobile gets a code first. */
 export function AlertForm({
   kind,
   filmId,
@@ -33,8 +34,37 @@ export function AlertForm({
   const bad = state.fields ?? [];
   const mobileError = bad.includes("mobile") ? t.invalid : null;
   const consentError = bad.includes("consent") ? t.needConsent : null;
+  const formRef = useRef<HTMLFormElement>(null);
+  const verified = useRef(false);
+  const [mobile, setMobile] = useState("");
+  const [agreed, setAgreed] = useState(false);
+  const [otp, setOtp] = useState<{ phone: string; dev?: string } | null>(null);
+  const [code, setCode] = useState("");
+  const [otpError, setOtpError] = useState<string | null>(null);
+  const needsCode = bad.includes("verify");
+
+  useEffect(() => {
+    if (!needsCode || otp || !mobile) return;
+    const phone = mobile;
+    api<{ devCode?: string }>("/api/booking-otp/send", "POST", { phone }).then((r) =>
+      r.ok
+        ? setOtp({ phone, dev: r.json.devCode })
+        : setOtpError(r.status === 429 ? t.tooMany : t.error),
+    );
+  }, [needsCode, otp, mobile, t]);
+
+  const confirm = async (e: React.FormEvent<HTMLFormElement>) => {
+    if (!otp || verified.current) return;
+    e.preventDefault();
+    const r = await api("/api/booking-otp/verify", "POST", { phone: otp.phone, code });
+    if (!r.ok) return setOtpError(r.status === 429 ? t.tooMany : t.wrongCode);
+    verified.current = true;
+    setOtpError(null);
+    formRef.current?.requestSubmit();
+  };
+
   return (
-    <form action={action} noValidate className="mt-4 grid gap-4">
+    <form ref={formRef} action={action} onSubmit={confirm} noValidate className="mt-4 grid gap-4">
       <input type="hidden" name="kind" value={kind} />
       <input type="hidden" name="filmId" value={filmId ?? ""} />
       <input type="hidden" name="consentText" value={consentText} />
@@ -51,12 +81,37 @@ export function AlertForm({
         disabled={done}
         error={mobileError}
         hint={done ? undefined : t.mobileHint}
+        readOnly={!!otp}
+        value={mobile}
+        onChange={(e) => setMobile(e.target.value)}
       />
+      {otp && !done && (
+        <Field
+          id={`${id}-o`}
+          name="otp"
+          label={fmt(t.code, { to: `+91 ${otp.phone.replace(/\D/g, "").slice(-10)}` })}
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          maxLength={6}
+          value={code}
+          onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+          error={otpError}
+          hint={otp.dev ? fmt(t.devCode, { code: otp.dev }) : t.codeHint}
+          autoFocus
+        />
+      )}
+      {!otp && otpError && (
+        <p role="alert" className="text-coral text-[14px]">
+          {otpError}
+        </p>
+      )}
       <label className="flex cursor-pointer items-start gap-3 text-[14.5px] leading-snug">
         <input
           type="checkbox"
           name="consent"
           required
+          checked={agreed}
+          onChange={(e) => setAgreed(e.target.checked)}
           disabled={done}
           aria-invalid={!!consentError}
           aria-describedby={consentError ? `${id}-c` : undefined}

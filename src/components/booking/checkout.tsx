@@ -44,7 +44,7 @@ interface Quote {
   holdExpiresAt: string;
   offerError: { code: string; message: string } | null;
 }
-type ApiError = { error?: { code?: string; message?: string } };
+type ApiError = { error?: { code?: string; message?: string; details?: unknown } };
 
 const post = async <T,>(url: string, body: unknown) => {
   const r = await fetch(url, {
@@ -327,6 +327,13 @@ export function Checkout({
     if (!r?.ok) {
       const err = r?.json.error?.code ?? "";
       if (r && EXPIRED.has(err)) return setState("expired");
+      const details = r?.json.error?.details as { code?: string } | undefined;
+      if (err === "PHONE_REQUIRED" || details?.code === "phone_required") {
+        setReview(false);
+        toast({ title: c.phoneNeeded, tone: "warning" });
+        setTimeout(() => phoneRef.current?.focus(), 50);
+        return;
+      }
       if (err === "OTP_REQUIRED") {
         setReview(false);
         setOtp({ phase: "idle", code: "", resume: true });

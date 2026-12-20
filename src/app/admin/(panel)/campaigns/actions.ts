@@ -5,7 +5,7 @@ import { consented } from "@/lib/account/profile";
 import { after } from "next/server";
 import { z } from "zod";
 import { db, schema } from "@/db";
-import { runAction } from "@/lib/admin/guard";
+import { ActionError, runAction } from "@/lib/admin/guard";
 import { sendCampaign } from "@/lib/notify/account";
 import { audit } from "@/lib/staff";
 
@@ -30,6 +30,8 @@ const Campaign = z.object({
 /** Opted-in customers only: everyone else is skipped by the consent filter in `sendCampaign`. */
 export async function sendOfferCampaign(input: z.input<typeof Campaign>) {
   return runAction("offers.write", async (staff) => {
+    if (staff.cinemaId && staff.role !== "super_admin")
+      throw new ActionError("Campaigns go to every cinema's customers, so head office sends them.");
     const c = Campaign.parse(input);
     const [{ n }] = await db
       .select({ n: sql<number>`count(*)::int` })

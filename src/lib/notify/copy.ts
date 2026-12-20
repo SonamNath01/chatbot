@@ -72,6 +72,8 @@ const en = {
   myMax: "My Max",
   resumeHello: "Picking up from the website. You were looking at {film}. Shall we carry on?",
   resumeNone: "Picking up from the website. What would you like to watch?",
+  stopped:
+    "Done. No more offers or alerts from Max Cinema. Your tickets and booking updates still come here. To turn offers back on, use My Max.",
   resumeExpired:
     "That link has expired. No problem, tell me what you'd like to watch and we'll start fresh.",
   balance: "Your Max Club: {points} points (worth {pointsValue}). Wallet: {wallet}.{pass}",
@@ -152,6 +154,8 @@ const hi: NotifyCopy = {
   myMax: "My Max",
   resumeHello: "वेबसाइट से आगे बढ़ते हैं। आप {film} देख रहे थे। आगे चलें?",
   resumeNone: "वेबसाइट से आगे बढ़ते हैं। कौन सी फ़िल्म देखनी है?",
+  stopped:
+    "हो गया। अब मैक्स सिनेमा से ऑफ़र या अलर्ट नहीं आएँगे। टिकट और बुकिंग की जानकारी यहीं आती रहेगी। ऑफ़र फिर से चालू करने के लिए My Max खोलें।",
   resumeExpired: "यह लिंक पुराना हो गया है। कोई बात नहीं, बताइए कौन सी फ़िल्म देखनी है।",
   balance: "आपका मैक्स क्लब: {points} पॉइंट ({pointsValue} के बराबर)। वॉलेट: {wallet}।{pass}",
   balancePass: " मैक्स पास: इस महीने {left} फ़िल्में बाकी।",
@@ -226,6 +230,8 @@ const gu: NotifyCopy = {
   myMax: "My Max",
   resumeHello: "વેબસાઇટથી આગળ વધીએ. તમે {film} જોતા હતા. આગળ ચાલીએ?",
   resumeNone: "વેબસાઇટથી આગળ વધીએ. કઈ ફિલ્મ જોવી છે?",
+  stopped:
+    "થઈ ગયું. હવે મેક્સ સિનેમા તરફથી ઑફર કે અલર્ટ નહીં આવે. ટિકિટ અને બુકિંગની માહિતી અહીં જ આવતી રહેશે. ઑફર ફરી ચાલુ કરવા My Max ખોલો.",
   resumeExpired: "આ લિંક જૂની થઈ ગઈ છે. વાંધો નહીં, કહો કઈ ફિલ્મ જોવી છે.",
   balance: "તમારું મેક્સ ક્લબ: {points} પોઇન્ટ ({pointsValue} જેટલા). વૉલેટ: {wallet}.{pass}",
   balancePass: " મેક્સ પાસ: આ મહિને {left} ફિલ્મો બાકી.",

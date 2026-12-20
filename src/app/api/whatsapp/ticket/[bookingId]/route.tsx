@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 import { getBookingView } from "@/lib/booking/lookup";
-import { ticketQrDataUrl, verifyBookingAccess } from "@/lib/booking/tickets";
+import { ticketQrDataUrl, verifyBookingAccess, verifyBookingView } from "@/lib/booking/tickets";
 import { fmtIST } from "@/lib/time";
 
 const C = {
@@ -64,10 +64,11 @@ function Cell({ label, value, grow }: { label: string; value: string; grow?: boo
   );
 }
 
-/** The e-ticket stub as a PNG for WhatsApp. Guarded by the signed booking access token. */
+/** The e-ticket stub as a PNG for WhatsApp. Guarded by the signed booking access or view token. */
 export async function GET(req: Request, ctx: RouteContext<"/api/whatsapp/ticket/[bookingId]">) {
   const { bookingId } = await ctx.params;
-  if (!verifyBookingAccess(new URL(req.url).searchParams.get("t"), bookingId))
+  const t = new URL(req.url).searchParams.get("t");
+  if (!verifyBookingAccess(t, bookingId) && !verifyBookingView(t, bookingId))
     return new Response("Not found", { status: 404 });
   const v = await getBookingView(bookingId);
   if (!v) return new Response("Not found", { status: 404 });

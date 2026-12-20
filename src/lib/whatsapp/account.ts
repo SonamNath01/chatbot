@@ -7,6 +7,7 @@ import { getAccountSettings, reviewUrlFor } from "@/lib/account/config";
 import { balance, balances, passFilmsLeft } from "@/lib/account/ledger";
 import { getProfile } from "@/lib/account/profile";
 import { RESUME_PATTERN, verifyResume } from "@/lib/account/resume";
+import { recordConsent } from "@/lib/care/consent";
 import { formatINR } from "@/lib/money";
 import { fill, notifyCopy } from "@/lib/notify/copy";
 import { fmtIST } from "@/lib/time";
@@ -17,6 +18,7 @@ import { cta, decodeReplyId, localeFor, text, type WAMessage } from "./payloads"
 type Conversation = typeof schema.conversations.$inferSelect;
 
 const BALANCE = /^(my\s*max|points?|balance|wallet|पॉइंट|पॉइंट्स|बैलेंस|वॉलेट|પોઇન્ટ|બેલેન્સ|વૉલેટ)\s*[?.!]*$/i;
+const STOP = /^(stop|stop all|unsubscribe|रोको|बंद करो|બંધ કરો)\s*[.!]*$/i;
 const WAITLIST = /^(waitlist|wait\s*list|notify me|वेटलिस्ट|वेट लिस्ट|વેઇટલિસ્ટ|વેટ લિસ્ટ)\s*[?.!]*$/i;
 const CARRY = [
   "cityId",
@@ -67,6 +69,15 @@ export async function accountReply(m: Inbound, conv: Conversation): Promise<WAMe
   }
   if (m.kind !== "text") return null;
   const body = m.text.trim();
+
+  if (STOP.test(body)) {
+    await recordConsent([phone], { marketing: false }, "whatsapp");
+    await db
+      .update(schema.siteAlerts)
+      .set({ consent: false })
+      .where(eq(schema.siteAlerts.mobile, phone));
+    return text(t.stopped);
+  }
 
   if (RESUME_PATTERN.test(body)) {
     const r = verifyResume(body);

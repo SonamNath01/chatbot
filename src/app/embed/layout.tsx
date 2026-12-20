@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { fontVariables } from "@/app/fonts";
+import { HumanCheck } from "@/components/human-check";
 import "../globals.css";
 
 export const metadata: Metadata = { title: "Maxi, Max Cinema", robots: { index: false } };
@@ -12,7 +13,10 @@ export default function EmbedLayout({ children }: { children: React.ReactNode })
       className={fontVariables}
       style={{ background: "transparent", colorScheme: "normal" }}
     >
-      <body style={{ background: "transparent" }}>{children}</body>
+      <body style={{ background: "transparent" }}>
+        <HumanCheck />
+        {children}
+      </body>
     </html>
   );
 }

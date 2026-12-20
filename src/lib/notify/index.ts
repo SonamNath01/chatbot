@@ -4,7 +4,6 @@ import { getBookingView } from "@/lib/booking/lookup";
 import { sendTicketEmail } from "./email";
 import { sendTicketOnWhatsApp } from "@/lib/whatsapp/notify";
 import { earnPoints } from "@/lib/account/ledger";
-import { rewardReferral } from "@/lib/account/referral";
 import { sendConfirmationExtras } from "./account";
 
 /** Fire-and-forget fan-out after a booking is paid: email + WhatsApp copies of the e-ticket. */
@@ -16,7 +15,6 @@ export async function afterBookingPaid(bookingId: string) {
     view.contact.phone ? sendTicketOnWhatsApp(view) : Promise.resolve(false),
     sendConfirmationExtras(view),
     earnPoints({ id: view.id, contactPhone: view.contact.phone, totalPaise: view.totalPaise }),
-    rewardReferral({ id: view.id, contactPhone: view.contact.phone }),
   ]);
   await db.insert(schema.analyticsEvents).values({
     name: "ticket_sent",

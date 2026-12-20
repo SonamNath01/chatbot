@@ -3,8 +3,19 @@ import { ensureProfile, updateProfile } from "@/lib/account/profile";
 import { requirePhone } from "@/lib/account/session";
 import { ok, parseJson, rateLimit, route } from "@/lib/http";
 
+/** Browser push services only, so the server never posts to an address a customer picked. */
+const PUSH_HOST =
+  /^(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|(web\.push|[\w-]+\.push)\.apple\.com|[\w-]+\.notify\.windows\.com)$/;
+
 const Sub = z.object({
-  endpoint: z.url().startsWith("https://").max(1000),
+  endpoint: z
+    .url()
+    .startsWith("https://")
+    .max(1000)
+    .refine(
+      (u) => PUSH_HOST.test(new URL(u).hostname) && !new URL(u).port,
+      "Unknown push service.",
+    ),
   keys: z.object({ p256dh: z.string().max(200), auth: z.string().max(100) }),
 });
 

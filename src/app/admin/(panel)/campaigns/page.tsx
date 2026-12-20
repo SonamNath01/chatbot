@@ -25,8 +25,9 @@ export default function CampaignsPage() {
 }
 
 async function Content() {
-  const { allowed } = await pageStaffWith("offers.write");
-  if (!allowed) return <Denied what="campaigns" />;
+  const { staff, allowed } = await pageStaffWith("offers.write");
+  if (!allowed || (staff.cinemaId && staff.role !== "super_admin"))
+    return <Denied what="campaigns" />;
   const [[{ n }], sent] = await Promise.all([
     db
       .select({ n: sql<number>`count(*)::int` })
