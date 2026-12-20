@@ -234,6 +234,7 @@ const account: AccountMessages = {
     shareText: "મારા કોડ {code} થી Max Cinema પર બુક કર, આપણને બંનેને {amount} ઓછા મળશે. {url}",
     have: "મિત્રનો કોડ છે?",
     apply: "કોડ લગાવો",
+    friendCode: "મિત્રનો કોડ",
     linked: "કોડ લાગી ગયો. પહેલી બુકિંગ પછી {amount} ની ક્રેડિટ મળશે.",
     errors: {
       ALREADY: "તમે પહેલેથી એક મિત્રનો કોડ વાપર્યો છે.",

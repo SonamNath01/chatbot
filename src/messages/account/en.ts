@@ -234,6 +234,7 @@ const account = {
     shareText: "Book at Max Cinema with my code {code} and we both get {amount} off. {url}",
     have: "Got a friend's code?",
     apply: "Apply code",
+    friendCode: "Friend's code",
     linked: "Code applied. Your {amount} credit arrives after your first booking.",
     errors: {
       ALREADY: "You've already used a friend's code.",
