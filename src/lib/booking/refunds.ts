@@ -31,14 +31,15 @@ export async function quoteBookingCancellation(
   bookingId: string,
   now = new Date(),
   seatIds?: string[],
+  q: Pick<typeof db, "select" | "query"> = db,
 ): Promise<CancellationQuote> {
-  const b = await db.query.bookings.findFirst({ where: eq(schema.bookings.id, bookingId) });
+  const b = await q.query.bookings.findFirst({ where: eq(schema.bookings.id, bookingId) });
   if (!b) throw new BookingError("BOOKING_NOT_FOUND", "We couldn't find that booking.");
   const [show, policy, active, refunded] = await Promise.all([
-    db.query.shows.findFirst({ where: eq(schema.shows.id, b.showId) }),
+    q.query.shows.findFirst({ where: eq(schema.shows.id, b.showId) }),
     getCancellationPolicy(),
-    activeSeatIds(b.id),
-    refundedSoFar(b.id),
+    activeSeatIds(b.id, q),
+    refundedSoFar(b.id, q),
   ]);
   return quoteCancellation({
     policy,
@@ -117,16 +118,15 @@ export async function cancelBooking(args: {
   reason: string;
   override?: { refundPaise: number };
 }) {
-  const quote = await quoteBookingCancellation(args.bookingId);
-  if (!args.override && !quote.allowed)
-    throw new BookingError("CANCEL_NOT_ALLOWED", cancelMessage(quote), { quote });
-
   const result = await db.transaction(async (tx) => {
     const [b] = await tx
       .select()
       .from(schema.bookings)
       .where(eq(schema.bookings.id, args.bookingId))
       .for("update");
+    const quote = await quoteBookingCancellation(args.bookingId, new Date(), undefined, tx);
+    if (!args.override && !quote.allowed)
+      throw new BookingError("CANCEL_NOT_ALLOWED", cancelMessage(quote), { quote });
     if (!b || (b.status !== "paid" && !(args.override && b.status === "checked_in")))
       throw new BookingError("INVALID_STATE", "This booking can't be cancelled.");
     const [payment] = await tx
@@ -170,7 +170,7 @@ export async function cancelBooking(args: {
       showId: b.showId,
       props: { bookingId: b.id, refundPaise },
     });
-    return { booking: b, payment, refund, released };
+    return { booking: b, payment, refund, released, quote };
   });
 
   publish(`show:${result.booking.showId}`, {
@@ -220,7 +220,11 @@ export async function cancelBooking(args: {
         .where(eq(schema.refunds.id, result.refund.id));
     }
   }
-  return { bookingId: result.booking.id, refundPaise: result.refund?.amountPaise ?? 0, quote };
+  return {
+    bookingId: result.booking.id,
+    refundPaise: result.refund?.amountPaise ?? 0,
+    quote: result.quote,
+  };
 }
 
 export async function markRefunded(bookingId: string) {

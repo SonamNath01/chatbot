@@ -5,7 +5,7 @@ import { cancelSeats, changeBooking } from "@/lib/booking/changes";
 import { createBooking } from "@/lib/booking/checkout";
 import { fulfilPayment } from "@/lib/booking/fulfil";
 import { holdSeats } from "@/lib/booking/holds";
-import { refundedSoFar } from "@/lib/booking/refunds";
+import { cancelBooking, refundedSoFar } from "@/lib/booking/refunds";
 import { invalidateBookingSettings } from "@/lib/booking/settings";
 import { resetFixtures } from "../helpers/fixtures";
 
@@ -33,6 +33,12 @@ async function paid(labels: string[], session = "s") {
   return b;
 }
 
+const refundRows = async (bookingId: string) =>
+  (await db.select().from(schema.refunds).where(eq(schema.refunds.bookingId, bookingId))).reduce(
+    (s, r) => s + r.amountPaise,
+    0,
+  );
+
 describe("refund races", () => {
   it("applies a cheaper change once when it is confirmed twice at the same time", async () => {
     const b = await paid(["D1", "D2"]);
@@ -55,5 +61,26 @@ describe("refund races", () => {
     const cancel = { bookingId: b.bookingId, seatIds: ids("D1"), initiatedBy: "c", reason: "x" };
     await Promise.allSettled([cancelSeats(cancel), changeBooking(args)]);
     expect(await refundedSoFar(b.bookingId)).toBeLessThanOrEqual(28000);
+  });
+
+  it("keeps a full cancel within the policy when it races a partial cancel", async () => {
+    const b = await paid(["D1", "D2"]);
+    const partial = { bookingId: b.bookingId, seatIds: ids("D1"), initiatedBy: "c", reason: "x" };
+    const full = { bookingId: b.bookingId, initiatedBy: "c", reason: "x" };
+    let runs: Promise<unknown>[] = [];
+    await db.transaction(async (tx) => {
+      await tx
+        .select()
+        .from(schema.bookings)
+        .where(eq(schema.bookings.id, b.bookingId))
+        .for("update");
+      const first = cancelSeats(partial);
+      await new Promise((r) => setTimeout(r, 200));
+      runs = [first, cancelBooking(full)];
+      await new Promise((r) => setTimeout(r, 200));
+    });
+    await Promise.allSettled(runs);
+    const total = (await refundedSoFar(b.bookingId)) + (await refundRows(b.bookingId));
+    expect(total).toBeLessThanOrEqual(2 * (30000 - 2000));
   });
 });
