@@ -1,4 +1,6 @@
+import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { db, schema } from "@/db";
 import { getStaff } from "@/lib/staff";
 import { resetFixtures } from "../helpers/fixtures";
 import { authCall, clearStaffUsers, cookieOf, signInAs } from "./admin-session";
@@ -6,6 +8,14 @@ import { authCall, clearStaffUsers, cookieOf, signInAs } from "./admin-session";
 async function emailOtp(email: string) {
   const spy = vi.spyOn(console, "info").mockImplementation(() => {});
   await authCall("/email-otp/send-verification-otp", { email, type: "sign-in" });
+  const line = String(spy.mock.calls.at(-1)?.[0] ?? "");
+  spy.mockRestore();
+  return line.match(/(\d{6})$/)?.[1] ?? "";
+}
+
+async function phoneOtp(phoneNumber: string, cookie = "") {
+  const spy = vi.spyOn(console, "info").mockImplementation(() => {});
+  await authCall("/phone-number/send-otp", { phoneNumber }, cookie);
   const line = String(spy.mock.calls.at(-1)?.[0] ?? "");
   spy.mockRestore();
   return line.match(/(\d{6})$/)?.[1] ?? "";
@@ -22,6 +32,24 @@ describe("staff sign-in", () => {
     const otp = await emailOtp(s!.email);
     expect(otp).toMatch(/^\d{6}$/);
     const res = await authCall("/sign-in/email-otp", { email: s!.email.toUpperCase(), otp });
+    expect(res.status).toBe(400);
+    expect(cookieOf(res)).not.toContain("session_token");
+  });
+
+  it("refuses a phone code for a staff account, and attaching a phone from a staff session", async () => {
+    const s = await signInAs("manager");
+    const phoneNumber = `+9198${String(Date.now()).slice(-8)}`;
+    const otp = await phoneOtp(phoneNumber, s!.cookie);
+    expect(otp).toMatch(/^\d{6}$/);
+    const attach = await authCall(
+      "/phone-number/verify",
+      { phoneNumber, code: otp, updatePhoneNumber: true },
+      s!.cookie,
+    );
+    expect(attach.status).toBe(400);
+    await db.update(schema.user).set({ phoneNumber }).where(eq(schema.user.id, s!.id));
+    const code = await phoneOtp(phoneNumber);
+    const res = await authCall("/phone-number/verify", { phoneNumber, code });
     expect(res.status).toBe(400);
     expect(cookieOf(res)).not.toContain("session_token");
   });

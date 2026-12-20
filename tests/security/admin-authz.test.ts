@@ -295,6 +295,58 @@ describe("cinema scoping (IDOR)", () => {
     expect(film?.status).toBe("now_showing");
   });
 
+  it("keeps a manager from editing or deleting a film with no shows at their cinema", async () => {
+    const [film] = await db
+      .insert(schema.films)
+      .values({
+        slug: `coming-soon-${Date.now()}`,
+        title: "Coming Soon",
+        tagline: "t",
+        synopsis: { en: "s", hi: "s", gu: "s" },
+        genres: ["Drama"],
+        originalLanguage: "Hindi",
+        runtimeMin: 120,
+        certificate: "U",
+        releaseDate: "2027-01-01",
+        palette: { ground: "#000", ink: "#fff", accent: "#f00", motif: "circle" },
+      })
+      .returning();
+    await signInAs("manager", fx.cinema.id);
+    expect((await films.removeFilm(film.id)).error).toMatch(/super admin/);
+    expect(
+      await db.query.films.findFirst({ where: (f, { eq }) => eq(f.id, film.id) }),
+    ).toBeTruthy();
+    await signInAs("super_admin");
+    expect((await films.removeFilm(film.id)).ok).toBe(true);
+  });
+
+  it("keeps a manager out of another cinema's coupon drafts and the shared canned replies", async () => {
+    const [draft] = await db
+      .insert(schema.brainDrafts)
+      .values({
+        kind: "coupon",
+        key: `coupon-${Date.now()}`,
+        source: "rules",
+        payload: {
+          showId: other.show,
+          cinemaId: other.cinema,
+          film: "Test Film",
+          startsAt: new Date(Date.now() + 86400_000).toISOString(),
+          percent: 20,
+          code: `PROBE${Date.now() % 100000}`,
+        },
+      })
+      .returning();
+    await signInAs("manager", fx.cinema.id);
+    expect((await learning.approveCoupon(draft.id)).error).toMatch(/another cinema/);
+    expect((await learning.rejectDraft(draft.id, "coupon")).error).toMatch(/another cinema/);
+    const after = await db.query.brainDrafts.findFirst({
+      where: (d, { eq }) => eq(d.id, draft.id),
+    });
+    expect(after?.status).toBe("pending");
+    expect((await canned.saveCanned({ en: [], hi: [], gu: [] })).error).toMatch(/head office/);
+  });
+
   it("stops a manager from creating or promoting staff", async () => {
     const me = await signInAs("manager", fx.cinema.id);
     const r = await staff.updateStaff({

@@ -14,10 +14,10 @@ const Body = z.object({
 export const POST = route(
   async (req: Request, ctx: RouteContext<"/api/bookings/[bookingId]/resend">) => {
     const { bookingId } = await ctx.params;
-    await rateLimit("resend", 3, 300, bookingId);
     const body = await parseJson(req, Body);
     const { allowed } = await canAccessBooking(bookingId, body.token);
     if (!allowed) throw new HttpError(404, "NOT_FOUND", "Booking not found.");
+    await rateLimit("resend", 3, 300, bookingId);
     return ok(await resendTicket(bookingId, body.via));
   },
 );

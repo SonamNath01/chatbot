@@ -4,7 +4,8 @@ const REQUIRED = [
   "TICKET_SIGNING_SECRET",
   "NEXT_PUBLIC_APP_URL",
 ];
-const SECRETS = ["BETTER_AUTH_SECRET", "TICKET_SIGNING_SECRET"];
+const SECRETS = ["BETTER_AUTH_SECRET", "TICKET_SIGNING_SECRET", "CRON_SECRET"];
+const RAZORPAY = ["RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET"];
 
 export function register() {
   if (process.env.NODE_ENV !== "production") return;
@@ -14,6 +15,11 @@ export function register() {
       (k) =>
         process.env[k] && (process.env[k].length < 32 || process.env[k].startsWith("change-me")),
     ).map((k) => `${k} must be a random value of 32+ characters (openssl rand -hex 32)`),
+    ...(RAZORPAY.some((k) => process.env[k])
+      ? RAZORPAY.filter((k) => !process.env[k]).map(
+          (k) => `${k} is not set (Razorpay needs all three)`,
+        )
+      : []),
   ];
   if (problems.length)
     throw new Error(

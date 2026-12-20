@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { createOrder, createPaymentLink, testGatewayEnabled } from "@/lib/booking/gateway";
+import {
+  createOrder,
+  createPaymentLink,
+  testGatewayEnabled,
+  testSignature,
+  upiIntent,
+  verifyCheckoutSignature,
+} from "@/lib/booking/gateway";
 
 const link = () =>
   createPaymentLink({
@@ -67,5 +74,55 @@ describe("ALLOW_TEST_GATEWAY", () => {
       env.RAZORPAY_KEY_SECRET = "";
       delete env.ALLOW_TEST_GATEWAY;
     }
+  });
+});
+
+describe("test gateway fails closed", () => {
+  const env = process.env as Record<string, string | undefined>;
+  const withEnv = async <T>(vars: Record<string, string | undefined>, fn: () => T) => {
+    const prev = Object.fromEntries(Object.keys(vars).map((k) => [k, env[k]]));
+    for (const [k, v] of Object.entries(vars))
+      if (v === undefined) delete env[k];
+      else env[k] = v;
+    try {
+      return await fn();
+    } finally {
+      for (const [k, v] of Object.entries(prev))
+        if (v === undefined) delete env[k];
+        else env[k] = v;
+    }
+  };
+
+  it.each([
+    ["key id only", { RAZORPAY_KEY_ID: "rzp_live_x", RAZORPAY_KEY_SECRET: "" }],
+    ["secret only", { RAZORPAY_KEY_ID: "", RAZORPAY_KEY_SECRET: "s" }],
+  ])("is off and refuses orders with half-set Razorpay keys (%s)", async (_, keys) => {
+    const r = await withEnv({ ...keys, ALLOW_TEST_GATEWAY: "1" }, async () => ({
+      enabled: testGatewayEnabled(),
+      order: await createOrder({ amountPaise: 100, receipt: "r", notes: {} }).then(
+        () => "ok",
+        (e: { code?: string }) => e.code,
+      ),
+    }));
+    expect(r).toEqual({ enabled: false, order: "PAYMENT_INVALID" });
+  });
+
+  it("rejects test signatures once the test gateway is off", async () => {
+    const sig = testSignature("order_test_a", "pay_test_b");
+    expect(verifyCheckoutSignature("order_test_a", "pay_test_b", sig)).toBe(true);
+    const off = await withEnv({ NODE_ENV: "production", ALLOW_TEST_GATEWAY: undefined }, () =>
+      verifyCheckoutSignature("order_test_a", "pay_test_b", sig),
+    );
+    expect(off).toBe(false);
+  });
+
+  it("never builds a scannable UPI link in test mode", async () => {
+    const r = await upiIntent({
+      orderId: "order_test_a",
+      amountPaise: 30800,
+      note: "Max Cinema IVABCDEF",
+      payee: "Max Cinema",
+    });
+    expect(r).toEqual({ uri: null, imageUrl: null });
   });
 });

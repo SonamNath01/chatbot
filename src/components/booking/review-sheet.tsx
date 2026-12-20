@@ -325,6 +325,13 @@ export function UpiPanel({
         <div className="bk-upi-qr" aria-hidden>
           <span className="bk-bone h-full" />
         </div>
+      ) : pending.payment.provider === "test" ? (
+        <div className="bk-status mt-5" data-tone="pending" role="status">
+          <StatusIcon tone="pending" />
+          <div>
+            <h2>{c.upiDemo}</h2>
+          </div>
+        </div>
       ) : (
         <>
           {phone ? (

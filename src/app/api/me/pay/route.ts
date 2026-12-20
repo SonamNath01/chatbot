@@ -1,6 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { completeOrder, failOrder } from "@/lib/account/orders";
+import { currentPhone } from "@/lib/account/session";
+import { pkey } from "@/lib/account/profile";
 import {
   paymentCaptured,
   testGatewayEnabled,
@@ -26,7 +28,8 @@ export const POST = route(async (req: Request) => {
   await rateLimit("me-pay", 20, 60);
   const body = await parseJson(req, Body);
   if ("failed" in body || ("outcome" in body && body.outcome === "failure")) {
-    await failOrder(body.orderId);
+    const phone = await currentPhone();
+    if (phone) await failOrder(body.orderId, pkey(phone));
     return ok({ status: "failed" });
   }
   if ("outcome" in body) {

@@ -1,6 +1,7 @@
 import { after } from "next/server";
 import { z } from "zod";
 import { firstSeen, socialTurn, verifyRbm } from "@/lib/account/channels";
+import { safeEqual } from "@/lib/booking/tickets";
 
 const Event = z.object({
   senderPhoneNumber: z.string().max(20),
@@ -26,7 +27,7 @@ export async function POST(req: Request) {
   if (!parsed.success) return new Response("Bad request", { status: 400 });
   const token = process.env.RCS_CLIENT_TOKEN;
   if ("clientToken" in parsed.data) {
-    if (!token || parsed.data.clientToken !== token)
+    if (!token || !safeEqual(parsed.data.clientToken, token))
       return new Response("Forbidden", { status: 403 });
     return Response.json({ secret: parsed.data.secret });
   }

@@ -93,7 +93,7 @@ export async function completeOrder(orderId: string, paymentId: string) {
   return { kind: o.kind };
 }
 
-export async function failOrder(orderId: string) {
+export async function failOrder(orderId: string, phoneKey?: string) {
   await move(
     db,
     schema.accountOrders,
@@ -101,6 +101,7 @@ export async function failOrder(orderId: string) {
     and(
       eq(schema.accountOrders.providerOrderId, orderId),
       eq(schema.accountOrders.status, "created"),
+      phoneKey ? eq(schema.accountOrders.phoneKey, phoneKey) : undefined,
     ),
     "failed",
   );

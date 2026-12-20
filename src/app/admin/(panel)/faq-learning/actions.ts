@@ -2,7 +2,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
-import { ActionError, runAction } from "@/lib/admin/guard";
+import { ActionError, assertCinemaScope, runAction } from "@/lib/admin/guard";
 import { learnFaqs } from "@/lib/ai/drafts";
 import { audit, type Permission } from "@/lib/staff";
 import { istDayOfWeek, istMinuteOfDay } from "@/lib/time";
@@ -49,6 +49,7 @@ export async function rejectDraft(id: string, kind: z.infer<typeof Kind>) {
   const k = parsed.data;
   return runAction(PERMISSION[k], async (actor) => {
     return review(id, k, "rejected", actor.userId, async (row) => {
+      if (k === "coupon") assertCinemaScope(actor, (row.payload as { cinemaId: string }).cinemaId);
       await audit(actor, "draft.reject", "brain_draft", row.id, row.payload, null);
     });
   });
@@ -138,6 +139,7 @@ export async function approveCoupon(id: string) {
         percent: number;
         code: string;
       };
+      assertCinemaScope(actor, p.cinemaId);
       const startsAt = new Date(p.startsAt);
       if (startsAt <= new Date()) throw new ActionError("That show has already started.");
       const minute = istMinuteOfDay(startsAt);

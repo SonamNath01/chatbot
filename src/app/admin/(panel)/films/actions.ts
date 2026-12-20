@@ -75,10 +75,15 @@ export type FilmInput = z.input<typeof FilmInput>;
 
 async function assertFilmScope(staff: StaffContext, filmId: string) {
   if (staff.role === "super_admin") return;
-  const [{ n }] = (await db.execute(
-    sql`select count(*)::int as n from shows where film_id = ${filmId} and cinema_id is distinct from ${staff.cinemaId}`,
-  )) as unknown as { n: number }[];
-  if (n > 0) throw new ActionError("That film plays at other cinemas too. Ask a super admin.");
+  const [{ other, own, mine }] = (await db.execute(
+    sql`select
+      (select count(*)::int from shows where film_id = ${filmId} and cinema_id is distinct from ${staff.cinemaId}) as other,
+      (select count(*)::int from shows where film_id = ${filmId} and cinema_id = ${staff.cinemaId}) as own,
+      (select count(*)::int from audit_log where action = 'film.create' and entity_id = ${filmId} and actor_id = ${staff.userId}) as mine`,
+  )) as unknown as { other: number; own: number; mine: number }[];
+  if (other > 0) throw new ActionError("That film plays at other cinemas too. Ask a super admin.");
+  if (own === 0 && mine === 0)
+    throw new ActionError("That film isn't playing at your cinema yet. Ask a super admin.");
 }
 
 export async function saveFilm(input: FilmInput) {

@@ -104,6 +104,9 @@ describe("booking access", () => {
     expect(body.viewOnly).toBe(true);
     expect(body.shareToken).toBeUndefined();
     expect(JSON.stringify(body.booking.contact)).not.toContain("98765");
+    expect(body.booking.payment?.orderId ?? null).toBeNull();
+    expect(body.booking.orders).toEqual([]);
+    expect(JSON.stringify(body.booking)).not.toMatch(/order_test_/);
     const cancel = await import("@/app/api/bookings/[bookingId]/cancel/route");
     const res2 = await cancel.POST(
       new Request("http://x", {
@@ -115,5 +118,17 @@ describe("booking access", () => {
     expect(res2.status).toBe(404);
     as(owner);
     expect((await canAccessBooking(otherId, signBookingView(bookingId))).view).toBe(false);
+  });
+
+  it("doesn't let strangers use up the owner's resend quota", async () => {
+    const { POST } = await import("@/app/api/bookings/[bookingId]/resend/route");
+    const resend = () =>
+      POST(new Request("http://x", { method: "POST", body: JSON.stringify({ via: ["email"] }) }), {
+        params: Promise.resolve({ bookingId }),
+      });
+    as(stranger);
+    for (let i = 0; i < 4; i++) expect((await resend()).status).toBe(404);
+    as(owner);
+    expect((await resend()).status).not.toBe(429);
   });
 });

@@ -48,6 +48,9 @@ const STAFF_PASSWORD_ONLY = [
   "/sign-in/email-otp",
   "/email-otp/verify-email",
   "/email-otp/reset-password",
+  "/sign-in/phone-number",
+  "/phone-number/verify",
+  "/phone-number/reset-password",
 ];
 
 /** Account and session changes that a staff session still owing its two-step code must not make. */
@@ -61,6 +64,15 @@ const NEEDS_FULL_STAFF_SESSION = [
   "/revoke-sessions",
   "/revoke-other-sessions",
 ];
+
+/** One daily budget of code guesses per mobile or email, shared by the booking code and every Better Auth code path. */
+export const capCodeGuessesPerDay = (id: string) =>
+  rateLimit(
+    "code-guess-day",
+    30,
+    86400,
+    id.includes("@") ? id.trim().toLowerCase() : id.replace(/\D/g, "").slice(-10),
+  );
 
 /** Per phone/email limits in Postgres: Better Auth's own limiter is per IP and per instance, so it can't stop OTP brute force on its own. */
 const throttleByIdentity = createAuthMiddleware(async (ctx) => {
@@ -77,23 +89,36 @@ const throttleByIdentity = createAuthMiddleware(async (ctx) => {
       ? ["auth-verify", 10]
       : [];
   if (!bucket || typeof id !== "string") return;
-  await rateLimit(bucket, limit!, 900, id.toLowerCase().replace(/[^a-z0-9@.+_-]/g, "")).catch(
-    (e: { status?: number }) => {
+  await Promise.resolve()
+    .then(() => rateLimit(bucket, limit!, 900, id.toLowerCase().replace(/[^a-z0-9@.+_-]/g, "")))
+    .then(() =>
+      bucket === "auth-verify" && ctx.path !== "/sign-in/email" ? capCodeGuessesPerDay(id) : null,
+    )
+    .catch((e: { status?: number }) => {
       if (e?.status === 429)
         throw new APIError("TOO_MANY_REQUESTS", {
-          message: "Too many attempts. Try again in 15 minutes.",
+          message: "Too many attempts. Try again later.",
         });
       throw e;
-    },
-  );
-  if (STAFF_PASSWORD_ONLY.includes(ctx.path) && typeof ctx.body?.email === "string") {
+    });
+  if (STAFF_PASSWORD_ONLY.includes(ctx.path)) {
+    const phone = ctx.body?.phoneNumber;
     const [isStaff] = await db
       .select({ id: schema.staff.userId })
       .from(schema.staff)
       .innerJoin(schema.user, eq(schema.user.id, schema.staff.userId))
-      .where(sql`lower(${schema.user.email}) = ${ctx.body.email.toLowerCase()}`)
+      .where(
+        typeof phone === "string"
+          ? eq(schema.user.phoneNumber, phone)
+          : sql`lower(${schema.user.email}) = ${id.toLowerCase()}`,
+      )
       .limit(1);
-    if (isStaff) throw new APIError("BAD_REQUEST", { message: "Invalid OTP", code: "INVALID_OTP" });
+    const staffSession =
+      ctx.path === "/phone-number/verify" && ctx.body?.updatePhoneNumber && ctx.headers
+        ? await import("./staff").then((m) => m.getStaffGate(ctx.headers!).catch(() => null))
+        : null;
+    if (isStaff || staffSession)
+      throw new APIError("BAD_REQUEST", { message: "Invalid OTP", code: "INVALID_OTP" });
   }
 });
 
