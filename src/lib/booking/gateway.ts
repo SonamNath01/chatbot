@@ -9,9 +9,12 @@ export type GatewayName = "razorpay" | "test";
 export const gatewayName = (): GatewayName =>
   process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET ? "razorpay" : "test";
 
-/** The keyless test gateway runs outside production unless ALLOW_TEST_GATEWAY=0, and in production only with ALLOW_TEST_GATEWAY=1. */
+/**
+ * The keyless test gateway runs outside production unless ALLOW_TEST_GATEWAY=0, and in production only
+ * with ALLOW_TEST_GATEWAY=1. Any Razorpay key turns it off, so half-set keys close payments instead.
+ */
 export function testGatewayEnabled() {
-  if (gatewayName() !== "test") return false;
+  if (process.env.RAZORPAY_KEY_ID || process.env.RAZORPAY_KEY_SECRET) return false;
   const flag = process.env.ALLOW_TEST_GATEWAY;
   return flag ? flag === "1" : process.env.NODE_ENV !== "production";
 }
@@ -80,7 +83,8 @@ export async function createPaymentLink(args: {
 
 /** Verifies the checkout handler signature: HMAC(order_id|payment_id, key_secret). */
 export function verifyCheckoutSignature(orderId: string, paymentId: string, signature: string) {
-  if (gatewayName() === "test") return safeEqual(testSignature(orderId, paymentId), signature);
+  if (gatewayName() === "test")
+    return testGatewayEnabled() && safeEqual(testSignature(orderId, paymentId), signature);
   const expected = createHmac("sha256", process.env.RAZORPAY_KEY_SECRET!)
     .update(`${orderId}|${paymentId}`)
     .digest("hex");
@@ -102,7 +106,8 @@ export function verifyPaymentLinkSignature(p: {
   paymentId: string;
   signature: string;
 }) {
-  if (gatewayName() === "test") return safeEqual(testSignature(p.linkId, p.paymentId), p.signature);
+  if (gatewayName() === "test")
+    return testGatewayEnabled() && safeEqual(testSignature(p.linkId, p.paymentId), p.signature);
   const expected = createHmac("sha256", process.env.RAZORPAY_KEY_SECRET!)
     .update(`${p.linkId}|${p.reference}|${p.status}|${p.paymentId}`)
     .digest("hex");
@@ -132,39 +137,29 @@ export async function refundPayment(
 }
 
 /**
- * A UPI intent for one order. With Razorpay it is a single-use UPI QR (its payment arrives as a
- * `qr_code.credited` webhook carrying the order id in notes); in test mode it points at the configured VPA.
+ * A UPI intent for one order: a single-use Razorpay UPI QR whose payment arrives as a
+ * `qr_code.credited` webhook carrying the order id in notes. The test gateway has none, so a demo
+ * never shows a scannable code that could send real money.
  */
 export async function upiIntent(args: {
   orderId: string;
   amountPaise: number;
   note: string;
-  vpa: string;
   payee: string;
 }): Promise<{ uri: string | null; imageUrl: string | null }> {
-  if (gatewayName() === "razorpay") {
-    const qr = await rzp().qrCode.create({
-      type: "upi_qr",
-      name: args.payee,
-      usage: "single_use",
-      fixed_amount: true,
-      payment_amount: args.amountPaise,
-      description: args.note.slice(0, 100),
-      close_by: Math.floor(Date.now() / 1000) + 15 * 60,
-      notes: { orderId: args.orderId },
-    });
-    const content = (qr as unknown as { image_content?: string }).image_content ?? null;
-    return { uri: content?.startsWith("upi://") ? content : null, imageUrl: qr.image_url ?? null };
-  }
-  const q = new URLSearchParams({
-    pa: args.vpa,
-    pn: args.payee,
-    am: (args.amountPaise / 100).toFixed(2),
-    cu: "INR",
-    tn: args.note.slice(0, 60),
-    tr: args.orderId,
+  if (gatewayName() !== "razorpay") return { uri: null, imageUrl: null };
+  const qr = await rzp().qrCode.create({
+    type: "upi_qr",
+    name: args.payee,
+    usage: "single_use",
+    fixed_amount: true,
+    payment_amount: args.amountPaise,
+    description: args.note.slice(0, 100),
+    close_by: Math.floor(Date.now() / 1000) + 15 * 60,
+    notes: { orderId: args.orderId },
   });
-  return { uri: `upi://pay?${q.toString().replace(/\+/g, "%20")}`, imageUrl: null };
+  const content = (qr as unknown as { image_content?: string }).image_content ?? null;
+  return { uri: content?.startsWith("upi://") ? content : null, imageUrl: qr.image_url ?? null };
 }
 
 /** App-specific deep links so one tap opens GPay, PhonePe or Paytm with the amount filled in. */

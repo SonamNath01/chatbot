@@ -232,6 +232,8 @@ const booking = {
     upiScan: "Scan with any UPI app on your phone",
     upiWaiting: "Waiting for your payment…",
     upiWaitingBody: "Finish the payment in your UPI app. This updates by itself.",
+    upiDemo:
+      "Demo mode. There is no real UPI code here and no money moves. Use the button below to pretend you paid.",
     upiSimulate: "Simulate the UPI payment",
     upiNoQr: "UPI isn't ready right now. Pay by card or another method.",
     statusFailed: "Payment didn't go through",

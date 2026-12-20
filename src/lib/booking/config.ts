@@ -24,7 +24,7 @@ export interface BookingSettings extends DealRules {
   preShowMinutes: number;
   /** Interval snack orders close this many minutes before the interval. */
   intervalOrderCutoffMinutes: number;
-  upi: { vpa: string; payee: string };
+  upi: { payee: string };
   invoice: {
     legalName: string;
     gstin: string;
@@ -53,7 +53,7 @@ export const DEFAULT_BOOKING_SETTINGS: BookingSettings = {
   split: { enabled: true, holdMinutes: 30, maxShares: 10 },
   preShowMinutes: 15,
   intervalOrderCutoffMinutes: 10,
-  upi: { vpa: "maxcinema@icici", payee: "Max Cinema" },
+  upi: { payee: "Max Cinema" },
   invoice: {
     legalName: "Max Cinema Private Limited",
     gstin: "24AAKCM4821F1Z6",
