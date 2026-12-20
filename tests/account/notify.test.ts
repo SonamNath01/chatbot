@@ -115,6 +115,9 @@ describe("account notifications", () => {
     const cards = await db.select().from(schema.giftCards);
     expect(cards).toHaveLength(1);
     expect(await balance("gift_card", cards[0].code)).toBe(50000);
+    const outbox = JSON.stringify(await db.select().from(schema.notifications));
+    expect(outbox).toContain(cards[0].code.slice(-4));
+    expect(outbox).not.toContain(cards[0].code);
 
     const [conv] = await db
       .insert(schema.conversations)
