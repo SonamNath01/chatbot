@@ -1,3 +1,4 @@
+import { baseLanguage, bcp47Of, isChatLang } from "@/lib/i18n/languages";
 import type { Language } from "@/lib/types";
 
 /** Client-safe language guess for a piece of text (script first, then common Hinglish/Gujlish words). */
@@ -66,3 +67,13 @@ export const BCP47: Record<Language, string> = {
   hinglish: "hi-IN",
   gujlish: "gu-IN",
 };
+
+/** BCP-47 tag for any chat language, for Web Speech recognition and speech. */
+export const bcp47For = (lang: string) => (isChatLang(lang) ? bcp47Of(lang) : "en-IN");
+
+/** The server voice only speaks the launch languages; everything else uses the browser's voices. */
+export const serverVoiceFor = (lang: string): Language | null =>
+  lang in BCP47 ? (lang as Language) : null;
+
+/** Closest launch language, sent as the transcription hint. */
+export const hintFor = (lang: string): Language => (isChatLang(lang) ? baseLanguage(lang) : "en");
