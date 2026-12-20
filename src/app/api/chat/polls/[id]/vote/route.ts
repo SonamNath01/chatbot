@@ -12,6 +12,7 @@ export const POST = route(async (req: Request, ctx: RouteContext<"/api/chat/poll
   const { id } = await ctx.params;
   const sessionId = await getSessionId();
   await rateLimit("chat-vote", 30, 600, sessionId);
+  await rateLimit("chat-vote-ip", 40, 600);
   const b = await parseJson(req, Body);
   await vote(id, sessionId, b.showId, b.name);
   return ok(await getPoll(id, sessionId));

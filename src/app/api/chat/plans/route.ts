@@ -11,6 +11,7 @@ const Body = z.object({
 export const POST = route(async (req: Request) => {
   const sessionId = await getSessionId();
   await rateLimit("chat-plan", 10, 3600, sessionId);
+  await rateLimit("chat-plan-ip", 30, 3600);
   const b = await parseJson(req, Body);
   return ok({ id: await createPlan(sessionId, b.showId, b.host) }, { status: 201 });
 });
