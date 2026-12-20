@@ -1,4 +1,3 @@
-import { Toaster } from "@/components/ui/toast";
 import "@/components/booking/booking.css";
 import "./account.css";
 
@@ -9,7 +8,6 @@ export function AccountShell({ children }: { children: React.ReactNode }) {
       <main id="main" className="bk-wrap">
         {children}
       </main>
-      <Toaster />
     </div>
   );
 }
