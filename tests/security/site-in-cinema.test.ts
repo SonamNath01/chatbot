@@ -93,3 +93,22 @@ describe("/admin/in-cinema", () => {
     expect((await saveIncident(down)).ok).toBe(true);
   });
 });
+
+describe("offer campaigns", () => {
+  it("go out chain-wide, so only head office can send them", async () => {
+    vi.doMock("next/server", async (orig) => ({
+      ...(await orig<typeof import("next/server")>()),
+      after: () => {},
+    }));
+    const { sendOfferCampaign } = await import("@/app/admin/(panel)/campaigns/actions");
+    const c = {
+      title: { en: "Half price", hi: "आधी कीमत", gu: "અડધી કિંમત" },
+      body: { en: "Tickets at half price", hi: "आधी कीमत पर टिकट", gu: "અડધી કિંમતે ટિકિટ" },
+      url: "/offers",
+    };
+    await signInAs("manager", own);
+    expect((await sendOfferCampaign(c)).ok).toBe(false);
+    await signInAs("manager", null);
+    expect((await sendOfferCampaign(c)).ok).toBe(true);
+  });
+});
