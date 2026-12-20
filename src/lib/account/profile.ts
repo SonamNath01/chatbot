@@ -64,7 +64,11 @@ export async function updateProfile(
   const { email, ...rest } = patch;
   const [row] = await db
     .update(schema.customerProfiles)
-    .set({ ...rest, ...(email !== undefined ? { emailEnc: encryptMaybe(email) } : {}) })
+    .set({
+      ...rest,
+      ...(email !== undefined ? { emailEnc: encryptMaybe(email) } : {}),
+      updatedAt: new Date(),
+    })
     .where(eq(schema.customerProfiles.phoneKey, pkey(phone)))
     .returning();
   return toProfile(row);

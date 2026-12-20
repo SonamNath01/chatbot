@@ -5,7 +5,7 @@ import postgres from "postgres";
 const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
 test.afterAll(() => sql.end());
 
-const phone = () => `97${String(Date.now()).slice(-8)}`;
+const phone = () => `97${String(Math.floor(Math.random() * 1e8)).padStart(8, "0")}`;
 
 async function signIn(page: Page, path = "/en/me", number = phone()) {
   await page.addInitScript(() => localStorage.setItem("ivl:chat:greeted", "1"));
