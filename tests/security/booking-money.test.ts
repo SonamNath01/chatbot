@@ -84,3 +84,26 @@ describe("refund races", () => {
     expect(total).toBeLessThanOrEqual(2 * (30000 - 2000));
   });
 });
+
+describe("offer limits", () => {
+  it("can't dodge the per-mobile coupon cap with an email-only booking", async () => {
+    await db.insert(schema.offers).values({
+      code: "FLAT50",
+      kind: "promo",
+      title: { en: "x", hi: "x", gu: "x" },
+      description: { en: "x", hi: "x", gu: "x" },
+      benefit: { type: "flat", amountPaise: 5000, appliesTo: "tickets" },
+      validFrom: new Date(0),
+      validTo: new Date(Date.now() + 86400_000),
+    });
+    await holdSeats({ showId: fx.show.id, seatIds: ids("D1"), sessionId: "m" });
+    await expect(
+      createBooking({
+        showId: fx.show.id,
+        sessionId: "m",
+        offerCode: "FLAT50",
+        contact: { email: "fresh-123@example.com" },
+      }),
+    ).rejects.toMatchObject({ code: "OFFER_INVALID" });
+  });
+});
