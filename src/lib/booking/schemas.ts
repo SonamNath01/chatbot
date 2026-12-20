@@ -20,6 +20,13 @@ export const OrderSchema = z.object({
     })
     .optional(),
   language: z.enum(["en", "hi", "gu", "hinglish", "gujlish"]).optional(),
+  redeem: z
+    .object({
+      giftCard: z.string().trim().max(32).optional(),
+      points: z.number().int().min(0).max(10_000_000).optional(),
+      wallet: z.boolean().optional(),
+    })
+    .optional(),
 });
 
 export const GSTIN = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;

@@ -27,6 +27,7 @@ export interface OrderInput {
   channel?: Channel;
   redeem?: Redeem;
   userId?: string | null;
+  language?: Language;
 }
 
 export const normalisePhone = (p?: string | null) => {
@@ -184,6 +185,7 @@ export async function quoteOrder(input: OrderInput): Promise<Quote> {
     email: input.contact?.email ?? null,
     totalPaise: pre.totalPaise,
     redeem: input.redeem,
+    language: input.language,
   });
   const breakdown = credits.length
     ? buildBreakdown(

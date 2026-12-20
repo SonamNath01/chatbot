@@ -1,6 +1,8 @@
 import "server-only";
 import type { CreditContext } from "@/lib/booking/credits";
 import { rateLimit } from "@/lib/http";
+import { isLocale } from "@/lib/i18n";
+import { getAccountMessages } from "@/messages/account";
 import { maskGiftCode, normaliseGiftCode } from "./codes";
 import { getAccountSettings } from "./config";
 import { balance, passFilmsLeft, type CreditLine } from "./ledger";
@@ -21,6 +23,8 @@ async function verifiedPhone(phone: string | null) {
  */
 export async function accountCredits(ctx: CreditContext): Promise<CreditLine[]> {
   const s = await getAccountSettings();
+  const lang = ctx.language?.slice(0, 2);
+  const label = (await getAccountMessages(isLocale(lang) ? lang : "en")).redeem.labels;
   const phone = await verifiedPhone(ctx.phone);
   let room = ctx.totalPaise - MIN_PAY_PAISE;
   const out: CreditLine[] = [];
@@ -41,21 +45,25 @@ export async function accountCredits(ctx: CreditContext): Promise<CreditLine[]> 
     )
       add(
         "pass",
-        `Max Pass member price (${s.pass.memberPercent}%)`,
+        `${label.pass} (${s.pass.memberPercent}%)`,
         Math.min(s.pass.capPaise, Math.round((ctx.totalPaise * s.pass.memberPercent) / 100)),
       );
   }
   const code = normaliseGiftCode(ctx.redeem?.giftCard);
   if (ctx.redeem?.giftCard) {
     await rateLimit("gift-redeem", 20, 600);
-    if (code) add("gift_card", `Gift card ${maskGiftCode(code)}`, await balance("gift_card", code));
+    if (code)
+      add(
+        "gift_card",
+        `${label.gift_card} ${maskGiftCode(code)}`,
+        await balance("gift_card", code),
+      );
   }
   if (phone && ctx.redeem?.points) {
     const have = await balance("points", phone);
     const n = Math.min(ctx.redeem.points, have, Math.floor(room / s.club.pointValuePaise));
-    if (n > 0) add("points", `${n} Max Club points`, n * s.club.pointValuePaise);
+    if (n > 0) add("points", `${label.points} (${n})`, n * s.club.pointValuePaise);
   }
-  if (phone && ctx.redeem?.wallet)
-    add("wallet", "Max Cinema wallet", await balance("wallet", phone));
+  if (phone && ctx.redeem?.wallet) add("wallet", label.wallet, await balance("wallet", phone));
   return out;
 }

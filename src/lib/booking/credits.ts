@@ -15,6 +15,7 @@ export interface CreditContext {
   /** Order total before any credit. Credits beyond it are trimmed. */
   totalPaise: number;
   redeem?: Redeem;
+  language?: string;
 }
 
 /**
