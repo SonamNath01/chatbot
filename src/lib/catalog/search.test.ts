@@ -40,7 +40,7 @@ describe("search over the real film snapshot", () => {
     ["matrubhumi", "Maatrubhumi: May War Rest in Peace"],
     ["godzila", "Godzilla Minus Zero"],
     ["dhanush 55", "O.M: Operation Mole"],
-    ["wildwod", "Wildwood"],
+    ["intersteller", "Interstellar"],
   ])("%s → %s", (q, title) => expect(top(q)).toBe(title));
 
   it("finds every film by its own title, local-script titles and a one-letter typo", () => {

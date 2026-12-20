@@ -34,6 +34,15 @@ const LANGUAGES: Record<string, string> = {
   es: "Spanish",
 };
 const SOUTH = ["ta", "te", "ml", "kn"];
+/** Classics brought back for a re-release run: some playing now, some returning soon. */
+const CLASSICS: [string, number][] = [
+  ["Sholay", 1975],
+  ["Dilwale Dulhania Le Jayenge", 1995],
+  ["Chhello Divas", 2015],
+  ["Lagaan", 2001],
+  ["Interstellar", 2014],
+  ["3 Idiots", 2009],
+];
 const DISCOVER = ["hi", "gu", "ta", "te", "ml", "kn", "en"];
 
 interface ListItem {
@@ -383,13 +392,13 @@ async function main() {
   const ids = [...new Set(lists.flat().map((m) => m.id))];
   console.log(`Fetching details for ${ids.length} candidates…`);
 
-  const details = await mapLimit(ids, 8, (id) =>
+  const detail = (id: number) =>
     tmdb<Details>(`/movie/${id}`, {
       append_to_response: "credits,videos,release_dates,images,translations,alternative_titles",
       include_image_language: "en,null",
       include_video_language: "en,hi,ta,te,ml,kn,gu,null",
-    }).catch(() => null),
-  );
+    }).catch(() => null);
+  const details = await mapLimit(ids, 8, detail);
   const usable = details
     .filter(
       (d): d is Details =>
@@ -410,12 +419,28 @@ async function main() {
   const pickedNow = choose(now, NOW_SHOWING, { hi: 5, en: 5, south: 4, gu: 1, other: 1 });
   const pickedSoon = choose(soon, COMING_SOON, { hi: 2, en: 2, south: 1, gu: 1 });
 
+  const classics = (
+    await mapLimit(CLASSICS, 3, async ([query, year]) => {
+      const hit = (await tmdb<{ results: ListItem[] }>("/search/movie", { query, year }))
+        .results[0];
+      return hit ? detail(hit.id) : null;
+    })
+  )
+    .filter((d): d is Details => !!d?.poster_path && !!d.overview)
+    .map((d, i) => ({
+      ...d,
+      title: d.title.replace(/\s+/g, " ").trim(),
+      genres: d.genres.length ? d.genres : [{ name: "Drama" }],
+      inDate: i % 3 === 2 ? addDaysKey(TODAY, 9 + i) : addDaysKey(TODAY, -2 - i),
+    }));
   const popular = [...pickedNow].sort((a, b) => b.popularity - a.popularity);
   const median = popular[Math.floor(popular.length / 2)]?.popularity || 1;
   const bigIds = new Set(
     [...popular.slice(0, 5), ...pickedNow.filter((d) => d.budget >= 80_000_000)].map((d) => d.id),
   );
   const slugs = new Set<string>();
+  pickedNow.push(...classics.filter((d) => d.inDate <= TODAY));
+  pickedSoon.push(...classics.filter((d) => d.inDate > TODAY));
 
   const films: SnapshotFilm[] = [];
   for (const d of [...pickedNow, ...pickedSoon]) {
@@ -460,7 +485,7 @@ async function main() {
       certificate: cert,
       status,
       releaseDate: d.inDate,
-      isReRelease: !!d.release_date && d.release_date < addDaysKey(d.inDate, -365),
+      isReRelease: classics.includes(d),
       cast: d.credits.cast
         .sort((a, b) => a.order - b.order)
         .slice(0, 8)
@@ -472,7 +497,7 @@ async function main() {
       trailerUrl: trailer(d),
       rating: d.vote_count >= 5 ? Math.round(d.vote_average * 10) : null,
       weight:
-        status === "now_showing"
+        status === "now_showing" && !classics.includes(d)
           ? Math.round(Math.min(2.2, Math.max(0.5, d.popularity / median)) * 100) / 100
           : 1,
     });

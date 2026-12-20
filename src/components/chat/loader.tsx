@@ -21,6 +21,7 @@ type AppProps = {
   startOpen: boolean;
   pendingAsk: string | null;
   embed?: boolean;
+  parentOrigin?: string;
 };
 
 /**
@@ -31,10 +32,12 @@ export function ChatLoader({
   locale,
   t,
   embed = false,
+  parentOrigin,
 }: {
   locale: Locale;
   t: ChatMessages;
   embed?: boolean;
+  parentOrigin?: string;
 }) {
   const [App, setApp] = useState<ComponentType<AppProps> | null>(null);
   const [startOpen, setStartOpen] = useState(false);
@@ -84,9 +87,36 @@ export function ChatLoader({
     };
   }, [load]);
 
+  useEffect(() => {
+    if (!embed || !parentOrigin || window.parent === window) return;
+    const top = location.ancestorOrigins?.[0];
+    if (top && top !== parentOrigin) return;
+    const onMessage = (e: MessageEvent) => {
+      if (e.source !== window.parent || e.origin !== parentOrigin) return;
+      const d = e.data as { maxi?: unknown; ask?: unknown } | null;
+      if (d?.maxi !== "open" && d?.maxi !== "close") return;
+      const ask = typeof d.ask === "string" ? d.ask.trim().slice(0, 300) : "";
+      window.dispatchEvent(
+        new CustomEvent("interval:chat", {
+          detail: d.maxi === "close" ? { open: false } : ask ? { ask } : {},
+        }),
+      );
+    };
+    window.addEventListener("message", onMessage);
+    window.parent.postMessage({ maxi: "ready" }, parentOrigin);
+    return () => window.removeEventListener("message", onMessage);
+  }, [embed, parentOrigin]);
+
   if (App)
     return (
-      <App locale={locale} t={t} startOpen={startOpen} pendingAsk={pendingAsk} embed={embed} />
+      <App
+        locale={locale}
+        t={t}
+        startOpen={startOpen}
+        pendingAsk={pendingAsk}
+        embed={embed}
+        parentOrigin={parentOrigin}
+      />
     );
   return (
     <AskBar

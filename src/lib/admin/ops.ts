@@ -2,6 +2,7 @@ import "server-only";
 import { and, eq, gt, sql } from "drizzle-orm";
 import { Resend } from "resend";
 import { db, schema } from "@/db";
+import { AI_LIMITS, aiTokensToday } from "@/lib/ai/budget";
 import { decryptMaybe } from "@/lib/fieldcrypt";
 import { formatINR } from "@/lib/money";
 import { getSetting } from "@/lib/settings";
@@ -33,6 +34,7 @@ export interface Counts {
   complaints: number;
   /** Refunds still failed after the automatic retries: money owed to a customer. */
   failedRefunds?: number;
+  aiTokens?: number;
 }
 
 export type Anomaly = { kind: keyof Counts; title: string; body: string };
@@ -64,12 +66,18 @@ export function detectAnomalies(c: Counts, t: AlertThresholds): Anomaly[] {
       title: "Refunds are stuck",
       body: `${c.failedRefunds} refunds failed at the gateway. Retry them from the booking page or refund by hand.`,
     });
+  if ((c.aiTokens ?? 0) >= AI_LIMITS.dailyTokens)
+    out.push({
+      kind: "aiTokens",
+      title: "Maxi hit the daily AI token cap",
+      body: `${c.aiTokens} tokens used today (cap ${AI_LIMITS.dailyTokens}). Maxi now answers in guided mode until the budget resets at 05:30 IST. Check Insights for unusual traffic.`,
+    });
   return out;
 }
 
 export async function currentCounts(now = new Date()): Promise<Counts> {
   const ago = (min: number) => new Date(now.getTime() - min * 60_000);
-  const [[e], [p], [h]] = await Promise.all([
+  const [[e], [p], [h], ai] = await Promise.all([
     db
       .select({ n: sql<number>`count(*)::int` })
       .from(schema.errorLog)
@@ -87,12 +95,19 @@ export async function currentCounts(now = new Date()): Promise<Counts> {
           gt(schema.handoffs.requestedAt, ago(60)),
         ),
       ),
+    aiTokensToday(),
   ]);
   const [r] = await db.execute<{ n: number }>(sql`
     select (select count(*) from refunds where status = 'failed')
       + (select count(*) from booking_changes where refund_status = 'failed')
       + (select count(*) from stray_captures where status = 'failed') as n`);
-  return { errors: e.n, paymentFailures: p.n, complaints: h.n, failedRefunds: Number(r?.n ?? 0) };
+  return {
+    errors: e.n,
+    paymentFailures: p.n,
+    complaints: h.n,
+    failedRefunds: Number(r?.n ?? 0),
+    aiTokens: ai.tokens,
+  };
 }
 
 const opsTemplate = (text: string): WAMessage => ({
@@ -150,7 +165,7 @@ export async function notifyStaff(
   return row;
 }
 
-/** Runs from the 5-minute cron. Each kind alerts at most once per cooldown. */
+/** Runs from the 5-minute cron. Each kind alerts at most once per cooldown; the AI cap once per budget day. */
 export async function runMonitor(now = new Date()) {
   const [counts, t] = await Promise.all([currentCounts(now), getThresholds()]);
   const sent: string[] = [];
@@ -158,7 +173,12 @@ export async function runMonitor(now = new Date()) {
     const recent = await db.query.opsAlerts.findFirst({
       where: and(
         eq(schema.opsAlerts.kind, a.kind),
-        gt(schema.opsAlerts.createdAt, new Date(now.getTime() - t.cooldownMinutes * 60_000)),
+        gt(
+          schema.opsAlerts.createdAt,
+          a.kind === "aiTokens"
+            ? (await aiTokensToday()).since
+            : new Date(now.getTime() - t.cooldownMinutes * 60_000),
+        ),
       ),
     });
     if (recent) continue;

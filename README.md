@@ -58,6 +58,9 @@ Password: `interval-demo-2026` (override with `SEED_STAFF_PASSWORD` before seedi
 | `CRON_SECRET`                                                                                | prod          | Protects `/api/cron/maintenance` (Vercel Cron sends it automatically).                                                                                                                                              |
 | `TMDB_API_KEY`                                                                               | optional      | Only for `pnpm films:sync`. A TMDB v3 API key or a v4 read-access token. Seeding never needs it.                                                                                                                    |
 
+| `SMS_PROVIDER`, `SMS_DLT_TEMPLATES`, `MSG91_*` or `TWILIO_*` | optional | SMS backup. See `.env.example` for India's DLT rules; kinds without an approved template are never sent. |
+| `GOOGLE_WALLET_*`, `APPLE_PASS_*`, `APPLE_TEAM_ID`, `APPLE_WWDR_CERT` | optional | Wallet passes. The "Add to wallet" buttons stay hidden until every key for that wallet is set. |
+
 Never commit `.env`. Secrets are read only from the environment and never logged.
 
 ## Scripts
@@ -85,13 +88,49 @@ To refresh it:
 1. Create a free account at [themoviedb.org](https://www.themoviedb.org/signup), then open
    **Settings → API** and request a developer key (personal use is approved instantly).
 2. Put either the **API Key** (v3) or the **API Read Access Token** (v4) in `.env` as `TMDB_API_KEY`.
-3. Run `pnpm films:sync && pnpm db:seed`. Commit the new snapshot.
+3. Run `pnpm films:sync && pnpm db:seed`. Commit the new snapshot. Where `api.themoviedb.org` is
+   blocked (some Indian ISPs), the default `TMDB_API_BASE=https://api.tmdb.org/3` still works.
 
 The sync reads `now_playing` and `upcoming` for region `IN`, plus `discover` per original language
 (hi, gu, ta, te, ml, kn, en), then ranks by popularity with a language mix. Hollywood films get
 English and a Hindi dub, South Indian films their own language and a Hindi dub, and only the five
 biggest titles get Vistara (and Rumble when it suits the genre). Each film's palette comes from its
-poster. Run the sync again when the coming-soon titles open.
+poster. A short list of classics (`CLASSICS` in `scripts/tmdb.ts`) is added as re-releases, some
+playing now and some returning soon, so the "back on the big screen" alerts have films to show.
+Hindi and Gujarati synopses come from TMDB's translations and fall back to English when TMDB has
+none (most films have no Gujarati one). Run the sync again when the coming-soon titles open.
+
+## Maxi on another website
+
+Any site can show Maxi with one line, just before `</body>`:
+
+```html
+<script src="https://maxcinema.in/maxi.js" async></script>
+```
+
+1. **Allow the site.** In **Admin → Website widget**, add the site's address (for example
+   `https://www.client.in`) and save. Browsers refuse to show Maxi anywhere else: the embed's
+   `frame-ancestors` lists only Max Cinema and the saved sites, and Maxi stays invisible on a site
+   that isn't listed. `http://` is accepted only for `localhost`.
+2. **Pick options** on the same page, which writes the line for you:
+
+   | Attribute    | Values                   | Default                                       |
+   | ------------ | ------------------------ | --------------------------------------------- |
+   | `data-lang`  | `auto`, `en`, `hi`, `gu` | `auto`: the page's `lang`, then the browser's |
+   | `data-theme` | `auto`, `dark`, `light`  | `auto`: follows the visitor's device          |
+   | `data-side`  | `right`, `left`          | `right`                                       |
+
+3. **Open it from your own buttons** (optional): `Maxi.open()`, `Maxi.open("2 tickets for tonight")`
+   to open with a question, and `Maxi.close()`.
+
+Booking, seats, payment and tickets all run inside the frame on Max Cinema, so the host site never
+sees card details or OTPs. Messages between the page and the frame are checked both ways: the frame
+only talks to the parent it was approved for, and `maxi.js` only listens to Max Cinema. On phones
+the chat opens full screen and locks the page behind it; the host page needs the usual
+`<meta name="viewport" content="width=device-width, initial-scale=1">`.
+
+**Try it:** `/embed-test.html` is a stand-in partner page with the widget and the option switches
+(`?lang=gu&theme=light&side=left`).
 
 **Licensing.** This product uses the TMDB API but is not endorsed or certified by TMDB. TMDB data and
 images are used under the [TMDB API terms](https://www.themoviedb.org/api-terms-of-use), which

@@ -35,6 +35,9 @@ import {
   parsePhone,
   parseTime,
   wantsCancellation,
+  saysAny,
+  numberWord,
+  normaliseDigits,
 } from "./parse";
 import { suggestBestSeats } from "@/lib/booking/seat-rules";
 import { careIntent } from "@/lib/care/intent";
@@ -947,14 +950,20 @@ export async function startOver(s: TurnState) {
 
 export { looksLikeInjection };
 
-const LOOKUP_WORDS =
+const LOOKUP_WORDS_RE =
   /find my booking|my booking|my ticket|booking id|booking status|look ?up|meri booking|mera ticket|mari booking|maru ticket|મારી બુકિંગ|મારી ટિકિટ|मेरी बुकिंग|मेरा टिकट|ticket (status|bhejo|moklo)|resend/i;
-const OFFER_WORDS = /offer|discount|promo|coupon|deal|ઑફર|ઓફર|छूट|ऑफर|ऑफ़र/i;
-const CINEMA_WORDS =
+const OFFER_WORDS_RE = /offer|discount|promo|coupon|deal|ઑફર|ઓફર|छूट|ऑफर|ऑफ़र/i;
+const CINEMA_WORDS_RE =
   /\b(cinemas?|theatres?|theaters?|address|location|directions?|kahan hai|kya che|kya chhe|kyan che)\b|સિનેમા|થિયેટર|सिनेमा|थिएटर/i;
-const BOOK_WORDS =
+const BOOK_WORDS_RE =
   /\b(book|booking|tickets?|tikit|show|shows|showtimes?|movies?|films?|seats?|watch|dekh\w*|jov\w*|chal raha|chale che|playing|tonight|near me|recliners?|cheapest)\b|ટિકિટ|શો|ફિલ્મ|સીટ|જોવ|टिकट|शो|फ़िल्म|फिल्म|सीट|देख/i;
 const RESEND_WORDS = /resend|send (it|ticket) again|dobara bhej|fari mokl|ફરી મોકલ|दोबारा भेज/i;
+const said = (re: RegExp, field: Parameters<typeof saysAny>[1]) => (text: string) =>
+  re.test(text) || saysAny(text, field);
+const LOOKUP_WORDS = said(LOOKUP_WORDS_RE, "lookup");
+const OFFER_WORDS = said(OFFER_WORDS_RE, "offers");
+const CINEMA_WORDS = said(CINEMA_WORDS_RE, "cinemas");
+const BOOK_WORDS = said(BOOK_WORDS_RE, "book");
 
 /** The guided flow's reading of free text: slots via parse.ts, then the next step. */
 /** A FAQ question sent word for word (e.g. from /help) gets its vetted answer. */
@@ -1037,20 +1046,22 @@ export async function guided(s: TurnState, text: string): Promise<void> {
     await action(s, "resend", {});
     return;
   }
-  if (LOOKUP_WORDS.test(text)) return startLookup(s, "lookup");
+  if (LOOKUP_WORDS(text)) return startLookup(s, "lookup");
 
   const citySlug = parseCity(text);
   const date = parseDate(text);
   const time = parseTime(text);
   let count = parseCount(text);
   if (!count && ctx.flow === "count") {
-    const n = Number(text.trim().replace(/[^\d]/g, "") || NaN);
+    const n = numberWord(text) ?? Number(normaliseDigits(text).replace(/[^\d]/g, "") || NaN);
     if (n >= 1 && n <= 10) count = n;
   }
   const category = parseCategory(text);
   const format = parseFormat(text);
   const films = await filmsInText(text);
-  const cheapest = /cheapest|sasta|sasti|sauthi sasto|saste|सस्ता|સસ્તો|સૌથી સસ્તુ/i.test(text);
+  const cheapest =
+    /cheapest|sasta|sasti|sauthi sasto|saste|सस्ता|સસ્તો|સૌથી સસ્તુ/i.test(text) ||
+    saysAny(text, "cheapest");
   const slots = !!(
     citySlug ||
     date ||
@@ -1062,20 +1073,20 @@ export async function guided(s: TurnState, text: string): Promise<void> {
     cheapest
   );
 
-  if (OFFER_WORDS.test(text) && !cheapest && !films.length && !citySlug && !count && !category) {
+  if (OFFER_WORDS(text) && !cheapest && !films.length && !citySlug && !count && !category) {
     await action(s, "offers", {});
     return;
   }
   const cityOnly =
     !!citySlug && !(date || time || count || category || format || films.length || cheapest);
-  if (CINEMA_WORDS.test(text) && (!slots || (cityOnly && !BOOK_WORDS.test(text)))) {
+  if (CINEMA_WORDS(text) && (!slots || (cityOnly && !BOOK_WORDS(text)))) {
     s.intent = "cinemas";
     const r = await runTool(s, "list_cinemas", citySlug ? { city: citySlug } : {});
     say(s, (r.data.cinemas as unknown[]).length ? t.cinemasHere : t.unsure);
     s.replies = menuReplies(t);
     return;
   }
-  if (!slots && !BOOK_WORDS.test(text)) {
+  if (!slots && !BOOK_WORDS(text)) {
     const faq = await runTool(s, "get_faq", { topic: text.slice(0, 120) }, false);
     if (faq.data.found) {
       s.intent = "faq";

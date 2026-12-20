@@ -1,22 +1,49 @@
 import type { FilmFormat, SeatCategory } from "@/lib/types";
 import { addDaysKey, istDateKey, istDayOfWeek, fromIST } from "@/lib/time";
+import { lexNumbers, lexWeekday, lexWords } from "./lexicon";
 
-/** Gujarati (૦-૯) and Devanagari (०-९) digits → ASCII. */
+const DIGIT_ZEROS = [
+  0x0660, 0x06f0, 0x0966, 0x09e6, 0x0a66, 0x0ae6, 0x0b66, 0x0be6, 0x0c66, 0x0ce6, 0x0d66,
+];
+
+/** Indic (Devanagari, Bengali, Gurmukhi, Gujarati, Odia, Tamil, Telugu, Kannada, Malayalam) and Arabic digits → ASCII. */
 export function normaliseDigits(s: string) {
-  return s
-    .replace(/[\u0AE6-\u0AEF]/g, (d) => String(d.charCodeAt(0) - 0x0ae6))
-    .replace(/[\u0966-\u096F]/g, (d) => String(d.charCodeAt(0) - 0x0966));
+  return s.replace(/[\u0660-\u0669\u06F0-\u06F9\u0966-\u0D6F]/g, (d) => {
+    const c = d.charCodeAt(0);
+    const zero = DIGIT_ZEROS.find((z) => c >= z && c <= z + 9);
+    return zero === undefined ? d : String(c - zero);
+  });
 }
 
 const lower = (s: string) => normaliseDigits(s).toLowerCase().normalize("NFC");
+const escape = (w: string) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const has = (text: string, words: string[]) =>
   words.some((w) =>
-    /^[a-z ]+$/.test(w) ? new RegExp(`(^|[^a-z])${w}([^a-z]|$)`).test(text) : text.includes(w),
+    /^[a-z ]+$/.test(w)
+      ? new RegExp(`(^|[^a-z])${w}([^a-z]|$)`).test(text)
+      : new RegExp(`(?<![\\p{L}\\p{M}])${escape(w)}`, "u").test(text),
   );
+const startsWithAny = (text: string, words: string[]) =>
+  words.some((w) => new RegExp(`^${escape(w)}(?=$|[\\s,.!?।،؟])`, "u").test(text));
+
+type LexField = Parameters<typeof lexWords>[0];
+/** True when the text has any lexicon word for the field, in any language. */
+export const saysAny = (input: string, field: LexField) => has(lower(input), lexWords(field));
 
 /* ---------- Dates ---------- */
 
-const TODAY = ["today", "tonight", "aaj", "aaje", "aje", "aaj raat", "આજે", "આજ", "आज"];
+const TODAY = [
+  "today",
+  "tonight",
+  "aaj",
+  "aaje",
+  "aje",
+  "aaj raat",
+  "આજે",
+  "આજ",
+  "आज",
+  ...lexWords("today"),
+];
 const TOMORROW = [
   "tomorrow",
   "tmrw",
@@ -32,6 +59,7 @@ const TOMORROW = [
   "આવતીકાલે",
   "કાલ",
   "कल",
+  ...lexWords("tomorrow"),
 ];
 const DAY_AFTER = [
   "day after tomorrow",
@@ -44,9 +72,10 @@ const DAY_AFTER = [
   "પરમદિવસે",
   "परसों",
   "परसो",
+  ...lexWords("dayAfter"),
 ];
 
-const WEEKDAYS: [number, string[]][] = [
+const BASE_WEEKDAYS: [number, string[]][] = [
   [0, ["sunday", "sun", "ravivar", "itvaar", "itwar", "રવિવાર", "रविवार"]],
   [1, ["monday", "mon", "somvar", "sombar", "સોમવાર", "सोमवार"]],
   [2, ["tuesday", "tue", "tues", "mangalvar", "mangalwar", "મંગળવાર", "मंगलवार"]],
@@ -55,6 +84,11 @@ const WEEKDAYS: [number, string[]][] = [
   [5, ["friday", "fri", "shukravar", "shukrawar", "શુક્રવાર", "शुक्रवार"]],
   [6, ["saturday", "sat", "shanivar", "shaniwar", "શનિવાર", "शनिवार"]],
 ];
+const WEEKDAYS = BASE_WEEKDAYS.map(([dow, names]): [number, string[]] => [
+  dow,
+  [...names, ...lexWeekday(dow)],
+]);
+const NEXT = ["next", "aavta", "agle", "agla", "આવતા", "अगले", ...lexWords("next")];
 
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 
@@ -76,7 +110,7 @@ export function parseDate(input: string, today = istDateKey()): ParsedDate | nul
   for (const [dow, names] of WEEKDAYS) {
     if (has(t, names)) {
       let add = (dow - todayDow + 7) % 7;
-      if (add === 0 && /next|aavta|agle|agla|આવતા|अगले/.test(t)) add = 7;
+      if (add === 0 && has(t, NEXT)) add = 7;
       return { dateKey: addDaysKey(today, add), kind: "weekday" };
     }
   }
@@ -123,36 +157,85 @@ export interface TimeWindow {
 const PERIODS: [TimeWindow["label"], string[], number, number][] = [
   [
     "morning",
-    ["morning", "subah", "savare", "savar", "સવારે", "સવાર", "सुबह", "matinee"],
+    [
+      "morning",
+      "subah",
+      "savare",
+      "savar",
+      "સવારે",
+      "સવાર",
+      "सुबह",
+      "matinee",
+      ...lexWords("morning"),
+    ],
     6 * 60,
     12 * 60,
   ],
   [
     "afternoon",
-    ["afternoon", "dopahar", "dupahar", "bapore", "bapor", "બપોરે", "બપોર", "दोपहर"],
+    [
+      "afternoon",
+      "dopahar",
+      "dupahar",
+      "bapore",
+      "bapor",
+      "બપોરે",
+      "બપોર",
+      "दोपहर",
+      ...lexWords("afternoon"),
+    ],
     12 * 60,
     16 * 60,
   ],
   [
     "evening",
-    ["evening", "shaam", "sham", "saanje", "sanje", "saanj", "સાંજે", "સાંજ", "शाम"],
+    [
+      "evening",
+      "shaam",
+      "sham",
+      "saanje",
+      "sanje",
+      "saanj",
+      "સાંજે",
+      "સાંજ",
+      "शाम",
+      ...lexWords("evening"),
+    ],
     16 * 60,
     20 * 60,
   ],
   [
     "night",
-    ["night", "tonight", "raat", "raate", "રાત્રે", "રાતે", "રાત", "रात", "late show", "late night"],
+    [
+      "night",
+      "tonight",
+      "raat",
+      "raate",
+      "રાત્રે",
+      "રાતે",
+      "રાત",
+      "रात",
+      "late show",
+      "late night",
+      ...lexWords("night"),
+    ],
     19 * 60,
     24 * 60,
   ],
 ];
+
+const OCLOCK = ["vaage", "vage", "vagye", "baje", "bje", "o'?clock", "વાગે", "વાગ્યે", "बजे"]
+  .concat(lexWords("oclock").map(escape))
+  .join("|");
+const AFTER = ["after", "baad", "pachhi", "pachi", "પછી", "बाद", ...lexWords("after")];
+const BEFORE = ["before", "pehle", "pahle", "pela", "pehla", "પહેલા", "पहले", ...lexWords("before")];
 
 export function parseTime(input: string): TimeWindow | null {
   const t = lower(input);
   const period = PERIODS.find(([, words]) => has(t, words));
   const m =
     t.match(/\b(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)/) ??
-    t.match(/\b(\d{1,2})(?:[:.](\d{2}))?\s*(?:vaage|vage|vagye|baje|bje|o'?clock|વાગે|વાગ્યે|बजे)/) ??
+    t.match(new RegExp(`\\b(\\d{1,2})(?:[:.](\\d{2}))?\\s*(?:${OCLOCK})`, "u")) ??
     t.match(/\b(?:at|around|by|@)\s*(\d{1,2})(?:[:.](\d{2}))?\b/) ??
     t.match(/\b([01]?\d|2[0-3])[:.](\d{2})\b/);
   if (m) {
@@ -168,10 +251,8 @@ export function parseTime(input: string): TimeWindow | null {
       else if (!p && h >= 1 && h <= 8) h += 12;
     }
     const at = h * 60 + min;
-    if (/\b(after|baad|pachhi|pachi|પછી|बाद)\b/.test(t))
-      return { fromMinute: at, toMinute: 24 * 60, atMinute: at, label: "after" };
-    if (/\b(before|pehle|pahle|pela|pehla|પહેલા|पहले)\b/.test(t))
-      return { fromMinute: 6 * 60, toMinute: at, atMinute: at, label: "before" };
+    if (has(t, AFTER)) return { fromMinute: at, toMinute: 24 * 60, atMinute: at, label: "after" };
+    if (has(t, BEFORE)) return { fromMinute: 6 * 60, toMinute: at, atMinute: at, label: "before" };
     return {
       fromMinute: Math.max(0, at - 60),
       toMinute: Math.min(24 * 60, at + 90),
@@ -243,9 +324,13 @@ const NUMBER_WORDS: Record<string, number> = {
   आठ: 8,
   नौ: 9,
   दस: 10,
+  ...lexNumbers(),
 };
-const COUNT_NOUNS =
-  "(?:tickets?|tikit|tikat|seats?|jan|jana|jane|log|logo|people|persons?|adults?|ppl|recliners?|prime|classic|ટિકિટ|ટિકીટ|સીટ|સીટો|જણ|જણા|લોકો|टिकट|टिकटें|सीट|सीटें|लोग|लोगों)";
+const COUNT_NOUNS = `(?:tickets?|tikit|tikat|seats?|jan|jana|jane|log|logo|people|persons?|adults?|ppl|recliners?|prime|classic|ટિકિટ|ટિકીટ|સીટ|સીટો|જણ|જણા|લોકો|टिकट|टिकटें|सीट|सीटें|लोग|लोगों|${lexWords("countNouns").map(escape).join("|")})`;
+
+/** A bare number word ("don", "இரண்டு") → its value. */
+export const numberWord = (input: string): number | null =>
+  NUMBER_WORDS[lower(input).trim()] ?? null;
 
 export function parseCount(input: string): number | null {
   const t = lower(input);
@@ -350,15 +435,19 @@ export function parseBookingCode(input: string): string | null {
 
 export function isAffirmative(input: string) {
   const t = lower(input).trim();
-  return /^(y|yes|yeah|yep|yup|sure|ok|okay|confirm|confirmed|go ahead|proceed|do it|pay|haan|ha|haa|han|hanji|haanji|ji|ji haan|theek hai|thik hai|kar do|kardo|chalo|barabar|bilkul|જી|હા|હાં|ચાલો|બરાબર|हाँ|हां|जी|ठीक है|कर दो)(?=$|[\s,.!?।])/u.test(
-    t,
+  return (
+    /^(y|yes|yeah|yep|yup|sure|ok|okay|confirm|confirmed|go ahead|proceed|do it|pay|haan|ha|haa|han|hanji|haanji|ji|ji haan|theek hai|thik hai|kar do|kardo|chalo|barabar|bilkul|જી|હા|હાં|ચાલો|બરાબર|हाँ|हां|जी|ठीक है|कर दो)(?=$|[\s,.!?।])/u.test(
+      t,
+    ) || startsWithAny(t, lexWords("yes"))
   );
 }
 
 export function isNegative(input: string) {
   const t = lower(input).trim();
-  return /^(n|no|nope|nah|cancel that|stop|nahi|nahin|na|naa|nai|mat|rehne do|rehvado|rehva do|ના|નહીં|नहीं|ना)(?=$|[\s,.!?।])/u.test(
-    t,
+  return (
+    /^(n|no|nope|nah|cancel that|stop|nahi|nahin|na|naa|nai|mat|rehne do|rehvado|rehva do|ના|નહીં|नहीं|ना)(?=$|[\s,.!?।])/u.test(
+      t,
+    ) || startsWithAny(t, lexWords("no"))
   );
 }
 
@@ -366,11 +455,11 @@ export function isNegative(input: string) {
 export const wantsCancellation = (input: string) =>
   /cancel|refund|radd|રદ|रद्द|કેન્સલ|कैंसल|paisa wapas|paise wapas|paisa pachha|પૈસા પાછા|पैसे वापस/.test(
     lower(input),
-  );
+  ) || saysAny(input, "cancel");
 export const wantsHuman = (input: string) =>
   /\b(human|agent|person|staff|manager|customer care|box office|real person|talk to someone|insaan|koi aadmi|manas|maanas)\b|માણસ|स्टाफ|इंसान|बॉक्स ऑफिस|કર્મચારી/.test(
     lower(input),
-  );
+  ) || saysAny(input, "human");
 export const wantsStartOver = (input: string) =>
   /^(start over|restart|reset|new chat|shuru se|fari thi|શરૂઆતથી|फिर से शुरू)/.test(
     lower(input).trim(),

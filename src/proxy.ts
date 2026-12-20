@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { humanCheck } from "@/lib/pow";
+import { csp } from "@/lib/csp";
+import { embedOrigins, frameAncestors } from "@/lib/embed";
 
 const SESSION_COOKIE = "ivl_sid";
 const SESSION_HEADER = "x-ivl-sid";
@@ -53,6 +55,7 @@ const UNLOCALISED = [
   "/.well-known",
   "/embed",
   "/maxi.js",
+  "/embed-test.html",
   "/sw.js",
   "/manifest.webmanifest",
 ];
@@ -148,6 +151,13 @@ export async function proxy(req: NextRequest) {
       path: "/",
       maxAge: 60 * 60 * 24 * 365,
     });
+  if (pathname.startsWith("/embed/"))
+    res.headers.set(
+      "Content-Security-Policy",
+      csp.replace("frame-ancestors 'none'", frameAncestors(await embedOrigins())),
+    );
+  if (pathname === "/embed-test.html")
+    res.headers.set("Content-Security-Policy", csp.replace("frame-src", "frame-src 'self'"));
   return res;
 }
 

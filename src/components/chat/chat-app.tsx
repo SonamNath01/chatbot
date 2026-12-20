@@ -97,12 +97,14 @@ export default function ChatApp({
   startOpen,
   pendingAsk,
   embed = false,
+  parentOrigin,
 }: {
   locale: Locale;
   t: ChatMessages;
   startOpen: boolean;
   pendingAsk: string | null;
   embed?: boolean;
+  parentOrigin?: string;
 }) {
   const reducedPref = useReducedMotion();
   const [reducedSite] = useState(() => document.documentElement.dataset.motion === "reduced");
@@ -375,8 +377,8 @@ export default function ChatApp({
   }, [open, mobile]);
 
   useEffect(() => {
-    if (embed) parent.postMessage({ maxi: open ? "open" : "close" }, "*");
-  }, [embed, open]);
+    if (embed && parentOrigin) parent.postMessage({ maxi: open ? "open" : "close" }, parentOrigin);
+  }, [embed, parentOrigin, open]);
 
   const pickPanel = (p: Panel) => {
     if (p !== "reset") return setPanel(p);
