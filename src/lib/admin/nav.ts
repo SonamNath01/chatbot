@@ -25,6 +25,14 @@ export const NAV: { group: string; items: NavItem[] }[] = [
       { href: "/admin/conversations", label: "Conversations", permission: "conversations.read" },
       { href: "/admin/bookings", label: "Bookings", permission: "bookings.read" },
       { href: "/admin/check-in", label: "Check-in", permission: "checkin" },
+      { href: "/admin/in-cinema", label: "In-cinema help", permission: "checkin" },
+    ],
+  },
+  {
+    group: "Care",
+    items: [
+      { href: "/admin/complaints", label: "Complaints", permission: "inbox" },
+      { href: "/admin/privacy", label: "Privacy desk", permission: "audit.read" },
     ],
   },
   {
@@ -51,6 +59,11 @@ export const NAV: { group: string; items: NavItem[] }[] = [
       { href: "/admin/experiments", label: "A/B tests", permission: "analytics.read" },
       { href: "/admin/whatsapp", label: "WhatsApp simulator", permission: "inbox" },
       { href: "/admin/reports", label: "Answer reports", permission: "inbox" },
+      { href: "/admin/staff-assistant", label: "Staff assistant", permission: "inbox" },
+      { href: "/admin/faq-learning", label: "FAQ learning", permission: "bot.write" },
+      { href: "/admin/quality", label: "Chat quality", permission: "analytics.read" },
+      { href: "/admin/insights", label: "Insights", permission: "analytics.read" },
+      { href: "/admin/languages", label: "Languages", permission: "analytics.read" },
     ],
   },
   {

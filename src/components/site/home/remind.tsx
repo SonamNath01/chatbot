@@ -2,10 +2,10 @@
 import { useSyncExternalStore, useState } from "react";
 import { cn } from "@/components/ui/cn";
 import { Sheet } from "@/components/ui/dialog";
-import { fmt } from "@/lib/i18n";
+import { fmt, type Locale } from "@/lib/i18n";
 import type { SiteMessages } from "@/messages/site";
 import { Icon } from "../icons";
-import { NotifyForm } from "./notify-form";
+import { AlertForm } from "../alert-form";
 
 const key = (id: string) => `ivl:remind:${id}`;
 const subscribe = (cb: () => void) => {
@@ -22,11 +22,15 @@ export function RemindButton({
   filmId,
   title,
   t,
+  alert,
+  locale,
   className,
 }: {
   filmId: string;
   title: string;
   t: SiteMessages["home"];
+  alert: SiteMessages["more"]["alert"];
+  locale: Locale;
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -57,9 +61,12 @@ export function RemindButton({
         title={fmt(t.remindTitle, { film: title })}
         description={t.soonLead}
       >
-        <NotifyForm
+        <AlertForm
+          kind="bookings_open"
           filmId={filmId}
-          t={t}
+          consentText={fmt(alert.consentFilm, { film: title })}
+          locale={locale}
+          t={alert}
           onDone={() => {
             localStorage.setItem(key(filmId), "1");
             dispatchEvent(new Event("interval:remind"));

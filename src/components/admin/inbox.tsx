@@ -8,6 +8,7 @@ import type { CustomerPanel } from "@/lib/admin/customer";
 import { LANG_LABEL, rupees } from "@/lib/admin/format";
 import { routedTo, type AgentLang } from "@/lib/admin/routing";
 import { fmtIST } from "@/lib/time";
+import { AssistPanel } from "@/app/admin/(panel)/assist/panel";
 import { alertsEnabled, chime, setAlertsEnabled, subscribeAlerts } from "./alerts";
 import { Badge, Btn, EmptyState, Kbd, cx } from "./ui";
 
@@ -801,12 +802,27 @@ function Thread({
           )}
         </footer>
       </div>
-      <CustomerAside id={id} open={showCustomer} onClose={() => setShowCustomer(false)} />
+      <CustomerAside
+        id={id}
+        open={showCustomer}
+        onClose={() => setShowCustomer(false)}
+        onUse={setDraft}
+      />
     </div>
   );
 }
 
-function CustomerAside({ id, open, onClose }: { id: string; open: boolean; onClose: () => void }) {
+function CustomerAside({
+  id,
+  open,
+  onClose,
+  onUse,
+}: {
+  id: string;
+  open: boolean;
+  onClose: () => void;
+  onUse: (text: string) => void;
+}) {
   const [p, setP] = useState<CustomerPanel | null>(null);
   const [error, setError] = useState(false);
   useEffect(() => {
@@ -826,6 +842,9 @@ function CustomerAside({ id, open, onClose }: { id: string; open: boolean; onClo
         <Btn size="sm" variant="ghost" onClick={onClose} className="2xl:hidden">
           Close
         </Btn>
+      </div>
+      <div className="mt-4 text-[13.5px]">
+        <AssistPanel id={id} onUse={onUse} />
       </div>
       {error ? (
         <p className="text-exit-ink mt-4 text-[13px]">

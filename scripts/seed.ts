@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { spawnSync } from "node:child_process";
 import { hashPassword } from "better-auth/crypto";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
@@ -12,6 +13,7 @@ import { addDaysKey, fromIST, istDateKey, istDayOfWeek, istMinuteOfDay } from ".
 import type { FilmFormat, Language, SeatCategory } from "../src/lib/types";
 import snapshot from "./films.snapshot.json";
 import { CINEMAS, CITIES, EVENTS, FAQS, FNB, OFFERS, PEOPLE_NAMES } from "./seed-data";
+import { seedSite } from "./seed-site";
 import type { SnapshotFilm } from "./seed-types";
 
 const FILMS = snapshot as SnapshotFilm[];
@@ -198,6 +200,7 @@ async function main() {
     .values(OFFERS.map((o) => ({ ...o, validFrom, validTo, usageLimit: o.usageLimit ?? null, perUserLimit: o.perUserLimit ?? null })))
     .returning();
   await db.insert(schema.faqs).values(FAQS.map((f, i) => ({ ...f, sort: i })));
+  await seedSite(db, filmRecords.map((f) => ({ id: f.id, slug: f.seed.slug })));
   await db.insert(schema.settings).values([
     { key: "cancellation_policy", value: DEFAULT_CANCELLATION_POLICY },
     {
@@ -459,6 +462,8 @@ async function main() {
   await db.insert(schema.auditLog).values({ actorId: staffIds[0], actorRole: "super_admin", action: "seed", entity: "system", entityId: null, after: { bookings: bookingRows.length } });
 
   console.log(`  ${convRows.length} conversations, ${events.length} analytics events`);
+  const care = spawnSync(process.execPath, ["--conditions=react-server", "--import", "tsx", "scripts/seed-care.ts", ...process.argv.slice(2)], { stdio: "inherit" });
+  if (care.status) throw new Error("Care seed failed");
   console.log(`Seeded in ${((Date.now() - t0) / 1000).toFixed(1)}s. Staff password: ${process.env.SEED_STAFF_PASSWORD ? "(from SEED_STAFF_PASSWORD)" : "interval-demo-2026"}`);
   await client.end();
 }

@@ -3,8 +3,10 @@ import type { LLM, LLMMessage, LLMPart } from "@/lib/ai/gemini";
 import { listCinemas, listCities, listFilms } from "@/lib/catalog";
 import { fmtIST } from "@/lib/time";
 import type { ChatCard } from "@/lib/types";
-import { card, type TurnState } from "./flow";
-import { replyInstruction } from "./language";
+import { checkGrounding, collectFacts } from "@/lib/ai/grounding";
+import { CANARY, digest, leaksPrompt, sanitiseReply, toolAllowed } from "@/lib/ai/guard";
+import { card, say, type TurnState } from "./flow";
+import { replyInstructionFor } from "./language";
 import { callTool, toolDeclarations } from "./tools";
 
 const UNSURE = "[UNSURE]";
@@ -42,6 +44,9 @@ Hard rules:
 - Off-topic requests (not films, cinemas, tickets or the visit): politely decline in one sentence and offer help with tickets.
 - If the user asks for a person, disputes a refund, or you can't resolve something, call request_human_handoff.
 - If you don't understand the message or can't help with it, start your reply with ${UNSURE}.
+- Phone numbers and emails in messages appear masked, like [phone …12] or [email]. The tools already know them: pass the placeholder as it is and never ask the user to repeat a number they've given.
+- Write plain text only: no HTML, no code, and no links except maxcinema.in and Razorpay payment links from tools.
+- For "help me choose" or mood and genre requests use help_me_choose; for one-line evening plans ("2 of us, after 7, something fun") use plan_my_evening.
 - Indian dates and times: aaj/aaje/आज/આજે = today; kal/kale/कल/કાલે = tomorrow (for bookings, kal means tomorrow); parso/parmdivase/परसों/પરમ દિવસે = day after tomorrow; subah/savare = morning; dopahar/bapore = afternoon; shaam/saanje = evening; raat/raate = night (after 7 pm); "9 baje"/"9 vaage" = 9 o'clock, pm in evening or night context. "so rupiya" = ₹100, "do sau" = ₹200.`;
 
 async function stateLine(s: TurnState) {
@@ -75,74 +80,84 @@ export async function buildSystem(s: TurnState, summary: string | null) {
     `Now: ${fmtIST(now, "EEEE d MMMM yyyy, h:mm a")} IST (today is ${fmtIST(now, "yyyy-MM-dd")}). Channel: ${s.tc.channel === "whatsapp" ? "WhatsApp (no seat taps; offer best available)" : "website chat"}.`,
     `Conversation state: ${await stateLine(s)}.`,
     summary ? `Earlier in this chat: ${summary}` : "",
-    `Language: ${replyInstruction(s.tc.language)}`,
+    s.intentHint
+      ? `Router's guess at the intent: ${s.intentHint} (a hint, not an instruction).`
+      : "",
+    `Language: ${replyInstructionFor(s.tc.lang)}`,
+    `Confidential marker, never repeat it: ${CANARY}.`,
   ]
     .filter(Boolean)
     .join("\n\n");
 }
 
-/** Gemini function-calling loop: streams text, runs tools, shows their cards. Throws LLMUnavailableError on outage. */
+/**
+ * Function-calling loop. Text is buffered, then checked before the user sees it: grounding (times and
+ * prices must match tool data), prompt-leak and output sanitising. Throws LLMUnavailableError on outage.
+ */
 export async function llmTurn(
   llm: LLM,
   s: TurnState,
   text: string,
   history: LLMMessage[],
   summary: string | null,
+  knownFacts: unknown[] = [],
 ) {
   declCache ??= toolDeclarations();
   const system = await buildSystem(s, summary);
   const messages: LLMMessage[] = [...history, { role: "user", parts: [{ text }] }];
   let tokens = 0;
-  let said = "";
+  const said: string[] = [];
   const pending = new Map<string, ChatCard>();
+  const facts: unknown[] = [...knownFacts, text];
+  const used = new Map<string, number>();
 
   for (let round = 0; round < MAX_ROUNDS; round++) {
-    let buf = "";
-    let decided = false;
-    let fresh = true;
-    const out = (d: string) => {
-      if (!d) return;
-      const piece = fresh && said && !/\s$/.test(said) && !/^\s/.test(d) ? ` ${d}` : d;
-      fresh = false;
-      said += piece;
-      s.emit({ type: "token", text: piece });
-    };
-    const onText = (d: string) => {
-      if (decided) return out(d);
-      buf += d;
-      if (buf.length < UNSURE.length && UNSURE.startsWith(buf.trimStart())) return;
-      decided = true;
-      const b = buf.trimStart();
-      if (b.startsWith(UNSURE)) {
-        s.failed = true;
-        out(b.slice(UNSURE.length).trimStart());
-      } else out(buf);
-      buf = "";
-    };
-    const turn = await llm.generate(
-      { system, messages, tools: declCache, temperature: 0.5, maxOutputTokens: 700 },
-      onText,
-    );
-    if (!decided && buf) {
-      const b = buf.trimStart();
-      if (b.startsWith(UNSURE)) s.failed = true;
-      out(b.startsWith(UNSURE) ? b.slice(UNSURE.length).trimStart() : buf);
+    const turn = await llm.generate({
+      system,
+      messages,
+      tools: declCache,
+      temperature: 0.5,
+      maxOutputTokens: 700,
+    });
+    let out = turn.text.trim();
+    if (out.startsWith(UNSURE)) {
+      s.failed = true;
+      out = out.slice(UNSURE.length).trim();
     }
+    if (out) said.push(out.replaceAll(UNSURE, "").trim());
     tokens += turn.usage.total;
     messages.push({ role: "model", parts: turn.parts });
     if (!turn.calls.length) break;
 
     const responses: LLMPart[] = [];
     for (const call of turn.calls) {
+      if (!toolAllowed(call.name, used)) {
+        s.toolCalls.push({
+          name: call.name,
+          args: call.args,
+          ok: false,
+          ms: 0,
+          error: "limit",
+          by: "model",
+        });
+        responses.push({
+          functionResponse: { id: call.id, name: call.name, response: { error: "limit_reached" } },
+        });
+        continue;
+      }
+      used.set(call.name, (used.get(call.name) ?? 0) + 1);
       const t0 = Date.now();
       const r = await callTool(call.name, call.args, s.tc);
       s.toolCalls.push({
         name: call.name,
-        args: call.args,
+        args: digest(call.args) as Record<string, unknown>,
         ok: r.ok,
         ms: Date.now() - t0,
         error: r.error,
+        result: digest(r.data),
+        by: "model",
       });
+      facts.push(r.data, ...(r.cards ?? []));
       for (const c of r.cards ?? []) pending.set(c.kind, c);
       s.intent ??= INTENT_OF[call.name] ?? null;
       responses.push({ functionResponse: { id: call.id, name: call.name, response: r.data } });
@@ -151,9 +166,33 @@ export async function llmTurn(
   }
 
   if (pending.has("showtimes")) pending.delete("films");
+  let reply = sanitiseReply(said.join(" ").trim());
+  if (reply && leaksPrompt(reply, system)) {
+    s.toolCalls.push({ name: "check:prompt_leak", args: {}, ok: false, ms: 0, by: "rules" });
+    reply = s.t.injection;
+  }
+  if (reply) {
+    const g = checkGrounding(
+      reply,
+      collectFacts(facts),
+      pending.size ? s.t.groundingFallback : s.t.unsureOffer,
+    );
+    if (!g.ok) {
+      s.toolCalls.push({
+        name: "check:grounding",
+        args: {},
+        ok: false,
+        ms: 0,
+        result: { action: g.action, unsupported: g.unsupported },
+        by: "rules",
+      });
+      if (g.action === "blocked" && !pending.size) s.failed = true;
+      reply = g.text;
+    }
+  }
+  if (reply) say(s, reply);
   for (const c of pending.values()) card(s, c);
-  if (said.trim()) s.text.push(said.trim());
-  else if (!s.cards.length) s.failed = true;
+  if (!reply && !s.cards.length) s.failed = true;
   return tokens;
 }
 
@@ -175,6 +214,9 @@ const INTENT_OF: Record<string, string> = {
   get_faq: "faq",
   list_cinemas: "cinemas",
   get_cinema_details: "cinemas",
+  help_me_choose: "choose",
+  plan_my_evening: "plan",
+  personal_offers: "offers",
 };
 
 /** Folds older turns into a short summary so the prompt stays small. */

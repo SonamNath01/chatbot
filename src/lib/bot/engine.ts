@@ -11,6 +11,7 @@ import { botMessages } from "@/messages/bot";
 import {
   action,
   card,
+  careTurn,
   executeCancel,
   executePayment,
   exactFaq,
@@ -26,7 +27,15 @@ import {
   type TurnState,
 } from "./flow";
 import { requestHandoff } from "./handoff";
-import { detectLanguage } from "./language";
+import { spendAi, withinAiBudget } from "@/lib/ai/budget";
+import { classifyIntent } from "@/lib/ai/intent";
+import { detectMood } from "@/lib/ai/mood";
+import { maskPII } from "@/lib/ai/pii";
+import { baseLanguage, dirOf, isChatLang, type ChatLang } from "@/lib/i18n/languages";
+import { gateLanguage, liveLanguages } from "@/lib/i18n/status";
+import { helpChoose, planEveningGuided } from "./choose";
+import { isOtpCode } from "./otp";
+import { detectChatLang } from "./language";
 import { llmTurn, summarise } from "./llm";
 import {
   isAffirmative,
@@ -40,6 +49,8 @@ import {
 } from "./parse";
 import type { BotContext, ConversationRow, PageContext, ToolContext } from "./types";
 
+const mask = (t: string) => maskPII().mask(t);
+
 export interface TurnInput {
   channel: "web" | "whatsapp";
   conversationId?: string;
@@ -48,6 +59,8 @@ export interface TurnInput {
   message?: string;
   action?: { type: string; payload?: unknown };
   language?: Language;
+  /** An explicit pick from the chat's language menu; wins over detection when it's live. */
+  lang?: ChatLang;
   viaVoice?: boolean;
   page?: PageContext;
   /** Label to store for the user's turn when `message` is a button command. */
@@ -115,14 +128,32 @@ export async function findConversation(
   return null;
 }
 
-function pickLanguage(text: string, previous: Language | null): Language {
-  const g = detectLanguage(text, previous);
-  if (!previous) return g.language;
+function pickLanguage(text: string, previous: ChatLang | null): ChatLang {
+  const g = detectChatLang(text, previous);
+  if (!previous) return g.lang;
   const short = text.trim().split(/\s+/).length <= 2;
   if ((g.script === "latin" || g.script === "none") && (short || g.confidence < 0.35))
     return previous;
-  return g.language;
+  return g.lang;
 }
+
+const SOURCE_OF: Record<string, "seats" | "shows" | "prices" | "offers" | "booking"> = {
+  get_seat_map: "seats",
+  suggest_best_seats: "seats",
+  hold_seats: "seats",
+  get_showtimes: "shows",
+  search_movies: "shows",
+  help_me_choose: "shows",
+  plan_my_evening: "shows",
+  create_payment: "prices",
+  add_food: "prices",
+  list_offers: "offers",
+  apply_offer: "offers",
+  personal_offers: "offers",
+  get_booking: "booking",
+  quote_cancellation: "booking",
+  check_payment_status: "booking",
+};
 
 /** What a card showed, compact enough for the model's history (keeps ids so it can refer back). */
 function cardDigest(c: ChatCard): string {
@@ -153,6 +184,7 @@ async function loadHistory(
   conv: ConversationRow,
   ctx: BotContext,
   excludeId: string,
+  facts: unknown[] = [],
 ): Promise<LLMMessage[]> {
   const rows = await db
     .select({
@@ -174,11 +206,13 @@ async function loadHistory(
   const out: LLMMessage[] = [];
   for (const m of rows.reverse()) {
     if (m.id === excludeId) continue;
+    if (m.role === "assistant") facts.push(m.cards);
     const digest = (m.cards as ChatCard[]).map(cardDigest).join(" ");
+    const content = m.content;
     const text =
       m.role === "staff"
-        ? `[Box office staff] ${m.content}`
-        : `${m.content}${digest ? ` [shown: ${digest}]` : ""}`;
+        ? `[Box office staff] ${content}`
+        : `${content}${digest ? ` [shown: ${digest}]` : ""}`;
     if (!text.trim()) continue;
     const role = m.role === "user" ? "user" : "model";
     const last = out[out.length - 1];
@@ -216,7 +250,7 @@ async function maybeSummarise(conv: ConversationRow, ctx: BotContext) {
   ).catch(() => null);
   if (!r?.summary) return 0;
   ctx.summaryUpTo = old[old.length - 1].createdAt.toISOString();
-  conv.summary = r.summary;
+  conv.summary = mask(r.summary);
   return r.tokens;
 }
 
@@ -237,10 +271,20 @@ async function turn(input: TurnInput, emit: (e: ChatStreamEvent) => void) {
       : null;
   const freeText = cmd ? "" : text;
   const isNew = !conv;
-  const previous = isNew ? null : conv!.language;
-  const language: Language = freeText
-    ? pickLanguage(freeText, previous ?? input.language ?? null)
-    : (previous ?? input.language ?? "en");
+  const live = await liveLanguages();
+  const previous: ChatLang | null = isNew
+    ? null
+    : ((conv!.context as { lang?: ChatLang }).lang ?? conv!.language);
+  const chosen = input.lang && isChatLang(input.lang) ? input.lang : null;
+  const lang = gateLanguage(
+    chosen && chosen !== previous && !freeText
+      ? chosen
+      : freeText
+        ? pickLanguage(freeText, previous ?? chosen ?? input.language ?? null)
+        : (previous ?? chosen ?? input.language ?? "en"),
+    live,
+  );
+  const language: Language = baseLanguage(lang);
 
   if (!conv) {
     [conv] = await db
@@ -256,16 +300,18 @@ async function turn(input: TurnInput, emit: (e: ChatStreamEvent) => void) {
   }
   const ctx: BotContext = { ...(conv.context as unknown as BotContext) };
   ctx.turn = (ctx.turn ?? 0) + 1;
+  ctx.lang = lang;
   if (input.page) ctx.page = input.page;
   if (conv.status === "closed") conv.status = "bot";
   const wasBot = conv.status === "bot";
-  const t = botMessages(language);
+  const t = botMessages(lang);
   const tc: ToolContext = {
     conv,
     ctx,
     sessionId,
     channel: input.channel,
     language,
+    lang,
     userText: freeText,
     baseUrl: (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000").replace(/\/$/, ""),
   };
@@ -281,9 +327,28 @@ async function turn(input: TurnInput, emit: (e: ChatStreamEvent) => void) {
     toolCalls: [],
     page: ctx.page,
   };
-  emit({ type: "meta", conversationId: conv.id, language, status: conv.status });
+  emit({
+    type: "meta",
+    conversationId: conv.id,
+    language,
+    lang,
+    dir: dirOf(lang),
+    status: conv.status,
+  });
+  const mood = freeText ? detectMood(freeText, ctx.moodScore ?? 0) : null;
+  if (mood) {
+    ctx.moodScore = mood.score;
+    ctx.upsetTurns = mood.upset ? (ctx.upsetTurns ?? 0) + 1 : 0;
+  }
+  const settings = await getBotSettings();
+  const handoffOn = settings.handoffEnabled;
+  const guess = freeText ? classifyIntent(freeText) : null;
+  s.intentHint = guess && guess.intent !== "unknown" ? guess.intent : undefined;
 
-  const display = (cmd && input.display ? input.display : text).slice(0, 2000);
+  const otpTyped = !cmd && ctx.flow === "otp" && isOtpCode(text);
+  const display = otpTyped
+    ? "••••••"
+    : (cmd && input.display ? input.display : text).slice(0, 2000);
   const now = new Date();
   const [userMsg] = display
     ? await db
@@ -332,6 +397,7 @@ async function turn(input: TurnInput, emit: (e: ChatStreamEvent) => void) {
       say(s, page?.text ?? t.menuPrompt);
       s.replies = page ? [page.reply, ...menuReplies(t)] : menuReplies(t);
     } else if (wantsStartOver(freeText)) await startOver(s);
+    else if (otpTyped) await action(s, "otp_submit", { code: freeText.trim() });
     else if (looksLikeInjection(freeText)) {
       s.intent = "injection";
       say(s, t.injection);
@@ -347,26 +413,31 @@ async function turn(input: TurnInput, emit: (e: ChatStreamEvent) => void) {
       say(s, r.message);
       if (r.status === "callback") card(s, { kind: "handoff", status: "callback" });
       s.replies = [];
+    } else if (await careTurn(s, freeText)) {
+      delete ctx.awaitingConfirm;
     } else if (mentionsDispute(freeText))
       await handoff(s, "refund_dispute", `Refund dispute: ${freeText.slice(0, 140)}`);
     else if (wantsHuman(freeText)) await handoff(s, "user_request", "Customer asked for a person");
+    else if (mood?.upset && (ctx.upsetTurns ?? 0) >= 2 && handoffOn)
+      await handoff(s, "user_request", `Customer sounds upset: ${mask(freeText).slice(0, 140)}`);
     else if (ctx.awaitingConfirm && isAffirmative(freeText)) {
       if (ctx.awaitingConfirm.action === "pay") await executePayment(s);
       else await executeCancel(s, ctx.awaitingConfirm.bookingId);
     } else if (ctx.awaitingConfirm && isNegative(freeText)) await action(s, "decline", {});
     else if (await exactFaq(s, freeText)) delete ctx.awaitingConfirm;
     else {
+      if (mood?.upset) say(s, t.upsetSorry);
       delete ctx.awaitingConfirm;
       const slotAnswer =
         (ctx.flow === "contact" && (parsePhone(freeText) || parseEmail(freeText))) ||
         ((ctx.flow === "lookup_code" || ctx.flow === "lookup_phone") &&
           (parseBookingCode(freeText) || parsePhone(freeText)));
       const llm = slotAnswer ? null : getLLM();
-      const settings = await getBotSettings();
-      if (llm && conv.tokensUsed < settings.tokenBudget) {
+      if (llm && conv.tokensUsed < settings.tokenBudget && (await withinAiBudget(sessionId))) {
         try {
-          const history = await loadHistory(conv, ctx, userMsg?.id ?? "");
-          tokens += await llmTurn(llm, s, freeText, history, conv.summary);
+          const facts: unknown[] = [];
+          const history = await loadHistory(conv, ctx, userMsg?.id ?? "", facts);
+          tokens += await llmTurn(llm, s, freeText, history, conv.summary, facts);
           if (s.tc.ctx.awaitingConfirm?.action === "pay") s.tc.ctx.flow = "confirm_pay";
         } catch (e) {
           if (!(e instanceof LLMUnavailableError)) throw e;
@@ -380,7 +451,9 @@ async function turn(input: TurnInput, emit: (e: ChatStreamEvent) => void) {
         }
       } else {
         fallback = true;
-        await guided(s, freeText);
+        if (guess?.intent === "choose") await helpChoose(s, freeText);
+        else if (guess?.intent === "plan") await planEveningGuided(s);
+        else await guided(s, freeText);
       }
     }
 
@@ -396,7 +469,14 @@ async function turn(input: TurnInput, emit: (e: ChatStreamEvent) => void) {
   }
 
   if (wasBot && tc.conv.status === "waiting_human" && s.text.length) ctx.handoffPending = true;
-  const replies = s.replies ?? (await contextReplies(s));
+  let replies = s.replies ?? (await contextReplies(s));
+  if (
+    mood?.upset &&
+    tc.conv.status === "bot" &&
+    handoffOn &&
+    !replies.some((r) => r.value === "/human")
+  )
+    replies = [{ label: t.qr.human, value: "/human" }, ...replies].slice(0, 4);
   const content = s.text.join(" ").trim();
   const [botMsg] =
     content || s.cards.length
@@ -422,9 +502,20 @@ async function turn(input: TurnInput, emit: (e: ChatStreamEvent) => void) {
       .where(eq(schema.messages.id, userMsg.id));
 
   if (replies.length) emit({ type: "quick_replies", replies });
-  emit({ type: "done", messageId: botMsg?.id ?? "", language, fallback });
+  const source = [...s.toolCalls].reverse().find((c) => c.ok && SOURCE_OF[c.name]);
+  emit({
+    type: "done",
+    messageId: botMsg?.id ?? "",
+    language,
+    lang,
+    fallback,
+    ...(s.failed ? { unsure: true } : {}),
+    ...(mood?.upset ? { mood: "upset" as const } : {}),
+    ...(source ? { source: SOURCE_OF[source.name], asOf: new Date().toISOString() } : {}),
+  });
 
   if (!fallback && tokens) tokens += await maybeSummarise(conv, ctx);
+  await spendAi(sessionId, tokens);
   await db
     .update(schema.conversations)
     .set({
