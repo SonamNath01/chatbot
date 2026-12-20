@@ -139,3 +139,66 @@
     opacity: 0.9;
   }
 }
+
+/* High contrast: pure black canvas, full-strength text, visible rims, underlined links. */
+html[data-contrast="high"] {
+  --color-bg: #000;
+  --color-bg-1: #0d0d0c;
+  --color-bg-2: #1a1a18;
+  --color-fg: #fff;
+  --color-fg-2: rgb(255 255 255 / 0.92);
+  --color-fg-3: rgb(255 255 255 / 0.82);
+  --color-line: rgb(255 255 255 / 0.4);
+  --color-line-2: rgb(255 255 255 / 0.6);
+  --color-amber: #ffc670;
+  --color-coral: #ffa58a;
+  --color-sage: #bfe8b9;
+  --material: rgb(0 0 0 / 0.92);
+}
+html[data-contrast="high"] main a:not([class*="bg-"]) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+html[data-contrast="high"] :focus-visible {
+  outline: 3px solid #ffc670 !important;
+  outline-offset: 3px;
+}
+
+/* Easy read: larger type, roomier lines, shorter measure, no decorative motion. */
+html[data-read="easy"] {
+  font-size: 112.5%;
+}
+html[data-read="easy"] body {
+  line-height: 1.7;
+  letter-spacing: 0.01em;
+}
+html[data-read="easy"] main p {
+  max-width: 60ch;
+  font-size: max(1em, 17px);
+}
+html[data-read="easy"] .line-clamp-2,
+html[data-read="easy"] .line-clamp-4 {
+  -webkit-line-clamp: unset;
+}
+html[data-read="easy"] *,
+html[data-read="easy"] *::before,
+html[data-read="easy"] *::after {
+  animation-duration: 0.01ms !important;
+  transition-duration: 0.12s !important;
+}
+
+/* Kiosk: no site chrome, the chat fills the screen. */
+html[data-kiosk] [data-site-header],
+html[data-kiosk] [data-site-footer],
+html[data-kiosk] .ivl-ask {
+  display: none !important;
+}
+html[data-kiosk] .ivl-chat {
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  border-radius: 0 !important;
+  font-size: 118%;
+}

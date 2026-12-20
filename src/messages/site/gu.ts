@@ -1,3 +1,4 @@
+import more from "./more-gu";
 import { STATES } from "./states";
 import type { SiteMessages } from "./en";
 
@@ -352,5 +353,6 @@ const site: SiteMessages = {
     "The station is falling. Slowly. Beautifully.": "સ્ટેશન પડી રહ્યું છે. ધીમે. સુંદર રીતે.",
     "Nine nights. One circle. Everybody dances.": "નવ રાત. એક ગોળ. બધા ગરબે ઘૂમે.",
   },
+  more,
 };
 export default site;

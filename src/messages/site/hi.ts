@@ -1,3 +1,4 @@
+import more from "./more-hi";
 import { STATES } from "./states";
 import type { SiteMessages } from "./en";
 
@@ -351,5 +352,6 @@ const site: SiteMessages = {
     "The station is falling. Slowly. Beautifully.": "स्टेशन गिर रहा है। धीरे-धीरे। ख़ूबसूरती से।",
     "Nine nights. One circle. Everybody dances.": "नौ रातें। एक घेरा। सब झूमते हैं।",
   },
+  more,
 };
 export default site;

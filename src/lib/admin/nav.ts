@@ -25,6 +25,7 @@ export const NAV: { group: string; items: NavItem[] }[] = [
       { href: "/admin/conversations", label: "Conversations", permission: "conversations.read" },
       { href: "/admin/bookings", label: "Bookings", permission: "bookings.read" },
       { href: "/admin/check-in", label: "Check-in", permission: "checkin" },
+      { href: "/admin/in-cinema", label: "In-cinema help", permission: "checkin" },
     ],
   },
   {

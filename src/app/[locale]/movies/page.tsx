@@ -5,6 +5,8 @@ import { Suspense } from "react";
 import { cinemas, filmIndex, films } from "@/components/site/data";
 import { FilmBrowser } from "@/components/site/films/browser";
 import { FilmBrowserSkeleton } from "@/components/site/films/skeleton";
+import { filmFlags, liveTags } from "@/components/site/extras";
+import { dayMonth, weekday } from "@/lib/catalog/format";
 import { Container, Page, PageHead } from "@/components/site/page";
 import { isLocale, type Locale } from "@/lib/i18n";
 import { addDaysKey, istDateKey } from "@/lib/time";
@@ -40,19 +42,20 @@ export default async function MoviesPage({ params }: PageProps<"/[locale]/movies
 async function Browser({ locale, t }: { locale: Locale; t: SiteMessages }) {
   await connection();
   const today = istDateKey();
-  const [list, index, cins] = await Promise.all([films(), filmIndex(today), cinemas()]);
-  const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", timeZone: "Asia/Kolkata" });
+  const [list, index, cins, flags, tags] = await Promise.all([
+    films(),
+    filmIndex(today),
+    cinemas(),
+    filmFlags(),
+    liveTags(),
+  ]);
   const dates = Array.from({ length: 7 }, (_, i) => {
     const key = addDaysKey(today, i);
-    const d = new Date(`${key}T12:00:00+05:30`);
     return {
       key,
-      label:
-        i === 0
-          ? t.films.today
-          : i === 1
-            ? t.films.tomorrow
-            : `${t.days[d.getUTCDay()]} ${day.format(d)}`,
+      dow: i === 0 ? t.films.today : weekday(key, locale),
+      day: String(Number(key.slice(8))),
+      month: dayMonth(key, locale).replace(/^\d+\s*/, ""),
     };
   });
   return (
@@ -60,6 +63,14 @@ async function Browser({ locale, t }: { locale: Locale; t: SiteMessages }) {
       films={list}
       index={index}
       dates={dates}
+      flags={Object.fromEntries(
+        Object.values(flags).map((x) => [
+          x.filmId,
+          { audio: x.audioDescription, summary: x.summary },
+        ]),
+      )}
+      tags={tags}
+      cities={Object.fromEntries(cins.map((c) => [c.city.slug, c.city.name[locale]]))}
       cinemas={cins.map((c) => ({ id: c.id, label: c.city.name[locale] }))}
       t={t}
       locale={locale}

@@ -47,10 +47,10 @@ parallel agents. The rules are in `../interval-cinema-wt/FEATURES-BRIEF.md`.
 - Streams: each runs on branch `mc/<stream>` in worktree `../interval-cinema-wt/mc-<stream>` on port
   32xx, with its own DBs `interval_<stream>{,_test}`, made by `../interval-cinema-wt/mkwt.sh <stream>`.
   The streams are booking (3201), chat (3202), admin (3203), brain (3204), account (3205),
-  site (3206) and care (3207). At most 3 run at once. Merged: chat, booking, admin. **Paused 20 Dec at the user's request**: brain, account, site and care
-  committed their WIP on `mc/<stream>` and wrote "Resume here" in `docs/streams/<stream>.md` in their
-  worktree. To resume, start one agent per stream with FEATURES-BRIEF.md plus that file, `git merge
-  main` first. Then merge each stream, regenerating the migration if it clashes.
+  site (3206) and care (3207). At most 3 run at once. Merged: chat, booking, admin, site (its `e2e/site/features.spec.ts` rerun is left for the final audit). **Resumed 20 Dec**: brain, account, site and care are finishing from
+  their "Resume here" notes. Running (3 max for Mac load): brain, account, care. Paused: audit (6 fixes) and security (19 fixes; the ticket share-link leak is still open). They resume after the last merge. `mc/audit` (spec and functional audit of merged main,
+  port 3208) and `mc/security` (pentest of merged main, port 3209). Then: merge everything, regenerate
+  one migration over the three 0005s, then a final audit and pentest of the full app.
 - New tables live only in `src/db/tables/<stream>.ts`. On merge, delete the branch migrations and
   run `pnpm db:generate` once to make one combined migration.
 - Each stream writes `docs/streams/<stream>.md` (done / partial / not code per item).

@@ -6,6 +6,7 @@ import { PwaRegister } from "@/components/account/pwa";
 import { SiteExtras } from "@/components/admin/site-extras";
 import { ChatWidget } from "@/components/chat/widget";
 import { SiteShell } from "@/components/site/shell";
+import { dirOf } from "@/lib/catalog/site-rules";
 import { isLocale, LOCALES } from "@/lib/i18n";
 import "../globals.css";
 
@@ -30,7 +31,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   return (
-    <html lang={locale} className={fontVariables} data-house="up" suppressHydrationWarning>
+    <html lang={locale} dir={dirOf(locale)} className={fontVariables} data-house="up" suppressHydrationWarning>
       <body>
         <Suspense>
           <SiteExtras locale={locale} />
