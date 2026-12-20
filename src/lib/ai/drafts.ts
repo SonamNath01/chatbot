@@ -1,6 +1,7 @@
 import "server-only";
 import { and, eq, gt, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { recordAiUsage } from "./budget";
 import { languagePack } from "@/messages/bot";
 import type { LLM } from "./gemini";
 import { activeLLM } from "./guard";
@@ -27,6 +28,7 @@ async function ask(llm: LLM | null, system: string, text: string, max = 300) {
       temperature: 0.2,
       maxOutputTokens: max,
     });
+    await recordAiUsage("draft", t.usage.total);
     return t.text.trim() || null;
   } catch {
     return null;
