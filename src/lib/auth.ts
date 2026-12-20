@@ -65,6 +65,15 @@ const NEEDS_FULL_STAFF_SESSION = [
   "/revoke-other-sessions",
 ];
 
+/** One daily budget of code guesses per mobile or email, shared by the booking code and every Better Auth code path. */
+export const capCodeGuessesPerDay = (id: string) =>
+  rateLimit(
+    "code-guess-day",
+    30,
+    86400,
+    id.includes("@") ? id.trim().toLowerCase() : id.replace(/\D/g, "").slice(-10),
+  );
+
 /** Per phone/email limits in Postgres: Better Auth's own limiter is per IP and per instance, so it can't stop OTP brute force on its own. */
 const throttleByIdentity = createAuthMiddleware(async (ctx) => {
   if (NEEDS_FULL_STAFF_SESSION.includes(ctx.path) && ctx.headers) {
@@ -80,15 +89,18 @@ const throttleByIdentity = createAuthMiddleware(async (ctx) => {
       ? ["auth-verify", 10]
       : [];
   if (!bucket || typeof id !== "string") return;
-  await rateLimit(bucket, limit!, 900, id.toLowerCase().replace(/[^a-z0-9@.+_-]/g, "")).catch(
-    (e: { status?: number }) => {
+  await Promise.resolve()
+    .then(() => rateLimit(bucket, limit!, 900, id.toLowerCase().replace(/[^a-z0-9@.+_-]/g, "")))
+    .then(() =>
+      bucket === "auth-verify" && ctx.path !== "/sign-in/email" ? capCodeGuessesPerDay(id) : null,
+    )
+    .catch((e: { status?: number }) => {
       if (e?.status === 429)
         throw new APIError("TOO_MANY_REQUESTS", {
-          message: "Too many attempts. Try again in 15 minutes.",
+          message: "Too many attempts. Try again later.",
         });
       throw e;
-    },
-  );
+    });
   if (STAFF_PASSWORD_ONLY.includes(ctx.path)) {
     const phone = ctx.body?.phoneNumber;
     const [isStaff] = await db
