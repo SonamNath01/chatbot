@@ -1,6 +1,7 @@
 import "server-only";
 import { and, desc, eq, gt, isNotNull } from "drizzle-orm";
 import { headers } from "next/headers";
+import { connection } from "next/server";
 import { db, schema } from "@/db";
 import { auth } from "@/lib/auth";
 import { normalisePhone } from "@/lib/booking/checkout";
@@ -29,6 +30,9 @@ export async function phoneForSession(sessionId: string) {
 }
 
 export async function currentPhone() {
+  try {
+    await connection();
+  } catch {}
   const sid = await getSessionId().catch(() => null);
   const fromOtp = sid ? await phoneForSession(sid) : null;
   if (fromOtp) return fromOtp;
