@@ -20,7 +20,7 @@ export function StaffAsk() {
   return (
     <div className="mt-8 grid gap-8 lg:grid-cols-[2fr_3fr]">
       <form
-        className="grid content-start gap-3"
+        className="grid min-w-0 content-start gap-3"
         onSubmit={(e) => {
           e.preventDefault();
           ask(q);
@@ -44,21 +44,21 @@ export function StaffAsk() {
         <ul className="mt-2 flex flex-wrap gap-2">
           {EXAMPLES.map((e) => (
             <li key={e}>
-              <Btn
-                size="sm"
-                variant="ghost"
+              <button
+                type="button"
+                className="hover:bg-paper-3 rounded-xs px-3 py-1.5 text-left text-[13px] transition-colors"
                 onClick={() => {
                   setQ(e);
                   ask(e);
                 }}
               >
                 {e}
-              </Btn>
+              </button>
             </li>
           ))}
         </ul>
       </form>
-      <section aria-live="polite" className="border-rule min-h-[200px] border p-5">
+      <section aria-live="polite" className="border-rule min-h-[200px] min-w-0 border p-5">
         {a ? (
           <>
             <p className="text-[15px] whitespace-pre-wrap">{a.answer}</p>

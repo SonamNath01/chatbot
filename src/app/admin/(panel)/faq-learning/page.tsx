@@ -50,7 +50,7 @@ async function Drafts() {
   return (
     <div className="mt-8 flex flex-col gap-10">
       <Panel
-        title="Unanswered questions"
+        title="Questions"
         meta={`${faqs.length} waiting`}
         actions={
           can(staff.role, "bot.write") ? (
@@ -82,8 +82,8 @@ async function Drafts() {
                   <details className="text-ink-2 mt-2 text-[13.5px]">
                     <summary className="cursor-pointer">How customers asked it</summary>
                     <ul className="mt-2 list-disc pl-5">
-                      {p.examples.map((e) => (
-                        <li key={e}>{e}</li>
+                      {p.examples.map((e, i) => (
+                        <li key={i}>{e}</li>
                       ))}
                     </ul>
                   </details>

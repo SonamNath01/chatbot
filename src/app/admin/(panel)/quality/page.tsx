@@ -57,7 +57,7 @@ async function Scores() {
     );
   return (
     <div className="mt-8 grid gap-8 xl:grid-cols-[3fr_2fr]">
-      <Panel title="Last 14 days">
+      <Panel title="Last 14 days" className="min-w-0">
         <Table>
           <thead>
             <tr>
@@ -85,7 +85,7 @@ async function Scores() {
           </tbody>
         </Table>
       </Panel>
-      <Panel title="Chats to look at" meta="Scored under 70">
+      <Panel title="Chats to look at" meta="Scored under 70" className="min-w-0">
         {low.length ? (
           <ul className="divide-rule flex flex-col divide-y text-[14px]">
             {low.map((s) => (
