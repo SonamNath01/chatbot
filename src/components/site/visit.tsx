@@ -90,6 +90,46 @@ export function LeaveNow({
 
 const KINDS = ["ac", "sound", "picture", "usher", "other"] as const;
 
+/** The "leave now" card on the ticket page, linking to the full visit hub. */
+export function TicketLeave({
+  bookingId,
+  query,
+  cinema,
+  startsAt,
+  locale,
+  t,
+}: {
+  bookingId: string;
+  query: string;
+  cinema: { lat: number; lng: number };
+  startsAt: string;
+  locale: Locale;
+  t: T & { locate: string };
+}) {
+  return (
+    <section
+      aria-labelledby="leave-h"
+      className="bg-bg-1 rim mt-8 rounded-[22px] p-[clamp(18px,2.4vw,28px)]"
+    >
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+        <h2 id="leave-h" className="text-[18px] font-[680]">
+          {t.leave}
+        </h2>
+        <a
+          href={`/${locale}/help/visit/${bookingId}${query}`}
+          className="text-amber inline-flex items-center gap-1.5 text-[14.5px] font-[600] hover:underline"
+        >
+          {t.plan}
+          <Icon name="arrow" className="size-4 rtl:rotate-180" />
+        </a>
+      </div>
+      <div className="mt-4">
+        <LeaveNow cinema={cinema} startsAt={startsAt} t={t} locate={t.locate} />
+      </div>
+    </section>
+  );
+}
+
 export function SeatHelp({
   bookingId,
   token,

@@ -176,6 +176,7 @@ const more = {
       wheelchair: "Your wheelchair space is held. Use the step-free entry and tell the usher.",
     },
     leave: "When to leave",
+    plan: "Checklist, seat help and more",
     leaveLead: "Share your location for a drive-time estimate.",
     leaveBy: "Leave by {time}",
     leaveNow: "Time to leave now",
