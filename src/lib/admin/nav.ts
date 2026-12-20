@@ -40,6 +40,7 @@ export const NAV: { group: string; items: NavItem[] }[] = [
     items: [
       { href: "/admin/pricing", label: "Pricing", permission: "analytics.read" },
       { href: "/admin/offers", label: "Offers & coupons", permission: "analytics.read" },
+      { href: "/admin/campaigns", label: "Campaigns", permission: "offers.write" },
       { href: "/admin/policy", label: "Cancellation policy", permission: "bookings.read" },
     ],
   },
