@@ -24,6 +24,12 @@ const policy = (await import("@/app/admin/(panel)/policy/actions")) as unknown a
 const pricing = (await import("@/app/admin/(panel)/pricing/actions")) as unknown as Actions;
 const shows = (await import("@/app/admin/(panel)/shows/actions")) as unknown as Actions;
 const staff = (await import("@/app/admin/(panel)/staff/actions")) as unknown as Actions;
+const brand = (await import("@/app/admin/(panel)/brand/actions")) as unknown as Actions;
+const canned = (await import("@/app/admin/(panel)/canned/actions")) as unknown as Actions;
+const experiments = (await import("@/app/admin/(panel)/experiments/actions")) as unknown as Actions;
+const notices = (await import("@/app/admin/(panel)/notices/actions")) as unknown as Actions;
+const reports = (await import("@/app/admin/(panel)/reports/actions")) as unknown as Actions;
+const security = (await import("@/app/admin/(panel)/security/actions")) as unknown as Actions;
 
 type Role = "analyst" | "box_office" | "manager" | "super_admin";
 const ALL: Role[] = ["analyst", "box_office", "manager", "super_admin"];
@@ -68,6 +74,23 @@ const MATRIX: [string, () => Promise<{ ok: boolean; error?: string }>, Role[]][]
   ["createBulk", call(shows.createBulk, {}), ["manager", "super_admin"]],
   ["createStaff", call(staff.createStaff, {}), ["super_admin"]],
   ["updateStaff", call(staff.updateStaff, {}), ["super_admin"]],
+  ["resetTwoStep", call(staff.resetTwoStep, ""), ["super_admin"]],
+  ["setAiEnabled", call(bot.setAiEnabled, "x"), ["super_admin"]],
+  ["reorderFaqs", call(bot.reorderFaqs, "x"), ["super_admin"]],
+  ["activatePolicyVersion", call(policy.activatePolicyVersion, -1), ["super_admin"]],
+  ["reorderOffers", call(offers.reorderOffers, "x"), ["manager", "super_admin"]],
+  ["saveBrand", call(brand.saveBrand, {}), ["super_admin"]],
+  ["saveNotices", call(notices.saveNotices, "x"), ["manager", "super_admin"]],
+  ["saveCanned", call(canned.saveCanned, {}), ["manager", "super_admin"]],
+  ["createExperiment", call(experiments.createExperiment, {}), ["super_admin"]],
+  ["endExperiment", call(experiments.endExperiment, BAD, null), ["super_admin"]],
+  ["resolveReport", call(reports.resolveReport, {}), ["box_office", "manager", "super_admin"]],
+  ["setRequireTwoStep", call(security.setRequireTwoStep, "x"), ["super_admin"]],
+  ["saveFraudLimits", call(security.saveFraudLimits, {}), ["super_admin"]],
+  ["saveThresholds", call(security.saveThresholds, {}), ["super_admin"]],
+  ["saveContact", call(security.saveContact, {}), ["super_admin"]],
+  ["deleteContact", call(security.deleteContact, BAD), ["super_admin"]],
+  ["sendReportNow", call(security.sendReportNow, "x"), ["manager", "super_admin"]],
 ];
 
 let fx: Awaited<ReturnType<typeof resetFixtures>>;
