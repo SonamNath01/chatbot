@@ -38,6 +38,7 @@ const chat: ChatMessages = {
   listening: "सुन रहे हैं…",
   transcribing: "लिख रहे हैं…",
   micDenied: "माइक्रोफ़ोन की अनुमति नहीं है। आप लिखकर पूछ सकते हैं।",
+  voiceUnavailable: "अभी बोलकर पूछने की सुविधा उपलब्ध नहीं है। आप लिखकर पूछ सकते हैं।",
   editTranscript: "भेजने से पहले सुधारें",
   play: "जवाब सुनें",
   pause: "रोकें",

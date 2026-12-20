@@ -37,6 +37,7 @@ const chat = {
   listening: "Listening…",
   transcribing: "Writing it down…",
   micDenied: "Microphone access is blocked. You can type instead.",
+  voiceUnavailable: "Voice input isn't available right now. You can type instead.",
   editTranscript: "Edit before sending",
   play: "Play reply",
   pause: "Pause reply",
