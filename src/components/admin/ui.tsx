@@ -19,7 +19,7 @@ export function PageHeader({ eyebrow, title, description, actions }: { eyebrow?:
 
 export function Panel({ title, meta, actions, children, className, bodyClassName, id }: { title?: ReactNode; meta?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; bodyClassName?: string; id?: string }) {
   return (
-    <section id={id} className={cx("border border-rule bg-paper", className)} aria-labelledby={id && title ? `${id}-title` : undefined}>
+    <section id={id} className={cx("min-w-0 border border-rule bg-paper", className)} aria-labelledby={id && title ? `${id}-title` : undefined}>
       {(title || actions) && (
         <div className="flex min-h-12 items-center justify-between gap-3 border-b border-rule px-4 py-2.5">
           <div className="flex min-w-0 items-baseline gap-3">
@@ -204,7 +204,7 @@ export function Denied({ what }: { what: string }) {
 
 export function Table({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className={cx("-mx-4 overflow-x-auto", className)}>
+    <div className={cx("relative -mx-4 overflow-x-auto", className)}>
       <table className="w-full min-w-[640px] border-collapse text-[14px] [&_td]:border-t [&_td]:border-rule [&_td]:px-4 [&_td]:py-2.5 [&_th]:px-4 [&_th]:pb-2.5 [&_th]:text-left [&_th]:text-[12.5px] [&_th]:font-medium [&_th]:font-normal [&_th]:text-ink-3 [&_tbody_tr]:transition-colors [&_tbody_tr:hover]:bg-paper-2">
         {children}
       </table>
