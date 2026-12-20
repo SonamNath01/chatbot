@@ -149,6 +149,22 @@ export const leaveWaitlist = (phone: string, showId: string) =>
     .delete(schema.waitlist)
     .where(and(eq(schema.waitlist.showId, showId), eq(schema.waitlist.phoneKey, pkey(phone))));
 
+/** What the seat page offers a number: its last seats on this screen, and the waitlist when sold out. */
+export async function seatShortcuts(phone: string | null, showId: string, sessionId: string) {
+  const show = await db.query.shows.findFirst({ where: eq(schema.shows.id, showId) });
+  if (!show) throw new BookingError("SHOW_NOT_FOUND", "We couldn't find that show.");
+  const map = await getSeatMap(showId, sessionId);
+  const soldOut = !map.seats.some((s) => s.state === "available");
+  if (!phone) return { signedIn: false, soldOut, last: null, waiting: false };
+  const [last, w] = await Promise.all([
+    lastSeatsOnScreen(phone, show.screenId),
+    db.query.waitlist.findFirst({
+      where: and(eq(schema.waitlist.showId, showId), eq(schema.waitlist.phoneKey, pkey(phone))),
+    }),
+  ]);
+  return { signedIn: true, soldOut, last, waiting: !!w && !w.notifiedAt };
+}
+
 /** Messages waiting customers, first come first served, when enough seats are free again. */
 export async function sweepWaitlist(onlyShowId?: string) {
   const rows = await db
