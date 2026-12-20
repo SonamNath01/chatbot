@@ -3,16 +3,19 @@ import { eq } from "drizzle-orm";
 import { Resend } from "resend";
 import { db, schema } from "@/db";
 import { blindIndex } from "@/lib/fieldcrypt";
-
-/** Dedupe keys may mention a number; only its keyed hash is stored. */
-export const hidePhones = (key: string) => key.replace(/\+?\d{10,13}/g, (m) => blindIndex(m));
-import { errorMessage } from "@/lib/http";
+import { maskGiftCode } from "@/lib/account/codes";
+import { logError } from "@/lib/http";
 import { maskPhone } from "@/lib/whatsapp/inbound";
 import { waConfigured } from "@/lib/whatsapp/client";
 import { deliver, findWaConversation, inWindow, isSimulated } from "@/lib/whatsapp/outbound";
 import { clip, type WAMessage } from "@/lib/whatsapp/payloads";
 import { pushConfigured, sendPush } from "./push";
 import { sendSms } from "./sms";
+
+/** Dedupe keys may mention a number; only its keyed hash is stored. */
+export const hidePhones = (key: string) => key.replace(/\+?\d{10,13}/g, (m) => blindIndex(m));
+/** Gift card codes are bearer money: the outbox keeps a hash in the key and the last four in the preview. */
+const GIFT_CODE = /MAXG(?:-[A-Z0-9]{4}){3}/g;
 
 type Status = "sent" | "sink" | "failed";
 
@@ -122,12 +125,12 @@ export async function notify(o: Outgoing) {
   const [row] = await db
     .insert(schema.notifications)
     .values({
-      key: hidePhones(o.key),
+      key: hidePhones(o.key).replace(GIFT_CODE, (m) => blindIndex(m)),
       kind: o.kind,
       to,
       language: o.language,
       channels: {},
-      preview: preview.slice(0, 500),
+      preview: preview.replace(GIFT_CODE, maskGiftCode).slice(0, 500),
     })
     .onConflictDoNothing({ target: schema.notifications.key })
     .returning({ id: schema.notifications.id });
@@ -140,7 +143,7 @@ export async function notify(o: Outgoing) {
       if (s) channels[name] = s;
     } catch (e) {
       channels[name] = "failed";
-      console.error(`[notify] ${o.kind} ${name} failed`, errorMessage(e));
+      void logError("notify", e, `${o.kind} ${name}`);
     }
   };
   await Promise.all([

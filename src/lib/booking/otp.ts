@@ -2,6 +2,7 @@ import "server-only";
 import { randomInt } from "node:crypto";
 import { and, desc, eq, gt, isNotNull } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { demoMode } from "@/lib/demo";
 import { waConfigured } from "@/lib/whatsapp/client";
 import { sendOtpOnWhatsApp } from "@/lib/whatsapp/otp";
 import { BookingError } from "./errors";
@@ -14,10 +15,11 @@ const VERIFIED_DAYS = 30;
 const hashCode = (phone: string, code: string) => hmac(`booking-otp.${phone}.${code}`);
 const mask = (phone: string) => `${phone.slice(0, 5)}•••••${phone.slice(-2)}`;
 
-/** Codes go out on WhatsApp. Without a channel, development prints them (masked number) and echoes them to the page. */
-/** WhatsApp when configured; the dev console sink everywhere except production and unit tests. */
+/** WhatsApp when configured; otherwise the code is echoed to the page in development and in demo mode. */
 export const otpDeliverable = () =>
-  waConfigured() || (process.env.NODE_ENV !== "production" && process.env.NODE_ENV !== "test");
+  waConfigured() ||
+  demoMode() ||
+  (process.env.NODE_ENV !== "production" && process.env.NODE_ENV !== "test");
 
 export async function sendBookingOtp(phone: string, sessionId: string) {
   const code = String(randomInt(100000, 1000000));
@@ -27,6 +29,7 @@ export async function sendBookingOtp(phone: string, sessionId: string) {
     .values({ phone, sessionId, codeHash: hashCode(phone, code), expiresAt });
   const sent = await sendOtpOnWhatsApp(phone, code).catch(() => false);
   if (sent) return { via: "whatsapp" as const, expiresAt: expiresAt.toISOString() };
+  if (demoMode()) return { via: "dev" as const, devCode: code, expiresAt: expiresAt.toISOString() };
   if (process.env.NODE_ENV === "production")
     throw new BookingError(
       "PAYMENT_INVALID",

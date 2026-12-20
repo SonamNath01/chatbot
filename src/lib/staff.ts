@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { db, schema } from "@/db";
 import { auth } from "@/lib/auth";
+import { clientIp } from "@/lib/http";
 import { getStaffSecurity } from "@/lib/settings";
 import type { StaffRole } from "@/lib/types";
 
@@ -122,5 +123,9 @@ export async function audit(
     entityId,
     before: (before ?? null) as never,
     after: (after ?? null) as never,
+    ip: await clientIp().then(
+      (ip) => (ip === "local" ? null : ip),
+      () => null,
+    ),
   });
 }

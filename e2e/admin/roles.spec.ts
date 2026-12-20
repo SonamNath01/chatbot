@@ -32,7 +32,9 @@ test("super admin signs in through the form and sees every screen", async ({ pag
     "Audit log",
   ])
     await expect(
-      nav.getByRole("link", { name: new RegExp(`^${label.replace(/[&]/g, "\\$&")}`) }),
+      nav.getByRole("link", {
+        name: new RegExp(`^${label.replace(/[&]/g, "\\$&")}(?!\\s+[a-z])`),
+      }),
     ).toBeVisible();
   await page.goto("/admin/staff");
   await expect(page.getByRole("heading", { name: "Staff" })).toBeVisible();
@@ -47,7 +49,7 @@ test("cinema manager is scoped to their cinema and kept out of team screens", as
   await expect(page.getByText(/Scoped to/)).toBeVisible();
   const nav = page.getByRole("navigation", { name: "Admin" }).first();
   await expect(nav.getByRole("link", { name: "Shows" })).toBeVisible();
-  await expect(nav.getByRole("link", { name: "Staff" })).toHaveCount(0);
+  await expect(nav.getByRole("link", { name: "Staff", exact: true })).toHaveCount(0);
   await expect(nav.getByRole("link", { name: "Audit log" })).toHaveCount(0);
   await page.goto("/admin/staff");
   await expectDenied(page);

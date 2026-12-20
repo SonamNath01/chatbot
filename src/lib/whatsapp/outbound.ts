@@ -6,7 +6,7 @@ import { signBookingAccess } from "@/lib/booking/tickets";
 import { setHandoffOutbound } from "@/lib/bot/handoff";
 import type { Language } from "@/lib/types";
 import { sendMessage, waConfigured } from "./client";
-import { maskPhone } from "./inbound";
+import { logError } from "@/lib/http";
 import {
   envelope,
   staffReplyTemplate,
@@ -86,10 +86,7 @@ export async function deliver(phone: string, messages: WAMessage[], simulated: b
   for (const m of messages) {
     const body: WABody = envelope(to, m);
     if (simulated) await capture(to, "out", body);
-    else
-      await sendMessage(body).catch((e: Error) => {
-        console.error("[whatsapp] send failed", maskPhone(to), m.type, e.message);
-      });
+    else await sendMessage(body).catch((e: Error) => logError("whatsapp", e, `send ${m.type}`));
   }
 }
 

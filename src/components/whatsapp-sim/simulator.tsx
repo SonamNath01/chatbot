@@ -449,7 +449,7 @@ export function Simulator({
                 className="border-rule-strong bg-paper-2 placeholder:text-ink-3 hover:border-ink-3 focus:border-ink focus:bg-paper min-h-11 min-w-0 flex-1 rounded-xs border px-3 text-[15px] focus:outline-none"
               />
               <motion.button
-                whileTap={reduced ? undefined : { scale: 0.92 }}
+                whileTap={{ scale: reduced ? 1 : 0.92 }}
                 transition={spring.press}
                 type="submit"
                 disabled={!draft.trim() || !!awaiting}

@@ -87,7 +87,14 @@ describe("account notifications", () => {
 
   it("messages the waitlist when seats are free, once", async () => {
     const fx = await accountFixtures("s");
+    const block = (blocked: boolean) =>
+      db.update(schema.seats).set({ blocked }).where(eq(schema.seats.screenId, fx.show.screenId));
+    await expect(joinWaitlist(PHONE, fx.show.id, 2)).rejects.toMatchObject({
+      code: "INVALID_STATE",
+    });
+    await block(true);
     await joinWaitlist(PHONE, fx.show.id, 2);
+    await block(false);
     await sweepWaitlist(fx.show.id);
     await sweepWaitlist(fx.show.id);
     expect(await kinds("waitlist")).toHaveLength(1);
@@ -111,6 +118,9 @@ describe("account notifications", () => {
     const cards = await db.select().from(schema.giftCards);
     expect(cards).toHaveLength(1);
     expect(await balance("gift_card", cards[0].code)).toBe(50000);
+    const outbox = JSON.stringify(await db.select().from(schema.notifications));
+    expect(outbox).toContain(cards[0].code.slice(-4));
+    expect(outbox).not.toContain(cards[0].code);
 
     const [conv] = await db
       .insert(schema.conversations)

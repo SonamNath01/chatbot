@@ -228,3 +228,17 @@ export async function sendDailyReport(dayKey?: string) {
   const r = await buildDailyReport(dayKey);
   return notifyStaff("dailyReport", "daily_report", r.title, r.text);
 }
+
+/** Days each log table keeps rows. Analytics keeps a year plus a month for year-on-year reports. */
+export const RETENTION_DAYS = { error_log: 90, analytics_events: 400, notifications: 180 } as const;
+
+export async function pruneOldRows() {
+  const out: Record<string, number> = {};
+  for (const [table, days] of Object.entries(RETENTION_DAYS)) {
+    const rows = await db.execute(
+      sql`delete from ${sql.identifier(table)} where created_at < now() - make_interval(days => ${days})`,
+    );
+    out[table] = (rows as unknown as { count?: number }).count ?? 0;
+  }
+  return out;
+}

@@ -2,6 +2,7 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { DEFAULT_CANCELLATION_POLICY } from "@/lib/booking/cancellation";
+import { demoMode } from "@/lib/demo";
 import { visitorGreeting } from "@/lib/admin/experiments";
 import type { BotSettings, CancellationPolicy } from "@/lib/types";
 
@@ -47,7 +48,7 @@ export interface StaffSecurity {
 
 export const getStaffSecurity = () =>
   getSetting<StaffSecurity>("staff_security", {
-    requireTwoStep: process.env.NODE_ENV === "production",
+    requireTwoStep: process.env.NODE_ENV === "production" && !demoMode(),
   });
 
 /** Which languages each agent chats in, keyed by user id. Drives hand-off routing. */

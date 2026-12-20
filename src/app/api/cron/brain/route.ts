@@ -8,7 +8,7 @@ import {
 } from "@/lib/ai/insights";
 import { scoreDay } from "@/lib/ai/quality";
 import { safeEqual } from "@/lib/booking/tickets";
-import { errorMessage } from "@/lib/http";
+import { logError } from "@/lib/http";
 import { addDaysKey, istDateKey, istDayOfWeek } from "@/lib/time";
 
 /**
@@ -28,7 +28,7 @@ export async function GET(req: Request) {
     try {
       out[name] = await fn();
     } catch (e) {
-      console.error(`[cron:brain] ${name}`, errorMessage(e));
+      await logError("cron:brain", e, name);
       out[name] = "failed";
     }
   };

@@ -33,3 +33,14 @@ export async function spendAi(sessionId: string, tokens: number) {
       insert into rate_limits (key, window_start, count) values (${key}, ${at}, ${tokens})
       on conflict (key, window_start) do update set count = rate_limits.count + ${tokens}`);
 }
+
+/** Tokens spent outside chat turns (voice, judge, drafts): shown in AI cost and counted in the site-wide cap. Never throws. */
+export async function recordAiUsage(kind: "stt" | "tts" | "judge" | "draft", tokens = 0) {
+  if (tokens <= 0) return;
+  await Promise.all([
+    db.insert(schema.analyticsEvents).values({ name: "ai_usage", props: { kind, tokens } }),
+    db.execute(sql`
+      insert into rate_limits (key, window_start, count) values ('ai-tokens:all', ${dayStart().toISOString()}, ${tokens})
+      on conflict (key, window_start) do update set count = rate_limits.count + ${tokens}`),
+  ]).catch(() => {});
+}

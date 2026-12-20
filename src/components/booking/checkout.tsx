@@ -33,6 +33,7 @@ export interface OfferChip {
 }
 export interface CheckoutOptions extends PayOptions {
   otp: boolean;
+  demo: boolean;
   preShowMinutes: number;
 }
 interface Upgrades {
@@ -910,6 +911,12 @@ export function Checkout({
         </div>
 
         <aside className="bk-summary bk-order" aria-label={c.orderTitle}>
+          {options.demo && (
+            <div className="bk-demo" role="note">
+              <b>{c.demoTitle}</b>
+              <p>{c.demoBody}</p>
+            </div>
+          )}
           <FilmMini show={show} locale={locale} />
           <div className="bk-picked">
             <div className="bk-picked-head">

@@ -28,6 +28,8 @@ export async function SiteShell({
   ]);
   return (
     <>
+      {/* Rendered from the [locale] root layout, where beforeInteractive belongs. */}
+      {/* eslint-disable-next-line @next/next/no-before-interactive-script-outside-document */}
       <Script
         id="ivl-boot"
         strategy="beforeInteractive"

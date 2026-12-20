@@ -55,7 +55,7 @@ Password: `interval-demo-2026` (override with `SEED_STAFF_PASSWORD` before seedi
 | `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_TTS_MODEL`                                         | optional      | Without a key the assistant uses guided flows; voice falls back to the browser.                                                                                                                                     |
 | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET` | optional      | Webhook URL: `/api/whatsapp/webhook`. The admin simulator works without them.                                                                                                                                       |
 | `RESEND_API_KEY`, `EMAIL_FROM`                                                               | optional      | E-ticket and OTP email.                                                                                                                                                                                             |
-| `CRON_SECRET`                                                                                | prod          | Protects `/api/cron/maintenance` (Vercel Cron sends it automatically).                                                                                                                                              |
+| `CRON_SECRET`                                                                                | prod          | Bearer token for every `/api/cron/*` route. Vercel Cron sends it automatically; also add it as a GitHub secret.                                                                                                     |
 | `TMDB_API_KEY`                                                                               | optional      | Only for `pnpm films:sync`. A TMDB v3 API key or a v4 read-access token. Seeding never needs it.                                                                                                                    |
 
 | `SMS_PROVIDER`, `SMS_DLT_TEMPLATES`, `MSG91_*` or `TWILIO_*` | optional | SMS backup. See `.env.example` for India's DLT rules; kinds without an approved template are never sent. |
@@ -143,4 +143,22 @@ film has no poster URL.
 ## Deploy (Vercel + Neon)
 
 Set up Neon, migrate and seed before the first build, then set the env vars above for each
-environment. On the Hobby plan the crons in `vercel.json` must be daily. After deploying, run `pnpm exec tsx scripts/smoke.ts https://<your-domain>`.
+environment. After deploying, run `pnpm exec tsx scripts/smoke.ts https://<your-domain>`.
+
+### Crons
+
+Each job runs from exactly one place, so the setup works on the Hobby plan (daily Vercel crons only):
+
+| Route                    | Schedule (UTC) | Runs from                    | Job                                                                                                              |
+| ------------------------ | -------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `/api/cron/maintenance`  | every 5 min    | `.github/workflows/cron.yml` | Release holds, expire unpaid bookings, refund sweep, prune rate limits                                           |
+| `/api/cron/monitor`      | every 5 min    | `.github/workflows/cron.yml` | Anomaly alerts, A/B conversions                                                                                  |
+| `/api/cron/account`      | every 10 min   | `.github/workflows/cron.yml` | Reminders, refund notices, waitlist, ratings                                                                     |
+| `/api/cron/care`         | every 15 min   | `.github/workflows/cron.yml` | Escalate complaints near their deadline                                                                          |
+| `/api/cron/daily-report` | `0 3 * * *`    | `vercel.json`                | Morning report (08:30 IST), then prune `error_log` (90 days), `notifications` (180) and `analytics_events` (400) |
+| `/api/cron/brain`        | `30 3 * * *`   | `vercel.json`                | Quality scores, FAQ learning, drafts, demand forecast                                                            |
+
+The workflow needs the repo secrets `APP_URL` and `CRON_SECRET`, and can be run by hand from the Actions tab.
+GitHub may start scheduled runs a few minutes late; seat holds also expire whenever a seat map is read.
+On Vercel Pro you can move the four frequent jobs into `vercel.json` instead; then delete their schedules from
+`cron.yml` so nothing runs twice. `/api/health` answers 200 when the database is up, for an uptime monitor.

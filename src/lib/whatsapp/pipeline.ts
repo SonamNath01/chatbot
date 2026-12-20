@@ -7,7 +7,8 @@ import type { ChatStreamEvent, Language } from "@/lib/types";
 import { transcribeAudio } from "@/lib/voice/server";
 import { accountReply } from "./account";
 import { downloadMedia, markRead } from "./client";
-import { extractMessages, maskPhone, type Inbound } from "./inbound";
+import { logError } from "@/lib/http";
+import { extractMessages, type Inbound } from "./inbound";
 import { appUrl, capture, deliver, links } from "./outbound";
 import { copyFor, decodeReplyId, text, toWhatsApp } from "./payloads";
 
@@ -124,7 +125,7 @@ export async function handleMessage(m: Inbound, simulated: boolean) {
 export async function processWebhook(body: unknown, opts: { simulated?: boolean } = {}) {
   for (const m of extractMessages(body))
     await handleMessage(m, !!opts.simulated).catch((e: Error) => {
-      console.error("[whatsapp] turn failed", maskPhone(m.from), e.message);
+      void logError("whatsapp", e, "turn");
       return deliver(m.from, text(copyFor("en").failed), !!opts.simulated).catch(() => {});
     });
 }

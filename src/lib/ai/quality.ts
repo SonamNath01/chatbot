@@ -3,6 +3,7 @@ import { and, asc, gte, inArray, lt, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { fromIST } from "@/lib/time";
 import { scoreChatRules } from "./analysis";
+import { recordAiUsage } from "./budget";
 import { activeLLM } from "./guard";
 import { maskPII } from "./pii";
 
@@ -102,6 +103,7 @@ async function judge(
       temperature: 0,
       maxOutputTokens: 200,
     });
+    await recordAiUsage("judge", t.usage.total);
     const j = JSON.parse(t.text.match(/\{[\s\S]*\}/)?.[0] ?? "") as {
       accuracy: number;
       tone: number;

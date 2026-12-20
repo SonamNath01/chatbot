@@ -300,7 +300,10 @@ export async function getBotStats(r: RangeFilter) {
         count(*) filter (where c.used_voice)::int as voice,
         count(*) filter (where exists (select 1 from handoffs h where h.conversation_id = c.id))::int as handed,
         count(*) filter (where exists (select 1 from bookings b where b.conversation_id = c.id and ${SOLD}))::int as converted,
-        coalesce(sum(c.tokens_used), 0)::bigint as tokens,
+        coalesce(sum(c.tokens_used), 0)::bigint + (
+          select coalesce(sum((e.props->>'tokens')::bigint), 0) from analytics_events e
+          where e.name = 'ai_usage' and e.created_at >= ${ts(r.from)} and e.created_at < ${ts(r.to)}
+        ) as tokens,
         count(*) filter (where exists (select 1 from bookings b where b.conversation_id = c.id))::int as started
       from conversations c where ${inRange}`),
     rows<{ language: string; count: number }>(

@@ -344,6 +344,7 @@ export function UpiPanel({
             </div>
           ) : upi.qrSvg ? (
             <figure className="bk-upi-qr">
+              {/* eslint-disable-next-line @next/next/no-img-element -- inline SVG data URL */}
               <img
                 src={`data:image/svg+xml;utf8,${encodeURIComponent(upi.qrSvg)}`}
                 alt={c.upiScan}

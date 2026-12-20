@@ -60,6 +60,9 @@ const UNLOCALISED = [
   "/manifest.webmanifest",
 ];
 
+/** Admin paths that load without a session; every other admin page redirects at the edge instead of streaming a shell. */
+const ADMIN_OPEN = ["/admin/sign-in", "/admin/app-icon", "/admin/manifest.webmanifest"];
+
 function preferredLocale(req: NextRequest) {
   const c = req.cookies.get(LOCALE_COOKIE)?.value;
   if (c && LOCALES.includes(c)) return c;
@@ -106,6 +109,13 @@ export async function proxy(req: NextRequest) {
     const challenge = await humanCheck(pathname, ip, req.headers.get("x-human-proof"));
     if (challenge) return NextResponse.json(challenge, { status: 428 });
   }
+
+  if (
+    (pathname === "/admin" || pathname.startsWith("/admin/")) &&
+    !ADMIN_OPEN.some((p) => pathname.startsWith(p)) &&
+    !req.cookies.getAll().some((c) => c.name.endsWith("better-auth.session_token"))
+  )
+    return NextResponse.redirect(new URL("/admin/sign-in", req.url), 307);
 
   const first = pathname.split("/")[1] ?? "";
   if (

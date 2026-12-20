@@ -1335,6 +1335,28 @@
   margin: 0;
 }
 
+.bk-demo {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border: 1px solid rgba(243, 182, 91, 0.35);
+  border-radius: 14px;
+  background: rgba(243, 182, 91, 0.08);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--fg-2);
+}
+
+.bk-demo b {
+  color: var(--color-amber);
+  font-weight: 650;
+}
+
+.bk-demo p {
+  margin: 0;
+}
+
 .bk-secure {
   display: flex;
   align-items: center;

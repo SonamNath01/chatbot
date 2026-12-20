@@ -144,7 +144,21 @@ export async function accountReply(m: Inbound, conv: Conversation): Promise<WAMe
   const ctx = conv.context as { showId?: string; count?: number };
   if (WAITLIST.test(body) && ctx.showId) {
     const seats = Math.min(10, Math.max(1, ctx.count ?? 2));
-    await joinWaitlist(phone, ctx.showId, seats);
+    const full = await joinWaitlist(phone, ctx.showId, seats).then(
+      () => true,
+      (e) => {
+        if ((e as { code?: string }).code !== "INVALID_STATE") throw e;
+        return false;
+      },
+    );
+    if (!full)
+      return [
+        cta({
+          body: t.waitlistOpen,
+          text: t.waitlistOpenCta,
+          url: `${appUrl()}/${l}/book/${ctx.showId}`,
+        }),
+      ];
     const show = await db
       .select({ title: schema.films.title, startsAt: schema.shows.startsAt })
       .from(schema.shows)

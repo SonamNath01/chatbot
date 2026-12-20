@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { GoogleGenAI, Type } from "@google/genai";
+import { recordAiUsage } from "@/lib/ai/budget";
 import type { Language } from "@/lib/types";
 import { BCP47, speakableText } from "./text";
 import { pcmToWav, rateFromMime } from "./wav";
@@ -63,6 +64,7 @@ export async function transcribeAudio(
       },
     },
   });
+  await recordAiUsage("stt", res.usageMetadata?.totalTokenCount);
   const parsed = JSON.parse(res.text ?? "{}") as { text?: string; language?: string };
   const language = (LANGS as string[]).includes(parsed.language ?? "")
     ? (parsed.language as Language)
@@ -119,6 +121,7 @@ export async function synthesizeSpeech(
       },
     });
   const res = await run(true).catch(() => run(false));
+  await recordAiUsage("tts", res.usageMetadata?.totalTokenCount);
   const part = res.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data);
   if (!part?.inlineData?.data) throw new Error("No audio returned");
   const pcm = Uint8Array.from(Buffer.from(part.inlineData.data, "base64"));
