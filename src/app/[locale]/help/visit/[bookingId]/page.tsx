@@ -17,6 +17,9 @@ import { getSiteMessages, tr, type SiteMessages } from "@/messages/site";
 
 export const metadata: Metadata = { title: "Your visit", robots: { index: false } };
 
+/** Read once per request; the page is dynamic (behind connection()). */
+const requestTime = () => Date.now();
+
 export default function VisitPage({
   params,
   searchParams,
@@ -58,7 +61,7 @@ async function Body({
   const q = token ? `?t=${encodeURIComponent(token)}` : "";
   const start = new Date(view.show.startsAt);
   const end = new Date(view.show.endsAt);
-  const now = Date.now();
+  const now = requestTime();
   const seats = view.seats.map((s) => s.label).join(", ");
   const items = checklist({
     certificate: view.film.certificate,

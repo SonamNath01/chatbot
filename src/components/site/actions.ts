@@ -47,7 +47,8 @@ export async function subscribeAlert(_: FormState, form: FormData): Promise<Form
   if (!parsed.success) return { status: "invalid", fields: issues(parsed.error) };
   try {
     await rateLimit("site-alert", 8, 600);
-    const { consent: _c, ...row } = parsed.data;
+    const { consent, ...row } = parsed.data;
+    void consent;
     await db
       .insert(schema.siteAlerts)
       .values({ ...row, consent: true })
@@ -76,7 +77,8 @@ export async function reportLost(_: FormState, form: FormData): Promise<FormStat
   if (!parsed.success) return { status: "invalid", fields: issues(parsed.error) };
   try {
     await rateLimit("lost-report", 5, 3600);
-    const { consent: _c, ...row } = parsed.data;
+    const { consent, ...row } = parsed.data;
+    void consent;
     const ref = caseRef("LF", () => randomInt(1 << 30) / (1 << 30));
     await db.insert(schema.lostItems).values({
       ...row,
