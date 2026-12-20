@@ -48,7 +48,7 @@ parallel agents. The rules are in `../interval-cinema-wt/FEATURES-BRIEF.md`.
   32xx, with its own DBs `interval_<stream>{,_test}`, made by `../interval-cinema-wt/mkwt.sh <stream>`.
   The streams are booking (3201), chat (3202), admin (3203), brain (3204), account (3205),
   site (3206) and care (3207). At most 3 run at once. Merged: chat, booking, admin. **Resumed 20 Dec**: brain, account, site and care are finishing from
-  their "Resume here" notes. Running alongside: `mc/audit` (spec and functional audit of merged main,
+  their "Resume here" notes. Paused for Mac load (3 agents max): site, audit, security. Order: when brain, account or care finishes, resume site; audit and security run last. `mc/audit` (spec and functional audit of merged main,
   port 3208) and `mc/security` (pentest of merged main, port 3209). Then: merge everything, regenerate
   one migration over the three 0005s, then a final audit and pentest of the full app.
 - New tables live only in `src/db/tables/<stream>.ts`. On merge, delete the branch migrations and
