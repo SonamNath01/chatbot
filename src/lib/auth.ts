@@ -48,6 +48,9 @@ const STAFF_PASSWORD_ONLY = [
   "/sign-in/email-otp",
   "/email-otp/verify-email",
   "/email-otp/reset-password",
+  "/sign-in/phone-number",
+  "/phone-number/verify",
+  "/phone-number/reset-password",
 ];
 
 /** Account and session changes that a staff session still owing its two-step code must not make. */
@@ -86,14 +89,24 @@ const throttleByIdentity = createAuthMiddleware(async (ctx) => {
       throw e;
     },
   );
-  if (STAFF_PASSWORD_ONLY.includes(ctx.path) && typeof ctx.body?.email === "string") {
+  if (STAFF_PASSWORD_ONLY.includes(ctx.path)) {
+    const phone = ctx.body?.phoneNumber;
     const [isStaff] = await db
       .select({ id: schema.staff.userId })
       .from(schema.staff)
       .innerJoin(schema.user, eq(schema.user.id, schema.staff.userId))
-      .where(sql`lower(${schema.user.email}) = ${ctx.body.email.toLowerCase()}`)
+      .where(
+        typeof phone === "string"
+          ? eq(schema.user.phoneNumber, phone)
+          : sql`lower(${schema.user.email}) = ${id.toLowerCase()}`,
+      )
       .limit(1);
-    if (isStaff) throw new APIError("BAD_REQUEST", { message: "Invalid OTP", code: "INVALID_OTP" });
+    const staffSession =
+      ctx.path === "/phone-number/verify" && ctx.body?.updatePhoneNumber && ctx.headers
+        ? await import("./staff").then((m) => m.getStaffGate(ctx.headers!).catch(() => null))
+        : null;
+    if (isStaff || staffSession)
+      throw new APIError("BAD_REQUEST", { message: "Invalid OTP", code: "INVALID_OTP" });
   }
 });
 
