@@ -37,7 +37,9 @@ export function decryptField(stored: string) {
   for (const key of [current, previous]) {
     if (!key) continue;
     try {
-      const d = createDecipheriv("aes-256-gcm", key, Buffer.from(iv, "base64url"));
+      const d = createDecipheriv("aes-256-gcm", key, Buffer.from(iv, "base64url"), {
+        authTagLength: 16,
+      });
       d.setAuthTag(raw.subarray(raw.length - 16));
       return Buffer.concat([d.update(raw.subarray(0, raw.length - 16)), d.final()]).toString(
         "utf8",
