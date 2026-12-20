@@ -35,6 +35,7 @@ const learning = (await import("@/app/admin/(panel)/faq-learning/actions")) as u
 const inCinema = (await import("@/app/admin/(panel)/in-cinema/actions")) as unknown as Actions;
 const languages = (await import("@/app/admin/(panel)/languages/actions")) as unknown as Actions;
 const assist = (await import("@/app/admin/(panel)/assist/actions")) as unknown as Actions;
+const campaigns = (await import("@/app/admin/(panel)/campaigns/actions")) as unknown as Actions;
 
 type Role = "analyst" | "box_office" | "manager" | "super_admin";
 const ALL: Role[] = ["analyst", "box_office", "manager", "super_admin"];
@@ -45,6 +46,7 @@ const call =
     fn(...(args as never[])) as Promise<{ ok: boolean; error?: string }>;
 
 const MATRIX: [string, () => Promise<{ ok: boolean; error?: string }>, Role[]][] = [
+  ["sendOfferCampaign", call(campaigns.sendOfferCampaign, {}), ["manager", "super_admin"]],
   [
     "acknowledgeComplaint",
     call(complaints.acknowledgeComplaint, BAD),
