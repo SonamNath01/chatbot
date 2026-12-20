@@ -139,7 +139,7 @@ export async function joinWaitlist(phone: string, showId: string, seats: number)
     .values({ showId, phoneKey: pkey(phone), phoneEnc: encryptField(phone), seats, language })
     .onConflictDoUpdate({
       target: [schema.waitlist.showId, schema.waitlist.phoneKey],
-      set: { seats, notifiedAt: null, language },
+      set: { seats, notifiedAt: null, language, createdAt: new Date() },
     });
   return { showId, seats };
 }
