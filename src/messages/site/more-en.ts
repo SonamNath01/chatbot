@@ -340,6 +340,13 @@ const more = {
     resetIn: "Starting over in {s} seconds for the next guest.",
     stay: "I'm still here",
     reset: "Start over",
+    language: "Language",
+    asks: [
+      "What's showing tonight?",
+      "Book two tickets for the next show",
+      "Which films are good for kids?",
+      "Where do I collect my food?",
+    ],
   },
   events: {
     title: "Events",
