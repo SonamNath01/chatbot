@@ -6,6 +6,7 @@ import { getShow, getShowtimes } from "@/lib/catalog";
 import { backdropUrl, posterUrl } from "@/lib/catalog/urls";
 import { isLocale, type Locale } from "@/lib/i18n";
 import { istDateKey } from "@/lib/time";
+import { getSiteMessages, tr } from "@/messages/site";
 
 async function showInfo(locale: Locale, showId: string): Promise<ShowInfo | null> {
   "use cache";
@@ -13,6 +14,7 @@ async function showInfo(locale: Locale, showId: string): Promise<ShowInfo | null
   const data = await getShow(showId);
   if (!data) return null;
   const { show, film, cinema, screen } = data;
+  const { langs } = await getSiteMessages(locale);
   return {
     id: show.id,
     film: {
@@ -33,7 +35,7 @@ async function showInfo(locale: Locale, showId: string): Promise<ShowInfo | null
     },
     screen: screen.name,
     format: show.format,
-    language: show.language,
+    language: tr(langs, show.language),
     startsAt: show.startsAt.toISOString(),
   };
 }

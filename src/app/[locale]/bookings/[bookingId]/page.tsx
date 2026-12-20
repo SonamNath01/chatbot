@@ -7,6 +7,7 @@ import { listFnb } from "@/lib/catalog";
 import { isLocale, type Locale } from "@/lib/i18n";
 import { getCancellationPolicy } from "@/lib/settings";
 import { getBookingMessages } from "@/messages/booking";
+import { getSiteMessages } from "@/messages/site";
 
 export const metadata: Metadata = { title: "Your ticket", robots: { index: false } };
 
@@ -41,10 +42,11 @@ export default async function BookingPage({
 }: PageProps<"/[locale]/bookings/[bookingId]">) {
   const [{ locale, bookingId }, sp] = await Promise.all([params, searchParams]);
   if (!isLocale(locale) || !/^[0-9a-f-]{36}$/i.test(bookingId)) notFound();
-  const [t, tiers, { menu, opts }] = await Promise.all([
+  const [t, tiers, { menu, opts }, { langs }] = await Promise.all([
     getBookingMessages(locale),
     policyTiers(),
     snackMenu(locale),
+    getSiteMessages(locale),
   ]);
   const token = typeof sp.t === "string" ? sp.t : null;
   return (
@@ -57,6 +59,7 @@ export default async function BookingPage({
       tiers={tiers}
       menu={menu}
       opts={opts}
+      langs={langs}
     />
   );
 }

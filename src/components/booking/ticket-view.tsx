@@ -226,6 +226,7 @@ export function TicketView({
   tiers,
   menu,
   opts,
+  langs,
 }: {
   bookingId: string;
   token: string | null;
@@ -235,6 +236,7 @@ export function TicketView({
   tiers: CancellationTier[];
   menu: FnbItem[];
   opts: { preShowMinutes: number; cutoffMinutes: number };
+  langs: Record<string, string>;
 }) {
   const k = t.ticket;
   const still = useStillCut();
@@ -496,7 +498,7 @@ export function TicketView({
               screen={b.show.screenName}
               startsAt={b.show.startsAt}
               format={b.show.format}
-              language={b.show.language}
+              language={langs[b.show.language] ?? b.show.language}
               seats={seats}
               code={b.code}
               serial={b.serial}
