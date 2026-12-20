@@ -2,7 +2,8 @@
 
 Results of the pre-launch security review of Interval: the public site, booking and payment APIs,
 the chat assistant, voice, WhatsApp and customer sign-in. The admin panel had a separate pass, covered
-in [Admin panel](#admin-panel) below.
+in [Admin panel](#admin-panel) below. The chat, booking, admin, care, site and brain streams are covered
+in [Second pass](#second-pass-chat-booking-admin-care-site-and-brain).
 
 ## Threat model
 
@@ -183,3 +184,104 @@ off Better Auth's in-memory limiter, for e2e runs only (`9e69bec`).
   validated ranges.
 - **Cinema scoping fails open for a manager without a cinema.** The staff form cannot create one,
   but a manual database edit could.
+
+## Second pass: chat, booking, admin, care, site and brain
+
+A second review after the chat, booking, admin, site, care and brain streams merged. The account
+stream (`src/lib/account`, `/me`, gift cards, club, pass, refer, notify) was still being built, so it
+was left out. All 25 earlier findings were re-checked; none had regressed. Every fix below has its
+own commit and a regression test in `tests/security/`.
+
+### What was tested
+
+- **Chat:** `maxi.js` and `/embed` framing, the partitioned embed cookie, postMessage checks, poll and
+  plan id guessing, vote stuffing, stored XSS in answer reports, the transcript relay, conversation
+  search, PII masking and analytics.
+- **Booking:** OTP brute force, replay and enumeration; hold and fraud limits; price tampering;
+  partial cancel and seat-change refund maths under concurrency; split links, pay-at-counter seat
+  exhaustion, counter settle scope; UPI QR and webhook; invoice, ticket and booking IDOR; shared
+  ticket links; email-only checkout.
+- **Admin:** two-step brute force, replay and secret exposure; every new action and
+  `/api/admin/*` route for every role; cinema scoping; CSV and XLSX injection; brand CSS; A/B and
+  notices; proof-of-work replay and coverage; `fieldcrypt`; cron auth; audit gaps.
+- **Care:** anonymous safety reports (deanonymisation through session, chat and photo metadata),
+  evidence uploads (magic-byte sniffing, HTML and SVG polyglots, path traversal, private serving),
+  `/track`, `/ticket-check` and `/my-data` enumeration and IDOR, the parent consent OTP, the
+  append-only consent log, rights requests, the NCH webhook signature, and the complaint and
+  privacy desks' role checks.
+- **Site:** lost-and-found tracking (reference plus mobile), reviews (ticket holders after the show
+  only), alert sign-ups, the status incident switch, `/admin/in-cinema` scoping and the kiosk.
+- **Brain:** `/api/mcp` (CSRF-exempt: read-only public data, rate-limited), prompt injection
+  through `help_me_choose`, `plan_my_evening` and `personal_offers`, the staff assistant's corpus,
+  the chat OTP's session binding and limits, FAQ learning, and the attack suite in `tests/bot`.
+- **Live checks on port 3209:** cross-origin POSTs to every new route (403), security headers on
+  the new pages, anonymous evidence access (401), unsigned NCH calls (401), and HTML disguised as
+  a photo (415).
+
+**Email-only checkout** was reviewed as a possible gap. Paying online is proof enough for an
+email-only booking, so it stays allowed. The places where a skipped mobile check had real impact are
+fixed: pay-at-counter and split need a mobile (S9), and so do offer codes (S21).
+
+### Findings
+
+| #   | Severity | Finding                                                                                                                                                                  | Commit    |
+| --- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------- |
+| S1  | High     | Two concurrent confirms of a cheaper seat change, or a change racing a partial cancel, each refunded the difference again (and could return a cancelled seat).           | `4213333` |
+| S2  | Medium   | A full cancel racing a partial cancel was priced before the row lock and refunded the cancelled seat's share again.                                                      | `2bfeaeb` |
+| S3  | Medium   | `canAccessBooking` let any staff (analysts, other cinemas' box office) cancel, change, resend or split any booking through the customer API, unscoped and unaudited.     | `7337892` |
+| S4  | Medium   | `POST /api/payments/counter/settle` had no cinema scope: one cinema's box office could mark another's counter booking paid.                                              | `deb6a1d` |
+| S5  | Medium   | Managers could run A/B tests: keeping a greeting winner rewrote the chain-wide greeting, and ending an offer test switched off other cinemas' offers.                    | `e1bd2c0` |
+| S6  | Medium   | Chat transcript: anyone could have their own text sent from the Max Cinema WhatsApp number to any customer active in the last day (and learn who was), or to any email.  | `362802b` |
+| S7  | Medium   | Conversation search matched raw text, so masked phones, cards and Aadhaar numbers could be read back digit by digit.                                                     | `8d59433` |
+| S8  | Medium   | `maskPII` missed leading-0, 3-3-4, dotted and Devanagari/Gujarati-digit phones, lower-case PANs and most UPI handles; `+91…` without a space was taken for Aadhaar.      | `6c0a15a` |
+| S9  | Medium   | Pay-at-counter and split bookings held seats 30 minutes unpaid with email-only contacts, skipping OTP and per-mobile limits: a seat-exhaustion DoS.                      | `8d4919b` |
+| S20 | Medium   | Sharing a ticket shared the owner's access token: whoever got the link could cancel, change or re-send the booking and read the buyer's phone and email.                 | `6f3f928` |
+| S21 | Medium   | Offer codes on email-only bookings skipped the per-mobile coupon cap, so fresh email addresses redeemed a coupon without limit.                                          | `1ad2c02` |
+| S22 | Medium   | Anonymous safety reports kept the reporter's session id and chat id, which join to their bookings (name, phone) and conversation.                                        | `0116663` |
+| S23 | Medium   | Complaint photos were stored with their EXIF (GPS, device, author), unmasking anonymous reporters and keeping home locations on file.                                    | `bcbbf38` |
+| S24 | Medium   | `/admin/in-cinema` scoped box office only: a cinema manager saw every cinema's lost-item guests with full mobiles and could close their cases and seat alerts.           | `d2cb088` |
+| S25 | Medium   | The kiosk reset cleared only local storage; the httpOnly session cookie and sign-in stayed, so the next guest kept the last guest's bookings, verified mobile and holds. | `87bf0f0` |
+| S10 | Low      | Proof-of-work guarded `/api/bookings/otp` (which doesn't exist), not the real `/api/booking-otp/send` (paid WhatsApp per call).                                          | `af43025` |
+| S11 | Low      | Solved proof-of-work puzzles could be replayed once the 10-minute counting window rolled over.                                                                           | `2482c4b` |
+| S12 | Low      | Two-step codes allowed 6 guesses per 5 minutes only (about 0.5% success a day with a stolen password); now also 20 a day.                                                | `341093e` |
+| S13 | Low      | The same two-step code sent from two sessions at once was accepted by both.                                                                                              | `6a57ee0` |
+| S14 | Low      | Any cinema manager could publish site-wide public notices.                                                                                                               | `948d89a` |
+| S15 | Low      | Bookings CSV and XLSX exports (all customer PII) were not audit-logged.                                                                                                  | `29ac45a` |
+| S16 | Low      | Chat analytics showed raw customer questions (phones, cards) to managers and analysts and in the CSV.                                                                    | `33b4e9f` |
+| S17 | Low      | Poll votes, plan joins, polls and plans were limited per session only (vote stuffing by clearing the cookie).                                                            | `0a0d438` |
+| S18 | Low      | The proxy matcher skipped `/api/*.txt`, `.png` and similar, so such paths got no CSRF check or PoW, and a client-set `x-ivl-sid` was trusted. Not reachable today.       | `e1f7446` |
+| S26 | Low      | The parent consent OTP was limited per session and per number only; sessions are free, so one client could send WhatsApp codes to any number of phones.                  | `7cfcc33` |
+| S27 | Low      | A manager of one cinema could mark booking or payments as down for the whole chain on the public status page.                                                            | `e1b6c7d` |
+| S28 | Low      | `personal_offers` used any mobile typed into chat: it returned that person's visit count and offers shaped by their cinemas, days and formats.                           | `ef77c1c` |
+| S19 | Info     | `decryptField` accepted truncated GCM tags (4 bytes).                                                                                                                    | `a9a100e` |
+
+Confirmed sound, with tests where useful: CSRF on every new mutation (`/api/mcp` is exempt and
+only reads public catalogue data); `/embed` headers (`frame-ancestors *` only on `/embed/*`);
+`maxi.js` postMessage origin and source checks; the partitioned embed cookie; reports, notices and
+reviews render as text; brand CSS (hex and URL regex); XLSX inline strings; the UPI QR (fixed amount,
+single use, signed webhook); cron auth on every cron route; the role matrix for all new actions and
+admin routes; evidence magic-byte sniffing, safe storage keys, staff-only serving with `nosniff`;
+complaint tracking needs reference plus contact or a signed token, rate-limited per IP and per
+reference; lost-item tracking needs reference plus mobile; reviews need full booking access and an
+ended show; the NCH webhook's constant-time HMAC and docket de-dup; rights requests and `/my-data`
+need a verified mobile sign-in; the chat OTP is bound to the session and limited per phone; the
+staff assistant answers only from policies, procedures and FAQs. No open redirects or SSRF.
+
+### Residual risks
+
+- **Proof-of-work** at 16 bits is cheap for native code: a speed bump, not a wall. Seat-hold denial
+  from many IPs still needs BotID or a WAF rule.
+- **A/B exposures** can be inflated with made-up session cookies.
+- **Emailed transcripts** can still relay small volumes (3 per recipient a day, 20 per network an hour).
+- **Two-step enrolment** is trust-on-first-use, and `blindIndex` shares the AES key.
+- **The consent log is append-only in code only.** Before launch, revoke `UPDATE` and `DELETE` on
+  `consent_records` from the app's database role, or add a trigger.
+- **Parent consent** proves only that someone holds a second mobile; age is self-declared.
+- **Alert sign-ups** store any mobile without proof. Nothing sends them yet: add an OTP or a WhatsApp
+  double opt-in before the sender is built.
+- **Complaint replies** go to the contact the complainant typed, unverified. PoW and the
+  per-session and per-IP limits bound misuse.
+- **`/api/mcp`** allows 60 requests a minute per IP, with up to 10 calls in a batch.
+- **FAQ-learning drafts** mask phones, cards, Aadhaar, PAN, UPI and email, but not names or booking
+  codes. Drafts are visible to staff only.
+- **Ticket view links** stay valid for 30 days and can't be revoked one by one.
