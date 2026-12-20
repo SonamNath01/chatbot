@@ -53,9 +53,10 @@ export function MyDataView({ t, locale }: { t: CareMessages; locale: Locale }) {
   const load = useCallback(async () => {
     const r = await fetch("/api/privacy/my-data", { cache: "no-store" }).catch(() => null);
     if (!r) return setState("error");
-    if (r.status === 401) return setState("guest");
     if (!r.ok) return setState("error");
-    setData(await r.json());
+    const j = await r.json();
+    if (j.signedIn === false) return setState("guest");
+    setData(j);
     setState("ready");
   }, []);
 
