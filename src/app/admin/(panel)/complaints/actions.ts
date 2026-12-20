@@ -123,6 +123,7 @@ export async function saveCareSettings(input: z.input<typeof OfficerForm>) {
     await putSetting("care.contacts", next.contacts, staff.userId);
     await audit(staff, "care.settings", "setting", "grievance.officer", before, next);
     updateTag("care-settings");
+    updateTag("settings");
   });
 }
 

@@ -1,6 +1,5 @@
 import "server-only";
-import { eq } from "drizzle-orm";
-import { db, schema } from "@/db";
+import { getSetting } from "@/lib/settings";
 
 export interface GrievanceOfficer {
   name: string;
@@ -36,11 +35,6 @@ export const DEFAULT_CONTACTS: CareContacts = {
   foodTeam: "food@maxcinema.in",
 };
 
-async function read<T extends object>(key: string, fallback: T): Promise<T> {
-  const row = await db.query.settings.findFirst({ where: eq(schema.settings.key, key) });
-  return row ? { ...fallback, ...(row.value as object) } : fallback;
-}
-
 /** Settings key `grievance.officer`: shown in chat, on the complaints and privacy pages and in the footer. */
-export const getGrievanceOfficer = () => read("grievance.officer", DEFAULT_OFFICER);
-export const getCareContacts = () => read("care.contacts", DEFAULT_CONTACTS);
+export const getGrievanceOfficer = () => getSetting("grievance.officer", DEFAULT_OFFICER);
+export const getCareContacts = () => getSetting("care.contacts", DEFAULT_CONTACTS);
