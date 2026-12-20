@@ -60,8 +60,8 @@ export async function Footer({ locale, t }: { locale: Locale; t: SiteMessages })
       data-site-footer
       className="gutter text-fg-2 mt-[clamp(64px,8vw,120px)] pt-12 pb-36 text-[14.5px] shadow-[0_-1px_0_var(--color-line)]"
     >
-      <div className="grid grid-cols-2 gap-8 md:grid-cols-3 lg:grid-cols-[1.4fr_repeat(4,1fr)]">
-        <div className="col-span-2 md:col-span-3 lg:col-span-1">
+      <div className="grid grid-cols-2 gap-8 md:grid-cols-4 lg:grid-cols-[1.4fr_repeat(4,1fr)]">
+        <div className="col-span-2 md:col-span-4 lg:col-span-1">
           <Link
             href={`/${locale}`}
             aria-label="Max Cinema, home"
@@ -77,7 +77,7 @@ export async function Footer({ locale, t }: { locale: Locale; t: SiteMessages })
             className="bg-fg/8 hover:bg-fg/14 text-fg mt-5 inline-flex h-10 items-center gap-2 rounded-full px-4 text-[14px] font-[600] transition-[background-color,transform] active:scale-95"
           >
             <Icon name="chat" className="size-4" />
-            <span className="tabular-nums">{fmt(x.footer.whatsapp, { n: official.whatsapp })}</span>
+            <span>{fmt(x.footer.whatsapp, { n: official.whatsapp })}</span>
             {official.verified && <Icon name="check" className="text-sage size-4" />}
           </a>
           <p className="mt-3 max-w-[40ch] text-[13.5px]">

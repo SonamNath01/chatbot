@@ -36,10 +36,12 @@ export default async function TrustPage({ params }: PageProps<"/[locale]/trust">
             <p className="text-fg-2 mt-3 text-[16px] leading-relaxed">
               {fmt(m.officialBody, { domain: official.domain })}
             </p>
-            <div className="bg-bg-2 mt-5 flex items-center justify-between gap-4 rounded-[18px] p-4">
+            <div className="bg-bg-2 mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-[18px] p-4">
               <div>
                 <p className="text-fg-3 text-[13.5px] font-[600]">{m.whatsapp}</p>
-                <p className="mt-0.5 text-[20px] font-[700] tabular-nums">{official.whatsapp}</p>
+                <p className="mt-0.5 text-[20px] font-[700] whitespace-nowrap">
+                  {official.whatsapp}
+                </p>
               </div>
               <span
                 className={`rounded-full px-3 py-1 text-[13px] font-[640] ${official.verified ? "bg-sage/15 text-sage" : "bg-fg/8 text-fg-2"}`}
