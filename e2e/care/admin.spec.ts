@@ -55,7 +55,7 @@ test("report, officer and privacy desk", async ({ browser }, info) => {
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Saved. The site shows the new details now.")).toBeVisible();
   await page.goto("/en/complaints");
-  await expect(page.getByText("Mon–Sat, 10 am – 7 pm")).toBeVisible();
+  await expect(page.locator("main").getByText("Mon–Sat, 10 am – 7 pm")).toBeVisible();
 
   await page.goto("/admin/privacy");
   await expect(page.getByRole("heading", { name: "Privacy desk" })).toBeVisible();

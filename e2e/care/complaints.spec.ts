@@ -6,7 +6,7 @@ test("raise a complaint, then track it and see the officer", async ({ page }) =>
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   await page.goto("/en/complaints");
   await expect(page.getByRole("heading", { name: "Tell us what went wrong" })).toBeVisible();
-  await expect(page.getByText("Grievance officer", { exact: true })).toBeVisible();
+  await expect(page.locator("main").getByText("Grievance officer", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Send complaint" }).click();
   await expect(page.getByText("Pick what it's about.")).toBeVisible();

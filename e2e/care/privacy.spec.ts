@@ -48,7 +48,7 @@ test("privacy centre: sign in, make a request, see my data", async ({ page }) =>
   const mobile = freshMobile();
   await page.goto("/en/privacy");
   await expect(page.getByRole("heading", { name: "Privacy and consent" })).toBeVisible();
-  await expect(page.getByText("Data Protection Board")).toBeVisible();
+  await expect(page.locator("main").getByText("Data Protection Board")).toBeVisible();
   await signInWithMobile(page, mobile);
   await expect(page.getByText(/Signed in as/)).toBeVisible();
 
