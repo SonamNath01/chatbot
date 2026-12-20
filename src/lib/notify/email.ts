@@ -5,7 +5,11 @@ import { signBookingAccess, ticketQrDataUrl } from "@/lib/booking/tickets";
 import { formatINR } from "@/lib/money";
 import { fmtIST } from "@/lib/time";
 
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+const esc = (s: string) =>
+  s.replace(
+    /[&<>"']/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!,
+  );
 
 export function ticketEmailHtml(v: BookingView, qrCid: string, manageUrl: string) {
   const when = fmtIST(v.show.startsAt, "EEE d MMM · h:mm a");
@@ -36,7 +40,9 @@ export async function sendTicketEmail(v: BookingView): Promise<boolean> {
     to: v.contact.email,
     subject: `Your tickets: ${v.film.title}, ${fmtIST(v.show.startsAt, "EEE d MMM, h:mm a")} · ${v.code}`,
     html: ticketEmailHtml(v, "ticket-qr", manageUrl),
-    attachments: [{ filename: `${v.code}.png`, content: qr.split(",")[1], contentId: "ticket-qr" } as never],
+    attachments: [
+      { filename: `${v.code}.png`, content: qr.split(",")[1], contentId: "ticket-qr" } as never,
+    ],
   });
   return !error;
 }

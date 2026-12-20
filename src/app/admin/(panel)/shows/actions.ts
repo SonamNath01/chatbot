@@ -1,6 +1,8 @@
 "use server";
 import { and, eq, gte, inArray, isNull, lt, ne, sql } from "drizzle-orm";
+import { after as after_ } from "next/server";
 import { z } from "zod";
+import { alertShowChange } from "@/lib/notify/account";
 import { db, schema } from "@/db";
 import { ActionError, assertCinemaScope, catalogChanged, runAction } from "@/lib/admin/guard";
 import {
@@ -181,6 +183,7 @@ export async function updateShow(input: z.input<typeof UpdateInput>) {
     await db.update(schema.shows).set(after).where(eq(schema.shows.id, v.id));
     await audit(staff, "show.update", "show", v.id, before, after);
     catalogChanged();
+    after_(() => alertShowChange(v.id));
   });
 }
 
@@ -238,6 +241,7 @@ export async function cancelShow(input: z.input<typeof CancelInput>) {
       },
     );
     catalogChanged();
+    after_(() => alertShowChange(show.id));
     return { bookings: paid.length, refundedPaise: refunded };
   });
 }

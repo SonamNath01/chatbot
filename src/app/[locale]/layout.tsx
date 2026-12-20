@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { fontVariables } from "@/app/fonts";
 import { Suspense } from "react";
+import { PwaRegister } from "@/components/account/pwa";
 import { SiteExtras } from "@/components/admin/site-extras";
 import { ChatWidget } from "@/components/chat/widget";
 import { SiteShell } from "@/components/site/shell";
@@ -17,6 +18,7 @@ export const metadata: Metadata = {
   },
   description:
     "Book films at Max Cinema: Vistara large-format, Rumble motion seats and recliner lounges across Gujarat.",
+  manifest: "/manifest.webmanifest",
 };
 
 export const viewport: Viewport = { themeColor: "#0a0a09", width: "device-width", initialScale: 1 };
@@ -36,6 +38,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
         </Suspense>
         <SiteShell locale={locale}>{children}</SiteShell>
         <ChatWidget locale={locale} />
+        <PwaRegister />
       </body>
     </html>
   );

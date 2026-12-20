@@ -9,6 +9,7 @@ import { stagger } from "@/lib/motion";
 import type { PriceBreakdown } from "@/lib/types";
 import type { BookingMessages } from "@/messages/booking";
 import { cn, EmptyState, Field, toast, useStillCut, type ButtonState } from "@/components/ui";
+import { RedeemPanel, type RedeemInput } from "@/components/account/redeem-panel";
 import { Counter } from "./counter";
 import { CountUp } from "./count-up";
 import { inr, showTime, type ShowInfo } from "./format";
@@ -124,6 +125,7 @@ export function Checkout({
   const [contact, setContact] = useState({ phone: "", email: "", name: "" });
   const [touched, setTouched] = useState({ phone: false, email: false, submit: false });
   const [quote, setQuote] = useState<Quote | null>(null);
+  const [redeem, setRedeem] = useState<RedeemInput>({});
   const [state, setState] = useState<"loading" | "ready" | "expired" | "error">("loading");
   const [pay, setPay] = useState<ButtonState>("idle");
   const [pending, setPending] = useState<PendingPayment | null>(null);
@@ -163,6 +165,7 @@ export function Checkout({
   const bin = /^\d{6}$/.test(cardBin) ? cardBin : undefined;
   const needs = quote?.offerError?.code;
   const idKind = code === "STUDENT" ? "student" : code === "SENIOR" ? "senior" : null;
+  const quotePhone = PHONE.test(contact.phone.trim()) ? contact.phone.trim() : null;
   const order = useMemo(
     () => ({
       showId: show.id,
@@ -170,8 +173,11 @@ export function Checkout({
       offerCode: code,
       cardBin: bin,
       idDeclared: idDeclared && idKind ? idKind : undefined,
+      redeem,
+      language: locale,
+      contact: quotePhone ? { phone: quotePhone } : undefined,
     }),
-    [show.id, fnbLines, code, bin, idDeclared, idKind],
+    [show.id, fnbLines, code, bin, idDeclared, idKind, redeem, locale, quotePhone],
   );
 
   useEffect(() => {
@@ -687,6 +693,7 @@ export function Checkout({
                 </motion.label>
               )}
             </AnimatePresence>
+            <RedeemPanel locale={locale} value={redeem} onChange={setRedeem} credits={b?.credits} />
           </Section>
 
           <Section title={c.contactTitle} body={c.contactBody}>

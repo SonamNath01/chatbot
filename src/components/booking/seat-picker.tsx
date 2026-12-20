@@ -8,6 +8,7 @@ import { formatINR } from "@/lib/money";
 import type { SeatCategory, SeatMapSeat } from "@/lib/types";
 import type { BookingMessages } from "@/messages/booking";
 import { SeatMap } from "@/components/seat-map";
+import { SeatShortcuts } from "@/components/account/seat-shortcuts";
 import { Button, Dialog, toast } from "@/components/ui";
 import { CountUp } from "./count-up";
 import { showDate, showTime, type OtherShow, type ShowInfo } from "./format";
@@ -286,6 +287,7 @@ export function SeatPicker({
 
         <aside className="bk-summary" aria-label={t.seats.yourSeats}>
           <FilmMini show={show} locale={locale} />
+          {!change && <SeatShortcuts showId={show.id} locale={locale} />}
           <div className="bk-picked">
             <div className="bk-picked-head">
               <h3>{t.seats.yourSeats}</h3>
