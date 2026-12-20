@@ -106,7 +106,13 @@ async function Membership({
           <p className="text-fg-2 mt-2">{fmt(p.filmsLeft, { n: left })}</p>
         </>
       )}
-      <div className={live ? "mt-6" : ""}>
+      {!live && (
+        <>
+          <h2 className="bk-h3">{p.title}</h2>
+          <p className="text-fg-2 mt-2">{fmt(p.price, { amount: inr(s.pass.pricePaise) })}</p>
+        </>
+      )}
+      <div className="mt-6">
         <PassActions
           t={t}
           pricePaise={s.pass.pricePaise}

@@ -32,16 +32,16 @@ export default async function GiftCardsPage({
           <p className="bk-kicker">Max Cinema</p>
           <h1 className="bk-display">{t.gift.title}</h1>
           <p className="bk-lede">{t.gift.lede}</p>
-          <div className="mt-10 max-w-xl">
-            <Suspense
-              fallback={<span aria-busy="true" className="bk-bone block h-96! rounded-[22px]!" />}
-            >
-              <Buy locale={locale} t={t} />
+          <div className="mt-10 max-w-md">
+            <Suspense fallback={<GiftBalance t={t} />}>
+              <Balance t={t} searchParams={searchParams} />
             </Suspense>
           </div>
         </div>
-        <Suspense fallback={<GiftBalance t={t} />}>
-          <Balance t={t} searchParams={searchParams} />
+        <Suspense
+          fallback={<span aria-busy="true" className="bk-bone block h-96! rounded-[22px]!" />}
+        >
+          <Buy locale={locale} t={t} />
         </Suspense>
       </div>
     </AccountShell>
@@ -63,9 +63,5 @@ async function Balance({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { code } = await searchParams;
-  return (
-    <div className="self-start">
-      <GiftBalance t={t} initial={typeof code === "string" ? code.slice(0, 24) : undefined} />
-    </div>
-  );
+  return <GiftBalance t={t} initial={typeof code === "string" ? code.slice(0, 24) : undefined} />;
 }

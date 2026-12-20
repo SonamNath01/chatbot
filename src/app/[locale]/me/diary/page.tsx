@@ -130,7 +130,7 @@ async function Diary({
         {tiles.map(([k, v]) => (
           <div key={k} className="mx-stat">
             <span>{k}</span>
-            <b className="truncate">{v}</b>
+            <b data-text={/^[\d.–]+$/.test(v) ? undefined : ""}>{v}</b>
           </div>
         ))}
       </div>

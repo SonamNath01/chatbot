@@ -6,6 +6,7 @@ import { normaliseGiftCode } from "@/lib/account/codes";
 import { fmt, type Locale } from "@/lib/i18n";
 import { getAccountMessages, type AccountMessages } from "@/messages/account";
 import { api } from "./api";
+import "./account.css";
 
 export interface RedeemInput {
   giftCard?: string;

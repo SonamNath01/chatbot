@@ -49,6 +49,11 @@ a.mx-stat:active {
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
+.mx-stat b[data-text] {
+  font-size: clamp(19px, 1.9vw, 26px);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
 .mx-stat[data-accent] b {
   color: var(--color-amber);
 }
@@ -58,6 +63,7 @@ a.mx-stat:active {
 }
 .mx-grid {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 48px;
   margin-top: 56px;
 }
@@ -87,6 +93,7 @@ a.mx-stat:active {
 }
 .mx-booking .bk-list {
   margin: 0;
+  grid-template-columns: minmax(0, 1fr);
 }
 .mx-booking .bk-list a {
   padding: 0 6px 0 0;
