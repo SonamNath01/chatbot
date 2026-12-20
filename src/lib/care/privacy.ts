@@ -1,17 +1,17 @@
 import "server-only";
 import { randomInt } from "node:crypto";
-import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
+import { and, desc, eq, or, sql } from "drizzle-orm";
 import { headers } from "next/headers";
 import { db, schema } from "@/db";
 import { auth } from "@/lib/auth";
-import { blindIndex, encryptField } from "@/lib/fieldcrypt";
+import { blindIndex, decryptMaybe, encryptField } from "@/lib/fieldcrypt";
 import { fmt } from "@/lib/i18n";
 import { fmtIST } from "@/lib/time";
 import type { Locale } from "@/lib/i18n";
 import { getCareMessages } from "@/messages/care";
 import { consentHistory, currentConsent } from "./consent";
 import { sendEmail, sendWhatsApp } from "./notify";
-import { newRef, rightsDueAt, type Right } from "./rules";
+import { maskPhone, newRef, rightsDueAt, type Right } from "./rules";
 import { getCareContacts } from "./settings";
 
 /** The signed-in customer's verified mobile, or null. */
@@ -157,9 +157,77 @@ export async function myData(session: { userId: string; phone: string }, session
 }
 export type MyData = Awaited<ReturnType<typeof myData>>;
 
-export const openRightsRequests = () =>
-  db
+/** Privacy desk: every request, open ones first by due date. Mobiles are masked. */
+export async function deskRightsRequests() {
+  const rows = await db
     .select()
     .from(schema.rightsRequests)
-    .where(inArray(schema.rightsRequests.status, ["open", "in_progress"]))
-    .orderBy(schema.rightsRequests.dueAt);
+    .orderBy(
+      sql`${schema.rightsRequests.status} in ('done', 'rejected')`,
+      schema.rightsRequests.dueAt,
+    )
+    .limit(300);
+  const now = Date.now();
+  return rows.map(({ phoneEnc, phoneHash, ...r }) => {
+    void phoneHash;
+    return {
+      ...r,
+      phone: maskPhone(decryptMaybe(phoneEnc)),
+      late: r.dueAt.getTime() < now && (r.status === "open" || r.status === "in_progress"),
+    };
+  });
+}
+
+/** Staff update a request; closing it (done or declined) tells the customer on WhatsApp. */
+export async function updateRightsRequest(
+  id: string,
+  staffName: string,
+  next: { status: "open" | "in_progress" | "done" | "rejected"; response: string },
+) {
+  const closed = next.status === "done" || next.status === "rejected";
+  const [r] = await db
+    .update(schema.rightsRequests)
+    .set({
+      status: next.status,
+      response: next.response.trim() || null,
+      handledBy: staffName,
+      closedAt: closed ? new Date() : null,
+    })
+    .where(eq(schema.rightsRequests.id, id))
+    .returning();
+  if (r && closed) {
+    const m = await getCareMessages("en");
+    await sendWhatsApp(
+      decryptMaybe(r.phoneEnc)!,
+      fmt(m.notify.rightsUpdate, {
+        ref: r.ref,
+        status: m.privacy.requestStatus[next.status],
+        response: next.response.trim(),
+      }),
+      "en",
+    );
+  }
+  return r;
+}
+
+/** Recent consent changes with masked subjects, newest first. */
+export async function consentLog(limit = 200) {
+  const rows = await db
+    .select()
+    .from(schema.consentRecords)
+    .orderBy(desc(schema.consentRecords.createdAt))
+    .limit(limit);
+  return rows.map((r) => ({
+    id: r.id,
+    who: r.subject.startsWith("sid:")
+      ? `Browser ${r.subject.slice(4, 10)}`
+      : maskPhone(decryptMaybe(r.subjectEnc)),
+    purpose: r.purpose,
+    granted: r.granted,
+    source: r.source,
+    minor: r.minor,
+    guardian: r.guardianEnc ? maskPhone(decryptMaybe(r.guardianEnc)) : null,
+    noticeVersion: r.noticeVersion,
+    at: r.createdAt,
+  }));
+}

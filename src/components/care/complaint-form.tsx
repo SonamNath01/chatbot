@@ -68,7 +68,7 @@ export function ComplaintForm({
         return setErrors((e) => ({ ...e, photos: c.errors.photo }));
       next.push({ file: f, url: URL.createObjectURL(f) });
     }
-    setErrors(({ photos: _, ...rest }) => rest);
+    setErrors((e) => ({ ...e, photos: "" }));
     setPhotos(next);
   };
 

@@ -60,6 +60,7 @@ export function MyDataView({ t, locale }: { t: CareMessages; locale: Locale }) {
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch on mount; state is set after the response
     void load();
   }, [load]);
 

@@ -75,6 +75,7 @@ const care = {
     rightsSubject: "Your privacy request {ref}",
     rights:
       "Max Cinema: we've got your privacy request {ref}. We'll respond by {date}. See it in your privacy centre: {link}",
+    rightsUpdate: "Max Cinema, privacy request {ref}: {status}. {response}",
     resolutions: {
       refund: "We've refunded {amount} to your original payment method.",
       rebooking: "We'll rebook you for a show of your choice.",
