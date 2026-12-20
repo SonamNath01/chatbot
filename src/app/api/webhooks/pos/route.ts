@@ -36,7 +36,10 @@ export async function POST(req: Request) {
     .returning();
   if (!fresh.length) return Response.json({ ok: true, duplicate: true });
   const show = await db.query.shows.findFirst({ where: eq(schema.shows.id, e.showId) });
-  if (!show) return Response.json({ error: { code: "SHOW_NOT_FOUND" } }, { status: 404 });
+  if (!show) {
+    await db.delete(schema.webhookEvents).where(eq(schema.webhookEvents.id, `pos:${e.eventId}`));
+    return Response.json({ error: { code: "SHOW_NOT_FOUND" } }, { status: 404 });
+  }
   const startsAt = e.startsAt ? new Date(e.startsAt) : show.startsAt;
   await db
     .update(schema.shows)

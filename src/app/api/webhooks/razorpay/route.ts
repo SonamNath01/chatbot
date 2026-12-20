@@ -23,7 +23,7 @@ type Payload = {
   };
 };
 
-/** Razorpay webhooks: signature-verified, de-duplicated by event id, and idempotent. */
+/** Razorpay webhooks: signature-verified, de-duplicated by event id, and idempotent. A failed event is un-claimed so the retry runs. */
 export async function POST(req: Request) {
   const raw = await req.text();
   if (!verifyWebhookSignature(raw, req.headers.get("x-razorpay-signature")))
@@ -38,6 +38,16 @@ export async function POST(req: Request) {
       .returning();
     if (!inserted.length) return Response.json({ ok: true, duplicate: true });
   }
+  try {
+    await handle(body);
+  } catch (e) {
+    if (eventId) await db.delete(schema.webhookEvents).where(eq(schema.webhookEvents.id, eventId));
+    throw e;
+  }
+  return Response.json({ ok: true });
+}
+
+async function handle(body: Payload) {
   const pay = body.payload.payment?.entity;
   switch (body.event) {
     case "payment.captured":
@@ -89,5 +99,4 @@ export async function POST(req: Request) {
       break;
     }
   }
-  return Response.json({ ok: true });
 }
