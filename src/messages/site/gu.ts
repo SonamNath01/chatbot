@@ -9,6 +9,7 @@ const site: SiteMessages = {
     offers: "ઑફર",
     help: "મદદ",
     bookings: "મારી બુકિંગ",
+    myMax: "My Max",
     menu: "મેનૂ",
     closeMenu: "મેનૂ બંધ કરો",
     primary: "મુખ્ય",

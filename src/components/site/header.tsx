@@ -110,8 +110,8 @@ export function Header({
               <Icon name="search" className="size-[22px]" />
             </Link>
             <Link
-              href={`/${locale}/bookings`}
-              aria-label={t.bookings}
+              href={`/${locale}/me`}
+              aria-label={t.myMax}
               className="hover:bg-fg/10 hidden size-11 place-items-center rounded-full transition-[background-color,transform] active:scale-90 sm:grid"
             >
               <Icon name="user" className="size-[22px]" />
@@ -294,7 +294,12 @@ function MobileMenu({
       prev?.focus?.();
     };
   }, [open, onClose]);
-  const items = [{ href: "", label: t.home }, ...links, { href: "/bookings", label: t.bookings }];
+  const items = [
+    { href: "", label: t.home },
+    ...links,
+    { href: "/me", label: t.myMax },
+    { href: "/bookings", label: t.bookings },
+  ];
   return (
     <AnimatePresence>
       {open && (

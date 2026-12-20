@@ -7,6 +7,7 @@ const site = {
     offers: "Offers",
     help: "Help",
     bookings: "My bookings",
+    myMax: "My Max",
     menu: "Menu",
     closeMenu: "Close menu",
     primary: "Main",
