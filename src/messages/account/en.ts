@@ -234,7 +234,7 @@ const account = {
     have: "Got a friend's code?",
     apply: "Apply code",
     friendCode: "Friend's code",
-    linked: "Code applied. Your {amount} credit arrives after your first booking.",
+    linked: "Code applied. Your {amount} credit arrives after your first show.",
     errors: {
       ALREADY: "You've already used a friend's code.",
       UNKNOWN: "We couldn't find that code.",

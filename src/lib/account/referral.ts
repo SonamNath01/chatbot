@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { hmac } from "@/lib/booking/tickets";
 import { formatINR } from "@/lib/money";
@@ -48,11 +48,26 @@ export async function claimReferral(phone: string, code: string) {
   return "ok" as const;
 }
 
-/** On the friend's first paid booking both sides get a credit code. */
-export async function rewardReferral(booking: { id: string; contactPhone: string | null }) {
-  if (!booking.contactPhone) return false;
-  const friend = await getProfile(booking.contactPhone);
-  if (!friend?.referredBy || (await paidBefore(friend.phone, booking.id))) return false;
+/**
+ * Both sides get a credit code once the friend's first booking has been watched. A first booking that
+ * was cancelled earns nothing, so a booking refunded straight away can't farm credits.
+ */
+export async function rewardReferral(phone: string, now = new Date()) {
+  const friend = await getProfile(phone);
+  if (!friend?.referredBy) return false;
+  const [first] = await db
+    .select({ status: schema.bookings.status, endsAt: schema.shows.endsAt })
+    .from(schema.bookings)
+    .innerJoin(schema.shows, eq(schema.shows.id, schema.bookings.showId))
+    .where(
+      and(
+        eq(schema.bookings.contactPhone, friend.phone),
+        inArray(schema.bookings.status, ["paid", "checked_in", "cancelled", "refunded"]),
+      ),
+    )
+    .orderBy(asc(schema.bookings.createdAt))
+    .limit(1);
+  if (!first || !["paid", "checked_in"].includes(first.status) || first.endsAt > now) return false;
   const row = await db.query.customerProfiles.findFirst({
     where: eq(schema.customerProfiles.referralCode, friend.referredBy),
   });
@@ -60,6 +75,7 @@ export async function rewardReferral(booking: { id: string; contactPhone: string
   const referrer = toProfile(row);
   const { club } = await getAccountSettings();
   const amount = formatINR(club.referralRewardPaise, { whole: true });
+  let paid = false;
   for (const [who, copyKey] of [
     [referrer, "referral"],
     [friend, "referralWelcome"],
@@ -73,6 +89,7 @@ export async function rewardReferral(booking: { id: string; contactPhone: string
       key: `referral:${friend.phone}:${who.phone}`,
     });
     if (!added) continue;
+    paid = true;
     const t = notifyCopy(who.language);
     const body = fill(t[copyKey], { amount, code });
     await notify({
@@ -84,5 +101,5 @@ export async function rewardReferral(booking: { id: string; contactPhone: string
       sms: body,
     });
   }
-  return true;
+  return paid;
 }

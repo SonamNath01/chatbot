@@ -18,6 +18,7 @@ import { sweepWaitlist } from "./bookings";
 import { getAccountSettings } from "./config";
 import { diaryFor, prevMonthKey, monthKey } from "./diary";
 import { addEntry, balances, settleLedger } from "./ledger";
+import { rewardReferral } from "./referral";
 import { sweepSiteAlerts } from "./site-alerts";
 import { pkey, toProfile, updateProfile, type Profile } from "./profile";
 
@@ -271,6 +272,14 @@ export async function sweepPasses(now = new Date()) {
   return n;
 }
 
+/** Referral credits for friends whose first show has now been watched. */
+export async function sweepReferrals(now = new Date()) {
+  const friends = await profilesWhere(sql`${schema.customerProfiles.referredBy} is not null`);
+  let n = 0;
+  for (const f of friends) if (await rewardReferral(f.phone, now)) n++;
+  return n;
+}
+
 /** Everything the account cron does. Each step is idempotent, so overlapping runs are harmless. */
 export async function runAccountJobs(now = new Date()) {
   const out: Record<string, number | string> = {};
@@ -287,6 +296,7 @@ export async function runAccountJobs(now = new Date()) {
     ["diary", () => sweepDiary(now)],
     ["birthdays", () => sweepBirthdays(now)],
     ["passes", () => sweepPasses(now)],
+    ["referrals", () => sweepReferrals(now)],
   ];
   for (const [name, run] of steps)
     out[name] = await run()
