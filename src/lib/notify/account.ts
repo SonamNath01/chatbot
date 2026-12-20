@@ -1,7 +1,8 @@
 import "server-only";
 import { and, eq, gt, inArray, lt, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { hasConsent } from "@/lib/account/profile";
+import { consented } from "@/lib/account/profile";
+import { hasConsent } from "@/lib/care/consent";
 import { decryptField } from "@/lib/fieldcrypt";
 import { getBookingView, type BookingView } from "@/lib/booking/lookup";
 import { signBookingAccess } from "@/lib/booking/tickets";
@@ -284,7 +285,7 @@ export async function sweepRecovery(now = new Date()) {
     .limit(200);
   let n = 0;
   for (const r of rows) {
-    if (!r.phone || !(await hasConsent(r.phone, "recovery"))) continue;
+    if (!r.phone || !(await hasConsent(r.phone, "marketing"))) continue;
     const v = await getBookingView(r.id);
     if (!v) continue;
     const taken = await db
@@ -329,7 +330,7 @@ export async function sendCampaign(c: {
         language: schema.customerProfiles.language,
       })
       .from(schema.customerProfiles)
-      .where(sql`(${schema.customerProfiles.consents} ->> 'offers')::boolean is true`)
+      .where(consented("marketing"))
   ).map((p) => ({ phone: decryptField(p.phoneEnc), language: p.language }));
   let n = 0;
   for (const p of people) {

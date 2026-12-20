@@ -122,9 +122,8 @@ const account = {
     title: "Messages and privacy",
     lede: "Booking confirmations, reminders and refund updates always come through. Everything else is up to you.",
     offers: "Offers and new releases",
-    offersBody: "A few messages a month, never more than one a week.",
-    recovery: "Unfinished bookings",
-    recoveryBody: "A nudge if you leave seats behind at checkout.",
+    offersBody:
+      "New films, deals and a nudge if you leave seats at checkout. Never more than one a week.",
     personal: "Picks for you",
     personalBody:
       "Your film diary, stars you follow and a hello if we haven't seen you in a while.",

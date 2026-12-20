@@ -322,7 +322,7 @@ function Consent({
 }) {
   const c = t.consent;
   const [busy, setBusy] = useState<string | null>(null);
-  const flip = async (k: "offers" | "recovery" | "personal") => {
+  const flip = async (k: "offers" | "personal") => {
     setBusy(k);
     const r = await save({ consents: { [k]: !profile.consents[k] } });
     setBusy(null);
@@ -337,7 +337,6 @@ function Consent({
         {(
           [
             ["offers", c.offers, c.offersBody],
-            ["recovery", c.recovery, c.recoveryBody],
             ["personal", c.personal, c.personalBody],
           ] as const
         ).map(([k, label, body]) => (

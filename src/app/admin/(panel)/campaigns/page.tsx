@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { and, desc, eq, sql } from "drizzle-orm";
+import { consented } from "@/lib/account/profile";
 import { Suspense } from "react";
 import { CampaignComposer } from "@/components/account/campaign-composer";
 import { Denied, PageHeader, Skeleton } from "@/components/admin/ui";
@@ -30,7 +31,7 @@ async function Content() {
     db
       .select({ n: sql<number>`count(*)::int` })
       .from(schema.customerProfiles)
-      .where(sql`(${schema.customerProfiles.consents} ->> 'offers')::boolean is true`),
+      .where(consented("marketing")),
     db
       .select({
         id: schema.auditLog.entityId,

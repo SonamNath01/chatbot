@@ -1,6 +1,7 @@
 "use server";
 import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
+import { consented } from "@/lib/account/profile";
 import { after } from "next/server";
 import { z } from "zod";
 import { db, schema } from "@/db";
@@ -33,7 +34,7 @@ export async function sendOfferCampaign(input: z.input<typeof Campaign>) {
     const [{ n }] = await db
       .select({ n: sql<number>`count(*)::int` })
       .from(schema.customerProfiles)
-      .where(sql`(${schema.customerProfiles.consents} ->> 'offers')::boolean is true`);
+      .where(consented("marketing"));
     const id = randomUUID();
     await audit(staff, "campaign.send", "campaign", id, null, { ...c, audience: n });
     after(() => sendCampaign({ id, ...c }).catch(() => {}));

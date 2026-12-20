@@ -1,5 +1,6 @@
 import "server-only";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { consented } from "@/lib/account/profile";
 import { db, schema } from "@/db";
 import { formatINR } from "@/lib/money";
 import { fill, notifyCopy } from "@/lib/notify/copy";
@@ -133,9 +134,7 @@ async function suggestionFor(p: Profile) {
 
 /** Win-back after 60 days away, only with the "personal suggestions" opt-in, at most every 60 days. */
 export async function sweepWinback(now = new Date()) {
-  const consenting = await profilesWhere(
-    sql`(${schema.customerProfiles.consents} ->> 'personal')::boolean is true`,
-  );
+  const consenting = await profilesWhere(consented("personalisation"));
   const quiet: Profile[] = [];
   for (const p of consenting) {
     const last = await lastPaidAt(p.phone);
@@ -176,9 +175,7 @@ export async function sweepDiary(now = new Date()) {
   if (istDateKey(now).slice(8) !== "01") return 0;
   const key = prevMonthKey(monthKey(now));
   const s = await getAccountSettings();
-  const people = await profilesWhere(
-    sql`(${schema.customerProfiles.consents} ->> 'personal')::boolean is true`,
-  );
+  const people = await profilesWhere(consented("personalisation"));
   const month = fmtIST(`${key}-15T12:00:00+05:30`, "MMMM");
   let n = 0;
   for (const p of people) {

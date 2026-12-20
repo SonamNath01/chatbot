@@ -142,3 +142,25 @@ describe("account credits at checkout", () => {
     });
   });
 });
+
+describe("My Max consent", () => {
+  it("stores switches as care consent records and filters marketing audiences by them", async () => {
+    await accountFixtures("s");
+    const { consented, ensureProfile, getConsents, setConsents } =
+      await import("@/lib/account/profile");
+    const { hasConsent } = await import("@/lib/care/consent");
+    await ensureProfile(PHONE);
+    const audience = () =>
+      db
+        .select({ k: schema.customerProfiles.phoneKey })
+        .from(schema.customerProfiles)
+        .where(consented("marketing"));
+    expect(await audience()).toHaveLength(0);
+    await setConsents(PHONE, { offers: true });
+    expect(await getConsents(PHONE)).toEqual({ offers: true, personal: false });
+    expect(await hasConsent(PHONE, "marketing")).toBe(true);
+    expect(await audience()).toEqual([{ k: pkey(PHONE) }]);
+    await setConsents(PHONE, { offers: false });
+    expect(await audience()).toHaveLength(0);
+  });
+});

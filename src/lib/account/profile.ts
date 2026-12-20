@@ -1,9 +1,10 @@
 import "server-only";
 import { randomInt } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
-import type { ConsentPurpose } from "@/db/tables/account";
 import { isUniqueViolation } from "@/lib/booking/holds";
+import { currentConsent, recordConsent } from "@/lib/care/consent";
+import type { Purpose } from "@/lib/care/rules";
 import {
   blindIndex,
   decryptField,
@@ -70,10 +71,24 @@ export async function updateProfile(
 }
 
 /**
- * Marketing purposes (offers, abandoned-booking recovery, personal suggestions) need an explicit
- * opt-in. Transactional messages (tickets, reminders, refunds, show changes) do not.
+ * My Max switches map onto care's consent records: "offers" (also unfinished-booking nudges) is
+ * marketing, "personal" is personalisation. Transactional messages need no opt-in.
  */
-export async function hasConsent(phone: string, purpose: ConsentPurpose) {
-  const p = await getProfile(phone);
-  return p?.consents[purpose] === true;
+const PURPOSE = { offers: "marketing", personal: "personalisation" } as const;
+export type Consents = Record<keyof typeof PURPOSE, boolean>;
+
+export async function getConsents(phone: string): Promise<Consents> {
+  const c = await currentConsent(phone);
+  return { offers: c.marketing === true, personal: c.personalisation === true };
 }
+
+export const setConsents = (phone: string, c: Partial<Consents>) =>
+  recordConsent(
+    [phone],
+    Object.fromEntries(Object.entries(c).map(([k, v]) => [PURPOSE[k as keyof Consents], v])),
+    "my_max",
+  );
+
+/** SQL condition on customer_profiles: the latest consent record for this number grants the purpose. */
+export const consented = (purpose: Purpose) =>
+  sql`(select c.granted from consent_records c where c.subject = 'm:' || ${schema.customerProfiles.phoneKey} and c.purpose = ${purpose} order by c.created_at desc limit 1) is true`;

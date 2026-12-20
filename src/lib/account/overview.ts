@@ -9,7 +9,7 @@ import { myBookingIds } from "./bookings";
 import { getAccountSettings } from "./config";
 import { paperlessThisYear } from "./diary";
 import { balances, passFilmsLeft } from "./ledger";
-import { ensureProfile } from "./profile";
+import { ensureProfile, getConsents } from "./profile";
 import { appleWalletReady, googleWalletReady } from "./wallet-pass";
 
 export const maskPhone = (phone: string) => `${phone.slice(0, 3)} ••••• ${phone.slice(-5)}`;
@@ -27,8 +27,9 @@ export type AgainShow = { id: string; startsAt: string; filmId: string; cinemaId
 /** Everything the My Max page shows for one verified number. */
 export async function myMax(phone: string) {
   const settings = await getAccountSettings();
-  const [profile, bal, filmsLeft, paperless, ids, cinemas] = await Promise.all([
+  const [profile, consents, bal, filmsLeft, paperless, ids, cinemas] = await Promise.all([
     ensureProfile(phone),
+    getConsents(phone),
     balances(phone),
     passFilmsLeft(phone, settings),
     paperlessThisYear(phone),
@@ -86,7 +87,7 @@ export async function myMax(phone: string) {
   const { push, ...rest } = profile;
   return {
     phone: maskPhone(phone),
-    profile: { ...rest, phone: maskPhone(phone), pushDevices: push.length },
+    profile: { ...rest, consents, phone: maskPhone(phone), pushDevices: push.length },
     points: bal.points,
     walletPaise: bal.walletPaise,
     filmsLeft,

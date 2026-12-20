@@ -29,8 +29,6 @@ export interface CustomerPrefs {
 
 export type LedgerKind = "points" | "wallet" | "gift_card" | "pass";
 
-export type ConsentPurpose = "offers" | "recovery" | "personal";
-
 export interface PassState {
   status: "active" | "cancelled" | "expired";
   plan: string;
@@ -54,10 +52,6 @@ export const customerProfiles = pgTable("customer_profiles", {
   language: text("language").$type<"en" | "hi" | "gu">().notNull().default("en"),
   birthday: text("birthday"),
   prefs: jsonb("prefs").$type<CustomerPrefs>().notNull().default({}),
-  consents: jsonb("consents")
-    .$type<Partial<Record<ConsentPurpose, boolean>>>()
-    .notNull()
-    .default({}),
   follows: jsonb("follows").$type<string[]>().notNull().default([]),
   referralCode: text("referral_code").notNull().unique(),
   referredBy: text("referred_by"),

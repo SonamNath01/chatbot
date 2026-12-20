@@ -1,6 +1,5 @@
 import { z } from "zod";
-import { db, schema } from "@/db";
-import { ensureProfile, updateProfile } from "@/lib/account/profile";
+import { ensureProfile, getConsents, setConsents, updateProfile } from "@/lib/account/profile";
 import { requirePhone } from "@/lib/account/session";
 import { ok, parseJson, rateLimit, route } from "@/lib/http";
 
@@ -26,13 +25,14 @@ const Body = z.object({
       seats: z.object({ aisle: Flag, middle: Flag, back: Flag, exit: Flag }).optional(),
     })
     .optional(),
-  consents: z.object({ offers: Flag, recovery: Flag, personal: Flag }).optional(),
+  consents: z.object({ offers: Flag, personal: Flag }).optional(),
   follows: z.array(z.string().trim().min(1).max(80)).max(30).optional(),
 });
 
 export const GET = route(async () => {
-  const p = await ensureProfile(await requirePhone());
-  return ok({ profile: { ...p, push: p.push.length } });
+  const phone = await requirePhone();
+  const p = await ensureProfile(phone);
+  return ok({ profile: { ...p, consents: await getConsents(phone), push: p.push.length } });
 });
 
 export const PATCH = route(async (req: Request) => {
@@ -42,17 +42,12 @@ export const PATCH = route(async (req: Request) => {
   const before = await ensureProfile(phone);
   if (before.birthday && body.birthday !== undefined && body.birthday !== before.birthday)
     delete body.birthday;
+  const { consents, ...patch } = body;
   const p = await updateProfile(phone, {
-    ...body,
+    ...patch,
     prefs: body.prefs ? { ...before.prefs, ...body.prefs } : undefined,
-    consents: body.consents ? { ...before.consents, ...body.consents } : undefined,
     follows: body.follows ? [...new Set(body.follows)] : undefined,
   });
-  if (body.consents)
-    await db.insert(schema.analyticsEvents).values({
-      name: "consent_change",
-      channel: "web",
-      props: { source: "my_max", ...body.consents },
-    });
-  return ok({ profile: { ...p, push: p.push.length } });
+  if (consents) await setConsents(phone, consents);
+  return ok({ profile: { ...p, consents: await getConsents(phone), push: p.push.length } });
 });
