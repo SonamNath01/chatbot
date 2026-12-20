@@ -1,4 +1,6 @@
+import { sql } from "drizzle-orm";
 import {
+  check,
   index,
   integer,
   jsonb,
@@ -63,7 +65,13 @@ export const bookingOrders = pgTable(
     paidAt: tz("paid_at"),
     createdAt: createdAt(),
   },
-  (t) => [index("booking_orders_booking").on(t.bookingId)],
+  (t) => [
+    index("booking_orders_booking").on(t.bookingId),
+    check(
+      "booking_orders_status",
+      sql`${t.status} in ('created', 'paid', 'failed', 'refunded', 'void')`,
+    ),
+  ],
 );
 
 /** History of partial cancellations, show/seat changes and goodwill refunds, each with its own gateway refund. */
@@ -91,7 +99,14 @@ export const bookingChanges = pgTable(
     initiatedBy: text("initiated_by").notNull(),
     createdAt: createdAt(),
   },
-  (t) => [index("booking_changes_booking").on(t.bookingId)],
+  (t) => [
+    index("booking_changes_booking").on(t.bookingId),
+    check(
+      "booking_changes_refund_status",
+      sql`${t.refundStatus} in ('none', 'processing', 'processed', 'failed')`,
+    ),
+    check("booking_changes_refund", sql`${t.refundPaise} >= 0`),
+  ],
 );
 
 /** Marks a show as a live event (cricket screening, concert, comedy, gaming night). */
@@ -128,17 +143,23 @@ export const salesEnquiries = pgTable(
 );
 
 /** A second capture on an order that was already paid or voided; refunded automatically. */
-export const strayCaptures = pgTable("stray_captures", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  providerPaymentId: text("provider_payment_id").notNull().unique(),
-  providerOrderId: text("provider_order_id").notNull(),
-  source: text("source").$type<"booking" | "order" | "account_order">().notNull(),
-  amountPaise: integer("amount_paise").notNull(),
-  providerRefundId: text("provider_refund_id"),
-  status: text("status")
-    .$type<"processing" | "processed" | "failed">()
-    .notNull()
-    .default("processing"),
-  attempts: smallint("attempts").notNull().default(0),
-  createdAt: createdAt(),
-});
+export const strayCaptures = pgTable(
+  "stray_captures",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    providerPaymentId: text("provider_payment_id").notNull().unique(),
+    providerOrderId: text("provider_order_id").notNull(),
+    source: text("source").$type<"booking" | "order" | "account_order">().notNull(),
+    amountPaise: integer("amount_paise").notNull(),
+    providerRefundId: text("provider_refund_id"),
+    status: text("status")
+      .$type<"processing" | "processed" | "failed">()
+      .notNull()
+      .default("processing"),
+    attempts: smallint("attempts").notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    check("stray_captures_status", sql`${t.status} in ('processing', 'processed', 'failed')`),
+  ],
+);

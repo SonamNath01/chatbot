@@ -22,4 +22,19 @@ describe("state machines", () => {
     const [s] = await db.select().from(schema.shows).where(and(where));
     expect(s.status).toBe("cancelled");
   });
+
+  it("the database refuses an unknown status", async () => {
+    await resetFixtures();
+    await expect(
+      db
+        .insert(schema.strayCaptures)
+        .values({
+          providerPaymentId: "p",
+          providerOrderId: "o",
+          source: "booking",
+          amountPaise: 1,
+          status: "lost" as never,
+        }),
+    ).rejects.toThrow();
+  });
 });
