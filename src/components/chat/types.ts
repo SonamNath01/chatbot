@@ -8,6 +8,7 @@ export interface UiMessage {
   text: string;
   cards: ChatCard[];
   language?: Language;
+  lang?: string;
   viaVoice?: boolean;
   staffName?: string;
   status: "streaming" | "done" | "error";
@@ -40,6 +41,7 @@ export interface ChatConfig {
   ai: boolean;
   boxOffice: { name: string; phone: string }[];
   opensAt: string;
+  languages: { code: string; native: string }[];
 }
 
 export interface SendInput {

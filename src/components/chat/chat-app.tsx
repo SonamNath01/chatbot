@@ -3,10 +3,12 @@
 import { AnimatePresence, motion, useDragControls, useReducedMotion } from "motion/react";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import type { Locale } from "@/lib/i18n/config";
+import { isLocale, type Locale } from "@/lib/i18n/config";
+import { dirOf, isChatLang, type LangCode } from "@/lib/i18n/languages";
 import type { Language } from "@/lib/types";
-import { player } from "@/lib/voice/player";
-import { getChatMessages, type ChatMessages } from "@/messages/chat";
+import { canSpeak, player } from "@/lib/voice/player";
+import type { ChatMessages } from "@/messages/chat";
+import { loadChatMessages } from "@/messages/chat/languages";
 import { Composer, type ComposerHandle } from "./composer";
 import { ChatCtx, type ChatCtxValue } from "./context";
 import { AskBar, isBookingPath } from "./ask-bar";
@@ -122,6 +124,7 @@ export default function ChatApp({
     ai: true,
     boxOffice: [],
     opensAt: "09:00",
+    languages: [],
   });
   const prefs = usePrefs();
   const prefsRef = useRef(prefs);
@@ -130,7 +133,8 @@ export default function ChatApp({
     player.rate = speechRate(prefs);
     if (!speaks(prefs)) player.stop();
   }, [prefs]);
-  const [lang, setLang] = useState<Locale>(locale);
+  const [lang, setLang] = useState<string>(locale);
+  const uiLocale: Locale = isLocale(lang) ? lang : locale;
   const [langT, setLangT] = useState<ChatMessages | null>(null);
   const t = lang === locale || !langT ? pageT : langT;
   const [panel, setPanel] = useState<Panel>(null);
@@ -152,11 +156,12 @@ export default function ChatApp({
     const spoke = lastVoiceLang.current;
     if (!m.text || (!speaks(prefsRef.current) && !spoke)) return;
     lastVoiceLang.current = null;
-    player.play(m.id, m.text, m.language ?? spoke ?? "en");
+    player.play(m.id, m.text, m.lang ?? m.language ?? spoke ?? "en");
   }, []);
 
   const chat = useChat({
     locale,
+    lang: lang === locale ? undefined : lang,
     getPage: () => parsePage(pathRef.current),
     reducedMotion: reduced,
     onAssistantDone,
@@ -174,6 +179,7 @@ export default function ChatApp({
             handoffEnabled: c.handoffEnabled ?? p.handoffEnabled,
             ai: c.ai ?? p.ai,
             boxOffice: c.boxOffice ?? p.boxOffice,
+            languages: c.languages ?? p.languages,
             opensAt: c.workingHours?.open ?? p.opensAt,
             open:
               c.open ??
@@ -379,10 +385,10 @@ export default function ChatApp({
   };
 
   const changeLang = useCallback(
-    async (l: Locale) => {
+    async (l: string) => {
       setLang(l);
-      chat.setLanguage(l);
-      if (l !== locale) setLangT(await getChatMessages(l));
+      if (isLocale(l)) chat.setLanguage(l);
+      if (l !== locale && isChatLang(l)) setLangT(await loadChatMessages(l as LangCode));
     },
     [chat, locale],
   );
@@ -429,10 +435,10 @@ export default function ChatApp({
   }, [lastRole, chat.messages.length]);
 
   const ctx: ChatCtxValue = useMemo(
-    () => ({ t, locale: lang, chat, reduced: reduced || prefs.lite, live: true }),
-    [t, lang, chat, reduced, prefs.lite],
+    () => ({ t, locale: uiLocale, chat, reduced: reduced || prefs.lite, live: true }),
+    [t, uiLocale, chat, reduced, prefs.lite],
   );
-  const greeting = config.greeting[lang] || t.greetingFallback;
+  const greeting = (isLocale(lang) && config.greeting[lang]) || t.greetingFallback;
   const step = bookingStep(chat.messages);
   const hits = useMemo(
     () => (panel === "search" ? searchMessages(chat.messages, q) : []),
@@ -574,10 +580,12 @@ export default function ChatApp({
             data-lite={prefs.lite ? "" : undefined}
             style={{ ["--c-zoom" as string]: zoomOf(prefs) }}
             lang={lang}
+            dir={isChatLang(lang) ? dirOf(lang) : undefined}
           >
             <ChatHeader
               t={t}
               lang={lang}
+              languages={config.languages}
               onLang={changeLang}
               mood={mood}
               status={chat.status}
@@ -597,7 +605,7 @@ export default function ChatApp({
             />
             <ChatBar
               t={t}
-              voiceEnabled={config.voiceEnabled}
+              voiceEnabled={config.voiceEnabled && canSpeak(lang)}
               speaking={playing.status === "playing" || playing.status === "loading"}
               onStop={() => player.stop()}
               quickHelp={!config.ai}
@@ -607,7 +615,7 @@ export default function ChatApp({
             ) : null}
             {panel === "about" ? (
               <div className="c-drop">
-                <AboutMaxi t={t} locale={lang} />
+                <AboutMaxi t={t} locale={uiLocale} />
                 {!config.ai ? <p className="c-note">{t.mx.quickHelpNote}</p> : null}
               </div>
             ) : null}
@@ -741,7 +749,7 @@ export default function ChatApp({
               hits={hits}
               onAgent={askAgent}
               onFaq={async () => {
-                const r = await fetch(`/api/chat/faqs?lang=${lang}`).catch(() => null);
+                const r = await fetch(`/api/chat/faqs?lang=${uiLocale}`).catch(() => null);
                 const j = r?.ok
                   ? ((await r.json()) as { items: { q: string; a: string }[] })
                   : null;
