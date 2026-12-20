@@ -172,6 +172,15 @@ export async function cancelBooking(args: {
             })
             .returning()
         : [];
+    await tx.execute(sql`
+      insert into account_ledger (kind, phone_key, ref, delta, reason, booking_id, key)
+      select * from (
+        select kind, phone_key, ref,
+          case when kind = 'pass' then -delta else round(-delta * ${percent} / 100.0)::int end as delta,
+          'restore' as reason, booking_id, 'restore:' || id as key
+        from account_ledger where booking_id = ${b.id} and reason = 'redeem'
+      ) x where x.delta > 0
+      on conflict (key) do nothing`);
     await tx.insert(schema.analyticsEvents).values({
       name: "booking_cancelled",
       channel: b.channel,

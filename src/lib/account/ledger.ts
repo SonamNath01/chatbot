@@ -133,8 +133,8 @@ export async function reserveCredits(a: {
 }
 
 /**
- * Gives credits back: in full when the booking never got paid, by the refund percentage when it was
- * cancelled. Points earned on a cancelled booking are taken back. Safe to run any number of times.
+ * Gives credits back in full when the booking never got paid (a cancellation restores its own, by
+ * percent, as it cancels). Points earned on a cancelled booking are taken back. Safe to run any number of times.
  */
 export async function settleLedger() {
   const restored = await db.execute(sql`
@@ -175,45 +175,15 @@ export async function refundToWallet(bookingId: string, phone: string) {
     reason: "Refunded to Max Cinema wallet",
     toWallet: true,
   });
-  await db.transaction(async (tx) => {
-    if (q.refundPaise > 0)
-      await addEntry(
-        {
-          kind: "wallet",
-          phoneKey: pkey(phone),
-          delta: q.refundPaise,
-          reason: "refund",
-          bookingId,
-          key: `wallet-refund:${bookingId}`,
-        },
-        tx,
-      );
-    const used = await tx
-      .select()
-      .from(schema.accountLedger)
-      .where(
-        and(
-          eq(schema.accountLedger.bookingId, bookingId),
-          eq(schema.accountLedger.reason, "redeem"),
-        ),
-      );
-    for (const l of used) {
-      const delta = l.kind === "pass" ? -l.delta : Math.round((-l.delta * q.percent) / 100);
-      if (delta > 0)
-        await addEntry(
-          {
-            kind: l.kind,
-            phoneKey: l.phoneKey,
-            ref: l.ref,
-            delta,
-            reason: "restore",
-            bookingId,
-            key: `restore:${l.id}`,
-          },
-          tx,
-        );
-    }
-  });
+  if (q.refundPaise > 0)
+    await addEntry({
+      kind: "wallet",
+      phoneKey: pkey(phone),
+      delta: q.refundPaise,
+      reason: "refund",
+      bookingId,
+      key: `wallet-refund:${bookingId}`,
+    });
   await markRefunded(bookingId);
   return { refundPaise: q.refundPaise, percent: q.percent };
 }

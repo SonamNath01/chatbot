@@ -102,10 +102,13 @@ describe("account credits at checkout", () => {
     const earned = await earnPoints(booking!);
     expect(earned).toBe(Math.floor((booking!.totalPaise * 5) / 10000));
     expect(await earnPoints(booking!)).toBe(0);
-    await cancelBooking({ bookingId: b.bookingId, initiatedBy: "customer", reason: "x" });
+    const r = await cancelBooking({ bookingId: b.bookingId, initiatedBy: "customer", reason: "x" });
+    expect(await balance("gift_card", GIFT)).toBe(20000);
     await settleLedger();
     expect(await balance("gift_card", GIFT)).toBe(20000);
     expect(await balance("points", PHONE)).toBe(300);
+    expect(await balance("wallet", PHONE)).toBe(5000);
+    expect(r.refundPaise + 35000).toBe(booking!.breakdown.ticketsPaise - 2 * 2000);
   });
 
   it("refunds into the wallet at once instead of the bank", async () => {
