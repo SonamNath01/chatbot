@@ -36,13 +36,6 @@
       "when": 1797713098234,
       "tag": "0004_robust_anita_blake",
       "breakpoints": true
-    },
-    {
-      "idx": 5,
-      "version": "7",
-      "when": 1797713673104,
-      "tag": "0005_lowly_carnage",
-      "breakpoints": true
     }
   ]
 }
