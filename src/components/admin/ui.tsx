@@ -182,7 +182,7 @@ function EmptyArt({ kind }: { kind: "reel" | "stub" | "inbox" | "screen" }) {
       <circle cx="28" cy="28" r="18" />
       <circle cx="28" cy="28" r="3" />
       {[0, 60, 120, 180, 240, 300].map((a) => (
-        <circle key={a} cx={28 + 10 * Math.cos((a * Math.PI) / 180)} cy={28 + 10 * Math.sin((a * Math.PI) / 180)} r="3.2" />
+        <circle key={a} cx={(28 + 10 * Math.cos((a * Math.PI) / 180)).toFixed(2)} cy={(28 + 10 * Math.sin((a * Math.PI) / 180)).toFixed(2)} r="3.2" />
       ))}
       <path d="M46 28h36" stroke="rgba(244,241,234,0.22)" />
       <path d="M46 24h36M46 32h36" stroke="rgba(244,241,234,0.22)" strokeDasharray="2 4" />

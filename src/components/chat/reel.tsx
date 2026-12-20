@@ -21,8 +21,8 @@ export function ReelIndicator({ label }: { label: string }) {
         {[0, 60, 120, 180, 240, 300].map((a) => (
           <circle
             key={a}
-            cx={12 + 5.6 * Math.cos((a * Math.PI) / 180)}
-            cy={12 + 5.6 * Math.sin((a * Math.PI) / 180)}
+            cx={(12 + 5.6 * Math.cos((a * Math.PI) / 180)).toFixed(2)}
+            cy={(12 + 5.6 * Math.sin((a * Math.PI) / 180)).toFixed(2)}
             r="2"
             fill="none"
             stroke="currentColor"
