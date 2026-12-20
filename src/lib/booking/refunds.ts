@@ -55,14 +55,18 @@ export async function quoteBookingCancellation(
   });
 }
 
+type ShareRefund = { key: string; id: string; paise: number; status: "processed" | "processing" };
+
 /**
  * Refunds through whatever took the money: the gateway payment, each split share in turn,
- * or the box office for cash. Returns null when nothing was captured.
+ * or the box office for cash. Returns null when nothing was captured. `key` names this refund, so a
+ * retry only sends what it still owes and never pays the same refund twice.
  */
 export async function gatewayRefund(
   bookingId: string,
   amountPaise: number,
   notes: Record<string, string>,
+  key: string,
 ) {
   const [pay] = await db
     .select()
@@ -74,7 +78,8 @@ export async function gatewayRefund(
   if (!pid || amountPaise <= 0) return null;
   if (pid.startsWith("cash_"))
     return { id: `counter_${randomBytes(6).toString("hex")}`, status: "processing" as const };
-  if (!pid.startsWith("split_")) return refundPayment(pid, amountPaise, notes);
+  const tagged = { ...notes, refundKey: key };
+  if (!pid.startsWith("split_")) return refundPayment(pid, amountPaise, tagged);
   const shares = await db
     .select()
     .from(schema.bookingOrders)
@@ -86,19 +91,29 @@ export async function gatewayRefund(
       ),
     )
     .orderBy(asc(schema.bookingOrders.createdAt));
-  let left = amountPaise;
-  const done: { id: string; status: "processed" | "processing" }[] = [];
+  const done = shares.flatMap((s) =>
+    ((s.payload.refunds ?? []) as ShareRefund[]).filter((r) => r.key === key),
+  );
+  let left = amountPaise - done.reduce((n, r) => n + r.paise, 0);
   for (const share of shares) {
+    if (left <= 0) break;
     const already = Number(share.payload.refundedPaise ?? 0);
     const take = Math.min(left, share.amountPaise - already);
     if (take <= 0 || !share.providerPaymentId) continue;
-    done.push(await refundPayment(share.providerPaymentId, take, notes));
+    const r = await refundPayment(share.providerPaymentId, take, tagged);
+    const entry: ShareRefund = { key, id: r.id, paise: take, status: r.status };
+    done.push(entry);
     await db
       .update(schema.bookingOrders)
-      .set({ payload: { ...share.payload, refundedPaise: already + take } })
+      .set({
+        payload: {
+          ...share.payload,
+          refundedPaise: already + take,
+          refunds: [...((share.payload.refunds ?? []) as ShareRefund[]), entry],
+        },
+      })
       .where(eq(schema.bookingOrders.id, share.id));
     left -= take;
-    if (!left) break;
   }
   if (!done.length) return null;
   return {
@@ -219,9 +234,12 @@ export async function sendRefund(refundId: string) {
   });
   if (!claimed) return null;
   let note = "No captured payment to refund";
-  const r = await gatewayRefund(claimed.bookingId, claimed.amountPaise, {
-    bookingId: claimed.bookingId,
-  }).catch((e) => {
+  const r = await gatewayRefund(
+    claimed.bookingId,
+    claimed.amountPaise,
+    { bookingId: claimed.bookingId },
+    `booking:${claimed.bookingId}`,
+  ).catch((e) => {
     note = e instanceof Error ? e.message.slice(0, 200) : "gateway error";
     return null;
   });
@@ -267,10 +285,12 @@ export async function sendChangeRefund(changeId: string) {
     "refundStatus",
   );
   if (!c) return;
-  const r = await gatewayRefund(c.bookingId, c.refundPaise, {
-    bookingId: c.bookingId,
-    change: c.id,
-  }).catch(() => null);
+  const r = await gatewayRefund(
+    c.bookingId,
+    c.refundPaise,
+    { bookingId: c.bookingId, change: c.id },
+    `change:${c.id}`,
+  ).catch(() => null);
   await db
     .update(schema.bookingChanges)
     .set({ providerRefundId: r?.id ?? null, refundStatus: r?.status ?? "failed" })

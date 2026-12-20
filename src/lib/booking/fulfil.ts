@@ -210,9 +210,12 @@ export async function fulfilPayment(args: {
     });
 
   if (outcome.status === "seat_lost") {
-    const refund = await gatewayRefund(outcome.bookingId, outcome.amount, {
-      reason: "seat_lost",
-    }).catch(() => null);
+    const refund = await gatewayRefund(
+      outcome.bookingId,
+      outcome.amount,
+      { reason: "seat_lost" },
+      `booking:${outcome.bookingId}`,
+    ).catch(() => null);
     await db
       .insert(schema.refunds)
       .values({

@@ -138,6 +138,16 @@ export async function refundPayment(
 ) {
   if (gatewayName() === "test" || paymentId.startsWith("pay_test_"))
     return { id: `rfnd_test_${randomBytes(8).toString("hex")}`, status: "processed" as const };
+  if (notes.refundKey) {
+    const prior = await rzp().payments.fetchMultipleRefund(paymentId, { count: 100 });
+    const hit = prior.items.find((x) => x.notes?.refundKey === notes.refundKey);
+    if (hit)
+      return {
+        id: hit.id,
+        status: (hit.status === "processed" ? "processed" : "processing") as
+          "processed" | "processing",
+      };
+  }
   const r = await rzp().payments.refund(paymentId, { amount: amountPaise, speed: "normal", notes });
   return {
     id: r.id,
