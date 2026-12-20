@@ -77,7 +77,7 @@ export async function demandForecast(days = 7) {
   return {
     groups: [...groups.values()].sort((a, b) => b.expected - a.expected),
     busiest: shows
-      .filter((x) => x.forecast.busy)
+      .filter((x) => x.forecast.occupancy >= 0.7)
       .sort((a, b) => b.forecast.occupancy - a.forecast.occupancy)
       .slice(0, 15)
       .map((x) => ({
