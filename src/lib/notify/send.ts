@@ -12,6 +12,7 @@ import { waConfigured } from "@/lib/whatsapp/client";
 import { deliver, findWaConversation, inWindow, isSimulated } from "@/lib/whatsapp/outbound";
 import { clip, type WAMessage } from "@/lib/whatsapp/payloads";
 import { pushConfigured, sendPush } from "./push";
+import { sendSms } from "./sms";
 
 type Status = "sent" | "sink" | "failed";
 
@@ -113,7 +114,7 @@ async function viaPush(o: Outgoing): Promise<Status | null> {
 /**
  * Sends one notification on every channel it has. Channels without a provider land in the outbox
  * (`notifications`, status "sink") and the console, so nothing real is sent in development.
- * SMS has no provider wired yet: it always sinks.
+ * SMS goes out only with a provider and a DLT template for the kind (see sms.ts).
  */
 export async function notify(o: Outgoing) {
   const preview = o.sms ?? o.push?.body ?? o.mail?.subject ?? o.kind;
@@ -145,7 +146,7 @@ export async function notify(o: Outgoing) {
   await Promise.all([
     o.phone && (o.wa || o.template) ? attempt("whatsapp", () => viaWhatsApp(o)) : null,
     o.email && o.mail ? attempt("email", () => viaEmail(o)) : null,
-    o.phone && o.sms ? attempt("sms", async () => "sink") : null,
+    o.phone && o.sms ? attempt("sms", () => sendSms(o.phone!, o.sms!, o.kind)) : null,
     o.phone && o.push ? attempt("push", () => viaPush(o)) : null,
   ]);
   await db
