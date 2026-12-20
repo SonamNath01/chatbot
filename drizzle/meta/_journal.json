@@ -78,6 +78,13 @@
       "when": 1797770323416,
       "tag": "0010_yellow_santa_claus",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797770832010,
+      "tag": "0011_lovely_george_stacy",
+      "breakpoints": true
     }
   ]
 }

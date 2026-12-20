@@ -7,7 +7,7 @@ import { intervalAt } from "./config";
 import { BookingError } from "./errors";
 import { createOrder, gatewayName, refundPayment } from "./gateway";
 import { BOOKING, move, SHOW } from "@/lib/states";
-import { cancelBooking, refundStrayCapture } from "./refunds";
+import { cancelBooking, refundStrayCapture, retryRefunds } from "./refunds";
 import { getBookingSettings } from "./settings";
 import { hmac, safeEqual } from "./tickets";
 
@@ -343,5 +343,10 @@ export async function bookingSweep() {
         isNull(schema.bookingOrders.providerPaymentId),
       ),
     );
-  return { cancelledShowRefunds: stranded.bookings, splitRefunds: orphanShares.length };
+  const refundRetries = await retryRefunds();
+  return {
+    cancelledShowRefunds: stranded.bookings,
+    splitRefunds: orphanShares.length,
+    refundRetries,
+  };
 }

@@ -1,0 +1,1 @@
+ALTER TABLE "booking_changes" ADD COLUMN "refund_attempts" smallint DEFAULT 0 NOT NULL;

@@ -87,6 +87,7 @@ export const bookingChanges = pgTable(
       .$type<"none" | "processing" | "processed" | "failed">()
       .notNull()
       .default("none"),
+    refundAttempts: smallint("refund_attempts").notNull().default(0),
     initiatedBy: text("initiated_by").notNull(),
     createdAt: createdAt(),
   },

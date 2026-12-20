@@ -1,13 +1,13 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
-import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, type AnyColumn, asc, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { publish } from "@/lib/realtime/bus";
 import { getCancellationPolicy } from "@/lib/settings";
 import type { CancellationQuote } from "@/lib/types";
 import { quoteCancellation } from "./cancellation";
 import { BookingError } from "./errors";
-import { BOOKING, move } from "@/lib/states";
+import { BOOKING, CHANGE_REFUND, move, REFUND, STRAY } from "@/lib/states";
 import { refundPayment } from "./gateway";
 
 /** Seats still on a paid booking, or null when none were ever issued (pending, expired). */
@@ -200,43 +200,7 @@ export async function cancelBooking(args: {
     })),
   }).catch(() => {});
 
-  if (result.refund && result.payment?.providerPaymentId) {
-    try {
-      const r = await gatewayRefund(result.booking.id, result.refund.amountPaise, {
-        bookingId: result.booking.id,
-      });
-      if (!r) throw new Error("No captured payment to refund");
-      const now = new Date().toISOString();
-      await db
-        .update(schema.refunds)
-        .set({
-          providerRefundId: r.id,
-          status: r.status,
-          timeline: [
-            ...result.refund.timeline,
-            { at: now, status: "processing" },
-            ...(r.status === "processed" ? [{ at: now, status: "processed" }] : []),
-          ],
-        })
-        .where(eq(schema.refunds.id, result.refund.id));
-      if (r.status === "processed") await markRefunded(result.booking.id);
-    } catch (e) {
-      await db
-        .update(schema.refunds)
-        .set({
-          status: "failed",
-          timeline: [
-            ...result.refund.timeline,
-            {
-              at: new Date().toISOString(),
-              status: "failed",
-              note: e instanceof Error ? e.message.slice(0, 200) : "gateway error",
-            },
-          ],
-        })
-        .where(eq(schema.refunds.id, result.refund.id));
-    }
-  }
+  if (result.refund) await sendRefund(result.refund.id);
   return {
     bookingId: result.booking.id,
     refundPaise: result.refund?.amountPaise ?? 0,
@@ -244,20 +208,185 @@ export async function cancelBooking(args: {
   };
 }
 
+const step = (status: string, note?: string) =>
+  sql`${schema.refunds.timeline} || ${JSON.stringify([{ at: new Date().toISOString(), status, ...(note ? { note } : {}) }])}::jsonb`;
+
+/** Sends a requested or failed refund to whatever took the money. Claimed first, so two callers can't both pay out. */
+export async function sendRefund(refundId: string) {
+  const where = eq(schema.refunds.id, refundId);
+  const [claimed] = await move(db, schema.refunds, REFUND, where, "processing", {
+    timeline: step("processing"),
+  });
+  if (!claimed) return null;
+  let note = "No captured payment to refund";
+  const r = await gatewayRefund(claimed.bookingId, claimed.amountPaise, {
+    bookingId: claimed.bookingId,
+  }).catch((e) => {
+    note = e instanceof Error ? e.message.slice(0, 200) : "gateway error";
+    return null;
+  });
+  if (!r) {
+    await move(db, schema.refunds, REFUND, where, "failed", { timeline: step("failed", note) });
+    return null;
+  }
+  await db.update(schema.refunds).set({ providerRefundId: r.id }).where(where);
+  if (r.status === "processed") await closeRefund(refundId);
+  return r;
+}
+
+async function closeRefund(refundId: string, note?: string) {
+  const [done] = await move(
+    db,
+    schema.refunds,
+    REFUND,
+    eq(schema.refunds.id, refundId),
+    "processed",
+    { timeline: step("processed", note) },
+  );
+  if (done) await markRefunded(done.bookingId);
+  return done ?? null;
+}
+
+/** The box office handed the cash back for a pay-at-counter refund. */
+export async function markCashRefunded(bookingId: string, by: string) {
+  const r = await db.query.refunds.findFirst({ where: eq(schema.refunds.bookingId, bookingId) });
+  if (!r?.providerRefundId?.startsWith("counter_") || r.status !== "processing") return null;
+  return closeRefund(r.id, `Cash handed back by ${by}`);
+}
+
+/** Refunds for a partial cancel or a cheaper change. */
+export async function sendChangeRefund(changeId: string) {
+  const where = eq(schema.bookingChanges.id, changeId);
+  const [c] = await move(
+    db,
+    schema.bookingChanges,
+    CHANGE_REFUND,
+    and(where, sql`${schema.bookingChanges.refundPaise} > 0`),
+    "processing",
+    { refundAttempts: sql`${schema.bookingChanges.refundAttempts} + 1` },
+    "refundStatus",
+  );
+  if (!c) return;
+  const r = await gatewayRefund(c.bookingId, c.refundPaise, {
+    bookingId: c.bookingId,
+    change: c.id,
+  }).catch(() => null);
+  await db
+    .update(schema.bookingChanges)
+    .set({ providerRefundId: r?.id ?? null, refundStatus: r?.status ?? "failed" })
+    .where(and(where, eq(schema.bookingChanges.refundStatus, "processing")));
+}
+
+/** Cron: retries failed or stuck refunds (three tries each); what still fails shows on the ops board. */
+export async function retryRefunds() {
+  const stale = new Date(Date.now() - 10 * 60_000);
+  const refunds = await db
+    .select()
+    .from(schema.refunds)
+    .where(
+      or(
+        eq(schema.refunds.status, "failed"),
+        and(eq(schema.refunds.status, "requested"), lt(schema.refunds.createdAt, stale)),
+      ),
+    )
+    .limit(50);
+  let retried = 0;
+  for (const r of refunds)
+    if (r.timeline.filter((t) => t.status === "failed").length < 3) {
+      await sendRefund(r.id);
+      retried++;
+    }
+  const changes = await db
+    .select({ id: schema.bookingChanges.id })
+    .from(schema.bookingChanges)
+    .where(
+      and(
+        lt(schema.bookingChanges.refundAttempts, 3),
+        or(
+          eq(schema.bookingChanges.refundStatus, "failed"),
+          and(
+            eq(schema.bookingChanges.refundStatus, "none"),
+            sql`${schema.bookingChanges.refundPaise} > 0`,
+            lt(schema.bookingChanges.createdAt, stale),
+          ),
+        ),
+      ),
+    )
+    .limit(50);
+  for (const c of changes) await sendChangeRefund(c.id);
+  const strays = await db
+    .select()
+    .from(schema.strayCaptures)
+    .where(and(eq(schema.strayCaptures.status, "failed"), lt(schema.strayCaptures.attempts, 3)))
+    .limit(50);
+  for (const st of strays) await retryStrayRefund(st.id);
+  return retried + changes.length + strays.length;
+}
+
 export async function markRefunded(bookingId: string) {
   await move(db, schema.bookings, BOOKING, eq(schema.bookings.id, bookingId), "refunded");
 }
 
+/** A refund id, or one part of a split refund stored as "id1,id2". */
+const partOf = (col: AnyColumn, id: string) => sql`${id} = any(string_to_array(${col}, ','))`;
+
+/**
+ * Razorpay says a refund finished or failed. Each part is remembered (`refund:<id>`), so a split
+ * refund closes only when every part has been processed.
+ */
 export async function applyRefundWebhook(providerRefundId: string, status: "processed" | "failed") {
-  const r = await db.query.refunds.findFirst({
-    where: eq(schema.refunds.providerRefundId, providerRefundId),
-  });
-  if (!r || r.status === status) return;
   await db
-    .update(schema.refunds)
-    .set({ status, timeline: [...r.timeline, { at: new Date().toISOString(), status }] })
-    .where(eq(schema.refunds.id, r.id));
-  if (status === "processed") await markRefunded(r.bookingId);
+    .insert(schema.webhookEvents)
+    .values({ id: `refund:${providerRefundId}`, source: "razorpay", type: status, payload: {} })
+    .onConflictDoUpdate({ target: schema.webhookEvents.id, set: { type: status } });
+  const settled = async (ids: string | null) => {
+    const parts = (ids ?? "").split(",").filter(Boolean);
+    if (status === "failed") return false;
+    const rows = await db
+      .select({ id: schema.webhookEvents.id })
+      .from(schema.webhookEvents)
+      .where(
+        and(
+          inArray(
+            schema.webhookEvents.id,
+            parts.map((p) => `refund:${p}`),
+          ),
+          eq(schema.webhookEvents.type, "processed"),
+        ),
+      );
+    return rows.length === parts.length;
+  };
+
+  const r = await db.query.refunds.findFirst({
+    where: partOf(schema.refunds.providerRefundId, providerRefundId),
+  });
+  if (r && (await settled(r.providerRefundId))) await closeRefund(r.id);
+  if (r && status === "failed")
+    await move(db, schema.refunds, REFUND, eq(schema.refunds.id, r.id), "failed", {
+      timeline: step("failed", "Refund failed at the bank"),
+    });
+
+  const c = await db.query.bookingChanges.findFirst({
+    where: partOf(schema.bookingChanges.providerRefundId, providerRefundId),
+  });
+  if (c && (status === "failed" || (await settled(c.providerRefundId))))
+    await move(
+      db,
+      schema.bookingChanges,
+      CHANGE_REFUND,
+      eq(schema.bookingChanges.id, c.id),
+      status,
+      {},
+      "refundStatus",
+    );
+
+  await move(
+    db,
+    schema.strayCaptures,
+    STRAY,
+    eq(schema.strayCaptures.providerRefundId, providerRefundId),
+    status,
+  );
 }
 
 /** Refunds a capture that has nothing left to pay for (a second payment on a paid or voided order). Once per payment id. */
@@ -269,10 +398,10 @@ export async function refundStrayCapture(c: {
 }) {
   if (/^(cash_|split_)/.test(c.providerPaymentId) || c.amountPaise <= 0) return;
   const [row] = await db.insert(schema.strayCaptures).values(c).onConflictDoNothing().returning();
-  if (row) await retryStrayRefund(row);
+  if (row) await payStray(row);
 }
 
-export async function retryStrayRefund(row: typeof schema.strayCaptures.$inferSelect) {
+async function payStray(row: typeof schema.strayCaptures.$inferSelect) {
   const r = await refundPayment(row.providerPaymentId, row.amountPaise, {
     reason: "duplicate_capture",
     orderId: row.providerOrderId,
@@ -285,6 +414,17 @@ export async function retryStrayRefund(row: typeof schema.strayCaptures.$inferSe
       attempts: row.attempts + 1,
     })
     .where(eq(schema.strayCaptures.id, row.id));
+}
+
+export async function retryStrayRefund(id: string) {
+  const [row] = await move(
+    db,
+    schema.strayCaptures,
+    STRAY,
+    eq(schema.strayCaptures.id, id),
+    "processing",
+  );
+  if (row) await payStray(row);
 }
 
 export function cancelMessage(q: CancellationQuote) {

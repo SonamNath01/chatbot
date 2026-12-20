@@ -28,9 +28,15 @@ export const REFUND = {
 } as const satisfies Machine;
 
 export const CHANGE_REFUND = {
-  none: [],
+  none: ["processing"],
   processing: ["processed", "failed"],
   failed: ["processing", "processed", "failed"],
+  processed: [],
+} as const satisfies Machine;
+
+export const STRAY = {
+  processing: ["processed", "failed"],
+  failed: ["processing", "processed"],
   processed: [],
 } as const satisfies Machine;
 

@@ -4,15 +4,17 @@ import { db, schema, type Tx } from "@/db";
 import { publish } from "@/lib/realtime/bus";
 import { seatNet } from "./cancellation";
 import { BookingError } from "./errors";
-import { createOrder, gatewayName, refundPayment } from "./gateway";
+import { ORDER, move } from "@/lib/states";
+import { createOrder, gatewayName } from "./gateway";
 import { dealPricesForShow, getOpenShow, getSessionHolds, getShowContext } from "./holds";
 import { PAYMENT_GRACE_MINUTES } from "./pricing";
 import {
   activeSeatIds,
   cancelBooking,
   cancelMessage,
-  gatewayRefund,
   quoteBookingCancellation,
+  refundStrayCapture,
+  sendChangeRefund,
 } from "./refunds";
 
 type SeatLine = {
@@ -32,22 +34,6 @@ const seatsChanged = (
     showId,
     changes: seats.map((s) => ({ seatId: s.seatId, label: s.label, state })),
   }).catch(() => {});
-
-async function recordRefund(changeId: string, bookingId: string, refundPaise: number) {
-  if (refundPaise <= 0) return;
-  try {
-    const r = await gatewayRefund(bookingId, refundPaise, { bookingId, change: changeId });
-    await db
-      .update(schema.bookingChanges)
-      .set({ providerRefundId: r?.id ?? null, refundStatus: r?.status ?? "failed" })
-      .where(eq(schema.bookingChanges.id, changeId));
-  } catch {
-    await db
-      .update(schema.bookingChanges)
-      .set({ refundStatus: "failed" })
-      .where(eq(schema.bookingChanges.id, changeId));
-  }
-}
 
 /** Cancels some seats of a paid booking and refunds them under the same policy. Cancelling every seat is a full cancellation. */
 export async function cancelSeats(args: {
@@ -102,7 +88,6 @@ export async function cancelSeats(args: {
         seatsOut: released.map((r) => r.label),
         feePaise: quote.feePaise,
         refundPaise: quote.refundPaise,
-        refundStatus: quote.refundPaise > 0 ? "processing" : "none",
         initiatedBy: args.initiatedBy,
       })
       .returning();
@@ -115,7 +100,7 @@ export async function cancelSeats(args: {
     return { booking: b, released, change };
   });
   seatsChanged(result.booking.showId, result.released, "available");
-  await recordRefund(result.change.id, result.booking.id, quote.refundPaise);
+  await sendChangeRefund(result.change.id);
   return { bookingId: result.booking.id, refundPaise: quote.refundPaise, quote, partial: true };
 }
 
@@ -271,7 +256,6 @@ async function applyChange(tx: Tx, bookingId: string, plan: ChangePlan, initiate
       feePaise: plan.feePaise,
       chargePaise: plan.chargePaise,
       refundPaise: plan.refundPaise,
-      refundStatus: plan.refundPaise > 0 ? "processing" : "none",
       initiatedBy,
     })
     .returning();
@@ -285,7 +269,7 @@ async function afterChange(
 ) {
   seatsChanged(done.fromShowId, done.released, "available");
   seatsChanged(plan.toShowId, plan.seats, "booked");
-  await recordRefund(done.change.id, bookingId, plan.refundPaise);
+  await sendChangeRefund(done.change.id);
 }
 
 /** Moves a booking to another show or other seats. Charges the difference first when the new seats cost more. */
@@ -359,16 +343,14 @@ export async function completeChangeOrder(order: typeof schema.bookingOrders.$in
     return true;
   } catch (e) {
     if (!(e instanceof BookingError)) throw e;
-    if (order.providerPaymentId) {
-      await refundPayment(order.providerPaymentId, order.amountPaise, {
-        bookingId: order.bookingId,
-        reason: "change_failed",
-      }).catch(() => null);
-    }
-    await db
-      .update(schema.bookingOrders)
-      .set({ status: "refunded" })
-      .where(eq(schema.bookingOrders.id, order.id));
+    if (order.providerPaymentId)
+      await refundStrayCapture({
+        providerPaymentId: order.providerPaymentId,
+        providerOrderId: order.providerOrderId,
+        source: "order",
+        amountPaise: order.amountPaise,
+      });
+    await move(db, schema.bookingOrders, ORDER, eq(schema.bookingOrders.id, order.id), "refunded");
     return false;
   }
 }
