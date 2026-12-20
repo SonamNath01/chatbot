@@ -231,11 +231,11 @@ function Stars({
     const n = ++seq.current;
     const timer = setTimeout(async () => {
       if (term.length < 2) return setResults(null);
-      const r = await api<{ names: string[] }>(
+      const r = await api<{ stars: { name: string }[] }>(
         `/api/me/stars?q=${encodeURIComponent(term)}`,
         "GET",
       );
-      if (n === seq.current) setResults(r.ok ? r.json.names : []);
+      if (n === seq.current) setResults(r.ok ? r.json.stars.map((s) => s.name) : []);
     }, 250);
     return () => clearTimeout(timer);
   }, [q]);

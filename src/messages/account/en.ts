@@ -61,6 +61,8 @@ const account = {
     refunded: "Refunded to your wallet",
     keep: "Keep my booking",
     share: "Share card",
+    shareSeen: "Seen at Max Cinema",
+    shareGoing: "Going to Max Cinema",
     walletGoogle: "Save to Google Wallet",
     walletApple: "Add to Apple Wallet",
     again: "Book again",

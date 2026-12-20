@@ -62,6 +62,8 @@ const account: AccountMessages = {
     refunded: "वॉलेट में रिफ़ंड हो गया",
     keep: "बुकिंग रखें",
     share: "शेयर कार्ड",
+    shareSeen: "Max Cinema में देखी",
+    shareGoing: "Max Cinema जा रहे हैं",
     walletGoogle: "Google Wallet में सेव करें",
     walletApple: "Apple Wallet में जोड़ें",
     again: "फिर से बुक करें",
