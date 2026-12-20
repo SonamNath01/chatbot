@@ -68,11 +68,13 @@ export function ComplaintActions({
             {!anonymous && (
               <>
                 <Field
+                  htmlFor="cc-reply"
                   label="Message"
                   error={fields[""]}
                   hint="Write in any language. The customer gets it in theirs."
                 >
                   <Textarea
+                    id="cc-reply"
                     rows={4}
                     value={message}
                     maxLength={4000}
@@ -122,8 +124,12 @@ export function ComplaintActions({
                 : "flex flex-col gap-3"
             }
           >
-            <Field label={proposal ? "Propose something else" : "Propose"}>
-              <Select value={kind} onChange={(e) => setKind(e.target.value as keyof typeof KINDS)}>
+            <Field htmlFor="cc-kind" label={proposal ? "Propose something else" : "Propose"}>
+              <Select
+                id="cc-kind"
+                value={kind}
+                onChange={(e) => setKind(e.target.value as keyof typeof KINDS)}
+              >
                 {Object.entries(KINDS)
                   .filter(([k]) => k !== "refund" || hasBooking)
                   .map(([k, l]) => (
@@ -134,16 +140,18 @@ export function ComplaintActions({
               </Select>
             </Field>
             {money && (
-              <Field label="Amount (₹)" error={fields.amountRupees}>
+              <Field htmlFor="cc-amount" label="Amount (₹)" error={fields.amountRupees}>
                 <Input
+                  id="cc-amount"
                   inputMode="decimal"
                   value={amount}
                   onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ""))}
                 />
               </Field>
             )}
-            <Field label="Note for the customer" error={fields.note}>
+            <Field htmlFor="cc-note-customer" label="Note for the customer" error={fields.note}>
               <Textarea
+                id="cc-note-customer"
                 rows={2}
                 value={why}
                 maxLength={1000}

@@ -75,8 +75,12 @@ export function RightsRequestRow({
           </p>
           <p className="text-[14.5px] whitespace-pre-wrap">{r.details || "No details given."}</p>
           <div className="grid gap-3 md:grid-cols-[200px_1fr]">
-            <Field label="Status">
-              <Select value={status} onChange={(e) => setStatus(e.target.value as Status)}>
+            <Field htmlFor={`${r.id}-status`} label="Status">
+              <Select
+                id={`${r.id}-status`}
+                value={status}
+                onChange={(e) => setStatus(e.target.value as Status)}
+              >
                 {Object.entries(STATUS).map(([k, v]) => (
                   <option key={k} value={k}>
                     {v.label}
@@ -84,8 +88,13 @@ export function RightsRequestRow({
                 ))}
               </Select>
             </Field>
-            <Field label="Response to the customer" error={fields.response}>
+            <Field
+              htmlFor={`${r.id}-response`}
+              label="Response to the customer"
+              error={fields.response}
+            >
               <Textarea
+                id={`${r.id}-response`}
                 rows={2}
                 value={response}
                 maxLength={2000}

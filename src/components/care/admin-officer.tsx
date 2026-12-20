@@ -43,23 +43,28 @@ export function OfficerEditor({
     >
       <Panel title="Grievance officer" meta="Public">
         <div className="grid gap-4 md:grid-cols-2">
-          <Field label="Name" error={fields["officer.name"]}>
-            <Input {...of("name")} maxLength={200} />
+          <Field htmlFor="of-name" label="Name" error={fields["officer.name"]}>
+            <Input id="of-name" {...of("name")} maxLength={200} />
           </Field>
-          <Field label="Designation" error={fields["officer.designation"]}>
-            <Input {...of("designation")} maxLength={200} />
+          <Field htmlFor="of-designation" label="Designation" error={fields["officer.designation"]}>
+            <Input id="of-designation" {...of("designation")} maxLength={200} />
           </Field>
-          <Field label="Email" error={fields["officer.email"]}>
-            <Input type="email" {...of("email")} maxLength={200} />
+          <Field htmlFor="of-email" label="Email" error={fields["officer.email"]}>
+            <Input id="of-email" type="email" {...of("email")} maxLength={200} />
           </Field>
-          <Field label="Phone" error={fields["officer.phone"]}>
-            <Input type="tel" {...of("phone")} maxLength={200} />
+          <Field htmlFor="of-phone" label="Phone" error={fields["officer.phone"]}>
+            <Input id="of-phone" type="tel" {...of("phone")} maxLength={200} />
           </Field>
-          <Field label="Hours" error={fields["officer.hours"]}>
-            <Input {...of("hours")} maxLength={200} />
+          <Field htmlFor="of-hours" label="Hours" error={fields["officer.hours"]}>
+            <Input id="of-hours" {...of("hours")} maxLength={200} />
           </Field>
-          <Field label="Postal address" error={fields["officer.address"]} className="md:col-span-2">
-            <Textarea rows={2} {...of("address")} maxLength={400} />
+          <Field
+            htmlFor="of-address"
+            label="Postal address"
+            error={fields["officer.address"]}
+            className="md:col-span-2"
+          >
+            <Textarea id="of-address" rows={2} {...of("address")} maxLength={400} />
           </Field>
         </div>
       </Panel>
@@ -73,11 +78,13 @@ export function OfficerEditor({
               </legend>
               {(["name", "email", "phone"] as const).map((f) => (
                 <Field
+                  htmlFor={`c-${k}-${f}`}
                   key={f}
                   label={f[0].toUpperCase() + f.slice(1)}
                   error={fields[`contacts.${k}.${f}`]}
                 >
                   <Input
+                    id={`c-${k}-${f}`}
                     value={c[k][f]}
                     disabled={!canWrite}
                     maxLength={200}
@@ -89,11 +96,13 @@ export function OfficerEditor({
           ))}
           <div className="grid gap-3 md:grid-cols-2">
             <Field
+              htmlFor="c-finance"
               label="Finance team email"
               hint="Payment and refund complaints"
               error={fields["contacts.finance"]}
             >
               <Input
+                id="c-finance"
                 type="email"
                 value={c.finance}
                 disabled={!canWrite}
@@ -101,11 +110,13 @@ export function OfficerEditor({
               />
             </Field>
             <Field
+              htmlFor="c-food"
               label="Food team email"
               hint="Food and drink complaints"
               error={fields["contacts.foodTeam"]}
             >
               <Input
+                id="c-food"
                 type="email"
                 value={c.foodTeam}
                 disabled={!canWrite}
