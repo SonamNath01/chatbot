@@ -1,4 +1,4 @@
-/** Motion presets from DESIGN.md §5. Use these, never ad-hoc curves. */
+/** Motion presets. Use these, never ad-hoc curves. */
 export const ease = {
   out: [0.16, 1, 0.3, 1] as const,
   inOut: [0.65, 0, 0.35, 1] as const,
