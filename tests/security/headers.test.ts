@@ -29,7 +29,7 @@ describe("security headers", () => {
     const embed = rules.find((r) => r.source === "/embed/:path*")!;
     const h = Object.fromEntries(embed.headers.map((x) => [x.key.toLowerCase(), x.value]));
     expect(h["x-frame-options"]).toBeUndefined();
-    expect(h["content-security-policy"]).toContain("frame-ancestors *");
+    expect(h["content-security-policy"]).toContain("frame-ancestors 'self'");
     const page = new RegExp(
       `^${rules.find((r) => r.source.startsWith("/:path"))!.source.slice(7, -1)}$`,
     );
