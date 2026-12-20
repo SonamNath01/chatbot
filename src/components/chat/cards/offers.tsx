@@ -15,7 +15,9 @@ export function OffersCard({ offers }: { offers: Offer[] }) {
       {offers.map((o, i) => (
         <li key={o.code}>
           <div className="c-offer" style={{ ["--c" as string]: TINTS[i % TINTS.length] }}>
-            <span className="kind capitalize">{o.kind.replace(/_/g, " ")}</span>
+            <span className="kind capitalize">
+              {t.offerKinds[o.kind] ?? o.kind.replace(/_/g, " ")}
+            </span>
             <h4>{o.title}</h4>
             <p>{o.description}</p>
             <button

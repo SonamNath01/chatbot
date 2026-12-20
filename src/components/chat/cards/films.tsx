@@ -33,7 +33,12 @@ export function FilmsCard({ films }: { films: CardFilm[] }) {
                   ) : null}
                   {f.certificate} · {runtime(f.runtimeMin)}
                 </span>
-                <span>{(f.genres.length ? f.genres : f.languages).slice(0, 2).join(", ")}</span>
+                <span>
+                  {(f.genres.length ? f.genres : f.languages)
+                    .slice(0, 2)
+                    .map((g) => t.genres[g] ?? g)
+                    .join(", ")}
+                </span>
               </span>
               <button
                 type="button"
