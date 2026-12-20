@@ -1,7 +1,11 @@
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { completeOrder, failOrder } from "@/lib/account/orders";
-import { testGatewayEnabled, verifyCheckoutSignature } from "@/lib/booking/gateway";
+import {
+  paymentCaptured,
+  testGatewayEnabled,
+  verifyCheckoutSignature,
+} from "@/lib/booking/gateway";
 import { HttpError, ok, parseJson, rateLimit, route } from "@/lib/http";
 
 const Body = z.union([
@@ -39,6 +43,7 @@ export const POST = route(async (req: Request) => {
     )
   )
     throw new HttpError(400, "BAD_SIGNATURE", "We couldn't verify that payment.");
+  if (!(await paymentCaptured(body.razorpay_payment_id))) return ok({ status: "processing" });
   const r = await completeOrder(body.razorpay_order_id, body.razorpay_payment_id);
   if (!r) throw new HttpError(404, "UNKNOWN_ORDER", "We couldn't find that order.");
   return ok({ status: "paid", ...r });
