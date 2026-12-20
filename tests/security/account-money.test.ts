@@ -2,6 +2,7 @@ import { eq, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db, schema } from "@/db";
 import { balance, refundToWallet } from "@/lib/account/ledger";
+import { completeOrder, failOrder, startOrder } from "@/lib/account/orders";
 import { createBooking } from "@/lib/booking/checkout";
 import { fulfilPayment } from "@/lib/booking/fulfil";
 import { holdSeats } from "@/lib/booking/holds";
@@ -50,5 +51,18 @@ describe("refund to wallet", () => {
     expect(await balance("wallet", PHONE)).toBe(0);
     const b = await db.query.bookings.findFirst({ where: eq(schema.bookings.id, id) });
     expect(b?.status).toBe("checked_in");
+  });
+});
+
+describe("gift card and Pass orders", () => {
+  it("still issue the card when a failed attempt is followed by a captured retry", async () => {
+    await db.execute(sql`truncate account_orders, gift_cards cascade`);
+    const o = await startOrder(PHONE, "gift_card", { amountPaise: 50000, language: "en" });
+    await failOrder(o.orderId);
+    const r = await completeOrder(o.orderId, "pay_retry");
+    expect(r).toMatchObject({ kind: "gift_card" });
+    const cards = await db.select().from(schema.giftCards);
+    expect(cards).toHaveLength(1);
+    expect(await completeOrder(o.orderId, "pay_retry")).toMatchObject({ already: true });
   });
 });

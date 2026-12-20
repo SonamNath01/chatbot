@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { createOrder, gatewayName } from "@/lib/booking/gateway";
 import { formatINR } from "@/lib/money";
@@ -62,7 +62,7 @@ export async function startOrder(
   };
 }
 
-/** Marks the order paid exactly once and hands out what was bought. */
+/** Marks the order paid exactly once and hands out what was bought. A capture after a failed attempt still counts. */
 export async function completeOrder(orderId: string, paymentId: string) {
   const [o] = await db
     .update(schema.accountOrders)
@@ -70,7 +70,7 @@ export async function completeOrder(orderId: string, paymentId: string) {
     .where(
       and(
         eq(schema.accountOrders.providerOrderId, orderId),
-        eq(schema.accountOrders.status, "created"),
+        inArray(schema.accountOrders.status, ["created", "failed"]),
       ),
     )
     .returning();
