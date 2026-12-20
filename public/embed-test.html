@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Maxi widget test page</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family:
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          sans-serif;
+        color: #1d1b17;
+        background: #f6f3ec;
+      }
+      body {
+        margin: 0;
+      }
+      header,
+      main,
+      footer {
+        max-width: 1040px;
+        margin: 0 auto;
+        padding: 0 24px;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 72px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
+      header nav {
+        display: flex;
+        gap: 20px;
+        font-weight: 500;
+        font-size: 15px;
+        color: #5b574f;
+      }
+      .hero {
+        margin-top: 24px;
+        padding: 56px 40px;
+        border-radius: 20px;
+        background: linear-gradient(135deg, #2f4b3a, #1f3328);
+        color: #f6f3ec;
+      }
+      .hero h1 {
+        margin: 0;
+        font-size: clamp(32px, 5vw, 56px);
+        line-height: 1.02;
+        letter-spacing: -0.03em;
+        max-width: 14ch;
+      }
+      .hero p {
+        max-width: 46ch;
+        font-size: 17px;
+        line-height: 1.5;
+        opacity: 0.85;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 24px;
+      }
+      button,
+      select {
+        font: inherit;
+        font-size: 15px;
+        min-height: 44px;
+        border-radius: 999px;
+        padding: 0 18px;
+        border: 1px solid #cfc8b8;
+        background: #fff;
+        color: #1d1b17;
+        cursor: pointer;
+      }
+      .hero button {
+        background: #f6f3ec;
+        border-color: transparent;
+        font-weight: 600;
+      }
+      .hero button.ghost {
+        background: transparent;
+        color: #f6f3ec;
+        border-color: rgb(246 243 236 / 0.4);
+      }
+      button:focus-visible,
+      select:focus-visible {
+        outline: 2px solid #c47b12;
+        outline-offset: 2px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 16px;
+        margin: 40px 0;
+      }
+      .card {
+        background: #fff;
+        border-radius: 16px;
+        padding: 20px;
+        min-height: 120px;
+        border: 1px solid #e6e0d3;
+      }
+      .card h2 {
+        margin: 0 0 6px;
+        font-size: 17px;
+      }
+      .card p {
+        margin: 0;
+        color: #5b574f;
+        font-size: 15px;
+        line-height: 1.5;
+      }
+      .options {
+        border-top: 1px solid #e0d9ca;
+        padding: 24px 0 140px;
+        color: #5b574f;
+        font-size: 14px;
+      }
+      .options label {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin-right: 16px;
+      }
+      code {
+        display: block;
+        margin-top: 14px;
+        padding: 12px;
+        background: #fff;
+        border: 1px solid #e6e0d3;
+        border-radius: 10px;
+        word-break: break-all;
+        color: #1d1b17;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <span>Sabarmati Square</span>
+      <nav aria-label="Example site"><span>Stores</span><span>Food</span><span>Visit</span></nav>
+    </header>
+    <main>
+      <section class="hero">
+        <h1>Movies on the top floor, tonight.</h1>
+        <p>
+          This is a stand-in for a partner's website. The Maxi button in the corner is the one-line
+          embed, loaded exactly as a client would load it.
+        </p>
+        <div class="row">
+          <button type="button" id="open-ask">Book 2 tickets for tonight</button>
+          <button type="button" class="ghost" id="open">Open Maxi</button>
+          <button type="button" class="ghost" id="close">Close</button>
+        </div>
+      </section>
+      <section class="grid" aria-label="Example content">
+        <div class="card">
+          <h2>Food court</h2>
+          <p>Forty counters on level 2.</p>
+        </div>
+        <div class="card">
+          <h2>Parking</h2>
+          <p>Three hours free with a movie ticket.</p>
+        </div>
+        <div class="card">
+          <h2>Hours</h2>
+          <p>10 am to 11 pm, every day.</p>
+        </div>
+      </section>
+      <section class="options" aria-label="Widget options">
+        <label
+          >Language
+          <select id="lang">
+            <option value="auto">Auto</option>
+            <option value="en">English</option>
+            <option value="hi">Hindi</option>
+            <option value="gu">Gujarati</option>
+          </select>
+        </label>
+        <label
+          >Theme
+          <select id="theme">
+            <option value="auto">Auto</option>
+            <option value="dark">Dark</option>
+            <option value="light">Light</option>
+          </select>
+        </label>
+        <label
+          >Corner
+          <select id="side">
+            <option value="right">Right</option>
+            <option value="left">Left</option>
+          </select>
+        </label>
+        <code id="snippet"></code>
+      </section>
+    </main>
+    <script>
+      (function () {
+        var q = new URLSearchParams(location.search);
+        var s = document.createElement("script");
+        s.src = "/maxi.js";
+        s.async = true;
+        var attrs = [];
+        ["lang", "theme", "side"].forEach(function (k) {
+          var v = q.get(k);
+          var select = document.getElementById(k);
+          if (v) select.value = v;
+          select.addEventListener("change", function () {
+            q.set(k, select.value);
+            location.search = q.toString();
+          });
+          if (v) {
+            s.dataset[k] = v;
+            attrs.push(" data-" + k + '="' + select.value + '"');
+          }
+        });
+        document.getElementById("snippet").textContent =
+          '<script src="' + location.origin + '/maxi.js"' + attrs.join("") + " async><\/script>";
+        document.body.appendChild(s);
+        document.getElementById("open").onclick = function () {
+          window.Maxi && Maxi.open();
+        };
+        document.getElementById("open-ask").onclick = function () {
+          window.Maxi && Maxi.open("2 tickets for tonight");
+        };
+        document.getElementById("close").onclick = function () {
+          window.Maxi && Maxi.close();
+        };
+      })();
+    </script>
+  </body>
+</html>

@@ -229,7 +229,7 @@ test("one-line install: the embed can be framed and opens in the chosen language
   expect(await script.text()).toContain("/embed/chat");
   const res = await page.goto("/embed/chat?lang=hi");
   expect(res?.headers()["x-frame-options"]).toBeUndefined();
-  expect(res?.headers()["content-security-policy"]).toContain("frame-ancestors *");
+  expect(res?.headers()["content-security-policy"]).toContain("frame-ancestors 'self'");
   await page.locator("[data-chat-launcher]").first().click();
   await expect(
     page.locator("[data-chat-panel]").getByRole("button", { name: hi.mx.actions.book }),
