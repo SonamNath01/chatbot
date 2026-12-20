@@ -24,7 +24,7 @@ export interface Outgoing {
   email?: string | null;
   /** Free-form messages for the 24-hour window (and the simulator). */
   wa?: WAMessage[];
-  /** Approved template for outside the window. See whatsapp/TEMPLATES.md. */
+  /** Approved template for outside the window. */
   template?: WAMessage;
   mail?: {
     subject: string;
