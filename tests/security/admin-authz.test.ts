@@ -80,7 +80,7 @@ const MATRIX: [string, () => Promise<{ ok: boolean; error?: string }>, Role[]][]
   ["activatePolicyVersion", call(policy.activatePolicyVersion, -1), ["super_admin"]],
   ["reorderOffers", call(offers.reorderOffers, "x"), ["manager", "super_admin"]],
   ["saveBrand", call(brand.saveBrand, {}), ["super_admin"]],
-  ["saveNotices", call(notices.saveNotices, "x"), ["manager", "super_admin"]],
+  ["saveNotices", call(notices.saveNotices, "x"), ["super_admin"]],
   ["saveCanned", call(canned.saveCanned, {}), ["manager", "super_admin"]],
   ["createExperiment", call(experiments.createExperiment, {}), ["super_admin"]],
   ["endExperiment", call(experiments.endExperiment, BAD, null), ["super_admin"]],
