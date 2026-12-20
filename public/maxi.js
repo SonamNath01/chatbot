@@ -38,7 +38,14 @@
   var side = pick(data.side, ["right", "left"], "right");
 
   var frame = document.createElement("iframe");
-  frame.src = origin + "/embed/chat?lang=" + lang + "&host=" + encodeURIComponent(location.origin);
+  frame.src =
+    origin +
+    "/embed/chat?lang=" +
+    lang +
+    "&theme=" +
+    theme +
+    "&host=" +
+    encodeURIComponent(location.origin);
   frame.title =
     lang === "hi"
       ? "Maxi, Max Cinema चैट"
@@ -53,11 +60,8 @@
   var ready = false;
   var queue = [];
   var rootOverflow = "";
-  var scheme = theme === "auto" ? "light dark" : theme;
   var base =
-    "position:fixed;bottom:0;border:0;margin:0;padding:0;z-index:2147483000;background:transparent;max-width:none;max-height:none;color-scheme:" +
-    scheme +
-    ";" +
+    "position:fixed;bottom:0;border:0;margin:0;padding:0;z-index:2147483000;background:transparent;max-width:none;max-height:none;color-scheme:normal;" +
     side +
     ":0;";
 

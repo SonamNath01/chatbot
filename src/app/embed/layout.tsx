@@ -11,6 +11,7 @@ export default function EmbedLayout({ children }: { children: React.ReactNode })
     <html
       lang="en"
       className={fontVariables}
+      suppressHydrationWarning
       style={{ background: "transparent", colorScheme: "normal" }}
     >
       <body style={{ background: "transparent" }}>
