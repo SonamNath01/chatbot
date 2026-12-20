@@ -88,11 +88,15 @@ async function finishBooking(
   await expect(confirm.or(again).first()).toBeVisible(WAIT);
   if (!(await confirm.isVisible())) await again.click();
   await tap(panel, t.confirmPay);
-  await shot(page, "pay");
-  await panel
+  const pay = panel
     .getByRole("button", { name: new RegExp(t.payNow.replace("{amount}", ".+")) })
-    .last()
-    .click(WAIT);
+    .last();
+  const otp = panel.getByText(/\b\d{6}\b/).last();
+  await expect(pay.or(otp).first()).toBeVisible(WAIT);
+  if (!(await pay.isVisible()))
+    await say(panel, (await otp.textContent())!.match(/\d{6}(?!.*\d{6})/)![0]);
+  await shot(page, "pay");
+  await pay.click(WAIT);
   await tap(panel, t.testSucceed);
 }
 
