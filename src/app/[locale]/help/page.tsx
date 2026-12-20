@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AskButton } from "@/components/site/ask-button";
 import { cinemas, faqs } from "@/components/site/data";
+import { trustSettings } from "@/components/site/extras";
+import { Grievance } from "@/components/site/grievance";
 import { Icon } from "@/components/site/icons";
 import { Container, Page, PageHead } from "@/components/site/page";
 import { isLocale } from "@/lib/i18n";
@@ -14,12 +17,27 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/help">):
   return { title: t.help.title, description: t.help.lead };
 }
 
+const MORE = [
+  ["/lost-found", "lost"],
+  ["/family", "family"],
+  ["/private-screenings", "private"],
+  ["/status", "status"],
+  ["/how-maxi-works", "howMaxi"],
+  ["/trust", "trust"],
+] as const;
+
 const AT_CINEMA = new Set(["arrival", "outside_food", "parking", "kids", "wheelchair", "formats"]);
 
 export default async function HelpPage({ params }: PageProps<"/[locale]/help">) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  const [t, list, cins] = await Promise.all([getSiteMessages(locale), faqs(), cinemas()]);
+  const [t, list, cins, { officer }] = await Promise.all([
+    getSiteMessages(locale),
+    faqs(),
+    cinemas(),
+    trustSettings(),
+  ]);
+  const x = t.more;
   const groups = [
     { id: "tickets", title: t.help.tickets, items: list.filter((f) => !AT_CINEMA.has(f.topic)) },
     { id: "cinema", title: t.help.atCinema, items: list.filter((f) => AT_CINEMA.has(f.topic)) },
@@ -40,6 +58,20 @@ export default async function HelpPage({ params }: PageProps<"/[locale]/help">) 
                   >
                     {g.title}
                   </a>
+                </li>
+              ))}
+            </ul>
+            <p className="text-fg-3 mt-8 text-[13.5px] font-[600]">{x.help.more}</p>
+            <ul className="mt-3 grid gap-1">
+              {MORE.map(([href, key]) => (
+                <li key={href}>
+                  <Link
+                    href={`/${locale}${href}`}
+                    className="text-fg-2 hover:text-fg inline-flex items-center gap-1.5 py-1 text-[15px] transition-colors"
+                  >
+                    {x.help.links[key]}
+                    <Icon name="arrow" className="size-3.5 rtl:rotate-180" />
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -123,6 +155,11 @@ export default async function HelpPage({ params }: PageProps<"/[locale]/help">) 
                   </li>
                 ))}
               </ul>
+              <Grievance
+                officer={officer}
+                t={x.grievance}
+                className="text-fg-2 mt-8 pt-6 text-[14.5px] shadow-[0_-1px_0_var(--color-line)]"
+              />
             </section>
           </div>
         </div>
