@@ -28,12 +28,12 @@ export function normaliseOrigin(input: string): string | null {
 let cache: { at: number; origins: string[] } | null = null;
 
 export async function embedOrigins(): Promise<string[]> {
-  if (cache && Date.now() - cache.at < 15_000) return cache.origins;
+  if (cache && performance.now() - cache.at < 15_000) return cache.origins;
   try {
     const row = await db.query.settings.findFirst({ where: eq(schema.settings.key, EMBED_KEY) });
     const saved = (row?.value as Partial<EmbedSettings> | undefined)?.origins ?? [];
     cache = {
-      at: Date.now(),
+      at: performance.now(),
       origins: saved.map(normaliseOrigin).filter((o): o is string => !!o),
     };
   } catch {

@@ -156,6 +156,8 @@ export async function proxy(req: NextRequest) {
       "Content-Security-Policy",
       csp.replace("frame-ancestors 'none'", frameAncestors(await embedOrigins())),
     );
+  if (pathname === "/embed-test.html")
+    res.headers.set("Content-Security-Policy", csp.replace("frame-src", "frame-src 'self'"));
   return res;
 }
 
