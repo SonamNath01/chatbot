@@ -7,10 +7,10 @@ import { ArrowIcon } from "../icons";
 import { Copy } from "./primitives";
 
 const CITIES = [
-  { name: "Ahmedabad", lat: 23.0225, lng: 72.5714 },
-  { name: "Surat", lat: 21.1702, lng: 72.8311 },
-  { name: "Vadodara", lat: 22.3072, lng: 73.1812 },
-  { name: "Rajkot", lat: 22.3039, lng: 70.8022 },
+  { name: { en: "Ahmedabad", hi: "अहमदाबाद", gu: "અમદાવાદ" }, lat: 23.0225, lng: 72.5714 },
+  { name: { en: "Surat", hi: "सूरत", gu: "સુરત" }, lat: 21.1702, lng: 72.8311 },
+  { name: { en: "Vadodara", hi: "वडोदरा", gu: "વડોદરા" }, lat: 22.3072, lng: 73.1812 },
+  { name: { en: "Rajkot", hi: "राजकोट", gu: "રાજકોટ" }, lat: 22.3039, lng: 70.8022 },
 ];
 const B = { minLat: 20.7, maxLat: 23.6, minLng: 70.2, maxLng: 73.7 };
 const project = (lat: number, lng: number) => ({
@@ -20,7 +20,10 @@ const project = (lat: number, lng: number) => ({
 
 /** An abstract map of our four cities with the cinema marked. */
 function MiniMap({ cinema }: { cinema: CardCinema }) {
+  const { locale } = useChatCtx();
   const here = project(cinema.lat, cinema.lng);
+  const near = (c: (typeof CITIES)[number]) => Math.hypot(c.lat - cinema.lat, c.lng - cinema.lng);
+  const home = CITIES.reduce((a, c) => (near(c) < near(a) ? c : a));
   return (
     <svg viewBox="0 0 240 130" role="img" aria-label={`${cinema.name}, ${cinema.city}`}>
       <polyline
@@ -29,24 +32,26 @@ function MiniMap({ cinema }: { cinema: CardCinema }) {
           return `${p.x},${p.y}`;
         }).join(" ")}
         fill="none"
-        stroke="rgba(244,241,234,0.18)"
+        style={{ stroke: "rgb(var(--c-ink) / 0.18)" }}
         strokeDasharray="2 4"
         strokeLinecap="round"
       />
       {CITIES.map((c) => {
         const p = project(c.lat, c.lng);
-        const active = c.name === cinema.city;
+        const active = c === home;
         return (
-          <g key={c.name}>
-            {active ? null : <circle cx={p.x} cy={p.y} r={2.5} fill="rgba(244,241,234,0.4)" />}
+          <g key={c.name.en}>
+            {active ? null : (
+              <circle cx={p.x} cy={p.y} r={2.5} style={{ fill: "rgb(var(--c-ink) / 0.4)" }} />
+            )}
             <text
               x={p.x + 7}
               y={p.y - 6}
               fontSize="9"
               fontWeight={active ? 650 : 500}
-              fill={active ? "#f4f1ea" : "rgba(244,241,234,0.5)"}
+              style={{ fill: active ? "var(--c-fg)" : "rgb(var(--c-ink) / 0.5)" }}
             >
-              {c.name}
+              {c.name[locale]}
             </text>
           </g>
         );
