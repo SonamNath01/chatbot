@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db, schema } from "@/db";
-import { totp, stepAt } from "@/lib/admin/totp";
+import { stepAt, totp } from "@/lib/admin/totp";
 import { encryptField } from "@/lib/fieldcrypt";
 import { resetFixtures } from "../helpers/fixtures";
-import { clearStaffUsers, signInAs } from "./admin-session";
+import { authCall, clearStaffUsers, cookieOf, signInAs } from "./admin-session";
 
 vi.mock("next/headers", () => ({
   headers: async () =>
@@ -40,5 +40,23 @@ describe("two-step brute force", () => {
     }
     vi.useRealTimers();
     expect(accepted).toBeLessThanOrEqual(20);
+  });
+
+  it("accepts a code once even when two sessions send it at the same moment", async () => {
+    const s = (await signInAs("super_admin"))!;
+    await db
+      .insert(schema.staffTwoStep)
+      .values({ userId: s.id, secretEnc: encryptField(SECRET), enabledAt: new Date() });
+    const second = cookieOf(
+      await authCall("/sign-in/email", { email: s.email, password: "staff-password-123" }),
+    );
+    const code = totp(SECRET, stepAt());
+    const g = globalThis as { staffCookie?: string };
+    g.staffCookie = s.cookie;
+    const a = submitCode(code);
+    g.staffCookie = second;
+    const b = submitCode(code);
+    const results = await Promise.all([a, b]);
+    expect(results.filter((r) => r.ok)).toHaveLength(1);
   });
 });

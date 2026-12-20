@@ -1,5 +1,5 @@
 "use server";
-import { eq } from "drizzle-orm";
+import { and, eq, lt } from "drizzle-orm";
 import QRCode from "qrcode";
 import { z } from "zod";
 import { db, schema } from "@/db";
@@ -76,10 +76,17 @@ export async function submitCode(input: string): Promise<ActionResult> {
     };
   }
   const enabling = !row.enabledAt;
-  await db
+  const [used] = await db
     .update(schema.staffTwoStep)
     .set({ lastStep: step, ...(enabling ? { enabledAt: new Date() } : {}) })
-    .where(eq(schema.staffTwoStep.userId, gate.staff.userId));
+    .where(
+      and(
+        eq(schema.staffTwoStep.userId, gate.staff.userId),
+        lt(schema.staffTwoStep.lastStep, step),
+      ),
+    )
+    .returning({ userId: schema.staffTwoStep.userId });
+  if (!used) return { ok: false, error: "That code was just used. Wait for the next one." };
   await db
     .insert(schema.staffTwoStepSessions)
     .values({ sessionId: gate.sessionId })
