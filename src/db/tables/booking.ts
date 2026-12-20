@@ -66,7 +66,7 @@ export const bookingOrders = pgTable(
   (t) => [index("booking_orders_booking").on(t.bookingId)],
 );
 
-/** History of partial cancellations and show/seat changes, each with its own gateway refund. */
+/** History of partial cancellations, show/seat changes and goodwill refunds, each with its own gateway refund. */
 export const bookingChanges = pgTable(
   "booking_changes",
   {
@@ -74,7 +74,7 @@ export const bookingChanges = pgTable(
     bookingId: uuid("booking_id")
       .notNull()
       .references(() => bookings.id, { onDelete: "cascade" }),
-    kind: text("kind").$type<"partial_cancel" | "change">().notNull(),
+    kind: text("kind").$type<"partial_cancel" | "change" | "goodwill">().notNull(),
     fromShowId: uuid("from_show_id"),
     toShowId: uuid("to_show_id"),
     seatsOut: jsonb("seats_out").$type<string[]>().notNull().default([]),

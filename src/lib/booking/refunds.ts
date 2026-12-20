@@ -277,6 +277,35 @@ export async function sendChangeRefund(changeId: string) {
     .where(and(where, eq(schema.bookingChanges.refundStatus, "processing")));
 }
 
+/** A goodwill refund that leaves the booking as it is, capped at what is left to refund. */
+export async function goodwillRefund(bookingId: string, amountPaise: number, initiatedBy: string) {
+  const change = await db.transaction(async (tx) => {
+    const [b] = await tx
+      .select()
+      .from(schema.bookings)
+      .where(eq(schema.bookings.id, bookingId))
+      .for("update");
+    if (!b?.paidAt) throw new BookingError("INVALID_STATE", "This booking was never paid.");
+    const [full] = await tx
+      .select({ n: schema.refunds.amountPaise })
+      .from(schema.refunds)
+      .where(eq(schema.refunds.bookingId, bookingId));
+    const left = b.totalPaise - (await refundedSoFar(b.id, tx)) - (full?.n ?? 0);
+    if (amountPaise > left)
+      throw new BookingError(
+        "INVALID_STATE",
+        `Only ${(left / 100).toFixed(2)} is left to refund on this booking.`,
+      );
+    const [row] = await tx
+      .insert(schema.bookingChanges)
+      .values({ bookingId, kind: "goodwill", refundPaise: amountPaise, initiatedBy })
+      .returning();
+    return row;
+  });
+  await sendChangeRefund(change.id);
+  return change;
+}
+
 /** Cron: retries failed or stuck refunds (three tries each); what still fails shows on the ops board. */
 export async function retryRefunds() {
   const stale = new Date(Date.now() - 10 * 60_000);

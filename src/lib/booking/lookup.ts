@@ -38,7 +38,7 @@ export interface BookingView {
     reference: string | null;
   } | null;
   changes: {
-    kind: "partial_cancel" | "change";
+    kind: "partial_cancel" | "change" | "goodwill";
     seatsOut: string[];
     seatsIn: string[];
     feePaise: number;

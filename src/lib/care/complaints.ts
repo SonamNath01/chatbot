@@ -1,9 +1,10 @@
 import "server-only";
 import { randomInt } from "node:crypto";
-import { and, desc, eq, gte, inArray, lt } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { normalisePhone } from "@/lib/booking/checkout";
-import { cancelBooking } from "@/lib/booking/refunds";
+import { goodwillRefund } from "@/lib/booking/refunds";
+import { COMPLAINT, move } from "@/lib/states";
 import { hmac, safeEqual } from "@/lib/booking/tickets";
 import { detectLanguage, localeOf } from "@/lib/bot/language";
 import { fmt, type Locale } from "@/lib/i18n";
@@ -249,21 +250,23 @@ export type ComplaintView = Awaited<ReturnType<typeof customerView>>;
 export async function giveFeedback(c: Complaint, resolved: boolean) {
   if (c.status !== "resolved") return c;
   const m = await getCareMessages(localeOf(c.language as Language));
-  const [next] = await db
-    .update(schema.complaints)
-    .set(
-      resolved
-        ? { status: "closed", satisfied: true }
-        : {
-            status: "reopened",
-            satisfied: false,
-            resolvedAt: null,
-            reopenCount: c.reopenCount + 1,
-            level: Math.max(c.level, 1),
-          },
-    )
-    .where(eq(schema.complaints.id, c.id))
-    .returning();
+  const [next] = await move(
+    db,
+    schema.complaints,
+    COMPLAINT,
+    eq(schema.complaints.id, c.id),
+    resolved ? "closed" : "reopened",
+    resolved
+      ? { satisfied: true }
+      : {
+          satisfied: false,
+          resolvedAt: null,
+          resolution: null,
+          reopenCount: c.reopenCount + 1,
+          level: Math.max(c.level, 1),
+        },
+  );
+  if (!next) return c;
   await addEvent(c.id, {
     kind: resolved ? "feedback" : "reopened",
     actor: "customer",
@@ -299,9 +302,13 @@ export async function acknowledge(c: Complaint, staff: StaffContext) {
   if (c.acknowledgedAt) return c;
   const [next] = await db
     .update(schema.complaints)
-    .set({ acknowledgedAt: new Date(), status: c.status === "open" ? "acknowledged" : c.status })
-    .where(eq(schema.complaints.id, c.id))
+    .set({
+      acknowledgedAt: new Date(),
+      status: sql`case when ${schema.complaints.status} = 'open' then 'acknowledged' else ${schema.complaints.status} end`,
+    })
+    .where(and(eq(schema.complaints.id, c.id), isNull(schema.complaints.acknowledgedAt)))
     .returning();
+  if (!next) return c;
   await addEvent(c.id, { kind: "acknowledged", actor: staff.name, customer: true });
   const m = await getCareMessages(localeOf(c.language as Language));
   await tellCustomer(
@@ -351,7 +358,12 @@ export async function proposeResolution(
     proposedBy: staff.name,
     proposedAt: new Date().toISOString(),
   };
-  await db.update(schema.complaints).set({ resolution }).where(eq(schema.complaints.id, c.id));
+  const [saved] = await db
+    .update(schema.complaints)
+    .set({ resolution })
+    .where(and(eq(schema.complaints.id, c.id), inArray(schema.complaints.status, [...OPEN])))
+    .returning();
+  if (!saved) throw new Error("This complaint is already resolved.");
   await addEvent(c.id, {
     kind: "resolution_proposed",
     actor: staff.name,
@@ -393,38 +405,48 @@ export async function approveResolution(c: Complaint, staff: StaffContext) {
   const r = c.resolution;
   if (!r) throw new Error("Propose a resolution first.");
   if (r.approvedAt) return c;
-  let couponCode: string | undefined;
   if (r.kind === "refund") {
     if (!c.bookingId)
       throw new Error("This complaint isn't linked to a booking. Refund it from Bookings.");
     if (!r.amountPaise) throw new Error("Set the refund amount.");
-    await cancelBooking({
-      bookingId: c.bookingId,
-      initiatedBy: `staff:${staff.userId}`,
-      reason: `Complaint ${c.ref}: ${r.note}`.slice(0, 200),
-      override: { refundPaise: r.amountPaise },
-    });
   }
-  if (r.kind === "coupon") {
-    if (!r.amountPaise) throw new Error("Set the coupon value.");
-    couponCode = await goodwillCoupon(r.amountPaise, c.ref);
-  }
-  const resolution = {
-    ...r,
-    couponCode,
-    approvedBy: staff.name,
-    approvedAt: new Date().toISOString(),
-  };
-  const [next] = await db
-    .update(schema.complaints)
-    .set({
-      resolution,
-      status: "resolved",
+  if (r.kind === "coupon" && !r.amountPaise) throw new Error("Set the coupon value.");
+  const approved = { ...r, approvedBy: staff.name, approvedAt: new Date().toISOString() };
+  const [claimed] = await move(
+    db,
+    schema.complaints,
+    COMPLAINT,
+    and(
+      eq(schema.complaints.id, c.id),
+      sql`${schema.complaints.resolution}->>'approvedAt' is null`,
+    ),
+    "resolved",
+    {
+      resolution: approved,
       resolvedAt: new Date(),
       acknowledgedAt: c.acknowledgedAt ?? new Date(),
-    })
-    .where(eq(schema.complaints.id, c.id))
-    .returning();
+    },
+  );
+  if (!claimed) return c;
+  let couponCode: string | undefined;
+  try {
+    if (r.kind === "refund")
+      await goodwillRefund(c.bookingId!, r.amountPaise!, `staff:${staff.userId}`);
+    if (r.kind === "coupon") couponCode = await goodwillCoupon(r.amountPaise!, c.ref);
+  } catch (e) {
+    await db
+      .update(schema.complaints)
+      .set({ resolution: r, status: c.status, resolvedAt: c.resolvedAt })
+      .where(eq(schema.complaints.id, c.id));
+    throw e;
+  }
+  const [next] = couponCode
+    ? await db
+        .update(schema.complaints)
+        .set({ resolution: { ...approved, couponCode } })
+        .where(eq(schema.complaints.id, c.id))
+        .returning()
+    : [claimed];
   const m = await getCareMessages(localeOf(c.language as Language));
   const amount = r.amountPaise ? formatINR(r.amountPaise) : "";
   const text = [fmt(m.notify.resolutions[r.kind], { amount, code: couponCode ?? "" }), r.note]
