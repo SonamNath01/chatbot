@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { getSessionId, HttpError, parseJson, rateLimit, route } from "@/lib/http";
+import { getSessionId, HttpError, logError, parseJson, rateLimit, route } from "@/lib/http";
 import { synthesizeSpeech, VoiceUnavailable } from "@/lib/voice/server";
 
 const Body = z.object({
@@ -26,7 +26,7 @@ export const POST = route(async (req: Request) => {
   } catch (e) {
     if (e instanceof VoiceUnavailable)
       throw new HttpError(503, "VOICE_UNAVAILABLE", "Voice isn't available right now.");
-    console.error("[voice] tts failed:", String((e as Error).message).slice(0, 300));
+    void logError("voice", e, "speak");
     throw new HttpError(502, "TTS_FAILED", "We couldn't read that aloud just now.");
   }
 });

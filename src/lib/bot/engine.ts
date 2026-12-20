@@ -3,7 +3,7 @@ import { and, asc, desc, eq, gt, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { getLLM, LLMUnavailableError, type LLMMessage } from "@/lib/ai/gemini";
 import { publish } from "@/lib/realtime/bus";
-import { errorMessage } from "@/lib/http";
+import { logError } from "@/lib/http";
 import { getBotSettings } from "@/lib/settings";
 import { fmtIST } from "@/lib/time";
 import type { ChatCard, ChatStreamEvent, Language } from "@/lib/types";
@@ -81,7 +81,7 @@ export async function* runTurn(input: TurnInput): AsyncGenerator<ChatStreamEvent
   };
   const work = turn(input, emit)
     .catch((e) => {
-      console.error("[bot] turn failed", errorMessage(e));
+      void logError("bot", e, "turn");
       emit({ type: "error", message: "" });
     })
     .finally(() => {

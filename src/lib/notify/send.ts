@@ -6,7 +6,7 @@ import { blindIndex } from "@/lib/fieldcrypt";
 
 /** Dedupe keys may mention a number; only its keyed hash is stored. */
 export const hidePhones = (key: string) => key.replace(/\+?\d{10,13}/g, (m) => blindIndex(m));
-import { errorMessage } from "@/lib/http";
+import { logError } from "@/lib/http";
 import { maskPhone } from "@/lib/whatsapp/inbound";
 import { waConfigured } from "@/lib/whatsapp/client";
 import { deliver, findWaConversation, inWindow, isSimulated } from "@/lib/whatsapp/outbound";
@@ -139,7 +139,7 @@ export async function notify(o: Outgoing) {
       if (s) channels[name] = s;
     } catch (e) {
       channels[name] = "failed";
-      console.error(`[notify] ${o.kind} ${name} failed`, errorMessage(e));
+      void logError("notify", e, `${o.kind} ${name}`);
     }
   };
   await Promise.all([

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { getSessionId, HttpError, ok, rateLimit, route } from "@/lib/http";
+import { getSessionId, HttpError, logError, ok, rateLimit, route } from "@/lib/http";
 import { transcribeAudio, VoiceUnavailable } from "@/lib/voice/server";
 
 const MAX_BYTES = 2_500_000;
@@ -31,7 +31,7 @@ export const POST = route(async (req: Request) => {
   } catch (e) {
     if (e instanceof VoiceUnavailable)
       throw new HttpError(503, "VOICE_UNAVAILABLE", "Voice isn't available right now.");
-    console.error("[voice] stt failed:", String((e as Error).message).slice(0, 300));
+    void logError("voice", e, "transcribe");
     throw new HttpError(502, "STT_FAILED", "We couldn't make that out. Try again, or type it.");
   }
 });
