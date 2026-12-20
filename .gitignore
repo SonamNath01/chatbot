@@ -55,5 +55,5 @@ next-env.d.ts
 # private complaint evidence (dev storage)
 /storage/
 
-/AGENTS.md
-/CLAUDE.md
+*.md
+!/README.md
