@@ -81,18 +81,23 @@ export function quoteCancellation(args: {
     (policy.refundConvenienceFee ? Math.round(fees) : 0);
   const feePaise = tier.feePerTicketPaise * cancel.length;
   const cap = args.paidPaise - (args.refundedPaise ?? 0);
-  const refundPaise = Math.max(
-    0,
-    Math.min(cap, Math.round((refundable * tier.refundPercent) / 100) - feePaise),
-  );
+  const due = Math.round((refundable * tier.refundPercent) / 100) - feePaise;
+  const creditPaise = all
+    ? (breakdown.credits ?? [])
+        .filter((c) => c.kind !== "pass")
+        .reduce((sum, c) => sum + Math.round((c.paise * tier.refundPercent) / 100), 0)
+    : 0;
+  const refundPaise = Math.max(0, Math.min(cap, due - creditPaise));
+  const ok = due > 0 && (refundPaise > 0 || creditPaise > 0);
   return {
     ...base,
     windowEndsInMinutes: Math.floor((hoursBefore - tier.minHoursBefore) * 60),
-    allowed: refundPaise > 0,
-    reason: refundPaise > 0 ? undefined : "too_late",
+    allowed: ok,
+    reason: ok ? undefined : "too_late",
     percent: tier.refundPercent,
     feePaise,
     refundPaise,
+    creditPaise,
   };
 }
 

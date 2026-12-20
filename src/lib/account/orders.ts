@@ -1,7 +1,9 @@
 import "server-only";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { createOrder, gatewayName } from "@/lib/booking/gateway";
+import { refundStrayCapture } from "@/lib/booking/refunds";
+import { ACCOUNT_ORDER, move } from "@/lib/states";
 import { formatINR } from "@/lib/money";
 import { fmtIST } from "@/lib/time";
 import { appUrl } from "@/lib/whatsapp/outbound";
@@ -64,21 +66,27 @@ export async function startOrder(
 
 /** Marks the order paid exactly once and hands out what was bought. A capture after a failed attempt still counts. */
 export async function completeOrder(orderId: string, paymentId: string) {
-  const [o] = await db
-    .update(schema.accountOrders)
-    .set({ status: "paid", providerPaymentId: paymentId, paidAt: new Date() })
-    .where(
-      and(
-        eq(schema.accountOrders.providerOrderId, orderId),
-        inArray(schema.accountOrders.status, ["created", "failed"]),
-      ),
-    )
-    .returning();
+  const [o] = await move(
+    db,
+    schema.accountOrders,
+    ACCOUNT_ORDER,
+    eq(schema.accountOrders.providerOrderId, orderId),
+    "paid",
+    { providerPaymentId: paymentId, paidAt: new Date() },
+  );
   if (!o) {
     const existing = await db.query.accountOrders.findFirst({
       where: eq(schema.accountOrders.providerOrderId, orderId),
     });
-    return existing ? { kind: existing.kind, already: true as const } : null;
+    if (!existing) return null;
+    if (existing.providerPaymentId !== paymentId)
+      await refundStrayCapture({
+        providerPaymentId: paymentId,
+        providerOrderId: orderId,
+        source: "account_order",
+        amountPaise: existing.amountPaise,
+      });
+    return { kind: existing.kind, already: true as const };
   }
   if (o.kind === "gift_card") return { kind: o.kind, code: await issueGiftCard(o) };
   await activatePass(decryptField(o.phoneEnc));
@@ -86,15 +94,16 @@ export async function completeOrder(orderId: string, paymentId: string) {
 }
 
 export async function failOrder(orderId: string) {
-  await db
-    .update(schema.accountOrders)
-    .set({ status: "failed" })
-    .where(
-      and(
-        eq(schema.accountOrders.providerOrderId, orderId),
-        eq(schema.accountOrders.status, "created"),
-      ),
-    );
+  await move(
+    db,
+    schema.accountOrders,
+    ACCOUNT_ORDER,
+    and(
+      eq(schema.accountOrders.providerOrderId, orderId),
+      eq(schema.accountOrders.status, "created"),
+    ),
+    "failed",
+  );
 }
 
 async function issueGiftCard(o: typeof schema.accountOrders.$inferSelect) {

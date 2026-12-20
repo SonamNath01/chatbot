@@ -1,6 +1,7 @@
 import "server-only";
 import { and, asc, desc, eq, gt, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { CONVERSATION, move } from "@/lib/states";
 import { getLLM, LLMUnavailableError, type LLMMessage } from "@/lib/ai/gemini";
 import { publish } from "@/lib/realtime/bus";
 import { errorMessage } from "@/lib/http";
@@ -302,7 +303,22 @@ async function turn(input: TurnInput, emit: (e: ChatStreamEvent) => void) {
   ctx.turn = (ctx.turn ?? 0) + 1;
   ctx.lang = lang;
   if (input.page) ctx.page = input.page;
-  if (conv.status === "closed") conv.status = "bot";
+  const staleConfirm =
+    conv.status !== "bot" || (ctx.awaitingConfirm && ctx.awaitingConfirm.turn < ctx.turn - 1);
+  if (staleConfirm) {
+    delete ctx.awaitingConfirm;
+    if (ctx.flow === "cancel_confirm" || ctx.flow === "confirm_pay") delete ctx.flow;
+  }
+  if (conv.status === "closed") {
+    await move(
+      db,
+      schema.conversations,
+      CONVERSATION,
+      and(eq(schema.conversations.id, conv.id), eq(schema.conversations.status, "closed")),
+      "bot",
+    );
+    conv.status = "bot";
+  }
   const wasBot = conv.status === "bot";
   const t = botMessages(lang);
   const tc: ToolContext = {
@@ -528,7 +544,6 @@ async function turn(input: TurnInput, emit: (e: ChatStreamEvent) => void) {
       usedVoice: conv.usedVoice,
       lastMessageAt: new Date(),
       ...(userMsg ? { lastUserMessageAt: now } : {}),
-      ...(conv.status === "bot" ? { status: "bot" as const } : {}),
     })
     .where(eq(schema.conversations.id, conv.id));
 }

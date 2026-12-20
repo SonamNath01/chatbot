@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db, schema } from "@/db";
 import { setLLMForTesting, type LLM } from "@/lib/ai/gemini";
@@ -22,6 +22,10 @@ import {
   verifyParentOtp,
 } from "@/lib/care/consent";
 import { openContact } from "@/lib/care/pii";
+import { createBooking } from "@/lib/booking/checkout";
+import { fulfilPayment } from "@/lib/booking/fulfil";
+import { holdSeats } from "@/lib/booking/holds";
+import { goodwillRefund } from "@/lib/booking/refunds";
 import type { StaffContext } from "@/lib/staff";
 import { resetFixtures } from "../helpers/fixtures";
 
@@ -121,6 +125,48 @@ describe("complaints", () => {
     const reopened = await giveFeedback(done, false);
     expect(reopened.status).toBe("reopened");
     expect(reopened.reopenCount).toBe(1);
+    expect((await giveFeedback(done, true)).status).toBe("resolved");
+    await proposeResolution(reopened, manager, { kind: "apology", note: "We fixed it." });
+    const again = (await db.query.complaints.findFirst({ where: sql`id = ${c.id}` }))!;
+    expect((await approveResolution(again, manager)).status).toBe("resolved");
+    expect(await approveResolution(again, manager)).toBe(again);
+  });
+
+  it("refunds a complaint as goodwill without cancelling the booking", async () => {
+    const fx = await resetFixtures();
+    await holdSeats({ showId: fx.show.id, seatIds: [fx.seats[20].id], sessionId: "g" });
+    const b = await createBooking({
+      showId: fx.show.id,
+      sessionId: "g",
+      contact: { phone: "9822222222" },
+    });
+    await fulfilPayment({ orderId: b.payment.orderId, providerPaymentId: "pay_test_g" });
+    const { complaint: c } = await createComplaint({
+      category: "payment",
+      description: "Broken recliner all film",
+      channel: "web",
+      phone: "9822222222",
+      bookingCode: b.code,
+    });
+    await proposeResolution(c, manager, { kind: "refund", note: "Sorry", amountPaise: 10000 });
+    const fresh = (await db.query.complaints.findFirst({ where: sql`id = ${c.id}` }))!;
+    expect((await approveResolution(fresh, manager)).status).toBe("resolved");
+    const booking = await db.query.bookings.findFirst({
+      where: eq(schema.bookings.id, b.bookingId),
+    });
+    expect(booking?.status).toBe("paid");
+    const [change] = await db
+      .select()
+      .from(schema.bookingChanges)
+      .where(eq(schema.bookingChanges.bookingId, b.bookingId));
+    expect(change).toMatchObject({
+      kind: "goodwill",
+      refundPaise: 10000,
+      refundStatus: "processed",
+    });
+    await expect(goodwillRefund(b.bookingId, b.amountPaise, "x")).rejects.toMatchObject({
+      code: "INVALID_STATE",
+    });
   });
 
   it("translates Hindi for staff and replies in Hindi, falling back to the original without AI", async () => {

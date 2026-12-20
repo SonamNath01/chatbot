@@ -25,6 +25,27 @@ const q = (hoursBefore: number, status = "paid", b = breakdown) =>
   });
 
 describe("quoteCancellation", () => {
+  it("counts restored credits against the refund, so the fee still applies", () => {
+    const b = { ...breakdown, credits: [{ kind: "gift_card", label: "Gift card", paise: 50000 }] };
+    const at6 = quoteCancellation({
+      policy: DEFAULT_CANCELLATION_POLICY,
+      status: "paid",
+      showStartsAt: show,
+      now: at(6),
+      breakdown: b,
+      paidPaise: b.totalPaise - 50000,
+    });
+    expect(at6).toMatchObject({ allowed: true, refundPaise: 98000 - 50000, creditPaise: 50000 });
+    const at2 = quoteCancellation({
+      policy: DEFAULT_CANCELLATION_POLICY,
+      status: "paid",
+      showStartsAt: show,
+      now: at(2),
+      breakdown: b,
+      paidPaise: b.totalPaise - 50000,
+    });
+    expect(at2).toMatchObject({ refundPaise: 51000 - 25000, creditPaise: 25000 });
+  });
   it("refunds tickets + F&B minus ₹20/ticket at 4h or more", () => {
     const r = q(6);
     expect(r.allowed).toBe(true);

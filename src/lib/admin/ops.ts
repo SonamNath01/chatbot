@@ -31,6 +31,8 @@ export interface Counts {
   errors: number;
   paymentFailures: number;
   complaints: number;
+  /** Refunds still failed after the automatic retries: money owed to a customer. */
+  failedRefunds?: number;
 }
 
 export type Anomaly = { kind: keyof Counts; title: string; body: string };
@@ -56,6 +58,12 @@ export function detectAnomalies(c: Counts, t: AlertThresholds): Anomaly[] {
       title: "Complaints are up",
       body: `${c.complaints} refund disputes and complaints in the last hour (alert at ${t.complaintsPerHour}). Open the inbox.`,
     });
+  if (c.failedRefunds)
+    out.push({
+      kind: "failedRefunds",
+      title: "Refunds are stuck",
+      body: `${c.failedRefunds} refunds failed at the gateway. Retry them from the booking page or refund by hand.`,
+    });
   return out;
 }
 
@@ -80,7 +88,11 @@ export async function currentCounts(now = new Date()): Promise<Counts> {
         ),
       ),
   ]);
-  return { errors: e.n, paymentFailures: p.n, complaints: h.n };
+  const [r] = await db.execute<{ n: number }>(sql`
+    select (select count(*) from refunds where status = 'failed')
+      + (select count(*) from booking_changes where refund_status = 'failed')
+      + (select count(*) from stray_captures where status = 'failed') as n`);
+  return { errors: e.n, paymentFailures: p.n, complaints: h.n, failedRefunds: Number(r?.n ?? 0) };
 }
 
 const opsTemplate = (text: string): WAMessage => ({

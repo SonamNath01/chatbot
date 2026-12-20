@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { fulfilPayment, markPaymentFailed } from "@/lib/booking/fulfil";
-import { verifyCheckoutSignature } from "@/lib/booking/gateway";
+import { eq } from "drizzle-orm";
+import { db, schema } from "@/db";
+import { paymentCaptured, verifyCheckoutSignature } from "@/lib/booking/gateway";
 import { isShareOrder } from "@/lib/booking/orders";
 import { signBookingAccess } from "@/lib/booking/tickets";
 import { HttpError, ok, parseJson, rateLimit, route } from "@/lib/http";
@@ -30,6 +32,20 @@ export const POST = route(async (req: Request) => {
     )
   )
     throw new HttpError(400, "BAD_SIGNATURE", "We couldn't verify that payment.");
+  if (!(await paymentCaptured(body.razorpay_payment_id))) {
+    const p = await db.query.payments.findFirst({
+      where: eq(schema.payments.providerOrderId, body.razorpay_order_id),
+    });
+    return ok(
+      p
+        ? {
+            status: "processing",
+            bookingId: p.bookingId,
+            accessToken: signBookingAccess(p.bookingId),
+          }
+        : { status: "processing" },
+    );
+  }
   const r = await fulfilPayment({
     orderId: body.razorpay_order_id,
     providerPaymentId: body.razorpay_payment_id,

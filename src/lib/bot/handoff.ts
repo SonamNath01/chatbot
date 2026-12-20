@@ -8,6 +8,8 @@ import { fmtIST } from "@/lib/time";
 import type { Language } from "@/lib/types";
 import { botMessages } from "@/messages/bot";
 import { fmt } from "@/lib/i18n";
+import { HttpError } from "@/lib/http";
+import { CONVERSATION, HANDOFF, move } from "@/lib/states";
 
 export type HandoffTrigger =
   "user_request" | "unsure" | "payment_failed" | "refund_dispute" | "staff" | "other";
@@ -326,26 +328,29 @@ async function openHandoff(conversationId: string) {
 export async function acceptHandoff(conversationId: string, staff: StaffContext) {
   const conv = await getConv(conversationId);
   const existing = await openHandoff(conversationId);
-  if (existing)
-    await db
-      .update(schema.handoffs)
-      .set({
-        status: "active",
+  if (existing) {
+    const [taken] = await move(
+      db,
+      schema.handoffs,
+      HANDOFF,
+      eq(schema.handoffs.id, existing.id),
+      "active",
+      {
         staffId: staff.userId,
         acceptedAt: existing.acceptedAt ?? new Date(),
-      })
-      .where(eq(schema.handoffs.id, existing.id));
-  else
-    await db
-      .insert(schema.handoffs)
-      .values({
-        conversationId,
-        reason: "Staff joined",
-        trigger: "staff",
-        status: "active",
-        staffId: staff.userId,
-        acceptedAt: new Date(),
-      });
+      },
+    );
+    if (!taken && existing.staffId && existing.staffId !== staff.userId)
+      throw new HttpError(409, "TAKEN", "Someone else is already helping this customer.");
+  } else
+    await db.insert(schema.handoffs).values({
+      conversationId,
+      reason: "Staff joined",
+      trigger: "staff",
+      status: "active",
+      staffId: staff.userId,
+      acceptedAt: new Date(),
+    });
   await db
     .update(schema.conversations)
     .set({ status: "human", assignedStaffId: staff.userId })
@@ -396,14 +401,23 @@ export async function returnToBot(conversationId: string, staff: StaffContext) {
   const conv = await getConv(conversationId);
   const h = await openHandoff(conversationId);
   if (h)
-    await db
-      .update(schema.handoffs)
-      .set({ status: "returned", closedAt: new Date(), staffId: h.staffId ?? staff.userId })
-      .where(eq(schema.handoffs.id, h.id));
-  await db
-    .update(schema.conversations)
-    .set({ status: "bot", assignedStaffId: null, unsureCount: 0, paymentFailures: 0 })
-    .where(eq(schema.conversations.id, conversationId));
+    await move(db, schema.handoffs, HANDOFF, eq(schema.handoffs.id, h.id), "returned", {
+      closedAt: new Date(),
+      staffId: h.staffId ?? staff.userId,
+    });
+  await move(
+    db,
+    schema.conversations,
+    CONVERSATION,
+    eq(schema.conversations.id, conversationId),
+    "bot",
+    {
+      assignedStaffId: null,
+      unsureCount: 0,
+      paymentFailures: 0,
+      context: sql`(${schema.conversations.context} - 'awaitingConfirm') - (case when ${schema.conversations.context}->>'flow' in ('cancel_confirm', 'confirm_pay') then 'flow' else '' end)`,
+    },
+  );
   const text = botMessages(conv.language).handoffReturned;
   await systemMessage(conversationId, text);
   await publish(`conv:${conversationId}`, {
@@ -419,10 +433,10 @@ export async function returnToBot(conversationId: string, staff: StaffContext) {
 export async function closeConversation(conversationId: string, staff: StaffContext) {
   const h = await openHandoff(conversationId);
   if (h)
-    await db
-      .update(schema.handoffs)
-      .set({ status: "closed", closedAt: new Date(), staffId: h.staffId ?? staff.userId })
-      .where(eq(schema.handoffs.id, h.id));
+    await move(db, schema.handoffs, HANDOFF, eq(schema.handoffs.id, h.id), "closed", {
+      closedAt: new Date(),
+      staffId: h.staffId ?? staff.userId,
+    });
   await db
     .update(schema.conversations)
     .set({ status: "closed", assignedStaffId: null })

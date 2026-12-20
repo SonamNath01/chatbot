@@ -6,7 +6,8 @@ import { completeChangeOrder } from "./changes";
 import { intervalAt } from "./config";
 import { BookingError } from "./errors";
 import { createOrder, gatewayName, refundPayment } from "./gateway";
-import { cancelBooking, refundedSoFar } from "./refunds";
+import { BOOKING, move, SHOW } from "@/lib/states";
+import { cancelBooking, refundStrayCapture, retryRefunds } from "./refunds";
 import { getBookingSettings } from "./settings";
 import { hmac, safeEqual } from "./tickets";
 
@@ -170,9 +171,15 @@ export async function fulfilExtraOrder(args: { orderId: string; providerPaymentI
     const known = await db.query.bookingOrders.findFirst({
       where: eq(schema.bookingOrders.providerOrderId, args.orderId),
     });
-    return known
-      ? { status: "fulfilled" as const, bookingId: known.bookingId, already: true }
-      : null;
+    if (!known) return null;
+    if (known.providerPaymentId !== args.providerPaymentId)
+      await refundStrayCapture({
+        providerPaymentId: args.providerPaymentId,
+        providerOrderId: args.orderId,
+        source: "order",
+        amountPaise: known.amountPaise,
+      });
+    return { status: "fulfilled" as const, bookingId: known.bookingId, already: true };
   }
   if (order.kind === "change") {
     const ok = await completeChangeOrder(order);
@@ -236,32 +243,54 @@ export async function settleCounterPayment(bookingId: string) {
   });
 }
 
+/** Cancels a show once: holds go, unpaid bookings expire, paid ones are refunded in full. */
+export async function cancelShowAndRefund(showId: string, reason: string, initiatedBy: string) {
+  const [show] = await move(db, schema.shows, SHOW, eq(schema.shows.id, showId), "cancelled");
+  if (!show) return null;
+  await db.delete(schema.seatHolds).where(eq(schema.seatHolds.showId, showId));
+  await move(
+    db,
+    schema.bookings,
+    BOOKING,
+    and(eq(schema.bookings.showId, showId), eq(schema.bookings.status, "pending")),
+    "expired",
+  );
+  return refundCancelledShows(showId, `Show cancelled: ${reason}`, initiatedBy);
+}
+
+async function refundCancelledShows(showId: string | undefined, reason: string, by: string) {
+  const stranded = await db
+    .select({ id: schema.bookings.id })
+    .from(schema.bookings)
+    .innerJoin(schema.shows, eq(schema.shows.id, schema.bookings.showId))
+    .where(
+      and(
+        showId ? eq(schema.shows.id, showId) : undefined,
+        eq(schema.shows.status, "cancelled"),
+        inArray(schema.bookings.status, ["paid", "checked_in"]),
+      ),
+    )
+    .limit(showId ? 10_000 : 200);
+  let refundedPaise = 0;
+  for (const b of stranded) {
+    const r = await cancelBooking({
+      bookingId: b.id,
+      initiatedBy: by,
+      reason,
+      override: { refundPaise: Number.MAX_SAFE_INTEGER },
+    }).catch(() => null);
+    refundedPaise += r?.refundPaise ?? 0;
+  }
+  return { bookings: stranded.length, refundedPaise };
+}
+
 /**
  * Cron sweep: full refunds (fee included) for bookings on shows the cinema cancelled, and refunds of
  * split shares whose booking never completed or that the organiser then paid in full (unpaid shares
  * of a fully paid booking are voided so friends can't pay twice).
  */
 export async function bookingSweep() {
-  const stranded = await db
-    .select({ id: schema.bookings.id, totalPaise: schema.bookings.totalPaise })
-    .from(schema.bookings)
-    .innerJoin(schema.shows, eq(schema.shows.id, schema.bookings.showId))
-    .where(
-      and(
-        eq(schema.shows.status, "cancelled"),
-        inArray(schema.bookings.status, ["paid", "checked_in"]),
-      ),
-    )
-    .limit(200);
-  for (const b of stranded) {
-    const left = b.totalPaise - (await refundedSoFar(b.id));
-    await cancelBooking({
-      bookingId: b.id,
-      initiatedBy: "system",
-      reason: "Show cancelled by the cinema",
-      override: { refundPaise: left },
-    }).catch(() => null);
-  }
+  const stranded = await refundCancelledShows(undefined, "Show cancelled by the cinema", "system");
 
   const paidInFull = sql`exists (select 1 from payments p where p.booking_id = ${schema.bookings.id} and p.status = 'captured' and coalesce(p.method, '') <> 'split')`;
   await db
@@ -314,5 +343,10 @@ export async function bookingSweep() {
         isNull(schema.bookingOrders.providerPaymentId),
       ),
     );
-  return { cancelledShowRefunds: stranded.length, splitRefunds: orphanShares.length };
+  const refundRetries = await retryRefunds();
+  return {
+    cancelledShowRefunds: stranded.bookings,
+    splitRefunds: orphanShares.length,
+    refundRetries,
+  };
 }

@@ -170,6 +170,8 @@ export interface CancellationQuote {
   percent: number;
   feePaise: number;
   refundPaise: number;
+  /** Gift-card, points and wallet credit given back on top of the cash refund (non-Pass, by percent). */
+  creditPaise?: number;
   paidPaise: number;
   policyText: string;
   /** Seats this quote covers (all active seats unless a partial cancellation). */

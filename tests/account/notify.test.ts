@@ -93,6 +93,9 @@ describe("account notifications", () => {
     expect(await kinds("waitlist")).toHaveLength(1);
     const w = await db.query.waitlist.findFirst();
     expect(w?.notifiedAt).not.toBeNull();
+    await joinWaitlist(PHONE, fx.show.id, 2);
+    await sweepWaitlist(fx.show.id);
+    expect(await kinds("waitlist")).toHaveLength(2);
   });
 
   it("issues a paid gift card exactly once and answers its balance on WhatsApp", async () => {

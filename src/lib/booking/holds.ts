@@ -29,6 +29,14 @@ export async function getShowContext(showId: string) {
   return show;
 }
 
+/** A show that can still be sold: cancelled shows can't be held, booked or changed into. */
+export async function getOpenShow(showId: string) {
+  const show = await getShowContext(showId);
+  if (show.status !== "scheduled")
+    throw new BookingError("SHOW_NOT_FOUND", "This show was cancelled.");
+  return show;
+}
+
 export async function pricesForShow(show: {
   cinemaId: string;
   format: FilmFormat;
@@ -233,7 +241,7 @@ export async function holdSeats(args: {
   minutes?: number;
 }): Promise<HoldResult> {
   const seatIds = [...new Set(args.seatIds)];
-  const show = await getShowContext(args.showId);
+  const show = await getOpenShow(args.showId);
   if (show.startsAt.getTime() < Date.now() - 15 * 60_000)
     return {
       ok: false,

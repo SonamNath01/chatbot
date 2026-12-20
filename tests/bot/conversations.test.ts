@@ -4,14 +4,30 @@ import { db, schema } from "@/db";
 import { holdSeats } from "@/lib/booking/holds";
 import { invalidateBookingSettings } from "@/lib/booking/settings";
 import { findConversation, runTurn } from "@/lib/bot/engine";
+import { acceptHandoff, returnToBot } from "@/lib/bot/handoff";
+import type { StaffContext } from "@/lib/staff";
 import { putSetting } from "@/lib/settings";
 import { bookByButtons, chat, openBoxOffice, pay, setup, type Fx } from "./helpers";
 
 let fx: Fx;
 beforeEach(async () => {
   fx = await setup();
+  await db
+    .insert(schema.user)
+    .values([
+      { id: "u-staff", name: "Asha", email: "asha@staff.test" },
+      { id: "other", name: "Ravi", email: "ravi@staff.test" },
+    ])
+    .onConflictDoNothing();
 });
 
+const staffer: StaffContext = {
+  userId: "u-staff",
+  name: "Asha",
+  email: "a@x",
+  role: "box_office",
+  cinemaId: null,
+};
 const bookingsOf = (conversationId: string) =>
   db.select().from(schema.bookings).where(eq(schema.bookings.conversationId, conversationId));
 const handoffsOf = (conversationId: string) =>
@@ -266,6 +282,40 @@ describe("look-up and cancellation", () => {
     expect(t.text).toMatch(/is cancelled/);
     const row = await db.query.bookings.findFirst({ where: eq(schema.bookings.id, b.id) });
     expect(["cancelled", "refunded"]).toContain(row?.status);
+  });
+
+  it("EN: a cancel prompt doesn't carry over a staff hand-off", async () => {
+    const b = await booked();
+    const c = chat();
+    await c.say(`cancel ${b.code} 9876543210`);
+    expect((await c.ctx()).ctx.flow).toBe("cancel_confirm");
+    await acceptHandoff(c.id, staffer);
+    await returnToBot(c.id, staffer);
+    await c.say("yes");
+    expect(
+      (await db.query.bookings.findFirst({ where: eq(schema.bookings.id, b.id) }))?.status,
+    ).toBe("paid");
+  });
+
+  it("EN: a staff takeover during a bot turn sticks", async () => {
+    const c = chat();
+    await c.say("hi");
+    let taken = false;
+    for await (const e of runTurn({
+      channel: "web",
+      sessionId: c.sessionId,
+      conversationId: c.id,
+      message: "Is there parking?",
+    })) {
+      if (e.type === "meta" && !taken) {
+        taken = true;
+        await acceptHandoff(c.id, staffer);
+      }
+    }
+    expect((await c.ctx()).conv.status).toBe("human");
+    await expect(acceptHandoff(c.id, { ...staffer, userId: "other" })).rejects.toMatchObject({
+      status: 409,
+    });
   });
 
   it("EN: saying no to the refund keeps the booking", async () => {

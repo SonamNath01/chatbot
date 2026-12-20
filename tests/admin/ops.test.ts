@@ -20,6 +20,11 @@ describe("anomaly detection", () => {
       t,
     ).map((a) => a.kind);
     expect(kinds).toEqual(["errors", "complaints"]);
+    expect(
+      detectAnomalies({ errors: 0, paymentFailures: 0, complaints: 0, failedRefunds: 2 }, t).map(
+        (a) => a.kind,
+      ),
+    ).toEqual(["failedRefunds"]);
   });
 });
 

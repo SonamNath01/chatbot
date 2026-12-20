@@ -22,6 +22,8 @@ const ACTION_LABEL: Record<string, string> = {
   "booking.refund_override": "Manual refund",
   "booking.resend": "Ticket resent",
   "booking.checkin": "Admitted",
+  "refund.retry": "Refund retried",
+  "refund.cash": "Cash refund handed back",
 };
 const CHANNEL: Record<string, string> = {
   web: "Website",
@@ -240,6 +242,14 @@ async function Detail({ params }: { params: PageProps<"/admin/bookings/[id]">["p
             refundLocked={!!view.refund}
             canManage={can(staff.role, "bookings.manage")}
             canOverride={can(staff.role, "bookings.refund_override")}
+            refundTodo={
+              view.refund?.status === "failed"
+                ? "retry"
+                : view.refund?.status === "processing" &&
+                    view.refund.reference?.startsWith("counter_")
+                  ? "cash"
+                  : null
+            }
           />
 
           <Panel title="Customer">

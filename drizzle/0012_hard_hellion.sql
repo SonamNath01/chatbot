@@ -1,0 +1,4 @@
+ALTER TABLE "booking_changes" ADD CONSTRAINT "booking_changes_refund_status" CHECK ("booking_changes"."refund_status" in ('none', 'processing', 'processed', 'failed'));--> statement-breakpoint
+ALTER TABLE "booking_changes" ADD CONSTRAINT "booking_changes_refund" CHECK ("booking_changes"."refund_paise" >= 0);--> statement-breakpoint
+ALTER TABLE "booking_orders" ADD CONSTRAINT "booking_orders_status" CHECK ("booking_orders"."status" in ('created', 'paid', 'failed', 'refunded', 'void'));--> statement-breakpoint
+ALTER TABLE "stray_captures" ADD CONSTRAINT "stray_captures_status" CHECK ("stray_captures"."status" in ('processing', 'processed', 'failed'));

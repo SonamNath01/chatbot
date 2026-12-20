@@ -117,6 +117,15 @@ export async function fetchPayment(paymentId: string) {
   return rzp().payments.fetch(paymentId);
 }
 
+/** With manual capture a signed checkout payment can still be only authorised; tickets wait for the capture. */
+export async function paymentCaptured(paymentId: string) {
+  if (gatewayName() === "test") return true;
+  const p = await rzp()
+    .payments.fetch(paymentId)
+    .catch(() => null);
+  return p?.status === "captured";
+}
+
 export async function refundPayment(
   paymentId: string,
   amountPaise: number,

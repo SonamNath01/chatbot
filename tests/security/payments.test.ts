@@ -98,6 +98,26 @@ describe("Razorpay webhook", () => {
     ).toHaveLength(2);
   });
 
+  it("un-claims an event that failed mid-way, so the provider's retry is applied", async () => {
+    const b = await pending();
+    const [row] = await db
+      .select()
+      .from(schema.bookings)
+      .where(eq(schema.bookings.id, b.bookingId));
+    await db
+      .update(schema.bookings)
+      .set({ breakdown: {} as never })
+      .where(eq(schema.bookings.id, b.bookingId));
+    await expect(hook(captured(b.payment.orderId), { eventId: "evt_boom" })).rejects.toThrow();
+    await db
+      .update(schema.bookings)
+      .set({ breakdown: row.breakdown })
+      .where(eq(schema.bookings.id, b.bookingId));
+    const retry = await hook(captured(b.payment.orderId), { eventId: "evt_boom" });
+    expect(await retry.json()).toEqual({ ok: true });
+    expect(await status(b.bookingId)).toBe("paid");
+  });
+
   it("can't mark a captured payment as failed afterwards", async () => {
     const b = await pending();
     await hook(captured(b.payment.orderId), { eventId: "evt_ok" });

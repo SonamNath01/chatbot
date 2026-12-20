@@ -7,8 +7,15 @@ import type { Channel, Language, PriceBreakdown, PriceLine } from "@/lib/types";
 import { BookingError } from "./errors";
 import { assertPaymentsAvailable, createOrder, gatewayName } from "./gateway";
 import { reserveCredits } from "@/lib/account/ledger";
+import { BOOKING, move } from "@/lib/states";
 import { creditsFor, type Redeem } from "./credits";
-import { dealPricesForShow, getSessionHolds, getShowContext, isUniqueViolation } from "./holds";
+import {
+  dealPricesForShow,
+  getOpenShow,
+  getSessionHolds,
+  getShowContext,
+  isUniqueViolation,
+} from "./holds";
 import { evaluateOffer, type OfferLike } from "./offers";
 import { buildBreakdown, PAYMENT_GRACE_MINUTES } from "./pricing";
 import { getBookingSettings } from "./settings";
@@ -270,7 +277,7 @@ export async function createBooking(
   if (input.offerCode && quote.offerError)
     throw new BookingError("OFFER_INVALID", quote.offerError.message, quote.offerError);
 
-  const show = await getShowContext(input.showId);
+  const show = await getOpenShow(input.showId);
   if (show.startsAt.getTime() < Date.now() - 15 * 60_000)
     throw new BookingError("SHOW_STARTED", "This show has already started.");
   const cinema = await db.query.cinemas.findFirst({ where: eq(schema.cinemas.id, show.cinemaId) });
@@ -294,16 +301,17 @@ export async function createBooking(
 
   const insertBooking = () =>
     db.transaction(async (tx) => {
-      await tx
-        .update(schema.bookings)
-        .set({ status: "expired" })
-        .where(
-          and(
-            eq(schema.bookings.sessionId, input.sessionId),
-            eq(schema.bookings.showId, input.showId),
-            eq(schema.bookings.status, "pending"),
-          ),
-        );
+      await move(
+        tx,
+        schema.bookings,
+        BOOKING,
+        and(
+          eq(schema.bookings.sessionId, input.sessionId),
+          eq(schema.bookings.showId, input.showId),
+          eq(schema.bookings.status, "pending"),
+        ),
+        "expired",
+      );
       const [b] = await tx
         .insert(schema.bookings)
         .values({

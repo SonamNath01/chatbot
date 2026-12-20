@@ -13,7 +13,7 @@ import {
   showEndsAt,
   TURNAROUND_MIN,
 } from "@/lib/admin/schedule";
-import { cancelBooking } from "@/lib/booking/refunds";
+import { cancelShowAndRefund } from "@/lib/booking/orders";
 import { audit, type StaffContext } from "@/lib/staff";
 import { addDaysKey, fromIST, fmtIST } from "@/lib/time";
 import type { FilmFormat } from "@/lib/types";
@@ -211,22 +211,8 @@ export async function cancelShow(input: z.input<typeof CancelInput>) {
       );
     if (paid.length && !(staff.role === "super_admin" || staff.role === "manager"))
       throw new ActionError("Only a manager can cancel a show with sold tickets.");
-    await db.update(schema.shows).set({ status: "cancelled" }).where(eq(schema.shows.id, show.id));
-    await db.delete(schema.seatHolds).where(eq(schema.seatHolds.showId, show.id));
-    let refunded = 0;
-    for (const b of paid) {
-      await cancelBooking({
-        bookingId: b.id,
-        initiatedBy: `staff:${staff.userId}`,
-        reason: `Show cancelled: ${v.reason}`,
-        override: { refundPaise: b.totalPaise },
-      });
-      refunded += b.totalPaise;
-    }
-    await db
-      .update(schema.bookings)
-      .set({ status: "expired" })
-      .where(and(eq(schema.bookings.showId, show.id), eq(schema.bookings.status, "pending")));
+    const done = await cancelShowAndRefund(show.id, v.reason, `staff:${staff.userId}`);
+    if (!done) throw new ActionError("Already cancelled.");
     await audit(
       staff,
       "show.cancel",
@@ -236,13 +222,13 @@ export async function cancelShow(input: z.input<typeof CancelInput>) {
       {
         status: "cancelled",
         reason: v.reason,
-        bookingsRefunded: paid.length,
-        refundedPaise: refunded,
+        bookingsRefunded: done.bookings,
+        refundedPaise: done.refundedPaise,
       },
     );
     catalogChanged();
     after_(() => alertShowChange(show.id));
-    return { bookings: paid.length, refundedPaise: refunded };
+    return { bookings: done.bookings, refundedPaise: done.refundedPaise };
   });
 }
 
