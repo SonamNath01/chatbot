@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { fmt, type Locale } from "@/lib/i18n";
 import type { SiteMessages } from "@/messages/site";
+import { ConsentPopup } from "@/components/care/consent-popup";
+import { getCareMessages } from "@/messages/care";
 import { cinemas } from "./data";
 import { DisplayToggles } from "./display";
 import { trustSettings } from "./extras";
@@ -13,7 +15,11 @@ import { Wordmark } from "./wordmark";
 const link = "hover:text-fg transition-colors";
 
 export async function Footer({ locale, t }: { locale: Locale; t: SiteMessages }) {
-  const [list, { officer, official }] = await Promise.all([cinemas(), trustSettings()]);
+  const [list, { officer, official }, care] = await Promise.all([
+    cinemas(),
+    trustSettings(),
+    getCareMessages(locale),
+  ]);
   const x = t.more;
   const wa = official.whatsapp.replace(/\D/g, "");
   const cols = [
@@ -38,6 +44,12 @@ export async function Footer({ locale, t }: { locale: Locale; t: SiteMessages })
         { href: "/bookings/lookup", label: t.footer.lookup },
         { href: "/bookings", label: t.nav.bookings },
         { href: "/help", label: t.nav.help },
+        { href: "/complaints", label: care.footer.complaints },
+        { href: "/track", label: care.footer.track },
+        { href: "/ticket-check", label: care.footer.ticketCheck },
+        { href: "/privacy", label: care.footer.privacy },
+        { href: "/my-data", label: care.footer.myData },
+        { href: "/safety", label: care.footer.safety },
         { href: "/lost-found", label: x.nav.lost },
         { href: "/status", label: x.nav.status },
       ],
@@ -112,6 +124,7 @@ export async function Footer({ locale, t }: { locale: Locale; t: SiteMessages })
           <TmdbCredit />
         </div>
         <p className="max-w-[60ch]">{x.grievance.outside}</p>
+        <ConsentPopup t={care.consent} purposes={care.purposes} locale={locale} />
       </div>
     </footer>
   );

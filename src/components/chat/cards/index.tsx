@@ -16,6 +16,12 @@ import { ShowtimesCard } from "./showtimes";
 import { TicketCard } from "./ticket";
 
 const PaymentCard = lazy(() => import("./payment").then((m) => ({ default: m.PaymentCard })));
+const ComplaintCard = lazy(() =>
+  import("@/components/care/chat-cards").then((m) => ({ default: m.ChatComplaintCard })),
+);
+const ConsentCard = lazy(() =>
+  import("@/components/care/chat-cards").then((m) => ({ default: m.ChatConsentCard })),
+);
 
 export function CardView({ card }: { card: ChatCard }) {
   switch (card.kind) {
@@ -63,10 +69,31 @@ export function CardView({ card }: { card: ChatCard }) {
               <details>
                 <summary>{f.q}</summary>
                 <p>{f.a}</p>
+                {f.isl ? (
+                  <video
+                    className="c-faq-isl"
+                    src={f.isl}
+                    controls
+                    preload="none"
+                    aria-label={`Indian Sign Language: ${f.q}`}
+                  />
+                ) : null}
               </details>
             </li>
           ))}
         </ul>
+      );
+    case "complaint":
+      return (
+        <Suspense fallback={<div className="c-card c-skel h-48" />}>
+          <ComplaintCard card={card} />
+        </Suspense>
+      );
+    case "consent":
+      return (
+        <Suspense fallback={<div className="c-card c-skel h-48" />}>
+          <ConsentCard card={card} />
+        </Suspense>
       );
     default:
       return null;

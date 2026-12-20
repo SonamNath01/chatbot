@@ -3,7 +3,13 @@ import { humanCheck } from "@/lib/pow";
 
 const SESSION_COOKIE = "ivl_sid";
 const SESSION_HEADER = "x-ivl-sid";
-const CSRF_EXEMPT = ["/api/webhooks", "/api/whatsapp/webhook", "/api/auth", "/api/cron"];
+const CSRF_EXEMPT = [
+  "/api/webhooks",
+  "/api/whatsapp/webhook",
+  "/api/auth",
+  "/api/cron",
+  "/api/mcp",
+];
 const UNSAFE = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 const LOCALES = ["en", "gu", "hi"];
 const LOCALE_COOKIE = "ivl_lang";

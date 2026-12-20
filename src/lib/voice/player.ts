@@ -1,7 +1,6 @@
 "use client";
 
-import type { Language } from "@/lib/types";
-import { BCP47, speakableText } from "./text";
+import { bcp47For, serverVoiceFor, speakableText } from "./text";
 
 export class VoiceServiceUnavailable extends Error {}
 
@@ -21,6 +20,16 @@ const set = (s: PlayerState) => {
   listeners.forEach((l) => l());
 };
 
+const browserVoice = (tag: string) => {
+  const voices = typeof window !== "undefined" ? (window.speechSynthesis?.getVoices() ?? []) : [];
+  const base = tag.split("-")[0];
+  return voices.find((v) => v.lang === tag) ?? voices.find((v) => v.lang.split(/[-_]/)[0] === base);
+};
+
+/** Whether replies in this language can be read aloud here; if not, keep the speaker button hidden and show text only. */
+export const canSpeak = (language: string) =>
+  (!serverTtsDown && !!serverVoiceFor(language)) || !!browserVoice(bcp47For(language));
+
 export const player = {
   rate: 1.02,
   subscribe(l: () => void) {
@@ -28,7 +37,7 @@ export const player = {
     return () => listeners.delete(l);
   },
   get: () => state,
-  async toggle(id: string, text: string, language: Language) {
+  async toggle(id: string, text: string, language: string) {
     if (state.id === id && state.status === "playing") return player.pause();
     if (state.id === id && state.status === "paused") {
       if (audio) await audio.play().catch(() => {});
@@ -37,20 +46,21 @@ export const player = {
     }
     return player.play(id, text, language);
   },
-  async play(id: string, text: string, language: Language) {
+  async play(id: string, text: string, language: string) {
     player.stop();
     const mine = ++token;
     set({ id, status: "loading" });
     const speak = speakableText(text);
     if (!speak) return set({ id: null, status: "idle" });
-    if (!serverTtsDown) {
+    const server = serverVoiceFor(language);
+    if (!serverTtsDown && server) {
       try {
         let url = urls.get(id);
         if (!url) {
           const res = await fetch("/api/voice/speak", {
             method: "POST",
             headers: { "content-type": "application/json" },
-            body: JSON.stringify({ text: speak, language }),
+            body: JSON.stringify({ text: speak, language: server }),
           });
           if (res.status === 503) throw new VoiceServiceUnavailable();
           if (!res.ok) throw new Error("tts");
@@ -74,10 +84,9 @@ export const player = {
     const synth = typeof window !== "undefined" ? window.speechSynthesis : null;
     if (!synth) return set({ id: null, status: "idle" });
     const u = new SpeechSynthesisUtterance(speak);
-    u.lang = BCP47[language];
-    const voice =
-      synth.getVoices().find((v) => v.lang === u.lang) ??
-      synth.getVoices().find((v) => v.lang.startsWith(u.lang.slice(0, 2)));
+    u.lang = bcp47For(language);
+    const voice = browserVoice(u.lang);
+    if (!voice && !server) return set({ id: null, status: "idle" });
     if (voice) u.voice = voice;
     u.rate = player.rate;
     u.onend = () => mine === token && set({ id: null, status: "idle" });
