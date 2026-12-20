@@ -93,7 +93,7 @@ export function Shortcuts({ locale, t }: { locale: Locale; t: SiteMessages["more
         e.ctrlKey ||
         e.altKey ||
         typing(e.target) ||
-        document.querySelector('[role="dialog"]')
+        document.querySelector('[aria-modal="true"]')
       )
         return;
       if (e.key === "?") return (e.preventDefault(), setOpen(true));

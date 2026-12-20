@@ -56,7 +56,7 @@ const inBand = (p: number, b: Band) =>
   b === "low" ? p < 20000 : b === "mid" ? p >= 20000 && p < 35000 : p >= 35000;
 const toggle = <T,>(xs: T[], x: T) => (xs.includes(x) ? xs.filter((y) => y !== x) : [...xs, x]);
 const FILLER =
-  /^(films?|movies?|show)\s+(with|by|of|starring)\s+|\s+(films?|movies?)$|\s+this week$|^(फ़िल्में?|ફિલ્મો?)\s+/gi;
+  /^((films?|movies?|shows?)\s+)?(with|by|of|starring|directed by)\s+|\s+(films?|movies?)$|\s+this week$|^(फ़िल्में?|ફિલ્મો?)\s+/gi;
 
 /** A star or director the query names, if it matches a person better than any title. */
 function findPerson(query: string, films: Film[]) {
