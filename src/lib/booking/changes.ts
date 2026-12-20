@@ -5,7 +5,7 @@ import { publish } from "@/lib/realtime/bus";
 import { seatNet } from "./cancellation";
 import { BookingError } from "./errors";
 import { createOrder, gatewayName, refundPayment } from "./gateway";
-import { dealPricesForShow, getSessionHolds, getShowContext } from "./holds";
+import { dealPricesForShow, getOpenShow, getSessionHolds, getShowContext } from "./holds";
 import { PAYMENT_GRACE_MINUTES } from "./pricing";
 import {
   activeSeatIds,
@@ -141,7 +141,7 @@ export async function quoteChange(args: {
   if (!b) throw new BookingError("BOOKING_NOT_FOUND", "We couldn't find that booking.");
   const [from, to, active, holds, cancel] = await Promise.all([
     getShowContext(b.showId),
-    getShowContext(args.toShowId),
+    getOpenShow(args.toShowId),
     activeSeatIds(b.id),
     getSessionHolds(args.toShowId, args.sessionId),
     quoteBookingCancellation(b.id),
