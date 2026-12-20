@@ -4,7 +4,7 @@ import { db, schema } from "@/db";
 import { BookingError } from "@/lib/booking/errors";
 import { getSeatMap, holdSeats } from "@/lib/booking/holds";
 import { getBookingView } from "@/lib/booking/lookup";
-import { signBookingAccess } from "@/lib/booking/tickets";
+import { signBookingView } from "@/lib/booking/tickets";
 import { fmtIST } from "@/lib/time";
 import { fill, notifyCopy } from "@/lib/notify/copy";
 import { notify, template } from "@/lib/notify/send";
@@ -90,7 +90,7 @@ export async function sendToFriend(
     throw new BookingError("BOOKING_NOT_FOUND", "We couldn't find that booking.");
   const friendLanguage = (await getProfile(to.phone))?.language ?? "en";
   const t = notifyCopy(friendLanguage);
-  const url = `${appUrl()}/${friendLanguage}/bookings/${v.id}?t=${signBookingAccess(v.id)}`;
+  const url = `${appUrl()}/${friendLanguage}/bookings/${v.id}?t=${signBookingView(v.id)}`;
   const body = fill(t.friendTicket, {
     from: to.from || v.contact.name || "A friend",
     film: v.film.title,
@@ -107,7 +107,7 @@ export async function sendToFriend(
       {
         type: "image",
         image: {
-          link: `${appUrl()}/api/whatsapp/ticket/${v.id}?t=${signBookingAccess(v.id, 7 * 86400)}`,
+          link: `${appUrl()}/api/whatsapp/ticket/${v.id}?t=${signBookingView(v.id, 7 * 86400)}`,
         },
       },
       cta({ body, text: t.openTicket, url }),
@@ -121,7 +121,7 @@ export async function sendToFriend(
         when(v.show.startsAt, friendLanguage),
         v.cinema.name,
       ],
-      `${friendLanguage}/bookings/${v.id}?t=${signBookingAccess(v.id)}`,
+      `${friendLanguage}/bookings/${v.id}?t=${signBookingView(v.id)}`,
     ),
     sms: `${body} ${url}`,
   });
