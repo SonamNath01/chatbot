@@ -198,3 +198,22 @@ describe("complaints", () => {
     expect(later.escalated).toContain(c.ref);
   });
 });
+
+describe("privacy desk", () => {
+  it("lists requests and consent with masked mobiles and closes a request", async () => {
+    const { consentLog, createRightsRequest, deskRightsRequests, updateRightsRequest } =
+      await import("@/lib/care/privacy");
+    const r = await createRightsRequest("+919800000002", "access", "copy please", "en");
+    await recordConsent(["+919800000002"], { marketing: true }, "popup");
+    const [row] = await deskRightsRequests();
+    expect(row).toMatchObject({ ref: r.ref, status: "open", late: false });
+    expect(row.phone).not.toContain("98000000");
+    expect(row).not.toHaveProperty("phoneEnc");
+    const log = await consentLog();
+    expect(log.length).toBe(2);
+    expect(log.every((l) => l.who && !l.who.includes("98000000"))).toBe(true);
+    const done = await updateRightsRequest(r.id, "Meera", { status: "done", response: "Sent." });
+    expect(done?.closedAt).toBeInstanceOf(Date);
+    expect(done?.handledBy).toBe("Meera");
+  });
+});
