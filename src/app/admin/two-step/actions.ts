@@ -106,6 +106,12 @@ export async function turnOffTwoStep(input: string): Promise<ActionResult> {
     return { ok: false, error: "Your session has ended. Sign in again." };
   if ((await getStaffSecurity()).requireTwoStep)
     return { ok: false, error: "Two-step sign-in is required for all staff." };
+  try {
+    await rateLimit("two-step", 6, 300, gate.staff.userId);
+  } catch (e) {
+    if (e instanceof HttpError) return { ok: false, error: "Too many tries. Wait five minutes." };
+    throw e;
+  }
   const row = await db.query.staffTwoStep.findFirst({
     where: eq(schema.staffTwoStep.userId, gate.staff.userId),
   });

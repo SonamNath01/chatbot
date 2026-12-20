@@ -11,7 +11,8 @@ vi.mock("next/headers", () => ({
   cookies: async () => ({ get: () => undefined }),
 }));
 
-const { submitCode } = await import("@/app/admin/two-step/actions");
+const { submitCode, turnOffTwoStep } = await import("@/app/admin/two-step/actions");
+const { getStaffGate } = await import("@/lib/staff");
 const SECRET = "JBSWY3DPEHPK3PXP";
 
 describe("two-step brute force", () => {
@@ -42,6 +43,23 @@ describe("two-step brute force", () => {
     }
     vi.useRealTimers();
     expect(accepted).toBeLessThanOrEqual(20);
+  });
+
+  it("caps guesses when turning two-step off", async () => {
+    const s = (await signInAs("super_admin"))!;
+    await db
+      .insert(schema.staffTwoStep)
+      .values({ userId: s.id, secretEnc: encryptField(SECRET), enabledAt: new Date() });
+    const gate = await getStaffGate(new Headers({ cookie: s.cookie }));
+    await db.insert(schema.staffTwoStepSessions).values({ sessionId: gate!.sessionId });
+    const now = stepAt();
+    const good = new Set([now - 1, now, now + 1].map((x) => totp(SECRET, x)));
+    const wrong = ["000000", "111111", "222222", "333333", "444444", "555555", "666666", "777777"]
+      .filter((c) => !good.has(c))
+      .slice(0, 7);
+    const errors = [];
+    for (const code of wrong) errors.push((await turnOffTwoStep(code)) as { error?: string });
+    expect(errors.at(-1)?.error).toMatch(/Too many/);
   });
 
   it("accepts a code once even when two sessions send it at the same moment", async () => {
