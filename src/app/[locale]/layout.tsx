@@ -48,13 +48,15 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
         <SiteShell locale={locale}>{children}</SiteShell>
         <ChatWidget locale={locale} />
         <PwaRegister />
-        <Telemetry />
-        {process.env.VERCEL && (
-          <>
-            <Analytics />
-            <SpeedInsights />
-          </>
-        )}
+        <Suspense>
+          <Telemetry />
+          {process.env.VERCEL && (
+            <>
+              <Analytics />
+              <SpeedInsights />
+            </>
+          )}
+        </Suspense>
       </body>
     </html>
   );
