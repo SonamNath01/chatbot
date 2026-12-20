@@ -57,3 +57,5 @@ next-env.d.ts
 
 *.md
 !/README.md
+!/ARCHITECTURE.md
+!/MONEY-FLOW.md
