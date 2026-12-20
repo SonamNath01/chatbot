@@ -10,7 +10,7 @@ import { useStillCut } from "@/components/ui/use-reduced-motion";
 import { CATEGORIES, type Category } from "@/lib/care/rules";
 import type { Locale } from "@/lib/i18n";
 import type { CareMessages } from "@/messages/care";
-import { Alert, Card, dateIN, fill, TextArea, Toggle } from "./ui";
+import { Alert, Card, dateIN, fill, humanFetch, TextArea, Toggle } from "./ui";
 
 const TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX = 5 * 1024 * 1024;
@@ -101,7 +101,7 @@ export function ComplaintForm({
     if (cinemaId) form.set("cinemaId", cinemaId);
     for (const p of photos) form.append("photo", p.file);
     try {
-      const r = await fetch("/api/complaints", { method: "POST", body: form });
+      const r = await humanFetch("/api/complaints", { method: "POST", body: form });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) {
         setState("idle");

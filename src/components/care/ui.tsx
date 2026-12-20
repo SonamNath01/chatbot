@@ -1,13 +1,28 @@
 "use client";
 import { useId } from "react";
 import { cn } from "@/components/ui/cn";
+import { solveChallenge } from "@/lib/pow-client";
+
+/** fetch that answers the proxy's proof-of-work challenge (428) itself, for pages without HumanCheck. */
+export async function humanFetch(url: string, init: RequestInit) {
+  const res = await fetch(url, init);
+  if (res.status !== 428) return res;
+  const j = await res
+    .clone()
+    .json()
+    .catch(() => null);
+  if (j?.error?.code !== "CHALLENGE" || !j.error.challenge) return res;
+  const headers = new Headers(init.headers);
+  headers.set("x-human-proof", await solveChallenge(j.error.challenge));
+  return fetch(url, { ...init, headers });
+}
 
 export async function postJson<T>(
   url: string,
   body: unknown,
 ): Promise<{ ok: true; data: T } | { ok: false; status: number; code: string }> {
   try {
-    const r = await fetch(url, {
+    const r = await humanFetch(url, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),
