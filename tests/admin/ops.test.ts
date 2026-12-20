@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db, schema } from "@/db";
 import { DEFAULT_THRESHOLDS, buildDailyReport, detectAnomalies, runMonitor } from "@/lib/admin/ops";
+import { AI_LIMITS, spendAi } from "@/lib/ai/budget";
 import { encryptField } from "@/lib/fieldcrypt";
 import { fail } from "@/lib/http";
 import { resetFixtures } from "../helpers/fixtures";
@@ -54,5 +55,30 @@ describe("daily report", () => {
     expect(r.text.split("\n")).toHaveLength(6);
     expect(r.text).toMatch(/^Max Cinema · /);
     expect(r.text.length).toBeLessThan(600);
+  });
+});
+
+describe("AI token cap alert", () => {
+  it("alerts on-call once per budget day when the site-wide cap is hit", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    await db.insert(schema.alertContacts).values({
+      name: "On call",
+      emailEnc: encryptField("oncall@maxcinema.in"),
+      dailyReport: false,
+    });
+    expect(
+      detectAnomalies(
+        { errors: 0, paymentFailures: 0, complaints: 0, aiTokens: 10 },
+        DEFAULT_THRESHOLDS,
+      ),
+    ).toEqual([]);
+    await spendAi("s1", AI_LIMITS.dailyTokens);
+    const first = await runMonitor();
+    expect(first.sent).toEqual(["aiTokens"]);
+    const [alert] = await db.select().from(schema.opsAlerts);
+    expect(alert.title).toMatch(/AI token cap/);
+    expect(alert.delivered).toEqual([{ to: "o…@maxcinema.in", via: "log", ok: true }]);
+    expect((await runMonitor(new Date(Date.now() + 60 * 60_000))).sent).toEqual([]);
+    vi.restoreAllMocks();
   });
 });

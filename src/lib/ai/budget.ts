@@ -19,6 +19,12 @@ export async function withinAiBudget(sessionId: string, limits = AI_LIMITS) {
   return all < limits.dailyTokens && mine < limits.sessionDailyTokens;
 }
 
+/** Site-wide tokens spent today, and the start of that budget day. */
+export const aiTokensToday = async () => ({
+  tokens: await spent("ai-tokens:all"),
+  since: dayStart(),
+});
+
 export async function spendAi(sessionId: string, tokens: number) {
   if (tokens <= 0) return;
   const at = dayStart().toISOString();
