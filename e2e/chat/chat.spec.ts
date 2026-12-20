@@ -9,6 +9,9 @@ const WAIT = { timeout: 25_000 };
 /** Spread runs across films and shows so repeated runs don't sell one show out. */
 const pick = (n: number) => Math.floor(Math.random() * n);
 const TIME = /^\d{1,2}:\d{2} [AP]M,/;
+/** A fresh mobile per booking, so repeat runs stay under the bookings-per-mobile-per-hour limit. */
+const mobile = () => `9${String(Date.now()).slice(-9)}`;
+const guDigits = (s: string) => s.replace(/\d/g, (d) => "૦૧૨૩૪૫૬૭૮૯"[Number(d)]);
 
 async function shot(page: Page, name: string) {
   if (process.env.SHOTS)
@@ -104,7 +107,7 @@ test("books a ticket in English with guided buttons", async ({ page }) => {
     en,
     /^(Classic|Prime|Recliner) ·/,
     "Book these",
-    "9876543210",
+    mobile(),
     "Day after",
   );
   await expect(panel.getByText(/Lights up\. You're booked!/).first()).toBeVisible(WAIT);
@@ -122,7 +125,7 @@ test("books a ticket typed in Gujarati script", async ({ page }) => {
     gu,
     /^(ક્લાસિક|પ્રાઇમ|રિક્લાઇનર) ·/,
     "આ જ બુક કરો",
-    "૯૮૭૬૫ ૪૩૨૧૦",
+    guDigits(mobile().replace(/^(\d{5})/, "$1 ")),
     "પરમ દિવસે",
   );
   await expect(panel.getByText(/તમારી બુકિંગ થઈ ગઈ/).first()).toBeVisible(WAIT);
@@ -138,13 +141,14 @@ test("books a ticket typed in Hinglish", async ({ page }) => {
     en,
     /^(Classic|Prime|Recliner) ·/,
     "Yahi book karo",
-    "mera number 9876543210 hai",
+    `mera number ${mobile()} hai`,
     "Parson",
   );
   await expect(panel.getByText(/Aapki booking ho gayi/).first()).toBeVisible(WAIT);
 });
 
 test("looks up a booking and cancels it", async ({ page }) => {
+  const phone = mobile();
   const panel = await openChat(page);
   await say(panel, "Book tickets");
   await tap(panel, "Ahmedabad");
@@ -154,7 +158,7 @@ test("looks up a booking and cancels it", async ({ page }) => {
     en,
     /^(Classic|Prime|Recliner) ·/,
     "Book these",
-    "9876543210",
+    phone,
     "Day after",
   );
   const booked = panel.getByText(/Booking ID IV[A-Z0-9]{6}\./).last();
@@ -169,7 +173,7 @@ test("looks up a booking and cancels it", async ({ page }) => {
     WAIT,
   );
   await say(panel, code);
-  await say(panel, "98765 43210");
+  await say(panel, phone.replace(/^(\d{5})/, "$1 "));
   await expect(panel.getByText("Found it.").first()).toBeVisible(WAIT);
   await tap(panel, "Cancel my booking");
   await expect(panel.getByText(en.refundYouGet).first()).toBeVisible(WAIT);
