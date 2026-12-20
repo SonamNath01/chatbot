@@ -120,3 +120,4 @@ export const allPacks = () => Object.values(ALL).map((x) => x.pack);
 export const packEntries = () =>
   Object.entries(ALL).map(([lang, x]) => ({ lang: lang as ChatLang, pack: x.pack }));
 export type { BotMessages, LanguagePack };
+export { TEST_INTENTS } from "./en";
