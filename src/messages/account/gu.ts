@@ -106,6 +106,7 @@ const account: AccountMessages = {
     day: "દિવસ",
     save: "પસંદગી સેવ કરો",
     saved: "પસંદગી સેવ થઈ",
+    emailInvalid: "સાચું ઇમેઇલ સરનામું લખો.",
   },
   stars: {
     title: "સ્ટારને ફોલો કરો",

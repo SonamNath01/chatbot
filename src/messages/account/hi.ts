@@ -106,6 +106,7 @@ const account: AccountMessages = {
     day: "दिन",
     save: "पसंद सेव करें",
     saved: "पसंद सेव हो गई",
+    emailInvalid: "सही ईमेल पता डालें।",
   },
   stars: {
     title: "सितारों को फ़ॉलो करें",

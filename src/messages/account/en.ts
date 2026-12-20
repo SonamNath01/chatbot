@@ -105,6 +105,7 @@ const account = {
     day: "Day",
     save: "Save preferences",
     saved: "Preferences saved",
+    emailInvalid: "Enter a valid email address.",
   },
   stars: {
     title: "Follow a star",
