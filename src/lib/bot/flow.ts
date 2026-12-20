@@ -401,6 +401,11 @@ export async function executePayment(s: TurnState) {
       say(s, fmt(t.offerFailed, { reason: "" }).trim());
       return orderStep(s);
     }
+    if (e.code === "LIMIT_REACHED") {
+      say(s, t.limitReached);
+      s.replies = [reply(t.qr.human, "/human")];
+      return;
+    }
     say(s, t.needSeatsFirst);
     delete ctx.heldSeatIds;
     return advanceBooking(s);

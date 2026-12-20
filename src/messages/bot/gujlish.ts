@@ -63,6 +63,8 @@ const bot: BotMessages = {
   offerFailed: "Aa code aa order par nahi chale. {reason}",
   offerSaved: "{code} save kari lidho. Checkout vakhte lagavi daish.",
   foodAdded: "{item} umeri didhu. Navu total {total}.",
+  limitReached:
+    "Ek number thi ek kalak ma ghani booking thai gai chhe. Thodi var pachhi fari try karo, athva koi vyakti sathe vaat karo.",
   needSeatsFirst: "Pehla seats pasand kari laiye, pachhi payment par jaiye.",
   tooManyLookups: "Aa chat ma ghani vaar try thai gayu. Box office tamari booking shodhi aapshe.",
   pickCity: "City pasand karo, ke lakhi do.",
