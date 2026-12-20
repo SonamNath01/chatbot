@@ -20,7 +20,7 @@ import { diaryFor, prevMonthKey, monthKey } from "./diary";
 import { addEntry, balances, settleLedger } from "./ledger";
 import { rewardReferral } from "./referral";
 import { sweepSiteAlerts } from "./site-alerts";
-import { pkey, toProfile, updateProfile, type Profile } from "./profile";
+import { pkey, toProfile, type Profile } from "./profile";
 
 const FREE_TICKET_PAISE = 25000;
 
@@ -254,8 +254,17 @@ export async function sweepPasses(now = new Date()) {
   for (const p of holders) {
     const ends = new Date(p.pass!.renewsAt);
     if (ends <= now) {
-      await updateProfile(p.phone, { pass: { ...p.pass!, status: "expired" } });
-      n++;
+      const expired = await db
+        .update(schema.customerProfiles)
+        .set({ pass: { ...p.pass!, status: "expired" }, updatedAt: new Date() })
+        .where(
+          and(
+            eq(schema.customerProfiles.phoneKey, p.phoneKey),
+            sql`${schema.customerProfiles.pass} ->> 'renewsAt' = ${p.pass!.renewsAt}`,
+          ),
+        )
+        .returning({ id: schema.customerProfiles.phoneKey });
+      n += expired.length;
     } else if (ends.getTime() - now.getTime() < 3 * 86400_000) {
       const t = notifyCopy(p.language);
       const body = fill(t.passEnding, { date: fmtIST(ends, "d MMM") });
