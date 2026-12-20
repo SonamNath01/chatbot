@@ -44,8 +44,9 @@ flowchart LR
     R4["Show cancelled<br/>auto 100% incl. fee"]
     R5["Split share refunds"]
     R6["Staff manual refund"]
-    R7["Complaint refund"]
+    R7["Complaint goodwill refund<br/>booking kept"]
     R8["Change failed refund"]
+    R9["Second payment on one order<br/>auto 100%"]
   end
 
   W & M & WA & SP & CH & SN --> GW --> FU
@@ -103,7 +104,7 @@ Rounding rules, exactly as coded:
 | Discount split tickets vs food            | pro rata by subtotal: `ticketDiscount = round(discount × tickets / (tickets + food))`                                                          |
 | Credits (pass, gift card, points, wallet) | applied after the gross total, each clamped to what is left; always leave ₹1 (`MIN_PAY_PAISE = 100`) to pay                                    |
 | Split shares                              | `floor(total / n)` each; share 1 takes the remainder                                                                                           |
-| Cancellation refund                       | `round(refundable × pct / 100) − fee`, clamped to `[0, paid − already refunded]`                                                               |
+| Cancellation refund                       | `round(refundable × pct / 100) − fee − credits coming back`, clamped to `[0, paid − already refunded]` (section 5.1)                           |
 | Points earned                             | `floor(paidPaise × earnPer100 / 10000)` (default 5 points per ₹100 paid)                                                                       |
 | Invoice CGST / SGST                       | `cgst = floor(gst / 2)`, `sgst = gst − cgst` (`lib/booking/invoice.ts`)                                                                        |
 
@@ -239,7 +240,9 @@ net 35068 = 86500.
 ### 4.1 States
 
 `bookings.status`: `pending`, `paid`, `checked_in`, `cancelled`, `refunded`, `expired`, `failed`.
-Seat holds are rows in `seat_holds`, not a booking state.
+Seat holds are rows in `seat_holds`, not a booking state. Every status change goes through `move()` in
+`src/lib/states.ts`, a conditional update that only succeeds from an allowed state, so the arrows below
+are the only moves the code can make.
 
 ```mermaid
 stateDiagram-v2
@@ -248,34 +251,36 @@ stateDiagram-v2
   Held --> pending: POST /api/checkout
   pending --> paid: fulfilPayment, seats free
   pending --> expired: cron after expiresAt, new checkout in same session, or show cancelled
-  expired --> paid: late payment and seats still free
-  pending --> failed: payment arrives but seats taken
-  expired --> failed: late payment and seats taken
+  expired --> paid: late payment, seats still free, no credits given back
+  pending --> failed: payment arrives but seats taken or show cancelled
+  expired --> failed: late payment, seats taken or credits already given back
   failed --> refunded: automatic 100% refund processed
-  paid --> paid: partial cancel or show/seat change
+  paid --> paid: partial cancel, show/seat change or goodwill refund
   paid --> checked_in: QR scanned at the door
-  paid --> cancelled: cancelBooking
-  checked_in --> cancelled: staff override, complaint refund, show cancelled
+  paid --> cancelled: cancelBooking or show cancelled
+  checked_in --> cancelled: staff override or show cancelled
   cancelled --> refunded: gateway refund processed or refund to wallet
   refunded --> [*]
 ```
 
 `payments.status`: `created` → `captured` or `failed`; a `failed` row still moves to `captured` if a
 later attempt succeeds. The enum also has `authorized` and `refunded`, but no code sets them: a
-refunded payment stays `captured` and the refund lives in `refunds`.
+refunded payment stays `captured` and the refund lives in `refunds`. Extra orders (`booking_orders`)
+go `created`/`failed` → `paid`, `failed` or `void`, a voided split share can still be paid, and a paid one
+can become `refunded`. Gift card and Pass orders (`account_orders`) go `created`/`failed` → `paid`.
 
 Timers (`booking` settings, `lib/booking/pricing.ts`):
 
-| Timer                                  | Default                                                                                  |
-| -------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Seat hold while picking                | 8 min (`holdMinutes`)                                                                    |
-| Pending online booking, after checkout | 8 min (`PAYMENT_GRACE_MINUTES`); holds are extended to match                             |
-| Pay at counter                         | 30 min, but never later than 60 min before the show; refused if that leaves under 10 min |
-| Split                                  | 30 min                                                                                   |
-| WhatsApp payment link expiry           | the later of booking expiry and now + 16 min (Razorpay needs at least 15)                |
-| Razorpay UPI QR                        | closes after 15 min                                                                      |
-| Cron `/api/cron/maintenance`           | every 5 min: release holds, expire pending bookings, `bookingSweep`                      |
-| Cron `/api/cron/account`               | every 10 min: `settleLedger`, Pass expiry, referrals, birthday points                    |
+| Timer                                  | Default                                                                                                     |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Seat hold while picking                | 8 min (`holdMinutes`)                                                                                       |
+| Pending online booking, after checkout | 8 min (`PAYMENT_GRACE_MINUTES`); holds are extended to match                                                |
+| Pay at counter                         | 30 min, but never later than 60 min before the show; refused if that leaves under 10 min                    |
+| Split                                  | 30 min                                                                                                      |
+| WhatsApp payment link expiry           | the later of booking expiry and now + 16 min (Razorpay needs at least 15)                                   |
+| Razorpay UPI QR                        | closes after 15 min                                                                                         |
+| Cron `/api/cron/maintenance`           | every 5 min (GitHub Actions): release holds, expire pending bookings, `bookingSweep` (incl. refund retries) |
+| Cron `/api/cron/account`               | every 10 min (GitHub Actions): `settleLedger`, Pass expiry, referrals, birthday points                      |
 
 ### 4.2 Checkout with Razorpay
 
@@ -301,8 +306,13 @@ sequenceDiagram
   RZ-->>U: order_id, payment_id, signature
   U->>API: POST /api/payments/verify
   API->>API: HMAC-SHA256(order_id|payment_id, KEY_SECRET)
-  API->>DB: fulfilPayment (lock payment + booking)
-  API-->>U: fulfilled, accessToken
+  API->>RZ: payments.fetch(payment_id): captured?
+  alt only authorised
+    API-->>U: processing (the webhook issues the ticket)
+  else captured
+    API->>DB: fulfilPayment (lock payment + booking + show)
+    API-->>U: fulfilled, accessToken
+  end
   RZ->>API: POST /api/webhooks/razorpay (payment.captured, order.paid)
   API->>API: HMAC-SHA256(raw body, WEBHOOK_SECRET)
   API->>DB: insert webhook_events(id) or stop as duplicate
@@ -320,13 +330,14 @@ notes; it confirms only through the `qr_code.credited` webhook while the browser
 Used when `RAZORPAY_KEY_ID` or `RAZORPAY_KEY_SECRET` is blank (`gatewayName()` returns `"test"`).
 Whether it may run is `testGatewayEnabled()`:
 
-| Razorpay keys | `ALLOW_TEST_GATEWAY` | `NODE_ENV`  | Result                                                  |
-| ------------- | -------------------- | ----------- | ------------------------------------------------------- |
-| both set      | anything             | anything    | Razorpay; test gateway off                              |
-| blank         | `1`                  | any         | test gateway on                                         |
-| blank         | `0`                  | any         | off: online payments refused ("book at the box office") |
-| blank         | unset                | development | on                                                      |
-| blank         | unset                | production  | off                                                     |
+| Razorpay keys | `ALLOW_TEST_GATEWAY` | `NODE_ENV`  | Result                                                                              |
+| ------------- | -------------------- | ----------- | ----------------------------------------------------------------------------------- |
+| both set      | anything             | anything    | Razorpay; test gateway off                                                          |
+| only one set  | anything             | anything    | off: online payments refused, test signatures rejected; production refuses to start |
+| blank         | `1`                  | any         | test gateway on                                                                     |
+| blank         | `0`                  | any         | off: online payments refused ("book at the box office")                             |
+| blank         | unset                | development | on                                                                                  |
+| blank         | unset                | production  | off                                                                                 |
 
 ```mermaid
 sequenceDiagram
@@ -348,8 +359,10 @@ sequenceDiagram
   can pay from the simulator via `POST /api/whatsapp/simulate/pay` (staff `inbox` permission, simulator
   chats only, audit-logged).
 - Gift cards and Max Pass in demo mode: `POST /api/me/pay` with `{orderId: "order_test_…", outcome}`.
-- UPI in demo mode: `upiIntent` builds a plain `upi://pay` link to `booking.upi.vpa`; the panel's
-  "simulate" button calls the test complete endpoint.
+- UPI in demo mode: the test gateway shows no scannable UPI code at all (`upiIntent` returns nothing),
+  so nobody can send real money to a demo; the panel's "simulate" button calls the test complete endpoint.
+- `DEMO_MODE=1` puts a "Demo — no real payments" notice on checkout (en/hi/gu). It switches itself off
+  whenever any Razorpay key is set.
 - `refundPayment` returns a fake `rfnd_test_…` "processed" refund for any `pay_test_` payment, even
   after Razorpay keys are added.
 
@@ -363,16 +376,23 @@ sequenceDiagram
 NOTHING`; a repeat returns `{ok: true, duplicate: true}`. Without the header there is no
    de-dup, but step 3 is idempotent anyway.
 3. Handles `payment.captured`, `order.paid`, `payment_link.paid`, `qr_code.credited` (fulfil),
-   `payment.failed` (mark failed), `refund.processed`, `refund.failed`.
+   `payment.failed` (mark failed), `refund.processed`, `refund.failed` (section 5.3).
+4. If handling throws, the `webhook_events` row is deleted again, so Razorpay's retry of the same event
+   is processed instead of being dropped as a duplicate.
 
 `fulfilPayment` is the single place a payment becomes a ticket. It is safe to call from the browser
 verify, the webhook, the link callback, the counter settle and split completion at the same time:
 
-- `SELECT … FOR UPDATE` on the `payments` row (by `providerOrderId`) and then the booking.
-- If the payment is already `captured` or the booking is `paid`/`checked_in` → return
-  `already: true`.
-- Otherwise mark captured, delete this session's holds (and expired holds) for the seats, then check
-  that no other live hold and no unreleased `booking_seats` row has those seats.
+- `SELECT … FOR UPDATE` on the `payments` row (by `providerOrderId`) and then the booking, and
+  `FOR SHARE` on the show, so a show cancel can't run in between.
+- If the payment is already `captured` → return `already: true`. When the new capture has a
+  **different** payment id, it is a second payment on the same order (for example a UPI QR and a card):
+  it is recorded in `stray_captures` and refunded in full (`refundStrayCapture`), once per payment id.
+- Otherwise mark captured. If the booking can no longer become `paid`, the show is cancelled, or the
+  booking `expired` after its credits (gift card, points, wallet) were already given back, the booking
+  becomes `failed` and the payment is refunded in full.
+- Then delete this session's holds (and expired holds) for the seats, and check that no other live
+  hold and no unreleased `booking_seats` row has those seats.
 - Insert `booking_seats`. The partial unique index `(show_id, seat_id) WHERE released_at IS NULL`
   is the last guard; a unique violation is caught and treated as "seat lost".
 - Set booking `paid`, record the offer redemption and bump `offers.used_count`, add an
@@ -380,21 +400,30 @@ verify, the webhook, the link callback, the counter settle and split completion 
   Max Club points (`earnPoints`, once per booking by ledger key).
 
 Extra orders (`booking_orders`: share, change, snacks) are handled first by `fulfilExtraOrder`, which
-flips `created`/`failed` (and voided shares) to `paid` in one conditional update.
+flips `created`/`failed` (and voided shares) to `paid` in one conditional update. Gift card and Pass
+orders go through `completeOrder` the same way. A capture on a voided change or snack order, or a
+second capture with a different payment id, is refunded as a stray capture.
+
+The browser verify route issues a ticket only for a **captured** payment: it asks Razorpay first
+(`paymentCaptured()`), and a payment that is only authorised gets `processing` until the webhook
+arrives. A `{failed: true}` report from the browser is recorded only for someone who can pay that
+order (the booking's session or token, or the buyer's verified phone).
 
 ### 4.5 Edge cases
 
-| Case                                                    | What the code does                                                                                       |
-| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| Payment succeeds after the hold expired                 | Still fulfilled if no one else holds or owns the seats, even if the booking was already marked `expired` |
-| Payment succeeds, seats now taken                       | Booking `failed`, automatic 100% refund through the gateway, `refunds` row `initiatedBy: system`         |
-| Payment after the show was cancelled                    | Booking becomes `paid`; the next `bookingSweep` (5 min) cancels and refunds it in full                   |
-| Customer pays twice on one order (e.g. QR and card)     | Second capture returns `already`                                                                         |
-| Organiser pays in full while friends pay shares         | Unpaid shares voided; any share paid anyway is refunded by `bookingSweep`                                |
-| Split never completes                                   | Booking expires; paid shares refunded by `bookingSweep` (`split_incomplete`)                             |
-| Change paid, but the new seats went meanwhile           | Change order refunded in full, marked `refunded`                                                         |
-| `payment.failed`                                        | Payment row `failed` (attempts +1); booking stays `pending` until expiry; a later capture still wins     |
-| Anyone posts `{failed: true}` to `/api/payments/verify` | Only marks the attempt failed; a capture still wins (accepted in SECURITY.md)                            |
+| Case                                                               | What the code does                                                                                                                                                                                                     |
+| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Payment succeeds after the hold expired                            | Still fulfilled if no one else holds or owns the seats, even if the booking was already marked `expired`, unless its credits were already given back: then the booking is `failed` and the payment is refunded in full |
+| Payment succeeds, seats now taken                                  | Booking `failed`, automatic 100% refund through the gateway, `refunds` row `initiatedBy: system`                                                                                                                       |
+| Payment after the show was cancelled                               | Booking `failed`, refunded in full at once. A cancelled show also can't be held, booked or changed into                                                                                                                |
+| Customer pays twice on one order (e.g. QR and card)                | The second capture is recorded in `stray_captures` and refunded in full automatically; the same applies to change, snack, gift card and Pass orders                                                                    |
+| Signed checkout payment that is only authorised                    | Verify answers `processing`; the ticket waits for the capture webhook                                                                                                                                                  |
+| Organiser pays in full while friends pay shares                    | Unpaid shares voided; any share paid anyway is refunded by `bookingSweep`                                                                                                                                              |
+| Split never completes                                              | Booking expires; paid shares refunded by `bookingSweep` (`split_incomplete`)                                                                                                                                           |
+| Change paid, but the new seats went meanwhile                      | Change order refunded in full as a stray capture (retried like any refund), marked `refunded`                                                                                                                          |
+| `payment.failed`                                                   | Payment row `failed` (attempts +1); booking stays `pending` until expiry; a later capture still wins                                                                                                                   |
+| `{failed: true}` posted to `/api/payments/verify` or `/api/me/pay` | Recorded only for someone who can pay that order; a capture still wins                                                                                                                                                 |
+| Webhook handling fails half-way                                    | Its `webhook_events` row is removed, so Razorpay's retry runs                                                                                                                                                          |
 
 ---
 
@@ -420,27 +449,37 @@ every seat is cancelled).
 refundable = Σ seatNet(cancelled seats)
            + (all seats ? food net : 0)
            + (refundConvenienceFee ? fee share : 0)
-refund     = clamp( round(refundable × tier% / 100) − tierFee × seats ,  0,  paid − refundedSoFar )
+due        = round(refundable × tier% / 100) − tierFee × seats
+credits    = all seats ? Σ round(credit × tier% / 100) over gift card, points and wallet : 0
+refund     = clamp( due − credits ,  0,  paid − refundedSoFar )
 ```
 
 `seatNet` = seat price minus its share of the ticket discount, split by price. `refundedSoFar` sums
-`booking_changes.refund_paise` (earlier partial cancels and cheaper changes). Only `paid` bookings
-qualify (not `checked_in`) unless a staff override is used.
+`booking_changes.refund_paise` (earlier partial cancels, cheaper changes and goodwill refunds). Only
+`paid` bookings qualify (not `checked_in`) unless a staff override is used.
+
+`credits` is the part of the gift card, points and wallet credit that goes back to the ledger on a full
+cancel (section 5.4). Taking it off the cash refund means the fee and the tier apply once across cash
+and credits together. Example: 2 seats at ₹308, total ₹686.80 of which ₹500 came from a gift card,
+cancelled 5 hours before: policy refund ₹576, ₹500 goes back to the card and ₹76 to the bank. A
+cancellation is allowed when either cash or credits come back. Max Pass films are always given back
+in full and are not part of `credits`.
 
 ### 5.2 Who can trigger a refund
 
-| Trigger                                | Entry                                                                                                   | Policy                                 | Amount                                                                                      |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Customer, whole booking                | `POST /api/bookings/[id]/cancel` (`confirm: true`)                                                      | yes                                    | quote                                                                                       |
-| Customer, some seats                   | same with `seatIds` → `cancelSeats`                                                                     | yes                                    | quote for those seats; all seats = full cancel                                              |
-| Customer, refund to wallet             | `POST /api/me/bookings/[id]/wallet-refund` (signed-in phone must match)                                 | yes                                    | quote, credited to wallet at once, nothing sent to the gateway                              |
-| Customer, change to cheaper seats/show | `POST /api/bookings/[id]/change`                                                                        | change fee = cancellation fee per seat | difference                                                                                  |
-| Maxi / WhatsApp bot                    | `executeCancel` in `lib/bot/flow.ts`                                                                    | yes, plus `assessRefund`               | quote; flags to a human if over ₹3,000, checked in, or more than 2 cancellations in 30 days |
-| Box office / manager, within policy    | admin `cancelWithinPolicy` (`bookings.manage`)                                                          | yes                                    | quote                                                                                       |
-| Manager / super admin, manual          | admin `manualRefund` (`bookings.refund_override`)                                                       | no                                     | any amount up to `totalPaise`; also cancels the booking                                     |
-| Complaint                              | `approveResolution` in `lib/care/complaints.ts` (propose: `inbox`; approve: `bookings.refund_override`) | no                                     | proposed amount; also cancels the booking                                                   |
-| Show cancelled (admin or POS webhook)  | `cancelShow` action, then `bookingSweep`                                                                | no                                     | everything not yet refunded, fee included                                                   |
-| Seat lost after payment                | `fulfilPayment`                                                                                         | no                                     | 100% of the payment                                                                         |
+| Trigger                                | Entry                                                                                                   | Policy                                 | Amount                                                                                                      |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Customer, whole booking                | `POST /api/bookings/[id]/cancel` (`confirm: true`)                                                      | yes                                    | quote                                                                                                       |
+| Customer, some seats                   | same with `seatIds` → `cancelSeats`                                                                     | yes                                    | quote for those seats; all seats = full cancel                                                              |
+| Customer, refund to wallet             | `POST /api/me/bookings/[id]/wallet-refund` (signed-in phone must match)                                 | yes                                    | quote, credited to wallet at once, nothing sent to the gateway                                              |
+| Customer, change to cheaper seats/show | `POST /api/bookings/[id]/change`                                                                        | change fee = cancellation fee per seat | difference                                                                                                  |
+| Maxi / WhatsApp bot                    | `executeCancel` in `lib/bot/flow.ts`                                                                    | yes, plus `assessRefund`               | quote; flags to a human if over ₹3,000, checked in, or more than 2 cancellations in 30 days                 |
+| Box office / manager, within policy    | admin `cancelWithinPolicy` (`bookings.manage`)                                                          | yes                                    | quote                                                                                                       |
+| Manager / super admin, manual          | admin `manualRefund` (`bookings.refund_override`)                                                       | no                                     | any amount up to what is left to refund; also cancels the booking                                           |
+| Complaint                              | `approveResolution` in `lib/care/complaints.ts` (propose: `inbox`; approve: `bookings.refund_override`) | no                                     | proposed amount as a goodwill refund (`goodwillRefund`), capped at what is left; the booking stays as it is |
+| Show cancelled (admin or POS webhook)  | `cancelShowAndRefund` at once; `bookingSweep` as a backstop                                             | no                                     | everything not yet refunded, fee included                                                                   |
+| Second payment on one order            | `fulfilPayment`, `fulfilExtraOrder`, `completeOrder` → `refundStrayCapture`                             | no                                     | 100% of the second payment                                                                                  |
+| Seat lost after payment                | `fulfilPayment`                                                                                         | no                                     | 100% of the payment                                                                                         |
 
 The web cancel route does not run `assessRefund`; only the bot does.
 
@@ -450,48 +489,81 @@ The web cancel route does not run `assessRefund`; only the bot does.
 sequenceDiagram
   participant C as Caller
   participant RF as cancelBooking
+  participant SR as sendRefund
   participant DB as Postgres
   participant GR as gatewayRefund
   participant RZ as Razorpay
 
   C->>RF: bookingId, initiatedBy, reason, override?
   RF->>DB: tx: lock booking, quote, status cancelled, release seats
-  RF->>DB: insert refunds (requested), analytics booking_cancelled
-  RF->>GR: amount
+  RF->>DB: insert refunds (requested), restore credits, analytics booking_cancelled
+  RF->>SR: refund id
+  SR->>DB: claim: requested or failed to processing (one caller wins)
+  SR->>GR: amount
   GR->>DB: latest captured payment for the booking
   alt pay_xxx (Razorpay)
     GR->>RZ: payments.refund(amount, speed normal)
   else split_xxx
-    GR->>RZ: refund each paid share in turn
+    GR->>RZ: refund each paid share in turn, ids stored comma-joined
   else cash_xxx (counter)
-    GR-->>RF: counter_xxx, processing (staff hands back cash)
+    GR-->>SR: counter_xxx, processing (staff hands back cash)
   else pay_test_xxx
-    GR-->>RF: rfnd_test_xxx, processed
+    GR-->>SR: rfnd_test_xxx, processed
   end
-  RF->>DB: refunds: providerRefundId, processing or processed
-  RF->>DB: booking refunded if processed
+  alt gateway error
+    SR->>DB: refunds failed, error in timeline
+  else accepted
+    SR->>DB: refunds providerRefundId, processed closes it and marks the booking refunded
+  end
   RZ->>DB: later, refund.processed or refund.failed webhook via applyRefundWebhook
-  Note over DB: applyRefundWebhook updates refunds row, marks booking refunded
+  Note over DB: each refund part is remembered in webhook_events, a split refund closes when every part is processed
 ```
 
-If the gateway call throws, the `refunds` row is set to `failed` with the error in its timeline. The
-booking stays `cancelled` and the seats are already released. There is no automatic retry and no admin
-button to retry.
+`sendRefund` claims the row with a guarded move before paying, so two callers can never pay the same
+refund twice. If the gateway call throws, the `refunds` row is set to `failed` with the error in its
+timeline. The booking stays `cancelled` and the seats are already released.
 
-Partial cancels and change refunds go through the same `gatewayRefund` but are recorded on
-`booking_changes` (`refund_status`, `provider_refund_id`), not in `refunds`. `refunds` has a unique
-index on `booking_id`: one refund row per booking.
+**Retries and follow-up.** Every 5 minutes `bookingSweep()` calls `retryRefunds()`: `failed` refunds,
+`requested` refunds stuck for over 10 minutes, failed or stuck change refunds and failed stray-capture
+refunds are sent again, up to **three attempts** each. What still fails after that:
+
+- shows on the booking's admin page with a **Retry refund** button (`bookings.manage`, audited as
+  `refund.retry`);
+- counts toward the monitor's "Refunds are stuck" alert to on-call contacts.
+
+A pay-at-counter refund (`counter_…`) stays `processing` until the box office hands the cash back and
+presses **Cash handed back** on the booking page (audited as `refund.cash`); that closes the refund
+and marks the booking `refunded`.
+
+```mermaid
+stateDiagram-v2
+  [*] --> requested: cancelBooking
+  requested --> processing: sendRefund claims it
+  processing --> processed: gateway done, webhook, or cash handed back
+  processing --> failed: gateway error or refund.failed
+  requested --> failed: gateway error
+  failed --> processing: sweep retry (3 tries) or admin Retry refund
+  processed --> [*]
+```
+
+Partial cancels, change refunds and goodwill refunds go through the same `gatewayRefund` but are
+recorded on `booking_changes` (`refund_status`, `provider_refund_id`, `refund_attempts`), not in
+`refunds`. They follow the same claim (`none`/`failed` → `processing`), webhook and retry rules.
+`refunds` has a unique index on `booking_id`: one refund row per booking.
 
 ### 5.4 Credits on cancellation
 
-`settleLedger` (account cron, idempotent by ledger key):
+`cancelBooking` gives credits back in the same transaction as the cancel: every gift card, points and
+wallet credit the booking used × the refund percent (the override's share of what was left, for staff
+overrides and cancelled shows), and a Pass film always in full. Refund to wallet goes through the same
+`cancelBooking`, so it restores credits the same way.
+
+`settleLedger` (account cron, idempotent by ledger key) is the backstop:
 
 - Booking `expired` or `failed` → every credit it reserved is put back in full.
-- Booking `cancelled`/`refunded` with a `refunds` row → credits put back × `max(refunds.percent)`;
-  a Pass film is always given back.
+- Booking `cancelled`/`refunded` with a `refunds` row → credits put back × `max(refunds.percent)`,
+  with the same keys as `cancelBooking`, so nothing is given back twice; a Pass film is always given back.
 - Points earned on a `cancelled`/`refunded`/`failed` booking are taken back (`unearn`).
-
-Refund to wallet does the same restore itself, with the same keys, so the cron cannot double it.
 
 ---
 
@@ -539,9 +611,11 @@ flowchart LR
 
 - Buy: signed-in phone, `POST /api/me/gift-cards`, whole rupees, ₹250–₹10,000, 10 per hour per phone.
   An `account_orders` row is created with a gateway order; the code is issued only on capture
-  (`completeOrder`, via `/api/me/pay` or the webhook). A capture after a failed attempt still counts.
+  (`completeOrder`, via `/api/me/pay` or the webhook). A capture after a failed attempt still counts; a
+  second capture on an order that is already paid is refunded as a stray capture.
 - Code: `MAXG-XXXX-XXXX-XXXX`, 12 random characters (~60 bits). Ledger `+amount` with reason `issue`;
-  row in `gift_cards`. Sent to the recipient (WhatsApp / SMS / email) and the buyer.
+  row in `gift_cards`. Sent to the recipient (WhatsApp / SMS / email) and the buyer. The notifications
+  outbox keeps only a hash of the code in its key and the last four characters in its preview.
 - Balance: `POST /api/me/gift-cards/balance`, 10 per 10 min per browser, 30 per 10 min per IP.
 - Redeem at checkout: only the code is needed (bearer). Limited to 20 tries per 10 min per IP.
   Partial use leaves a balance. No expiry in code.
@@ -554,7 +628,8 @@ phone only), taken back on cancel. No expiry in code.
 **Max Pass**: `POST /api/me/pass` opens a ₹499 order; on capture `activatePass` adds 30 days (stacked
 onto any unexpired period). No auto-renew mandate; `DELETE /api/me/pass` stops renewal and the
 discount runs to `renewsAt`. Each discounted booking writes a `pass` ledger row of −1 (one film);
-`sweepPasses` sets `expired` after `renewsAt`.
+`sweepPasses` sets `expired` after `renewsAt`, and only if `renewsAt` hasn't changed since it read it,
+so a renewal in the same moment is never expired.
 
 **Referrals** (`lib/account/referral.ts`): `POST /api/me/refer` links a friend's code before the
 friend's first paid booking (not your own code, only once). `sweepReferrals` pays both sides a ₹100
@@ -582,36 +657,43 @@ Fraud limits (from `booking` settings and route `rateLimit` calls):
 
 ## 7. Where money is recorded
 
-| Table               | Holds                                                                                                                                                                                    | Written by                             |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
-| `bookings`          | `breakdown` (full JSON price breakdown), `total_paise`, status, `paid_at`, `cancelled_at`                                                                                                | checkout, fulfil, cancel, change       |
-| `booking_seats`     | price per seat, `released_at` on cancel/change                                                                                                                                           | fulfil, change, cancel                 |
-| `payments`          | one gateway order per booking: provider, order id, payment id, link id/url, amount, status, method, raw                                                                                  | checkout, fulfil, webhook              |
-| `booking_orders`    | change charges, interval snacks, split shares, with their own status and refunds in `payload`                                                                                            | changes, snacks, split, `bookingSweep` |
-| `booking_extras`    | pay mode, business GSTIN for invoices                                                                                                                                                    | checkout                               |
-| `booking_changes`   | partial cancels and changes: fee, charge, refund, refund status                                                                                                                          | `cancelSeats`, `changeBooking`         |
-| `refunds`           | one per booking: amount, percent, reason, initiatedBy, status, timeline                                                                                                                  | cancel, seat lost                      |
-| `offer_redemptions` | offer, booking, contact, discount (unique per booking + offer)                                                                                                                           | fulfil                                 |
-| `account_orders`    | gift card and Pass purchases                                                                                                                                                             | `startOrder`, `completeOrder`          |
-| `gift_cards`        | issued codes (buyer, recipient, amount)                                                                                                                                                  | `issueGiftCard`                        |
-| `account_ledger`    | every points, wallet, gift-card and Pass movement                                                                                                                                        | ledger functions                       |
-| `webhook_events`    | Razorpay event ids for de-dup, with payload                                                                                                                                              | webhook                                |
-| `audit_log`         | staff actions: `booking.cancel`, `booking.refund_override`, `booking.counter_paid`, `show.cancel`, `price_rule.*`, `offer.*`, `policy.*`, `complaint.approve`, `whatsapp.simulate.pay_*` | admin actions                          |
-| `analytics_events`  | `booking_paid`, `booking_cancelled`, `booking_partial_cancel`                                                                                                                            | fulfil, cancel                         |
+| Table               | Holds                                                                                                                                                                                                                   | Written by                                                       |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `bookings`          | `breakdown` (full JSON price breakdown), `total_paise`, status, `paid_at`, `cancelled_at`                                                                                                                               | checkout, fulfil, cancel, change                                 |
+| `booking_seats`     | price per seat, `released_at` on cancel/change                                                                                                                                                                          | fulfil, change, cancel                                           |
+| `payments`          | one gateway order per booking: provider, order id, payment id, link id/url, amount, status, method, raw                                                                                                                 | checkout, fulfil, webhook                                        |
+| `booking_orders`    | change charges, interval snacks, split shares, with their own status and refunds in `payload`                                                                                                                           | changes, snacks, split, `bookingSweep`                           |
+| `stray_captures`    | second payments on an already paid or voided order: payment id (unique), order id, source, amount, refund id, status, attempts                                                                                          | fulfil, `completeOrder`, refund retries                          |
+| `booking_extras`    | pay mode, business GSTIN for invoices                                                                                                                                                                                   | checkout                                                         |
+| `booking_changes`   | partial cancels, changes and goodwill refunds: fee, charge, refund, refund status, refund attempts                                                                                                                      | `cancelSeats`, `changeBooking`, `goodwillRefund`, refund retries |
+| `refunds`           | one per booking: amount, percent, reason, initiatedBy, status, timeline                                                                                                                                                 | cancel, seat lost, refund retries, admin retry and cash actions  |
+| `offer_redemptions` | offer, booking, contact, discount (unique per booking + offer)                                                                                                                                                          | fulfil                                                           |
+| `account_orders`    | gift card and Pass purchases                                                                                                                                                                                            | `startOrder`, `completeOrder`                                    |
+| `gift_cards`        | issued codes (buyer, recipient, amount)                                                                                                                                                                                 | `issueGiftCard`                                                  |
+| `account_ledger`    | every points, wallet, gift-card and Pass movement                                                                                                                                                                       | ledger functions                                                 |
+| `webhook_events`    | Razorpay event ids for de-dup, with payload; one `refund:<id>` row per refund part with its latest status                                                                                                               | webhook                                                          |
+| `audit_log`         | staff actions: `booking.cancel`, `booking.refund_override`, `booking.counter_paid`, `refund.retry`, `refund.cash`, `show.cancel`, `price_rule.*`, `offer.*`, `policy.*`, `complaint.approve`, `whatsapp.simulate.pay_*` | admin actions                                                    |
+| `analytics_events`  | `booking_paid`, `booking_cancelled`, `booking_partial_cancel`                                                                                                                                                           | fulfil, cancel                                                   |
 
 **What admins see** (`lib/admin/analytics.ts`, dashboard at `/admin`):
 
 - Gross = sum of `bookings.total_paise` for bookings `paid`, `checked_in`, `cancelled` or `refunded`,
-  by `paid_at`, optionally per cinema.
-- Refunds = sum of `refunds.amount_paise` with status `processed` or `processing`, by refund date.
-- Net = gross − refunds. Also orders, tickets, AOV, food attach rate, top films by gross, daily series,
-  refunds by status.
+  by `paid_at`, plus paid interval snack and change orders, plus (chain-wide view only, since they
+  belong to no cinema) paid gift card and Max Pass orders. Optionally per cinema.
+- Refunds = full-cancel refunds (`refunds`, status `processed` or `processing`) plus partial-cancel,
+  change and goodwill refunds (`booking_changes`), by refund date. Refunds of payments that never
+  became a booking (seat lost) are left out, because that money never entered gross.
+- Net = gross − refunds. Also orders, tickets, AOV (tickets only), food attach rate, food takings
+  (including interval snacks), top films by gross, daily series, refunds by status.
 - Daily report email/WhatsApp at 08:30 IST (`sendDailyReport`, `lib/admin/ops.ts`): takings, refunds,
   cancellations, top film.
 - Booking detail page: payment (provider, order id, payment id, status), refund and its timeline,
-  changes; "Mark paid" for counter bookings.
+  changes; "Mark paid" for counter bookings; **Retry refund** for a failed refund and **Cash handed
+  back** for a counter refund.
+- Monitor alert "Refunds are stuck" when refunds, change refunds or stray-capture refunds are still
+  failed after the automatic retries.
 - Exports: `/api/admin/bookings/export` and `/api/admin/analytics/export` (CSV / XLSX).
 
-Not in these numbers: interval snack orders, gift card and Pass sales (`account_orders`), partial-cancel
-and change refunds (`booking_changes`), and split-share refunds. There is **no reconciliation** with
-Razorpay settlements anywhere in the code; `fetchPayment` exists in `gateway.ts` but is never called.
+Not in these numbers: split-share refunds and stray-capture refunds (that money never entered gross).
+There is **no reconciliation** with Razorpay settlements anywhere in the code; the only payment look-up
+is `paymentCaptured()` in `gateway.ts`, which checks a single payment at verify time.
