@@ -13,7 +13,8 @@ vi.mock("next/headers", () => ({
 }));
 vi.mock("next/cache", () => ({ revalidatePath: () => {}, updateTag: () => {} }));
 
-const { updateLostItem, updateCinemaAlert } = await import("@/app/admin/(panel)/in-cinema/actions");
+const { updateLostItem, updateCinemaAlert, saveIncident } =
+  await import("@/app/admin/(panel)/in-cinema/actions");
 let own = "";
 let lostId = "";
 let alertId = "";
@@ -77,5 +78,18 @@ describe("/admin/in-cinema", () => {
     expect(a.ok).toBe(false);
     const row = await db.query.lostItems.findFirst({ where: eq(schema.lostItems.id, lostId) });
     expect(row?.status).toBe("reported");
+  });
+
+  it("lets only head office switch the chain-wide status incident", async () => {
+    const down = {
+      active: true,
+      level: "down" as const,
+      parts: ["booking" as const],
+      message: { en: "Booking is down", hi: "", gu: "" },
+    };
+    await signInAs("manager", own);
+    expect((await saveIncident(down)).ok).toBe(false);
+    await signInAs("manager", null);
+    expect((await saveIncident(down)).ok).toBe(true);
   });
 });

@@ -73,6 +73,8 @@ const incidentInput = z.object({
 
 export async function saveIncident(input: z.input<typeof incidentInput>) {
   return runAction("catalog.write", async (staff) => {
+    if (staff.cinemaId && staff.role !== "super_admin")
+      throw new ActionError("Only head office can change the site status.");
     const v = incidentInput.parse(input);
     if (v.active && !v.message.en)
       throw new ActionError("Write the English notice.", { "message.en": "Required" });
