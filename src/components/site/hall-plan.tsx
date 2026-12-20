@@ -27,7 +27,8 @@ export function HallPlan({ layout, className }: { layout: ScreenLayout; classNam
     <svg
       viewBox={`0 0 ${w} ${Math.max(y, 0.62 * w)}`}
       aria-hidden
-      className={`plan block h-auto w-full ${className ?? ""}`}
+      style={{ maxWidth: w * 2 }}
+      className={`plan mx-auto block h-auto w-full ${className ?? ""}`}
     >
       <path
         d={`M${w * 0.14} 8 Q ${w / 2} 2 ${w * 0.86} 8`}
