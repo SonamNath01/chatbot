@@ -32,7 +32,9 @@ export async function phoneForSession(sessionId: string) {
 export async function currentPhone() {
   try {
     await connection();
-  } catch {}
+  } catch (e) {
+    if (!/outside a request scope/.test((e as Error).message)) throw e;
+  }
   const sid = await getSessionId().catch(() => null);
   const fromOtp = sid ? await phoneForSession(sid) : null;
   if (fromOtp) return fromOtp;

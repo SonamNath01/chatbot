@@ -21,12 +21,24 @@ export async function generateMetadata({
   return { title: t.refer.title };
 }
 
-export default async function ReferPage({ params, searchParams }: PageProps<"/[locale]/refer">) {
+export default function ReferPage(props: PageProps<"/[locale]/refer">) {
+  return (
+    <AccountShell>
+      <Suspense
+        fallback={<span aria-busy="true" className="bk-bone block h-16! w-[min(520px,80%)]!" />}
+      >
+        <Content {...props} />
+      </Suspense>
+    </AccountShell>
+  );
+}
+
+async function Content({ params, searchParams }: PageProps<"/[locale]/refer">) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const [t, s] = await Promise.all([getAccountMessages(locale), getAccountSettings()]);
   return (
-    <AccountShell>
+    <>
       <div className="bk-split">
         <div>
           <p className="bk-kicker">Max Cinema</p>
@@ -46,7 +58,7 @@ export default async function ReferPage({ params, searchParams }: PageProps<"/[l
           />
         </Suspense>
       </div>
-    </AccountShell>
+    </>
   );
 }
 

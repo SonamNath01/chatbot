@@ -19,7 +19,19 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/club">):
   return { title: t.club.title, description: t.club.lede };
 }
 
-export default async function ClubPage({ params }: PageProps<"/[locale]/club">) {
+export default function ClubPage(props: PageProps<"/[locale]/club">) {
+  return (
+    <AccountShell>
+      <Suspense
+        fallback={<span aria-busy="true" className="bk-bone block h-16! w-[min(520px,80%)]!" />}
+      >
+        <Content {...props} />
+      </Suspense>
+    </AccountShell>
+  );
+}
+
+async function Content({ params }: PageProps<"/[locale]/club">) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const [t, s] = await Promise.all([getAccountMessages(locale), getAccountSettings()]);
@@ -34,7 +46,7 @@ export default async function ClubPage({ params }: PageProps<"/[locale]/club">) 
     [c.birthday, String(s.club.birthdayPoints), fmt(c.birthdayLine, { n: s.club.birthdayPoints })],
   ];
   return (
-    <AccountShell>
+    <>
       <p className="bk-kicker">Max Cinema</p>
       <h1 className="bk-display">{c.title}</h1>
       <p className="bk-lede">{c.lede}</p>
@@ -54,7 +66,7 @@ export default async function ClubPage({ params }: PageProps<"/[locale]/club">) 
           <Yours locale={locale} t={t} pointValuePaise={s.club.pointValuePaise} />
         </Suspense>
       </div>
-    </AccountShell>
+    </>
   );
 }
 

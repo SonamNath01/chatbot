@@ -19,7 +19,19 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/pass">):
   return { title: t.pass.title, description: t.pass.lede };
 }
 
-export default async function PassPage({ params }: PageProps<"/[locale]/pass">) {
+export default function PassPage(props: PageProps<"/[locale]/pass">) {
+  return (
+    <AccountShell>
+      <Suspense
+        fallback={<span aria-busy="true" className="bk-bone block h-16! w-[min(520px,80%)]!" />}
+      >
+        <Content {...props} />
+      </Suspense>
+    </AccountShell>
+  );
+}
+
+async function Content({ params }: PageProps<"/[locale]/pass">) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const [t, s] = await Promise.all([getAccountMessages(locale), getAccountSettings()]);
@@ -30,7 +42,7 @@ export default async function PassPage({ params }: PageProps<"/[locale]/pass">) 
     cap: inr(s.pass.capPaise),
   };
   return (
-    <AccountShell>
+    <>
       <div className="bk-split">
         <div>
           <p className="bk-kicker">Max Cinema</p>
@@ -63,7 +75,7 @@ export default async function PassPage({ params }: PageProps<"/[locale]/pass">) 
           <Membership locale={locale} t={t} s={s} />
         </Suspense>
       </div>
-    </AccountShell>
+    </>
   );
 }
 
