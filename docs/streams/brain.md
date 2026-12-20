@@ -3,7 +3,7 @@
 All translations are machine-quality drafts (`status: "draft"` in the `languages` setting) until a native
 reviewer signs them off in `/admin/languages`. English, Hindi and Gujarati start live.
 
-Gates on 20 Dec: `pnpm typecheck` clean, `pnpm lint` 0 errors, `pnpm test` 759/759 (63 files).
+Gates on 20 Dec: `pnpm typecheck` clean, `pnpm lint` 0 errors, `pnpm test` 777/777 (66 files), after merging main (site).
 Screenshots of every new admin page at 375/768/1440 in `.shots/`, no console errors.
 
 ## Chat and languages
@@ -55,6 +55,16 @@ Screenshots of every new admin page at 375/768/1440 in `.shots/`, no console err
 - Kill switch: every AI path goes through `activeLLM()` / `getBotSettings()` and does rules-only when
   `aiEnabled` is false.
 
+## Chat booking security
+
+- Chat bookings now need a verified mobile before payment, using the booking stream's OTP
+  (`sendBookingOtp` / `verifyBookingOtp` / `isPhoneVerified`, same browser session, same `otpRequired` setting and
+  rate limits as web checkout). The gate sits in `executePayment` (`src/lib/bot/otp.ts`), the only place chat
+  creates a booking. A verified account mobile or the WhatsApp sender's own number counts as verified.
+  The typed code is checked before the model sees it and saved as `••••••`. Quick replies: `/otp resend`,
+  `/otp change`. Strings: `src/messages/bot/otp.ts` (en/hi/gu/Hinglish/Gujlish; other languages use English
+  until translated).
+
 ## OWASP LLM Top 10 (gaps from docs/LLM-GUARDRAILS.md)
 
 - LLM01 prompt injection: multilingual input filter + attack suite. LLM02 sensitive info: summaries, digests,
@@ -86,7 +96,7 @@ masked, size-capped digests. Guardrails are recorded as pseudo-calls: `check:gro
   `/admin/staff-assistant`; assist panel inside `/admin/inbox`.
 - Settings keys: `languages`, `faq_isl`. AI token counters in `rate_limits` (`ai-tokens:all`, `ai-tokens:<sid>`).
 - Tables (`src/db/tables/brain.ts`): `brain_drafts`, `quality_scores`, `brain_reports`; migration
-  `drizzle/0005_freezing_archangel.sql`.
+  `drizzle/0006_empty_zarek.sql` (regenerated on top of main's 0005).
 
 ## Edits outside my folders
 
