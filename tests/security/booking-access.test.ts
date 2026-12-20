@@ -104,6 +104,9 @@ describe("booking access", () => {
     expect(body.viewOnly).toBe(true);
     expect(body.shareToken).toBeUndefined();
     expect(JSON.stringify(body.booking.contact)).not.toContain("98765");
+    expect(body.booking.payment?.orderId ?? null).toBeNull();
+    expect(body.booking.orders).toEqual([]);
+    expect(JSON.stringify(body.booking)).not.toMatch(/order_test_/);
     const cancel = await import("@/app/api/bookings/[bookingId]/cancel/route");
     const res2 = await cancel.POST(
       new Request("http://x", {

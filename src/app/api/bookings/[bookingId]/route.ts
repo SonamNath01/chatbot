@@ -20,7 +20,22 @@ export const GET = route(async (req: Request, ctx: RouteContext<"/api/bookings/[
   if (!allowed)
     return ok(
       {
-        booking: { ...view, contact: { phone: null, email: null, name: view.contact.name } },
+        booking: {
+          ...view,
+          contact: { phone: null, email: null, name: view.contact.name },
+          payment: view.payment && {
+            provider: view.payment.provider,
+            status: view.payment.status,
+            method: view.payment.method,
+            providerPaymentId: null,
+            paymentLinkUrl: null,
+            orderId: null,
+          },
+          refund: view.refund && { ...view.refund, reference: null },
+          changes: view.changes.map((c) => ({ ...c, reference: null })),
+          extras: { ...view.extras, business: null },
+          orders: [],
+        },
         qrDataUrl: qr,
         cancellation,
         viewOnly: true,
