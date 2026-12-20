@@ -25,7 +25,19 @@ describe("unknown pages return 404", () => {
     ["/api/chat/config", 200],
     ["/admin/sign-in", 200],
     ["/embed/chat", 200],
+    ["/admin", 307],
+    ["/admin/insights", 307],
+    ["/admin/two-step", 307],
   ])("%s → %i", async (p, status) => {
     expect((await get(p)).status).toBe(status);
+  });
+
+  it("lets a request with a session cookie through to the admin", async () => {
+    const res = await proxy(
+      new NextRequest("http://localhost:3000/admin", {
+        headers: { cookie: "better-auth.session_token=x" },
+      }),
+    );
+    expect(res.status).toBe(200);
   });
 });
