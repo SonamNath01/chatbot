@@ -59,3 +59,18 @@ describe("proxy CSRF check", () => {
     expect((await post(path, { origin: "https://evil.example" })).status).toBe(403);
   });
 });
+
+describe("proxy matcher", () => {
+  it("runs on every API path, including ones that end like a static file", async () => {
+    const { unstable_doesMiddlewareMatch } = await import("next/experimental/testing/server");
+    const { config } = await import("@/proxy");
+    for (const url of [
+      "/api/holds",
+      "/api/bookings/x.txt",
+      "/api/chat/x.png",
+      "/api/posters/a.svg",
+    ])
+      expect(unstable_doesMiddlewareMatch({ config, url }), url).toBe(true);
+    expect(unstable_doesMiddlewareMatch({ config, url: "/media/a.png" })).toBe(false);
+  });
+});
