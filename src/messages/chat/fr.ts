@@ -38,6 +38,8 @@ const chat: ChatPack = {
   listening: "J'écoute…",
   transcribing: "Je transcris…",
   micDenied: "L'accès au micro est bloqué. Vous pouvez écrire à la place.",
+  voiceUnavailable:
+    "La saisie vocale n'est pas disponible pour le moment. Vous pouvez écrire à la place.",
   editTranscript: "Modifier avant d'envoyer",
   play: "Écouter la réponse",
   pause: "Mettre la réponse en pause",
@@ -231,6 +233,7 @@ const chat: ChatPack = {
     pricePromise:
       "Garantie prix : si Maxi vous annonce un mauvais prix, nous appliquons le plus bas.",
     transcript: "Recevoir une copie de cette conversation",
+    continueWhatsApp: "Continuer sur WhatsApp",
     transcriptEmail: "E-mail",
     transcriptWhatsApp: "WhatsApp",
     transcriptTo: "Adresse e-mail",
