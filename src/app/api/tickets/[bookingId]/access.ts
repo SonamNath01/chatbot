@@ -8,8 +8,11 @@ export async function ticketView(req: Request, bookingId: string) {
   await rateLimit("ticket-file", 30, 60);
   if (!/^[0-9a-f-]{36}$/i.test(bookingId))
     throw new HttpError(404, "NOT_FOUND", "Booking not found.");
-  const { allowed } = await canAccessBooking(bookingId, new URL(req.url).searchParams.get("t"));
-  if (!allowed) throw new HttpError(404, "NOT_FOUND", "Booking not found.");
+  const { view: canView } = await canAccessBooking(
+    bookingId,
+    new URL(req.url).searchParams.get("t"),
+  );
+  if (!canView) throw new HttpError(404, "NOT_FOUND", "Booking not found.");
   const view = await getBookingView(bookingId);
   if (!view) throw new HttpError(404, "NOT_FOUND", "Booking not found.");
   if (view.status !== "paid" && view.status !== "checked_in")

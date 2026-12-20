@@ -78,3 +78,18 @@ export function verifyBookingAccess(token: string | null | undefined, bookingId:
   if (Number(exp) < Date.now() / 1000) return false;
   return safeEqual(hmac(`access.${id}.${exp}`).slice(0, 22), sig);
 }
+
+/** Read-only link for sharing a ticket with friends: shows the ticket and QR, but can't manage the booking. */
+export function signBookingView(bookingId: string, ttlSeconds = 60 * 60 * 24 * 30) {
+  const exp = Math.floor(Date.now() / 1000) + ttlSeconds;
+  const body = `${bookingId}.${exp}`;
+  return `${body}.v${hmac(`view.${body}`).slice(0, 22)}`;
+}
+
+export function verifyBookingView(token: string | null | undefined, bookingId: string) {
+  if (!token) return false;
+  const [id, exp, sig] = token.split(".");
+  if (id !== bookingId || !exp || !sig) return false;
+  if (Number(exp) < Date.now() / 1000) return false;
+  return safeEqual(`v${hmac(`view.${id}.${exp}`).slice(0, 22)}`, sig);
+}

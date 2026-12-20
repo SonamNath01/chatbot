@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { createBooking } from "@/lib/booking/checkout";
 import { holdSeats } from "@/lib/booking/holds";
-import { signBookingAccess } from "@/lib/booking/tickets";
+import { signBookingAccess, signBookingView } from "@/lib/booking/tickets";
 import { resetFixtures } from "../helpers/fixtures";
 import { clearStaffUsers, signInAs } from "./admin-session";
 
@@ -70,6 +70,7 @@ describe("booking access", () => {
     await expect(canAccessBooking("not-a-uuid")).resolves.toEqual({
       booking: null,
       allowed: false,
+      view: false,
     });
   });
 
@@ -80,5 +81,39 @@ describe("booking access", () => {
       incoming = new Headers({ "x-ivl-sid": stranger, cookie });
       expect((await canAccessBooking(bookingId)).allowed).toBe(false);
     }
+  });
+
+  it("gives a shared ticket link view rights only, without the buyer's contact details", async () => {
+    as(owner);
+    const { GET } = await import("@/app/api/bookings/[bookingId]/route");
+    const own = await (
+      await GET(new Request(`http://x/api/bookings/${bookingId}`), {
+        params: Promise.resolve({ bookingId }),
+      })
+    ).json();
+    expect(own.shareToken).toBeTruthy();
+    as(stranger);
+    const shared = own.shareToken as string;
+    const r = await canAccessBooking(bookingId, shared);
+    expect(r).toMatchObject({ allowed: false, view: true });
+    const res = await GET(new Request(`http://x/api/bookings/${bookingId}?t=${shared}`), {
+      params: Promise.resolve({ bookingId }),
+    });
+    const body = await res.json();
+    expect(res.status).toBe(200);
+    expect(body.viewOnly).toBe(true);
+    expect(body.shareToken).toBeUndefined();
+    expect(JSON.stringify(body.booking.contact)).not.toContain("98765");
+    const cancel = await import("@/app/api/bookings/[bookingId]/cancel/route");
+    const res2 = await cancel.POST(
+      new Request("http://x", {
+        method: "POST",
+        body: JSON.stringify({ token: shared, confirm: true }),
+      }),
+      { params: Promise.resolve({ bookingId }) },
+    );
+    expect(res2.status).toBe(404);
+    as(owner);
+    expect((await canAccessBooking(otherId, signBookingView(bookingId))).view).toBe(false);
   });
 });
