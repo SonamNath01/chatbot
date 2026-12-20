@@ -1,12 +1,13 @@
 "use client";
 import { motion } from "motion/react";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { type ComponentProps, useCallback, useEffect, useState } from "react";
 import type { BookingView } from "@/lib/booking/lookup";
 import { fmt, INTL_LOCALE, type Locale } from "@/lib/i18n";
 import type { CancellationQuote, CancellationTier } from "@/lib/types";
 import type { BookingMessages } from "@/messages/booking";
 import { TicketStub } from "@/components/ticket";
+import { TicketLeave } from "@/components/site/visit";
 import {
   Button,
   cn,
@@ -226,7 +227,9 @@ export function TicketView({
   tiers,
   menu,
   opts,
+  visit,
 }: {
+  visit?: ComponentProps<typeof TicketLeave>["t"];
   bookingId: string;
   token: string | null;
   fresh: boolean;
@@ -520,6 +523,17 @@ export function TicketView({
             <b>{k.express}</b>
             <span>{k.expressBody}</span>
           </motion.p>
+        )}
+
+        {live && b.status === "paid" && visit && (
+          <TicketLeave
+            bookingId={b.id}
+            query={q}
+            cinema={b.cinema}
+            startsAt={b.show.startsAt}
+            locale={locale}
+            t={visit}
+          />
         )}
 
         {pending && b.extras.payMode === "split" && (
