@@ -133,6 +133,9 @@ export async function joinWaitlist(phone: string, showId: string, seats: number)
   const show = await db.query.shows.findFirst({ where: eq(schema.shows.id, showId) });
   if (!show || show.status !== "scheduled" || show.startsAt < new Date())
     throw new BookingError("SHOW_NOT_FOUND", "That show isn't open for booking.");
+  const map = await getSeatMap(showId);
+  if (map.seats.filter((s) => s.state === "available").length >= seats)
+    throw new BookingError("INVALID_STATE", "Seats are still free for this show. Book them now.");
   const language = (await getProfile(phone))?.language ?? "en";
   await db
     .insert(schema.waitlist)

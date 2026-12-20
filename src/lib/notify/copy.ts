@@ -82,6 +82,8 @@ const en = {
   giftUnknown: "We couldn't find that gift card. Check the code and try again.",
   waitlistJoined:
     "You're on the waitlist for {film} at {time}. We'll message you here the moment {n} seats free up.",
+  waitlistOpen: "Good news: seats are still free for this show, so there's no need to wait.",
+  waitlistOpenCta: "Pick seats",
 };
 
 export type NotifyCopy = typeof en;
@@ -162,6 +164,8 @@ const hi: NotifyCopy = {
   giftBalance: "गिफ़्ट कार्ड {code} में {amount} बाकी हैं।",
   giftUnknown: "यह गिफ़्ट कार्ड नहीं मिला। कोड जाँचकर फिर से भेजें।",
   waitlistJoined: "आप {time} बजे {film} की वेटलिस्ट में हैं। जैसे ही {n} सीटें खाली होंगी, हम यहीं बताएँगे।",
+  waitlistOpen: "अच्छी खबर: इस शो में अभी सीटें खाली हैं, इंतज़ार की ज़रूरत नहीं।",
+  waitlistOpenCta: "सीटें चुनें",
 };
 
 const gu: NotifyCopy = {
@@ -238,6 +242,8 @@ const gu: NotifyCopy = {
   giftBalance: "ગિફ્ટ કાર્ડ {code} માં {amount} બાકી છે.",
   giftUnknown: "આ ગિફ્ટ કાર્ડ મળ્યું નહીં. કોડ તપાસીને ફરી મોકલો.",
   waitlistJoined: "તમે {time} વાગ્યે {film} ની વેઇટલિસ્ટમાં છો. {n} સીટો ખાલી થતાં જ અમે અહીં જણાવીશું.",
+  waitlistOpen: "સારા સમાચાર: આ શોમાં હજી સીટો ખાલી છે, રાહ જોવાની જરૂર નથી.",
+  waitlistOpenCta: "સીટો પસંદ કરો",
 };
 
 export const NOTIFY_COPY: Record<Locale, NotifyCopy> = { en, hi, gu };
