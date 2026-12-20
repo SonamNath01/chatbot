@@ -120,6 +120,7 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
           id="soon"
           title={t.home.soonTitle}
           labels={t.home}
+          more={{ href: `/${locale}/calendar`, label: t.more.home.calendar }}
           itemWidth="clamp(280px,40vw,720px)"
         >
           {soon.map((f) => (

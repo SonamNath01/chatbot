@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CopyCode } from "@/components/site/copy-code";
 import { offers } from "@/components/site/data";
@@ -76,7 +77,15 @@ export default async function OffersPage({ params }: PageProps<"/[locale]/offers
   return (
     <Page>
       <Container>
-        <PageHead title={t.offers.title} lead={t.offers.lead} />
+        <PageHead title={t.offers.title} lead={t.offers.lead}>
+          <Link
+            href={`/${locale}/festivals`}
+            className="bg-fg/8 hover:bg-fg/14 inline-flex h-11 items-center gap-2 self-start rounded-full px-5 text-[15px] font-[600] transition-[background-color,transform] active:scale-95 md:self-end"
+          >
+            {t.more.home.festivals}
+            <Icon name="arrow" className="size-4 rtl:rotate-180" />
+          </Link>
+        </PageHead>
         {groups.length === 0 && (
           <EmptyState
             art="ticket"
