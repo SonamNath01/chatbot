@@ -50,8 +50,26 @@ const STAFF_PASSWORD_ONLY = [
   "/email-otp/reset-password",
 ];
 
+/** Account and session changes that a staff session still owing its two-step code must not make. */
+const NEEDS_FULL_STAFF_SESSION = [
+  "/update-user",
+  "/change-password",
+  "/change-email",
+  "/delete-user",
+  "/list-sessions",
+  "/revoke-session",
+  "/revoke-sessions",
+  "/revoke-other-sessions",
+];
+
 /** Per phone/email limits in Postgres: Better Auth's own limiter is per IP and per instance, so it can't stop OTP brute force on its own. */
 const throttleByIdentity = createAuthMiddleware(async (ctx) => {
+  if (NEEDS_FULL_STAFF_SESSION.includes(ctx.path) && ctx.headers) {
+    const { getStaffGate } = await import("./staff");
+    const gate = await getStaffGate(ctx.headers).catch(() => null);
+    if (gate && gate.step !== "ok")
+      throw new APIError("FORBIDDEN", { message: "Finish the two-step sign-in first." });
+  }
   const id = ctx.body?.phoneNumber ?? ctx.body?.email;
   const [bucket, limit] = SEND.includes(ctx.path)
     ? ["auth-send", 5]
