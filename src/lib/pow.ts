@@ -51,8 +51,8 @@ export function checkSolution(header: string, now = Date.now()) {
   return leadingZeroBits(hash) >= Number(bits) ? nonce : null;
 }
 
-async function bump(k: string) {
-  const windowStart = new Date(Math.floor(Date.now() / 600_000) * 600_000).toISOString();
+async function bump(k: string, at = Math.floor(Date.now() / 600_000) * 600_000) {
+  const windowStart = new Date(at).toISOString();
   const rows = (await db.execute(sql`
     insert into rate_limits (key, window_start, count) values (${k}, ${windowStart}, 1)
     on conflict (key, window_start) do update set count = rate_limits.count + 1
@@ -66,7 +66,7 @@ export async function humanCheck(path: string, ip: string, header: string | null
   if (!g || process.env.RATE_LIMIT_DISABLED === "1") return null;
   if ((await bump(`pow-count:${g.group}:${ip}`)) <= g.free) return null;
   const nonce = header ? checkSolution(header) : null;
-  if (nonce && (await bump(`pow-used:${nonce}`)) === 1) return null;
+  if (nonce && (await bump(`pow-used:${nonce}`, Number(header!.split(".")[1]))) === 1) return null;
   return {
     error: {
       code: "CHALLENGE",

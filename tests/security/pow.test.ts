@@ -1,6 +1,7 @@
 import { statSync } from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { solveChallenge } from "@/lib/pow-client";
 import { GUARDED, humanCheck } from "@/lib/pow";
 
 const api = path.resolve(__dirname, "../../src/app/api");
@@ -29,5 +30,23 @@ describe("proof-of-work coverage", () => {
     for (const g of GUARDED)
       if (!pending.includes(g.prefix) && !g.prefix.startsWith("/api/auth/"))
         expect(exists(g.prefix), g.prefix).toBe(true);
+  });
+
+  it("refuses a replayed proof even after the counting window rolls over", async () => {
+    const prev = process.env.RATE_LIMIT_DISABLED;
+    delete process.env.RATE_LIMIT_DISABLED;
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Math.ceil(Date.now() / 600_000) * 600_000 + 600_000 - 30_000);
+    const ip = `test-${Math.random()}`;
+    const p = "/api/booking-otp/send";
+    let blocked = null;
+    while (!blocked) blocked = await humanCheck(p, ip, null);
+    const proof = await solveChallenge(blocked.error.challenge);
+    expect(await humanCheck(p, ip, proof)).toBeNull();
+    vi.setSystemTime(Date.now() + 60_000);
+    for (let i = 0; i < 5; i++) await humanCheck(p, ip, null);
+    expect((await humanCheck(p, ip, proof))?.error.code).toBe("CHALLENGE");
+    vi.useRealTimers();
+    if (prev !== undefined) process.env.RATE_LIMIT_DISABLED = prev;
   });
 });
