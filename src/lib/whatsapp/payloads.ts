@@ -739,7 +739,7 @@ export function toWhatsApp(
   return out;
 }
 
-/* ---------- Templates (outside the 24-hour window). Definitions: TEMPLATES.md ---------- */
+/* ---------- Templates (outside the 24-hour window) ---------- */
 
 export const TEMPLATE_NAMES = {
   ticket: "interval_eticket",

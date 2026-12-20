@@ -9,9 +9,6 @@ One Next.js codebase serves:
 - **The admin panel**: catalogue, seat-layout editor, scheduler, pricing, offers, bookings, QR check-in,
   staff hand-off inbox and analytics.
 
-Read [DESIGN.md](DESIGN.md) for the design system, [ARCHITECTURE.md](ARCHITECTURE.md) for how it fits
-together, and [DEMO.md](DEMO.md) for the client walkthrough.
-
 All films, posters, people and brands here are invented.
 
 ## Quick start
@@ -33,47 +30,47 @@ Add keys one at a time to light up Razorpay, Gemini, WhatsApp and email.
 
 ### Staff logins (seeded)
 
-| Role | Email |
-| --- | --- |
-| Super admin | `admin@interval.test` |
+| Role                       | Email                       |
+| -------------------------- | --------------------------- |
+| Super admin                | `admin@interval.test`       |
 | Cinema manager (Ahmedabad) | `manager.amd@interval.test` |
-| Box office | `priya@interval.test` |
-| Analyst (read-only) | `analyst@interval.test` |
+| Box office                 | `priya@interval.test`       |
+| Analyst (read-only)        | `analyst@interval.test`     |
 
 Password: `interval-demo-2026` (override with `SEED_STAFF_PASSWORD` before seeding). Admin is at `/admin`.
 
 ## Environment variables
 
-| Variable | Required | Notes |
-| --- | --- | --- |
-| `DATABASE_URL` | yes | Local: `postgres://interval:interval@localhost:5433/interval`. Neon: the **pooled** URL. |
-| `DATABASE_URL_UNPOOLED` | prod | Neon direct URL, used for migrations and LISTEN/NOTIFY realtime. |
-| `TEST_DATABASE_URL` | tests | Separate database; created and migrated automatically by `pnpm test`. |
-| `NEXT_PUBLIC_APP_URL` | yes | Public base URL (used in emails, payment links and WhatsApp messages). |
-| `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` | yes | Secret: 32+ random bytes (`openssl rand -hex 32`). |
-| `TICKET_SIGNING_SECRET` | yes | HMAC key for QR codes and guest booking links. |
-| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `NEXT_PUBLIC_RAZORPAY_KEY_ID` | optional | Test-mode keys. Blank = built-in test gateway. |
-| `ALLOW_TEST_GATEWAY` | demo prod | The keyless test gateway lets anyone "pay" without money, so it is on outside production (set `0` to turn it off) and off in production unless this is `1`. Set `1` only on a demo deploy with blank Razorpay keys. |
-| `RAZORPAY_WEBHOOK_SECRET` | with Razorpay | Webhook URL: `/api/webhooks/razorpay`. Events: `payment.captured`, `order.paid`, `payment.failed`, `payment_link.paid`, `refund.processed`, `refund.failed`. |
-| `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_TTS_MODEL` | optional | Without a key the assistant uses guided flows; voice falls back to the browser. |
-| `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET` | optional | Webhook URL: `/api/whatsapp/webhook`. Message templates: `src/lib/whatsapp/TEMPLATES.md`. The admin simulator works without them. |
-| `RESEND_API_KEY`, `EMAIL_FROM` | optional | E-ticket and OTP email. |
-| `CRON_SECRET` | prod | Protects `/api/cron/maintenance` (Vercel Cron sends it automatically). |
-| `TMDB_API_KEY` | optional | Only for `pnpm films:sync`. A TMDB v3 API key or a v4 read-access token. Seeding never needs it. |
+| Variable                                                                                     | Required      | Notes                                                                                                                                                                                                               |
+| -------------------------------------------------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                                                                               | yes           | Local: `postgres://interval:interval@localhost:5433/interval`. Neon: the **pooled** URL.                                                                                                                            |
+| `DATABASE_URL_UNPOOLED`                                                                      | prod          | Neon direct URL, used for migrations and LISTEN/NOTIFY realtime.                                                                                                                                                    |
+| `TEST_DATABASE_URL`                                                                          | tests         | Separate database; created and migrated automatically by `pnpm test`.                                                                                                                                               |
+| `NEXT_PUBLIC_APP_URL`                                                                        | yes           | Public base URL (used in emails, payment links and WhatsApp messages).                                                                                                                                              |
+| `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`                                                      | yes           | Secret: 32+ random bytes (`openssl rand -hex 32`).                                                                                                                                                                  |
+| `TICKET_SIGNING_SECRET`                                                                      | yes           | HMAC key for QR codes and guest booking links.                                                                                                                                                                      |
+| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `NEXT_PUBLIC_RAZORPAY_KEY_ID`                      | optional      | Test-mode keys. Blank = built-in test gateway.                                                                                                                                                                      |
+| `ALLOW_TEST_GATEWAY`                                                                         | demo prod     | The keyless test gateway lets anyone "pay" without money, so it is on outside production (set `0` to turn it off) and off in production unless this is `1`. Set `1` only on a demo deploy with blank Razorpay keys. |
+| `RAZORPAY_WEBHOOK_SECRET`                                                                    | with Razorpay | Webhook URL: `/api/webhooks/razorpay`. Events: `payment.captured`, `order.paid`, `payment.failed`, `payment_link.paid`, `refund.processed`, `refund.failed`.                                                        |
+| `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_TTS_MODEL`                                         | optional      | Without a key the assistant uses guided flows; voice falls back to the browser.                                                                                                                                     |
+| `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET` | optional      | Webhook URL: `/api/whatsapp/webhook`. The admin simulator works without them.                                                                                                                                       |
+| `RESEND_API_KEY`, `EMAIL_FROM`                                                               | optional      | E-ticket and OTP email.                                                                                                                                                                                             |
+| `CRON_SECRET`                                                                                | prod          | Protects `/api/cron/maintenance` (Vercel Cron sends it automatically).                                                                                                                                              |
+| `TMDB_API_KEY`                                                                               | optional      | Only for `pnpm films:sync`. A TMDB v3 API key or a v4 read-access token. Seeding never needs it.                                                                                                                    |
 
 Never commit `.env`. Secrets are read only from the environment and never logged.
 
 ## Scripts
 
-| Command | What it does |
-| --- | --- |
-| `pnpm dev` / `pnpm build` / `pnpm start` | Next.js |
-| `pnpm typecheck` · `pnpm lint` · `pnpm format` | Quality gates |
-| `pnpm db:generate` · `pnpm db:migrate` · `pnpm db:seed` · `pnpm db:reset` | Schema and data (`db:reset` drops everything) |
-| `pnpm films:sync` | Refresh `scripts/films.snapshot.json` from TMDB (needs `TMDB_API_KEY`) |
-| `pnpm test` | Unit tests, booking-engine concurrency tests and bot conversation tests (stubbed LLM) |
-| `pnpm test:bot` | Only the 40+ scripted bot conversations |
-| `pnpm test:e2e` | Playwright, desktop + mobile (starts `pnpm dev` unless `E2E_BASE_URL` is set) |
+| Command                                                                   | What it does                                                                          |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `pnpm dev` / `pnpm build` / `pnpm start`                                  | Next.js                                                                               |
+| `pnpm typecheck` · `pnpm lint` · `pnpm format`                            | Quality gates                                                                         |
+| `pnpm db:generate` · `pnpm db:migrate` · `pnpm db:seed` · `pnpm db:reset` | Schema and data (`db:reset` drops everything)                                         |
+| `pnpm films:sync`                                                         | Refresh `scripts/films.snapshot.json` from TMDB (needs `TMDB_API_KEY`)                |
+| `pnpm test`                                                               | Unit tests, booking-engine concurrency tests and bot conversation tests (stubbed LLM) |
+| `pnpm test:bot`                                                           | Only the 40+ scripted bot conversations                                               |
+| `pnpm test:e2e`                                                           | Playwright, desktop + mobile (starts `pnpm dev` unless `E2E_BASE_URL` is set)         |
 
 ## Real film data (TMDB)
 
@@ -106,7 +103,5 @@ film has no poster URL.
 
 ## Deploy (Vercel + Neon)
 
-Step by step in [DEPLOY.md](DEPLOY.md): Neon setup, migrating and seeding before the first build,
-env vars per environment, the maintenance cron (daily on Hobby), Razorpay, Gemini, TMDB, WhatsApp
-and Resend, realtime limits on serverless, the first-deploy checklist and rollback. After deploying,
-run `pnpm exec tsx scripts/smoke.ts https://<your-domain>`.
+Set up Neon, migrate and seed before the first build, then set the env vars above for each
+environment. On the Hobby plan the crons in `vercel.json` must be daily. After deploying, run `pnpm exec tsx scripts/smoke.ts https://<your-domain>`.
