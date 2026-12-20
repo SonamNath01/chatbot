@@ -16,6 +16,12 @@ import { ShowtimesCard } from "./showtimes";
 import { TicketCard } from "./ticket";
 
 const PaymentCard = lazy(() => import("./payment").then((m) => ({ default: m.PaymentCard })));
+const ComplaintCard = lazy(() =>
+  import("@/components/care/chat-cards").then((m) => ({ default: m.ChatComplaintCard })),
+);
+const ConsentCard = lazy(() =>
+  import("@/components/care/chat-cards").then((m) => ({ default: m.ChatConsentCard })),
+);
 
 export function CardView({ card }: { card: ChatCard }) {
   switch (card.kind) {
@@ -67,6 +73,18 @@ export function CardView({ card }: { card: ChatCard }) {
             </li>
           ))}
         </ul>
+      );
+    case "complaint":
+      return (
+        <Suspense fallback={<div className="c-card c-skel h-48" />}>
+          <ComplaintCard card={card} />
+        </Suspense>
+      );
+    case "consent":
+      return (
+        <Suspense fallback={<div className="c-card c-skel h-48" />}>
+          <ConsentCard card={card} />
+        </Suspense>
       );
     default:
       return null;
