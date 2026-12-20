@@ -7,6 +7,7 @@ import type { Channel, Language, PriceBreakdown, PriceLine } from "@/lib/types";
 import { BookingError } from "./errors";
 import { assertPaymentsAvailable, createOrder, gatewayName } from "./gateway";
 import { reserveCredits } from "@/lib/account/ledger";
+import { BOOKING, move } from "@/lib/states";
 import { creditsFor, type Redeem } from "./credits";
 import {
   dealPricesForShow,
@@ -300,16 +301,17 @@ export async function createBooking(
 
   const insertBooking = () =>
     db.transaction(async (tx) => {
-      await tx
-        .update(schema.bookings)
-        .set({ status: "expired" })
-        .where(
-          and(
-            eq(schema.bookings.sessionId, input.sessionId),
-            eq(schema.bookings.showId, input.showId),
-            eq(schema.bookings.status, "pending"),
-          ),
-        );
+      await move(
+        tx,
+        schema.bookings,
+        BOOKING,
+        and(
+          eq(schema.bookings.sessionId, input.sessionId),
+          eq(schema.bookings.showId, input.showId),
+          eq(schema.bookings.status, "pending"),
+        ),
+        "expired",
+      );
       const [b] = await tx
         .insert(schema.bookings)
         .values({

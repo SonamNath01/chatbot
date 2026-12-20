@@ -1,12 +1,13 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
-import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { publish } from "@/lib/realtime/bus";
 import { getCancellationPolicy } from "@/lib/settings";
 import type { CancellationQuote } from "@/lib/types";
 import { quoteCancellation } from "./cancellation";
 import { BookingError } from "./errors";
+import { BOOKING, move } from "@/lib/states";
 import { refundPayment } from "./gateway";
 
 /** Seats still on a paid booking, or null when none were ever issued (pending, expired). */
@@ -137,14 +138,19 @@ export async function cancelBooking(args: {
       .where(and(eq(schema.payments.bookingId, b.id), eq(schema.payments.status, "captured")))
       .orderBy(desc(schema.payments.createdAt))
       .limit(1);
+    const left = b.totalPaise - (await refundedSoFar(b.id, tx));
     const refundPaise = Math.min(
-      b.totalPaise - (await refundedSoFar(b.id, tx)),
+      left,
       args.toWallet ? 0 : (args.override?.refundPaise ?? quote.refundPaise),
     );
-    await tx
-      .update(schema.bookings)
-      .set({ status: "cancelled", cancelledAt: new Date() })
-      .where(eq(schema.bookings.id, b.id));
+    const percent = args.override
+      ? left > 0
+        ? Math.round((refundPaise * 100) / left)
+        : 100
+      : quote.percent;
+    await move(tx, schema.bookings, BOOKING, eq(schema.bookings.id, b.id), "cancelled", {
+      cancelledAt: new Date(),
+    });
     const released = await tx
       .update(schema.bookingSeats)
       .set({ releasedAt: new Date() })
@@ -158,7 +164,7 @@ export async function cancelBooking(args: {
               bookingId: b.id,
               paymentId: payment.id,
               amountPaise: refundPaise,
-              percent: quote.percent,
+              percent,
               reason: args.reason,
               initiatedBy: args.initiatedBy,
               status: "requested",
@@ -230,15 +236,7 @@ export async function cancelBooking(args: {
 }
 
 export async function markRefunded(bookingId: string) {
-  await db
-    .update(schema.bookings)
-    .set({ status: "refunded" })
-    .where(
-      and(
-        eq(schema.bookings.id, bookingId),
-        inArray(schema.bookings.status, ["cancelled", "failed"]),
-      ),
-    );
+  await move(db, schema.bookings, BOOKING, eq(schema.bookings.id, bookingId), "refunded");
 }
 
 export async function applyRefundWebhook(providerRefundId: string, status: "processed" | "failed") {

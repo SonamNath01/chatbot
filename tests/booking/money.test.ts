@@ -2,11 +2,17 @@ import { eq, sql } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { db, schema } from "@/db";
 import { completeOrder, startOrder } from "@/lib/account/orders";
+import { signSha256 } from "@/lib/account/signature";
+import { cancelShowAndRefund } from "@/lib/booking/orders";
 import { createBooking } from "@/lib/booking/checkout";
 import { fulfilPayment } from "@/lib/booking/fulfil";
 import { holdSeats } from "@/lib/booking/holds";
 import { resetFixtures } from "../helpers/fixtures";
 
+vi.mock("next/server", async (orig) => ({
+  ...(await orig<typeof import("next/server")>()),
+  after: () => {},
+}));
 vi.mock("next/headers", () => ({
   headers: async () => new Headers(),
   cookies: async () => ({ get: () => undefined }),
@@ -119,5 +125,47 @@ describe("money state guards", () => {
     expect(await db.select().from(schema.strayCaptures)).toMatchObject([
       { providerPaymentId: "pay_test_b", source: "account_order", amountPaise: 50000 },
     ]);
+  });
+
+  it("a POS cancellation expires pending bookings, refunds paid ones, and can't be undone", async () => {
+    const { fx, b } = await pendingBooking();
+    const seats2 = fx.seats
+      .filter((s) => s.category === "classic")
+      .slice(0, 1)
+      .map((s) => s.id);
+    await holdSeats({ showId: fx.show.id, seatIds: seats2, sessionId: "p" });
+    const paid = await createBooking({
+      showId: fx.show.id,
+      sessionId: "p",
+      contact: { phone: "+91 98765 43211" },
+    });
+    await fulfilPayment({ orderId: paid.payment.orderId, providerPaymentId: "pay_test_p" });
+    process.env.POS_WEBHOOK_SECRET = "pos-secret";
+    const { POST: pos } = await import("@/app/api/webhooks/pos/route");
+    const send = (eventId: string, status: string) => {
+      const body = JSON.stringify({ eventId, showId: fx.show.id, status });
+      return pos(
+        new Request("http://x/api/webhooks/pos", {
+          method: "POST",
+          body,
+          headers: { "x-pos-signature": signSha256(body, "pos-secret") },
+        }),
+      );
+    };
+    expect((await send("e1", "cancelled")).status).toBe(200);
+    expect((await bookingOf(b.bookingId))?.status).toBe("expired");
+    expect((await bookingOf(paid.bookingId))?.status).toBe("refunded");
+    expect(await refundOf(paid.bookingId)).toMatchObject({
+      amountPaise: paid.amountPaise,
+      percent: 100,
+    });
+    expect(
+      await db.select().from(schema.seatHolds).where(eq(schema.seatHolds.showId, fx.show.id)),
+    ).toHaveLength(0);
+    await send("e2", "scheduled");
+    expect(
+      (await db.query.shows.findFirst({ where: eq(schema.shows.id, fx.show.id) }))?.status,
+    ).toBe("cancelled");
+    expect(await cancelShowAndRefund(fx.show.id, "again", "x")).toBeNull();
   });
 });
