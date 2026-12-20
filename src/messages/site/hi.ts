@@ -276,6 +276,7 @@ const site: SiteMessages = {
     Crime: "क्राइम",
     Classic: "क्लासिक",
     "Sci-Fi": "साइ-फ़ाइ",
+    "Live event": "लाइव इवेंट",
   },
   langs: {
     Gujarati: "गुजराती",
