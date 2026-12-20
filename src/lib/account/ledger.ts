@@ -3,12 +3,7 @@ import { and, eq, gte, sql } from "drizzle-orm";
 import { db, schema, type Tx } from "@/db";
 import type { LedgerKind } from "@/db/tables/account";
 import { BookingError } from "@/lib/booking/errors";
-import {
-  cancelBooking,
-  cancelMessage,
-  markRefunded,
-  quoteBookingCancellation,
-} from "@/lib/booking/refunds";
+import { cancelBooking, markRefunded } from "@/lib/booking/refunds";
 import { fromIST, istDateKey } from "@/lib/time";
 import { hidePhones } from "@/lib/notify/send";
 import { normaliseGiftCode } from "./codes";
@@ -174,13 +169,11 @@ export async function refundToWallet(bookingId: string, phone: string) {
   const b = await db.query.bookings.findFirst({ where: eq(schema.bookings.id, bookingId) });
   if (!b || b.contactPhone !== phone)
     throw new BookingError("BOOKING_NOT_FOUND", "We couldn't find that booking.");
-  const q = await quoteBookingCancellation(bookingId);
-  if (!q.allowed) throw new BookingError("CANCEL_NOT_ALLOWED", cancelMessage(q), { quote: q });
-  await cancelBooking({
+  const { quote: q } = await cancelBooking({
     bookingId,
     initiatedBy: "customer:wallet",
     reason: "Refunded to Max Cinema wallet",
-    override: { refundPaise: 0 },
+    toWallet: true,
   });
   await db.transaction(async (tx) => {
     if (q.refundPaise > 0)

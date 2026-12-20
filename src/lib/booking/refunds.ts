@@ -110,13 +110,15 @@ export async function gatewayRefund(
 
 /**
  * Cancels a paid booking, frees its seats and refunds through the gateway.
- * `override` lets staff refund outside the policy (audit-logged by the caller).
+ * `override` lets staff refund outside the policy (audit-logged by the caller). `toWallet` keeps the
+ * policy but sends nothing to the gateway: the caller credits the quoted refund to the wallet.
  */
 export async function cancelBooking(args: {
   bookingId: string;
   initiatedBy: string;
   reason: string;
   override?: { refundPaise: number };
+  toWallet?: boolean;
 }) {
   const result = await db.transaction(async (tx) => {
     const [b] = await tx
@@ -137,7 +139,7 @@ export async function cancelBooking(args: {
       .limit(1);
     const refundPaise = Math.min(
       b.totalPaise - (await refundedSoFar(b.id, tx)),
-      args.override?.refundPaise ?? quote.refundPaise,
+      args.toWallet ? 0 : (args.override?.refundPaise ?? quote.refundPaise),
     );
     await tx
       .update(schema.bookings)
