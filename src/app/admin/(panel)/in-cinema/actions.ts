@@ -5,14 +5,9 @@ import { z } from "zod";
 import { db, schema } from "@/db";
 import type { Incident } from "@/components/site/extras";
 import { NO_INCIDENT } from "@/components/site/extras";
-import { ActionError, runAction, type ActionResult } from "@/lib/admin/guard";
+import { ActionError, assertCinemaScope, runAction, type ActionResult } from "@/lib/admin/guard";
 import { getSetting, putSetting } from "@/lib/settings";
-import { audit, type StaffContext } from "@/lib/staff";
-
-const scoped = (staff: StaffContext, cinemaId: string) => {
-  if (staff.role === "box_office" && staff.cinemaId && staff.cinemaId !== cinemaId)
-    throw new ActionError("That request is for another cinema.");
-};
+import { audit } from "@/lib/staff";
 
 const alertInput = z.object({ id: z.uuid(), status: z.enum(["acknowledged", "resolved"]) });
 
@@ -21,7 +16,7 @@ export async function updateCinemaAlert(_: ActionResult<void> | null, fd: FormDa
     const { id, status } = alertInput.parse(Object.fromEntries(fd));
     const row = await db.query.cinemaAlerts.findFirst({ where: eq(schema.cinemaAlerts.id, id) });
     if (!row) throw new ActionError("Request not found.");
-    scoped(staff, row.cinemaId);
+    assertCinemaScope(staff, row.cinemaId);
     await db
       .update(schema.cinemaAlerts)
       .set({
@@ -53,7 +48,7 @@ export async function updateLostItem(_: ActionResult<void> | null, fd: FormData)
     const { id, status, note } = lostInput.parse(Object.fromEntries(fd));
     const row = await db.query.lostItems.findFirst({ where: eq(schema.lostItems.id, id) });
     if (!row) throw new ActionError("Case not found.");
-    scoped(staff, row.cinemaId);
+    assertCinemaScope(staff, row.cinemaId);
     const step = { at: new Date().toISOString(), status, ...(note ? { note } : {}) };
     await db
       .update(schema.lostItems)
