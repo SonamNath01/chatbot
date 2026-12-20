@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, gt, sql } from "drizzle-orm";
+import { and, eq, gt, ne, sql } from "drizzle-orm";
 import { Resend } from "resend";
 import { db, schema } from "@/db";
 import { AI_LIMITS, aiTokensToday } from "@/lib/ai/budget";
@@ -81,7 +81,7 @@ export async function currentCounts(now = new Date()): Promise<Counts> {
     db
       .select({ n: sql<number>`count(*)::int` })
       .from(schema.errorLog)
-      .where(gt(schema.errorLog.createdAt, ago(5))),
+      .where(and(gt(schema.errorLog.createdAt, ago(5)), ne(schema.errorLog.source, "client"))),
     db
       .select({ n: sql<number>`count(*)::int` })
       .from(schema.payments)

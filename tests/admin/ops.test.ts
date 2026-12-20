@@ -1,7 +1,13 @@
 import { sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db, schema } from "@/db";
-import { DEFAULT_THRESHOLDS, buildDailyReport, detectAnomalies, runMonitor } from "@/lib/admin/ops";
+import {
+  DEFAULT_THRESHOLDS,
+  buildDailyReport,
+  currentCounts,
+  detectAnomalies,
+  runMonitor,
+} from "@/lib/admin/ops";
 import { AI_LIMITS, spendAi } from "@/lib/ai/budget";
 import { encryptField } from "@/lib/fieldcrypt";
 import { fail } from "@/lib/http";
@@ -51,6 +57,18 @@ describe("monitor", () => {
 
     expect((await runMonitor()).sent).toEqual([]);
     vi.restoreAllMocks();
+  });
+});
+
+describe("client errors", () => {
+  it("never count toward the server error alert", async () => {
+    await db.insert(schema.errorLog).values(
+      Array.from({ length: DEFAULT_THRESHOLDS.errorsPer5Min }, (_, i) => ({
+        source: "client",
+        message: `x${i}`,
+      })),
+    );
+    expect((await currentCounts()).errors).toBe(0);
   });
 });
 
