@@ -41,6 +41,8 @@ const en = {
   ratingThanksBad:
     "Sorry it wasn't a great night. Reply here with what went wrong and someone from the cinema will get back to you.",
   starTitle: "{star} has a new film",
+  bookingsOpen: "Bookings are open for {film} at Max Cinema. Pick your seats before they go.",
+  reRelease: "{film} is back on the big screen at Max Cinema. Bookings are open.",
   star: "{star} is on the big screen again in {film}. Bookings are open at Max Cinema.",
   seeShows: "See shows",
   winbackTitle: "We kept a seat for you",
@@ -121,6 +123,8 @@ const hi: NotifyCopy = {
   ratingThanksBad:
     "माफ़ कीजिए कि शाम अच्छी नहीं रही। यहीं बताइए क्या गड़बड़ हुई, सिनेमा से कोई आपसे बात करेगा।",
   starTitle: "{star} की नई फ़िल्म",
+  bookingsOpen: "Max Cinema पर {film} की बुकिंग शुरू हो गई है। सीटें जाने से पहले चुन लें।",
+  reRelease: "{film} फिर से Max Cinema के बड़े पर्दे पर है। बुकिंग शुरू है।",
   star: "{star} फिर बड़े पर्दे पर हैं, {film} में। मैक्स सिनेमा पर बुकिंग खुल गई है।",
   seeShows: "शो देखें",
   winbackTitle: "आपके लिए सीट रखी है",
@@ -193,6 +197,8 @@ const gu: NotifyCopy = {
   ratingThanksGood: "આભાર! એક મિનિટ હોય તો Google પર રિવ્યૂ લખો, બીજા દર્શકોને મદદ થાય છે: {url}",
   ratingThanksBad: "માફ કરશો કે સાંજ સારી ન રહી. અહીં જ જણાવો શું ખોટું થયું, સિનેમામાંથી કોઈ તમારો સંપર્ક કરશે.",
   starTitle: "{star} ની નવી ફિલ્મ",
+  bookingsOpen: "Max Cinema પર {film} નું બુકિંગ શરૂ થયું છે. સીટો જાય તે પહેલાં પસંદ કરો.",
+  reRelease: "{film} ફરી Max Cinema ના મોટા પડદે છે. બુકિંગ શરૂ છે.",
   star: "{star} ફરી મોટા પડદે છે, {film} માં. મેક્સ સિનેમા પર બુકિંગ ખુલ્લું છે.",
   seeShows: "શો જુઓ",
   winbackTitle: "તમારા માટે સીટ રાખી છે",

@@ -106,6 +106,7 @@ free-form version goes instead. The Hindi and Gujarati bodies are the matching l
 | `maxcinema_offer` | Marketing | `{{1}}` title, `{{2}}` message (needs "offers" consent) | any site path |
 | `maxcinema_star_alert` | Marketing | `{{1}}` star, `{{2}}` film (needs "picks for you" consent) | `<locale>/movies/<slug>` |
 | `maxcinema_winback` | Marketing | `{{1}}` film, `{{2}}` cinema (needs "picks for you" consent) | `<locale>/movies/<slug>` |
+| `maxcinema_bookings_open` | Marketing | `{{1}}` film (site's "notify me" and re-release sign-ups, consent stored by site) | `<locale>/movies/<slug>` |
 | `maxcinema_birthday` | Marketing | `{{1}}` bonus points | `<locale>/club` |
 
 Sample English bodies:
@@ -118,4 +119,5 @@ Sample English bodies:
 - `maxcinema_offer`: `{{1}}. {{2}}`
 - `maxcinema_star_alert`: `{{1}} is back on the big screen in {{2}}. Shows are open now.`
 - `maxcinema_winback`: `It's been a while. {{1}} is playing at {{2}} this week.`
+- `maxcinema_bookings_open`: `Bookings are open for {{1}} at Max Cinema. Pick your seats before they go.`
 - `maxcinema_birthday`: `Happy birthday from Max Cinema. {{1}} bonus points are in your Max Club account.`

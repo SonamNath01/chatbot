@@ -17,6 +17,7 @@ import { sweepWaitlist } from "./bookings";
 import { getAccountSettings } from "./config";
 import { diaryFor, prevMonthKey, monthKey } from "./diary";
 import { addEntry, balances, settleLedger } from "./ledger";
+import { sweepSiteAlerts } from "./site-alerts";
 import { pkey, toProfile, updateProfile, type Profile } from "./profile";
 
 const FREE_TICKET_PAISE = 25000;
@@ -284,6 +285,7 @@ export async function runAccountJobs(now = new Date()) {
     ["recovery", () => sweepRecovery(now)],
     ["ratings", () => sweepRatings(now)],
     ["stars", () => sweepStars(now)],
+    ["siteAlerts", () => sweepSiteAlerts(now)],
     ["winback", () => sweepWinback(now)],
     ["diary", () => sweepDiary(now)],
     ["birthdays", () => sweepBirthdays(now)],

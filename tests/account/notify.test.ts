@@ -22,6 +22,7 @@ const { balance } = await import("@/lib/account/ledger");
 const { accountReply } = await import("@/lib/whatsapp/account");
 const { signSha256 } = await import("@/lib/account/signature");
 const { POST: pos } = await import("@/app/api/webhooks/pos/route");
+const { sweepSiteAlerts } = await import("@/lib/account/site-alerts");
 const { accountFixtures, PHONE } = await import("./helpers");
 
 const kinds = async (kind: string) =>
@@ -117,5 +118,29 @@ describe("account notifications", () => {
       conv,
     );
     expect(JSON.stringify(reply)).toContain("500");
+  });
+
+  it("sends site's bookings-open sign-ups once, only with consent", async () => {
+    const fx = await accountFixtures("s");
+    await db.delete(schema.siteAlerts);
+    await db.insert(schema.siteAlerts).values([
+      {
+        kind: "bookings_open",
+        filmId: fx.film.id,
+        mobile: PHONE,
+        consent: true,
+        consentText: "Tell me when bookings open.",
+      },
+      {
+        kind: "bookings_open",
+        filmId: fx.film.id,
+        mobile: "+919800000002",
+        consent: false,
+        consentText: "x",
+      },
+    ]);
+    expect(await sweepSiteAlerts()).toBe(1);
+    expect(await sweepSiteAlerts()).toBe(0);
+    expect(await kinds("bookings_open")).toHaveLength(1);
   });
 });
