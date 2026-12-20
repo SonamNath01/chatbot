@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { spawnSync } from "node:child_process";
 import { hashPassword } from "better-auth/crypto";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
@@ -459,6 +460,8 @@ async function main() {
   await db.insert(schema.auditLog).values({ actorId: staffIds[0], actorRole: "super_admin", action: "seed", entity: "system", entityId: null, after: { bookings: bookingRows.length } });
 
   console.log(`  ${convRows.length} conversations, ${events.length} analytics events`);
+  const care = spawnSync(process.execPath, ["--conditions=react-server", "--import", "tsx", "scripts/seed-care.ts", ...process.argv.slice(2)], { stdio: "inherit" });
+  if (care.status) throw new Error("Care seed failed");
   console.log(`Seeded in ${((Date.now() - t0) / 1000).toFixed(1)}s. Staff password: ${process.env.SEED_STAFF_PASSWORD ? "(from SEED_STAFF_PASSWORD)" : "interval-demo-2026"}`);
   await client.end();
 }
