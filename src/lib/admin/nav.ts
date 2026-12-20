@@ -51,6 +51,11 @@ export const NAV: { group: string; items: NavItem[] }[] = [
       { href: "/admin/experiments", label: "A/B tests", permission: "analytics.read" },
       { href: "/admin/whatsapp", label: "WhatsApp simulator", permission: "inbox" },
       { href: "/admin/reports", label: "Answer reports", permission: "inbox" },
+      { href: "/admin/staff-assistant", label: "Staff assistant", permission: "inbox" },
+      { href: "/admin/faq-learning", label: "FAQ learning", permission: "bot.write" },
+      { href: "/admin/quality", label: "Chat quality", permission: "analytics.read" },
+      { href: "/admin/insights", label: "Insights", permission: "analytics.read" },
+      { href: "/admin/languages", label: "Languages", permission: "analytics.read" },
     ],
   },
   {
