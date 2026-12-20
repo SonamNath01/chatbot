@@ -64,6 +64,13 @@
       "when": 1797755885122,
       "tag": "0008_goofy_daredevil",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797758131765,
+      "tag": "0009_consent_append_only",
+      "breakpoints": true
     }
   ]
 }
