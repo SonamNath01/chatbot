@@ -53,6 +53,16 @@ export async function submitCode(input: string): Promise<ActionResult> {
     if (e instanceof HttpError) return { ok: false, error: "Too many tries. Wait five minutes." };
     throw e;
   }
+  try {
+    await rateLimit("two-step-day", 20, 86400, gate.staff.userId);
+  } catch (e) {
+    if (e instanceof HttpError)
+      return {
+        ok: false,
+        error: "Too many tries today. Try again tomorrow.",
+      };
+    throw e;
+  }
   const row = await db.query.staffTwoStep.findFirst({
     where: eq(schema.staffTwoStep.userId, gate.staff.userId),
   });
