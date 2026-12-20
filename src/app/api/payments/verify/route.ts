@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { canPayOrder } from "@/lib/booking/access";
 import { fulfilPayment, markPaymentFailed } from "@/lib/booking/fulfil";
 import { verifyCheckoutSignature } from "@/lib/booking/gateway";
 import { isShareOrder } from "@/lib/booking/orders";
@@ -11,7 +12,12 @@ const Body = z.union([
     razorpay_payment_id: z.string(),
     razorpay_signature: z.string(),
   }),
-  z.object({ failed: z.literal(true), orderId: z.string(), reason: z.string().max(500) }),
+  z.object({
+    failed: z.literal(true),
+    orderId: z.string().max(100),
+    reason: z.string().max(500),
+    token: z.string().max(400).optional(),
+  }),
 ]);
 
 /** Razorpay Checkout success/failure handler from the browser. The webhook is the backstop. */
@@ -19,7 +25,8 @@ export const POST = route(async (req: Request) => {
   await rateLimit("pay-verify", 20, 60);
   const body = await parseJson(req, Body);
   if ("failed" in body) {
-    const p = await markPaymentFailed(body.orderId, body.reason);
+    const { allowed } = await canPayOrder(body.orderId, body.token);
+    const p = allowed ? await markPaymentFailed(body.orderId, body.reason) : null;
     return ok({ status: "failed", attempts: p?.attempts ?? 0 });
   }
   if (

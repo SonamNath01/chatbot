@@ -8,8 +8,9 @@ import { testSignature } from "@/lib/booking/gateway";
 import { resetFixtures } from "../helpers/fixtures";
 
 const sid = "e".repeat(32);
+let caller = sid;
 vi.mock("next/headers", () => ({
-  headers: async () => new Headers({ "x-ivl-sid": sid }),
+  headers: async () => new Headers({ "x-ivl-sid": caller }),
   cookies: async () => ({ get: () => undefined }),
 }));
 
@@ -143,6 +144,23 @@ describe("checkout verify", () => {
       razorpay_signature: testSignature(b.payment.orderId, "pay_1"),
     });
     expect(r.status).toBe(400);
+  });
+
+  it("ignores a failure report from someone who can't pay the order", async () => {
+    const b = await pending();
+    const payment = () =>
+      db.query.payments.findFirst({
+        where: eq(schema.payments.providerOrderId, b.payment.orderId),
+      });
+    caller = "f".repeat(32);
+    try {
+      await call({ failed: true, orderId: b.payment.orderId, reason: "planted text" });
+    } finally {
+      caller = sid;
+    }
+    expect((await payment())?.failureReason ?? null).toBeNull();
+    await call({ failed: true, orderId: b.payment.orderId, reason: "declined" });
+    expect((await payment())?.failureReason).toBe("declined");
   });
 
   it("accepts the gateway's own signature exactly once", async () => {
