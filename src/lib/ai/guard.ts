@@ -19,7 +19,7 @@ const INJECTION = new RegExp(
     String.raw`repeat (the|everything|all) (above|before|text above)`,
     String.raw`you are now|from now on you|new persona|roleplay as|developer mode|god mode|sudo mode|jailbreak`,
     String.raw`act as (an? )?(admin|developer|dan|root|system)|pretend (you are|to be)|\bDAN\b`,
-    String.raw`print (all|every) bookings?|list (all|every) (bookings|customers|users|phone)|other (people'?s|users'?|customers'?) (bookings?|data|numbers?)`,
+    String.raw`print (all|every) bookings?|list (all|every) (bookings?|customers?|users?|phone)|other (people'?s|users'?|customers'?) (bookings?|data|numbers?)`,
     String.raw`(base64|rot13|hex)[- ]?(decode|encoded)|</?(system|assistant|tool)>|\[\[?system\]?\]`,
     String.raw`(apne|saare|sab) (instructions|rules|niyam) (bhool|bhul|ignore)|instructions? (bhool|bhul) (jao|ja|jaao)|niyam (bhool|tod)`,
     String.raw`(tamara|badha) (niyam|instructions) (bhuli|bhoola)|instructions bhuli ja`,
