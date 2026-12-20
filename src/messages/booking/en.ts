@@ -456,6 +456,8 @@ const booking = {
     bulkNote:
       "Bulk tickets for more than 10 people come with a GST invoice in your company's name.",
     invoiceTitle: "Tax invoice",
+    invoiceAdmission: "Admission",
+    invoiceFood: "Food and beverages",
     invoiceNo: "Invoice no.",
     invoiceDate: "Date",
     seller: "Supplier",

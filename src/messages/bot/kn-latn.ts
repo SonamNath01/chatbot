@@ -65,6 +65,8 @@ const bot: BotMessages = {
   offerFailed: "Aa code ee order ge work aagalla. {reason}",
   offerSaved: "{code} save maadiddini. Checkout alli haaktini.",
   foodAdded: "{item} add maadiddini. Hosa total {total}.",
+  limitReached:
+    "Onde number-inda ondu genteyalli tumba bookings aagive. Swalpa samayada nantara matte try maadi, athava obbarondige maatanaadi.",
   needSeatsFirst: "Modlu seats select maadona, aamele payment ge hogona.",
   tooManyLookups:
     "Ee chat alli thumba sala try aagide. Nimma booking hudukoke box office help maadthare.",

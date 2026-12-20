@@ -65,6 +65,8 @@ const bot: BotMessages = {
   offerFailed: "Aa code ee order ki work avvadu. {reason}",
   offerSaved: "{code} save chesanu. Checkout lo apply chestanu.",
   foodAdded: "{item} add chesanu. Kotha total {total}.",
+  limitReached:
+    "Oke number nundi oka gantalo chala bookings ayyayi. Konchem sepu tarvata malli try cheyyandi, leda oka vyaktito matladandi.",
   needSeatsFirst: "Mundu seats select cheddam, taruvata payment ki veldam.",
   tooManyLookups:
     "Ee chat lo chala sarlu try chesaru. Mee booking vetakadaniki box office help chestundi.",

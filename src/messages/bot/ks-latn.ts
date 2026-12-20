@@ -66,6 +66,8 @@ const bot: BotMessages = {
   offerFailed: "Yi code chali na ath orderas peth. {reason}",
   offerSaved: "{code} thovum save. Checkoutas peth laagas.",
   foodAdded: "{item} korum add. Nov total {total}.",
+  limitReached:
+    "Akis numbras peth akis ghantas manz chhe vaariyah booking gaemits. Kenh kaal pat kariv bey koshish, ya kariv kaansi seet kath.",
   needSeatsFirst: "Godd tsaarav seats, pata gatshav paymentas kun.",
   tooManyLookups:
     "Ath chatas manz gayi vaaryah koshishe. Box office kari tuhinz booking tshaandnas manz madad.",

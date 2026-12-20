@@ -62,6 +62,8 @@ const bot: BotMessages = {
   offerFailed: "Ha code ya order var chalnar nahi. {reason}",
   offerSaved: "{code} save kela. Checkout la lavto.",
   foodAdded: "{item} add kela. Navin total {total}.",
+  limitReached:
+    "Eka numberwarun eka tasat khup bookings zalya ahet. Thodya velane punha prayatna kara, kinva ekhadya vyaktishi bola.",
   needSeatsFirst: "Aadhi seats nivduya, mag payment kade jau.",
   tooManyLookups:
     "Ya chat madhe khup vela try zala. Box office tumcha booking shodhayla help karel.",

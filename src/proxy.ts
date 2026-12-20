@@ -13,6 +13,39 @@ const CSRF_EXEMPT = [
 const UNSAFE = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 const LOCALES = ["en", "gu", "hi"];
 const LOCALE_COOKIE = "ivl_lang";
+/** Top-level page folders under `app/[locale]`; anything else gets a real 404 (tested against the folder list). */
+export const LOCALE_PAGES = new Set([
+  "book",
+  "bookings",
+  "calendar",
+  "cinemas",
+  "club",
+  "complaints",
+  "events",
+  "family",
+  "festivals",
+  "gift-cards",
+  "help",
+  "how-maxi-works",
+  "kiosk",
+  "lost-found",
+  "me",
+  "movies",
+  "my-data",
+  "offers",
+  "pass",
+  "pay",
+  "plan",
+  "poll",
+  "privacy",
+  "private-screenings",
+  "refer",
+  "safety",
+  "status",
+  "ticket-check",
+  "track",
+  "trust",
+]);
 const UNLOCALISED = [
   "/api",
   "/admin",
@@ -86,7 +119,11 @@ export async function proxy(req: NextRequest) {
   if (isNew) sid = newId();
   const requestHeaders = new Headers(req.headers);
   requestHeaders.set(SESSION_HEADER, sid!);
-  const res = NextResponse.next({ request: { headers: requestHeaders } });
+  const page = LOCALES.includes(first) ? pathname.split("/")[2] : "";
+  const res = NextResponse.next({
+    request: { headers: requestHeaders },
+    status: page && !LOCALE_PAGES.has(page) ? 404 : undefined,
+  });
   const isDocument = (req.headers.get("sec-fetch-dest") ?? "document") === "document";
   if (isDocument && LOCALES.includes(first) && req.cookies.get(LOCALE_COOKIE)?.value !== first)
     res.cookies.set(LOCALE_COOKIE, first, {

@@ -62,6 +62,8 @@ const bot = {
   offerFailed: "That code doesn't work for this order. {reason}",
   offerSaved: "{code} saved. I'll apply it at checkout.",
   foodAdded: "Added {item}. New total {total}.",
+  limitReached:
+    "That's a lot of bookings for one number in an hour. Please try again a little later, or talk to a person.",
   needSeatsFirst: "Let's pick your seats first, then I'll take you to payment.",
   tooManyLookups: "Too many tries for this chat. The box office can help you find it.",
   pickCity: "Pick a city, or just type it.",

@@ -162,7 +162,10 @@ async function FilmBody({ params }: { params: Promise<{ locale: string; slug: st
                 </b>
               )}
             </p>
-            <div className="animate-rise flex flex-wrap gap-3 [animation-delay:180ms]">
+            <div
+              data-ask-clear
+              className="animate-rise flex flex-wrap gap-3 [animation-delay:180ms]"
+            >
               <a href="#showtimes" className={`${btn} bg-fg text-[#0d0c0b] hover:bg-white`}>
                 <Icon name={soon ? "bell" : "ticket"} />
                 {soon ? t.home.remind : t.home.book}

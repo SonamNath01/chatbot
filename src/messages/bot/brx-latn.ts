@@ -67,6 +67,8 @@ const bot: BotMessages = {
   offerFailed: "Be code a be order ao haba mawa. {reason}",
   offerSaved: "{code} dwnbai. Checkout ao ang bekhou bahaygwn.",
   foodAdded: "{item} add khalambai. Gwdan total {total}.",
+  limitReached:
+    "Monse number-niphrai monse ghontayao jobod booking jabai. Ese unao phin naja, eba sorbabo logose raijlai.",
   needSeatsFirst: "Gibiyao seat saykhnai, unao ang payment ao labwgwn.",
   tooManyLookups:
     "Be chat ao jwbwd gwbang najabai. Box office a nwngthang ni booking khou nagirnw help hwgwn.",

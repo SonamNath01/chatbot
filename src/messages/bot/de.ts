@@ -70,6 +70,8 @@ const bot: BotMessages = {
   offerFailed: "Dieser Code gilt nicht für diese Bestellung. {reason}",
   offerSaved: "{code} gespeichert. Ich löse ihn beim Bezahlen ein.",
   foodAdded: "{item} hinzugefügt. Neuer Gesamtbetrag {total}.",
+  limitReached:
+    "Das sind viele Buchungen für eine Nummer in einer Stunde. Versuch es etwas später noch einmal oder sprich mit einer Person.",
   needSeatsFirst: "Lass uns erst deine Plätze aussuchen, dann geht's zur Zahlung.",
   tooManyLookups:
     "Zu viele Versuche in diesem Chat. Die Kinokasse hilft dir, die Buchung zu finden.",

@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { player } from "@/lib/voice/player";
+import { canSpeak, player } from "@/lib/voice/player";
 import { CardView } from "./cards";
 import { CallbackForm } from "./cards/handoff";
 import { ChatCtx, useChatCtx } from "./context";
@@ -23,7 +23,7 @@ function PlayButton({ m, label }: { m: UiMessage; label: boolean }) {
   return (
     <button
       type="button"
-      onClick={() => player.toggle(m.id, m.text, m.language ?? "en")}
+      onClick={() => player.toggle(m.id, m.text, m.lang ?? m.language ?? "en")}
       aria-label={playing ? t.pause : loading ? t.loadingVoice : t.play}
       aria-pressed={playing}
       className="c-play"
@@ -131,7 +131,11 @@ function Message({
             <RichText text={m.text} />
             {m.status === "streaming" && !reduced ? <span className="c-caret" aria-hidden /> : null}
           </div>
-          {voice && !staff && m.status === "done" && m.text ? (
+          {voice &&
+          !staff &&
+          m.status === "done" &&
+          m.text &&
+          canSpeak(m.lang ?? m.language ?? "en") ? (
             <PlayButton m={m} label={isLast} />
           ) : null}
         </div>

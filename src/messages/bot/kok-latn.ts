@@ -64,6 +64,8 @@ const bot: BotMessages = {
   offerFailed: "Ho code hea order-ak cholcho na. {reason}",
   offerSaved: "{code} save kela. Checkout-ak laitam.",
   foodAdded: "{item} add kela. Novo total {total}.",
+  limitReached:
+    "Eka numbaravoilean eka voranth khub booking zalleat. Thoddea vellan porot yotn korat, vo konakodden uloyat.",
   needSeatsFirst: "Poilim seats vinchuia, magir payment-ak vochuia.",
   tooManyLookups:
     "Hea chat-ant zaite pavtt try zale. Box office tumchem booking sodunk help kortolem.",

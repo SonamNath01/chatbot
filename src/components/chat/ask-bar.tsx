@@ -37,6 +37,17 @@ export const AskBar = forwardRef<
     return () => removeEventListener("scroll", onScroll);
   }, []);
 
+  const [covering, setCovering] = useState(false);
+  useEffect(() => {
+    const els = document.querySelectorAll("[data-ask-clear]");
+    if (!els.length || corner) return;
+    const io = new IntersectionObserver((es) => setCovering(es.some((e) => e.isIntersecting)), {
+      rootMargin: `-${Math.max(0, innerHeight - 96)}px 0px 0px 0px`,
+    });
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [corner]);
+
   useEffect(() => {
     if (hidden || corner || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const id = setInterval(() => {
@@ -70,9 +81,9 @@ export const AskBar = forwardRef<
       className="ivl-ask"
       data-mini={mini || corner ? "" : undefined}
       data-corner={corner ? "" : undefined}
-      data-hidden={hidden ? "" : undefined}
+      data-hidden={hidden || covering ? "" : undefined}
       data-wiggle={wiggle ? "" : undefined}
-      inert={hidden}
+      inert={hidden || covering}
       aria-label={t.launcher}
       aria-haspopup="dialog"
       aria-expanded={false}

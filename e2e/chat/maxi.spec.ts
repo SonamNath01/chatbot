@@ -85,6 +85,26 @@ test("FAQ button lists common questions", async ({ page }) => {
   await expect(faq).toHaveAttribute("open", "");
 });
 
+test("continue on WhatsApp opens a signed resume link only for this browser", async ({
+  page,
+  browser,
+}) => {
+  const panel = await openChat(page);
+  await say(panel, "any offers?");
+  await expect(panel.getByRole("button", { name: en.mx.menu })).toBeEnabled(WAIT);
+  await expect(panel.getByRole("textbox")).toBeEnabled(WAIT);
+  await panel.getByRole("button", { name: en.mx.menu }).click();
+  const href = await panel.getByRole("link", { name: en.mx.continueWhatsApp }).getAttribute("href");
+  const res = await page.request.get(href!, { maxRedirects: 0 });
+  expect(res.status()).toBe(302);
+  expect(res.headers().location).toMatch(/^https:\/\/wa\.me\//);
+  const stranger = await browser.newContext();
+  expect(
+    (await stranger.request.get(new URL(href!, page.url()).href, { maxRedirects: 0 })).status(),
+  ).toBe(404);
+  await stranger.close();
+});
+
 test("an unsure answer offers a person; an upset customer is offered one sooner", async ({
   page,
 }) => {
@@ -196,7 +216,7 @@ test("shared plan: held seats are visible and friends can join", async ({ page, 
   await fp.getByRole("textbox", { name: en.friends.name }).fill("Meera");
   await fp.getByRole("button", { name: en.friends.imIn }).click();
   await expect(fp.getByText(en.friends.joined)).toBeVisible(WAIT);
-  await expect(fp.getByText("Meera")).toBeVisible();
+  await expect(fp.getByText("Meera", { exact: true })).toBeVisible();
   await friend.close();
   await page.request.delete("/api/holds", { data: { showId }, headers: origin(page) });
 });

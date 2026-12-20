@@ -63,6 +63,8 @@ const bot: BotMessages = {
   offerFailed: "noa code noa order re bang chalak kana. {reason}",
   offerSaved: "{code} doho ena. checkout re bebohar huyuka.",
   foodAdded: "{item} selet ena. nawa joto {total}.",
+  limitReached:
+    "Mit number khon mit tarang re adi booking huy ena. Tinag ge tayom dohra kurumutuy me, arbang jahan hor saw galang me.",
   needSeatsFirst: "laha te seat bachao abon, ona tayom payment te chalaka.",
   tooManyLookups: "noa chat re adi dher kusis ena. box office sendra re goro dareyaka.",
   pickCity: "mit sohor bachao me, se ol me.",

@@ -19,7 +19,7 @@ export function PageHeader({ eyebrow, title, description, actions }: { eyebrow?:
 
 export function Panel({ title, meta, actions, children, className, bodyClassName, id }: { title?: ReactNode; meta?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; bodyClassName?: string; id?: string }) {
   return (
-    <section id={id} className={cx("border border-rule bg-paper", className)} aria-labelledby={id && title ? `${id}-title` : undefined}>
+    <section id={id} className={cx("min-w-0 border border-rule bg-paper", className)} aria-labelledby={id && title ? `${id}-title` : undefined}>
       {(title || actions) && (
         <div className="flex min-h-12 items-center justify-between gap-3 border-b border-rule px-4 py-2.5">
           <div className="flex min-w-0 items-baseline gap-3">
@@ -182,7 +182,7 @@ function EmptyArt({ kind }: { kind: "reel" | "stub" | "inbox" | "screen" }) {
       <circle cx="28" cy="28" r="18" />
       <circle cx="28" cy="28" r="3" />
       {[0, 60, 120, 180, 240, 300].map((a) => (
-        <circle key={a} cx={28 + 10 * Math.cos((a * Math.PI) / 180)} cy={28 + 10 * Math.sin((a * Math.PI) / 180)} r="3.2" />
+        <circle key={a} cx={(28 + 10 * Math.cos((a * Math.PI) / 180)).toFixed(2)} cy={(28 + 10 * Math.sin((a * Math.PI) / 180)).toFixed(2)} r="3.2" />
       ))}
       <path d="M46 28h36" stroke="rgba(244,241,234,0.22)" />
       <path d="M46 24h36M46 32h36" stroke="rgba(244,241,234,0.22)" strokeDasharray="2 4" />
@@ -204,7 +204,7 @@ export function Denied({ what }: { what: string }) {
 
 export function Table({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className={cx("-mx-4 overflow-x-auto", className)}>
+    <div className={cx("relative -mx-4 overflow-x-auto", className)}>
       <table className="w-full min-w-[640px] border-collapse text-[14px] [&_td]:border-t [&_td]:border-rule [&_td]:px-4 [&_td]:py-2.5 [&_th]:px-4 [&_th]:pb-2.5 [&_th]:text-left [&_th]:text-[12.5px] [&_th]:font-medium [&_th]:font-normal [&_th]:text-ink-3 [&_tbody_tr]:transition-colors [&_tbody_tr:hover]:bg-paper-2">
         {children}
       </table>

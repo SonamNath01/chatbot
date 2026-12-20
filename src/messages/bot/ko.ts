@@ -63,6 +63,8 @@ const bot: BotMessages = {
   offerFailed: "이 코드는 이 주문에 쓸 수 없어요. {reason}",
   offerSaved: "{code} 저장 완료. 결제할 때 적용해 드릴게요.",
   foodAdded: "{item} 추가 완료. 새 합계 {total}.",
+  limitReached:
+    "한 번호로 한 시간 안에 예매가 너무 많습니다. 잠시 후 다시 시도하시거나 직원과 상담해 주세요.",
   needSeatsFirst: "먼저 좌석을 고르고, 그다음 결제로 넘어갈게요.",
   tooManyLookups: "이 채팅에서 시도 횟수가 너무 많아요. 매표소에서 찾아 드릴 수 있어요.",
   pickCity: "도시를 고르거나 직접 입력해 주세요.",

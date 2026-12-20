@@ -415,6 +415,11 @@ export async function executePayment(s: TurnState) {
       say(s, fmt(t.offerFailed, { reason: "" }).trim());
       return orderStep(s);
     }
+    if (e.code === "LIMIT_REACHED") {
+      say(s, t.limitReached);
+      s.replies = [reply(t.qr.human, "/human")];
+      return;
+    }
     say(s, t.needSeatsFirst);
     delete ctx.heldSeatIds;
     return advanceBooking(s);
@@ -1061,9 +1066,11 @@ export async function guided(s: TurnState, text: string): Promise<void> {
     await action(s, "offers", {});
     return;
   }
-  if (!slots && CINEMA_WORDS.test(text)) {
+  const cityOnly =
+    !!citySlug && !(date || time || count || category || format || films.length || cheapest);
+  if (CINEMA_WORDS.test(text) && (!slots || (cityOnly && !BOOK_WORDS.test(text)))) {
     s.intent = "cinemas";
-    const r = await runTool(s, "list_cinemas", {});
+    const r = await runTool(s, "list_cinemas", citySlug ? { city: citySlug } : {});
     say(s, (r.data.cinemas as unknown[]).length ? t.cinemasHere : t.unsure);
     s.replies = menuReplies(t);
     return;

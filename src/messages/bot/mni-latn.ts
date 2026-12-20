@@ -66,6 +66,8 @@ const bot: BotMessages = {
   offerFailed: "code asi order asida sijinnaba ngamde. {reason}",
   offerSaved: "{code} thamle. checkout-ta sijinnagani.",
   foodAdded: "{item} hapchille. anouba pumnamak {total}.",
+  limitReached:
+    "Number amdagi pung amagi manungda booking yamna toure. Khara matungda amuk hanna hotnabiyu, nattraga mioi amaga wari shabiyu.",
   needSeatsFirst: "ahanbada seat khansi, adudagi payment-ta chatsi.",
   tooManyLookups:
     "chat asida yamna kaya hotnakhre. box office-na nahakki booking thiba mateng pangjagani.",

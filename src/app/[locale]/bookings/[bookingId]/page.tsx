@@ -59,6 +59,7 @@ export default async function BookingPage({
       tiers={tiers}
       menu={menu}
       opts={opts}
+      langs={site.langs}
       visit={{ ...site.more.visit, locate: site.more.cinemas.useLocation }}
     />
   );

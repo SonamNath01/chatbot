@@ -444,7 +444,7 @@ async function main() {
   for (const [i, e] of EVENTS.entries()) {
     const [film] = await db
       .insert(schema.films)
-      .values({ slug: e.slug, title: e.title, tagline: e.tagline, synopsis: e.synopsis, genres: ["Live event"], originalLanguage: e.language, runtimeMin: e.runtimeMin, certificate: e.certificate, releaseDate: today, palette: { ground: "#101010", ink: "#F4F1EA", accent: e.accent, motif: "stripes" } })
+      .values({ slug: e.slug, title: e.title, titleLocal: e.titleLocal, tagline: e.tagline, synopsis: e.synopsis, genres: ["Live event"], originalLanguage: e.language, runtimeMin: e.runtimeMin, certificate: e.certificate, releaseDate: today, palette: { ground: "#101010", ink: "#F4F1EA", accent: e.accent, motif: "stripes" } })
       .returning();
     await db.insert(schema.filmLanguages).values({ filmId: film.id, language: e.language });
     await db.insert(schema.filmFormats).values({ filmId: film.id, format: "2d" });

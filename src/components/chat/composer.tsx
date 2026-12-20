@@ -124,7 +124,8 @@ export const Composer = forwardRef<
       lang = out.language;
     } catch (e) {
       result = backupTranscript;
-      if (!result) setMicError(e instanceof VoiceServiceUnavailable ? t.micDenied : t.errorGeneric);
+      if (!result)
+        setMicError(e instanceof VoiceServiceUnavailable ? t.voiceUnavailable : t.errorGeneric);
     }
     setMode("type");
     if (result) {
@@ -146,8 +147,9 @@ export const Composer = forwardRef<
       started.current = Date.now();
       setElapsed(0);
       setMode("recording");
-    } catch {
-      setMicError(t.micDenied);
+    } catch (e) {
+      const denied = e instanceof DOMException && /NotAllowed|Security/.test(e.name);
+      setMicError(denied ? t.micDenied : t.voiceUnavailable);
     }
   };
 

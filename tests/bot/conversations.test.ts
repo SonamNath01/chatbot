@@ -2,7 +2,9 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db, schema } from "@/db";
 import { holdSeats } from "@/lib/booking/holds";
+import { invalidateBookingSettings } from "@/lib/booking/settings";
 import { findConversation, runTurn } from "@/lib/bot/engine";
+import { putSetting } from "@/lib/settings";
 import { bookByButtons, chat, openBoxOffice, pay, setup, type Fx } from "./helpers";
 
 let fx: Fx;
@@ -117,6 +119,40 @@ describe("guided booking (no model)", () => {
     expect(await bookingsOf(c.id)).toHaveLength(0);
   });
 
+  it("EN: the per-mobile booking limit says so and keeps the seats", async () => {
+    await putSetting("booking", {
+      limits: {
+        holdsPerHourPerIp: 300,
+        holdsPerHourPerSession: 120,
+        bookingsPerHourPerMobile: 0,
+        couponUsesPerMobilePer30Days: 6,
+      },
+    });
+    invalidateBookingSettings();
+    try {
+      const c = chat();
+      await c.say("Book Test Film in Ahmedabad");
+      await c.act("select_show", { showId: fx.show.id });
+      await c.tap("/count 2");
+      await c.tap("/cat prime");
+      await c.tap("/hold");
+      await c.say("9876543210");
+      const t = await c.act("confirm_payment");
+      expect(t.text).toMatch(/lot of bookings/);
+      expect(t.text).not.toMatch(/pick your seats/);
+      expect(t.replies.map((r) => r.value)).toContain("/human");
+      expect(await bookingsOf(c.id)).toHaveLength(0);
+      expect(
+        await db
+          .select()
+          .from(schema.seatHolds)
+          .where(eq(schema.seatHolds.sessionId, c.sessionId!)),
+      ).toHaveLength(2);
+    } finally {
+      invalidateBookingSettings();
+    }
+  });
+
   it("EN: confirm_payment without a confirmation step books nothing", async () => {
     const c = chat();
     await c.say("hello");
@@ -172,6 +208,13 @@ describe("guided booking (no model)", () => {
     const c = chat();
     expect((await c.say("any offers today?")).cards[0]).toMatchObject({ kind: "offers" });
     expect((await c.say("where are your cinemas?")).cards[0]).toMatchObject({ kind: "cinemas" });
+    expect((await c.say("which cinemas are in Ahmedabad?")).cards[0]).toMatchObject({
+      kind: "cinemas",
+      cinemas: [expect.objectContaining({ slug: "test-cinema" })],
+    });
+    expect((await chat().say("book tickets at a cinema in Ahmedabad")).cards[0]).toMatchObject({
+      kind: "films",
+    });
     expect((await c.say("is there parking?")).text).toBe("Yes, free parking for 3 hours.");
   });
 

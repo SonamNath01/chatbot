@@ -52,6 +52,7 @@ export interface ChatError {
 
 export function useChat(opts: {
   locale: "en" | "gu" | "hi";
+  lang?: string;
   getPage: () => ChatPage;
   reducedMotion: boolean;
   onAssistantDone?: (m: UiMessage) => void;
@@ -236,6 +237,7 @@ export function useChat(opts: {
         message: text,
         language: language ?? undefined,
         locale: optsRef.current.locale,
+        lang: optsRef.current.lang,
         page: optsRef.current.getPage(),
         viaVoice: !!input.viaVoice,
         action: input.action,
@@ -288,6 +290,7 @@ export function useChat(opts: {
                 id: finalId,
                 status: "done",
                 language: ev.language,
+                lang: ev.lang,
                 fallback: ev.fallback,
                 unsure: ev.unsure,
                 mood: ev.mood,

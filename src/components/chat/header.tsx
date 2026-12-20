@@ -19,16 +19,18 @@ import type { ConvStatus } from "./types";
 
 export type Panel = "about" | "menu" | "reset" | "end" | "agent" | "transcript" | "search" | null;
 
-const LANGS: { id: Locale; label: string; name: string }[] = [
-  { id: "en", label: "EN", name: "English" },
-  { id: "gu", label: "ગુ", name: "ગુજરાતી" },
-  { id: "hi", label: "हि", name: "हिन्दी" },
+const CORE = [
+  { code: "en", native: "English" },
+  { code: "gu", native: "ગુજરાતી" },
+  { code: "hi", native: "हिन्दी" },
 ];
+const SHORT: Record<string, string> = { en: "EN", gu: "ગુ", hi: "हि" };
 
 export function ChatHeader(p: {
   t: ChatMessages;
-  lang: Locale;
-  onLang: (l: Locale) => void;
+  lang: string;
+  languages: { code: string; native: string }[];
+  onLang: (l: string) => void;
   mood: Mood;
   status: ConvStatus;
   staffName?: string;
@@ -94,15 +96,15 @@ export function ChatHeader(p: {
           </button>
         ) : null}
         <label className="c-ib c-lang" title={t.mx.language}>
-          <span aria-hidden>{LANGS.find((l) => l.id === p.lang)?.label}</span>
+          <span aria-hidden>{SHORT[p.lang] ?? p.lang.toUpperCase()}</span>
           <select
             value={p.lang}
             aria-label={t.mx.language}
-            onChange={(e) => p.onLang(e.target.value as Locale)}
+            onChange={(e) => p.onLang(e.target.value)}
           >
-            {LANGS.map((l) => (
-              <option key={l.id} value={l.id} lang={l.id}>
-                {l.name}
+            {(p.languages.length ? p.languages : CORE).map((l) => (
+              <option key={l.code} value={l.code} lang={l.code}>
+                {l.native}
               </option>
             ))}
           </select>
@@ -250,10 +252,12 @@ export function ChatMenu({
   t,
   onPick,
   hasChat,
+  resumeHref,
 }: {
   t: ChatMessages;
   onPick: (p: Panel) => void;
   hasChat: boolean;
+  resumeHref?: string;
 }) {
   const prefs = usePrefs();
   const item = (label: string, panel: Panel, icon?: ReactNode) => (
@@ -292,6 +296,11 @@ export function ChatMenu({
       <hr />
       {hasChat ? item(t.mx.search, "search") : null}
       {hasChat ? item(t.mx.transcript, "transcript") : null}
+      {resumeHref ? (
+        <a className="c-mitem" href={resumeHref} target="_blank" rel="noreferrer">
+          {t.mx.continueWhatsApp}
+        </a>
+      ) : null}
       {item(t.startOver, "reset")}
       {hasChat ? item(t.mx.endChat, "end") : null}
     </div>

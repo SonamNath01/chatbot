@@ -59,6 +59,7 @@ const bot: BotMessages = {
   offerFailed: "这个优惠码不适用于本订单。{reason}",
   offerSaved: "已保存 {code}，结账时帮你使用。",
   foodAdded: "已添加 {item}。新的合计 {total}。",
+  limitReached: "同一号码在一小时内预订次数过多。请稍后再试，或联系工作人员。",
   needSeatsFirst: "先选好座位，我再带你去付款。",
   tooManyLookups: "这次聊天尝试的次数太多了。售票处可以帮你查找。",
   pickCity: "选一个城市，或者直接输入。",

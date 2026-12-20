@@ -67,6 +67,8 @@ const bot: BotMessages = {
   offerFailed: "Andha code indha order-ku work aagaadhu. {reason}",
   offerSaved: "{code} save panniten. Checkout-la apply panniduren.",
   foodAdded: "{item} add panniten. Pudhu total {total}.",
+  limitReached:
+    "Ore number-la oru mani nerathula niraya bookings aayiduchu. Konja neram kazhichu thirumba try pannunga, illa oruthar kitta pesunga.",
   needSeatsFirst: "Mudhalla seats choose pannalam, apram payment-ku polam.",
   tooManyLookups:
     "Indha chat-la romba thadava try aachu. Box office unga booking-a kandupudikka help pannuvaanga.",

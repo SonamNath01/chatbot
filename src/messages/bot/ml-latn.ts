@@ -66,6 +66,8 @@ const bot: BotMessages = {
   offerFailed: "Aa code ee order-inu work aakilla. {reason}",
   offerSaved: "{code} save cheythu. Checkout-il apply cheyyam.",
   foodAdded: "{item} add cheythu. Puthiya total {total}.",
+  limitReached:
+    "Ore number-il ninnu oru manikkoorinullil orupaadu bookings aayi. Kurachu kazhinju veendum try cheyyoo, allenkil oraalodu samsaarikkoo.",
   needSeatsFirst: "Aadyam seats select cheyyam, pinne payment-ilekku pokam.",
   tooManyLookups:
     "Ee chat-il orupaadu thavana try cheythu. Ningalude booking kandupidikkan box office help cheyyum.",

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { runTurn } from "@/lib/bot/engine";
+import { isChatLang, type ChatLang } from "@/lib/i18n/languages";
 import { getSessionId, HttpError, parseJson, rateLimit, route } from "@/lib/http";
 
 export const maxDuration = 60;
@@ -13,6 +14,7 @@ const Body = z.object({
   display: z.string().max(200).optional(),
   language: z.enum(LANGS).optional(),
   locale: z.enum(["en", "hi", "gu"]).optional(),
+  lang: z.custom<ChatLang>(isChatLang).optional(),
   page: z
     .object({
       path: z.string().max(300).optional(),
@@ -48,6 +50,7 @@ export const POST = route(async (req: Request) => {
     display: b.display,
     action: b.action,
     language: b.language ?? b.locale,
+    lang: b.lang,
     viaVoice: b.viaVoice,
     page: b.page,
   });
