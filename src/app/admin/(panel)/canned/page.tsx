@@ -30,7 +30,9 @@ async function Content() {
   return (
     <CannedEditor
       value={await getSetting("canned_replies", DEFAULT_CANNED)}
-      canWrite={can(staff.role, "catalog.write")}
+      canWrite={
+        can(staff.role, "catalog.write") && (!staff.cinemaId || staff.role === "super_admin")
+      }
       agent={staff.name}
     />
   );

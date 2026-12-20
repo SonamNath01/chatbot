@@ -1,6 +1,6 @@
 "use server";
 import { z } from "zod";
-import { runAction } from "@/lib/admin/guard";
+import { ActionError, runAction } from "@/lib/admin/guard";
 import { DEFAULT_CANNED } from "@/lib/admin/canned";
 import { getSetting, putSetting } from "@/lib/settings";
 import { audit } from "@/lib/staff";
@@ -21,6 +21,8 @@ const Canned = z.object({
 
 export async function saveCanned(input: z.input<typeof Canned>) {
   return runAction("catalog.write", async (actor) => {
+    if (actor.cinemaId && actor.role !== "super_admin")
+      throw new ActionError("Canned replies are shared by every cinema. Ask head office.");
     const v = Canned.parse(input);
     const before = await getSetting("canned_replies", DEFAULT_CANNED);
     await putSetting("canned_replies", v, actor.userId);
