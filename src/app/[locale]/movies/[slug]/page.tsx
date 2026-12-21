@@ -27,7 +27,9 @@ import { istDateKey } from "@/lib/time";
 import { getSiteMessages, tr, type SiteMessages } from "@/messages/site";
 
 export async function generateStaticParams() {
-  return (await films()).map((f) => ({ slug: f.slug }));
+  const slugs = (await films()).map((f) => ({ slug: f.slug }));
+  // Cache Components rejects an empty list, so an unseeded database builds one 404 page instead.
+  return slugs.length ? slugs : [{ slug: "_" }];
 }
 
 export async function generateMetadata({

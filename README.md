@@ -144,8 +144,10 @@ film has no poster URL.
 
 ## Deploy (Vercel + Neon)
 
-Set up Neon, migrate and seed before the first build, then set the env vars above for each
-environment. After deploying, run `pnpm exec tsx scripts/smoke.ts https://<your-domain>`.
+Set up Neon and set the env vars above for each environment before the first build. Production builds
+run `pnpm db:migrate` first (see `buildCommand` in `vercel.json`); preview builds do not, so migrate
+their database yourself. Seeding is always manual, because `pnpm db:seed` wipes existing data.
+After deploying, run `pnpm exec tsx scripts/smoke.ts https://<your-domain>`.
 
 ### Crons
 
