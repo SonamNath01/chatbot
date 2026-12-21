@@ -22,17 +22,21 @@ export function Grievance({
         {officer.email}
       </a>,
     ],
-    ...(/\d/.test(officer.phone)
+    ...(officer.phone
       ? [
           [
             t.phone,
-            <a
-              key="p"
-              href={`tel:${officer.phone.replace(/\s/g, "")}`}
-              className="hover:text-fg tabular-nums"
-            >
-              {officer.phone}
-            </a>,
+            /^[+\d\s()-]+$/.test(officer.phone) ? (
+              <a
+                key="p"
+                href={`tel:${officer.phone.replace(/\s/g, "")}`}
+                className="hover:text-fg tabular-nums"
+              >
+                {officer.phone}
+              </a>
+            ) : (
+              officer.phone
+            ),
           ] as [string, React.ReactNode],
         ]
       : []),

@@ -23,7 +23,7 @@ export const DEFAULT_OFFICER: GrievanceOfficer = {
   name: "Grievance Officer",
   designation: "Grievance Officer",
   email: "grievance@example.com",
-  phone: "To be announced",
+  phone: "+91 79 4000 XXXX",
   address: "To be announced",
   hours: "Mon–Sat, 10 am – 6 pm",
 };

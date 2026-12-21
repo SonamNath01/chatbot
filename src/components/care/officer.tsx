@@ -43,7 +43,7 @@ export async function OfficerBlock({ t, privacy }: { t: CareMessages; privacy?: 
           <div className={row}>
             <dt className="text-fg-3">{t.officer.phone}</dt>
             <dd>
-              {/\d/.test(o.phone) ? (
+              {/^[+\d\s()-]+$/.test(o.phone) ? (
                 <a
                   href={`tel:${o.phone.replace(/\s/g, "")}`}
                   className="hover:text-fg tabular-nums"
