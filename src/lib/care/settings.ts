@@ -18,12 +18,13 @@ export interface CareContacts {
   foodTeam: string;
 }
 
+/** Placeholders until the real officer is saved in Admin → Complaints → Officer. */
 export const DEFAULT_OFFICER: GrievanceOfficer = {
-  name: "Meera Trivedi",
+  name: "Grievance Officer",
   designation: "Grievance Officer",
-  email: "grievance@maxcinema.in",
-  phone: "+91 79 4000 1915",
-  address: "Max Cinema, 4th floor, Riverfront House, Ashram Road, Ahmedabad 380009",
+  email: "grievance@example.com",
+  phone: "To be announced",
+  address: "To be announced",
   hours: "Mon–Sat, 10 am – 6 pm",
 };
 

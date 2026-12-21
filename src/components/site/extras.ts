@@ -60,9 +60,9 @@ export interface Officer {
 export const OFFICER_PLACEHOLDER: Officer = {
   name: "",
   designation: "Grievance Officer",
-  email: "grievance@maxcinema.in",
+  email: "grievance@example.com",
   phone: "",
-  address: "Max Cinema, Sindhu Bhavan Marg, Bodakdev, Ahmedabad 380054",
+  address: "To be announced",
 };
 
 export interface Official {

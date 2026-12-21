@@ -24,7 +24,9 @@ export async function OfficerBlock({ t, privacy }: { t: CareMessages; privacy?: 
         <p className="text-fg-2 mt-2 text-[15px]">{t.officer.body}</p>
         <p className="mt-4 text-[16px] font-[620]">
           {o.name}
-          <span className="text-fg-3 block text-[14px] font-[500]">{o.designation}</span>
+          {o.designation !== o.name && (
+            <span className="text-fg-3 block text-[14px] font-[500]">{o.designation}</span>
+          )}
         </p>
         <dl className="mt-3 text-[14.5px]">
           <div className={row}>
@@ -41,9 +43,16 @@ export async function OfficerBlock({ t, privacy }: { t: CareMessages; privacy?: 
           <div className={row}>
             <dt className="text-fg-3">{t.officer.phone}</dt>
             <dd>
-              <a href={`tel:${o.phone.replace(/\s/g, "")}`} className="hover:text-fg tabular-nums">
-                {o.phone}
-              </a>
+              {/\d/.test(o.phone) ? (
+                <a
+                  href={`tel:${o.phone.replace(/\s/g, "")}`}
+                  className="hover:text-fg tabular-nums"
+                >
+                  {o.phone}
+                </a>
+              ) : (
+                <span className="text-fg-2">{o.phone}</span>
+              )}
             </dd>
           </div>
           <div className={row}>

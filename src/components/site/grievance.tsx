@@ -22,7 +22,7 @@ export function Grievance({
         {officer.email}
       </a>,
     ],
-    ...(officer.phone
+    ...(/\d/.test(officer.phone)
       ? [
           [
             t.phone,
@@ -43,8 +43,7 @@ export function Grievance({
       <h2 className="text-fg text-[14.5px] font-[620]">{t.title}</h2>
       <p className="mt-1">
         <span className="text-fg font-[600]">{officer.name || t.pending}</span>
-        {", "}
-        {officer.designation}
+        {officer.designation !== officer.name && `, ${officer.designation}`}
       </p>
       <dl className="mt-2 grid gap-1">
         {rows.map(([k, v]) => (
