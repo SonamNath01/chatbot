@@ -27,6 +27,7 @@ const en = {
   onScreen: "On screen: {film}",
   address: "Address",
   about: "Good to know",
+  enquire: "Tell us the plan",
 };
 export type HallCopy = typeof en;
 
@@ -54,6 +55,7 @@ const gu: HallCopy = {
   onScreen: "સ્ક્રીન પર: {film}",
   address: "સરનામું",
   about: "જાણવા જેવું",
+  enquire: "શું કરવું છે તે કહો",
 };
 const hi: HallCopy = {
   now: "अभी",
@@ -79,5 +81,6 @@ const hi: HallCopy = {
   onScreen: "स्क्रीन पर: {film}",
   address: "पता",
   about: "जानने लायक",
+  enquire: "क्या करना है, बताइए",
 };
 export const hallCopy = (l: Locale) => ({ en, gu, hi })[l];

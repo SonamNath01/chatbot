@@ -24,10 +24,12 @@ const LOOKS = ["house", "seat", "plan", "audience"] as const;
 export function CinemaHalls({
   halls,
   locale,
+  onHall,
   children,
 }: {
   halls: Hall[];
   locale: Locale;
+  onHall?: (id: string) => void;
   children: React.ReactNode;
 }) {
   const copy = hallCopy(locale);
@@ -63,6 +65,7 @@ export function CinemaHalls({
     setAt(i);
     setSeat(null);
     setView("house");
+    onHall?.(halls[i].id);
   };
 
   return (
