@@ -115,8 +115,8 @@ export function AnySeat({
       film={film}
       house={seat ? 0 : 0.55}
       pick={!seat}
-      frame={{ x: 0.64, y: 0.5, zoom: 1.02 }}
-      phone={{ x: 0.5, y: 0.55, zoom: 0.96 }}
+      frame={seat ? { y: 0.46 } : { x: 0.64, zoom: 1.02 }}
+      phone={seat ? { y: 0.36 } : { y: 0.55, zoom: 0.96 }}
       data-stage-pick
       className={cn("relative h-[max(640px,100svh)] overflow-hidden", !seat && "cursor-pointer")}
     >
