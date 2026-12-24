@@ -98,7 +98,7 @@ async function finishBooking(
   if (!(await confirm.isVisible())) await again.click();
   await tap(panel, t.confirmPay);
   const pay = panel
-    .getByRole("button", { name: new RegExp(t.payNow.replace("{amount}", ".+")) })
+    .getByRole("button", { name: new RegExp(t.payNow.replace("{amount}", "₹.+")) })
     .last();
   const otp = panel.getByText(/\b\d{6}\b/).last();
   await expect(pay.or(otp).first()).toBeVisible(WAIT);
