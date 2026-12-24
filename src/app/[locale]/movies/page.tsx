@@ -3,11 +3,12 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { cinemas, filmIndex, films } from "@/components/site/data";
-import { FilmBrowser } from "@/components/site/films/browser";
+import { FilmBrowser, type NextTimes } from "@/components/site/films/browser";
 import { FilmBrowserSkeleton } from "@/components/site/films/skeleton";
 import { filmFlags, liveTags } from "@/components/site/extras";
-import { dayMonth, weekday } from "@/lib/catalog/format";
-import { Container, Page, PageHead } from "@/components/site/page";
+import { getShowtimes } from "@/lib/catalog";
+import { dayMonth, time12, weekday } from "@/lib/catalog/format";
+import { Page } from "@/components/site/page";
 import { isLocale, type Locale } from "@/lib/i18n";
 import { addDaysKey, istDateKey } from "@/lib/time";
 import { getSiteMessages, type SiteMessages } from "@/messages/site";
@@ -27,14 +28,9 @@ export default async function MoviesPage({ params }: PageProps<"/[locale]/movies
   const t = await getSiteMessages(locale);
   return (
     <Page>
-      <Container>
-        <PageHead title={t.films.title} lead={t.films.lead} />
-        <div className="mt-8 md:mt-10">
-          <Suspense fallback={<FilmBrowserSkeleton />}>
-            <Browser locale={locale} t={t} />
-          </Suspense>
-        </div>
-      </Container>
+      <Suspense fallback={<FilmBrowserSkeleton title={t.films.title} />}>
+        <Browser locale={locale} t={t} />
+      </Suspense>
     </Page>
   );
 }
@@ -42,13 +38,17 @@ export default async function MoviesPage({ params }: PageProps<"/[locale]/movies
 async function Browser({ locale, t }: { locale: Locale; t: SiteMessages }) {
   await connection();
   const today = istDateKey();
-  const [list, index, cins, flags, tags] = await Promise.all([
+  const [list, index, cins, flags, tags, shows] = await Promise.all([
     films(),
     filmIndex(today),
     cinemas(),
     filmFlags(),
     liveTags(),
+    getShowtimes({ date: today, days: 7 }),
   ]);
+  const next: NextTimes = {};
+  for (const s of shows)
+    if (!s.soldOut) (next[s.filmId] ??= []).push([s.id, s.dateKey, time12(s.startsAt), s.cinemaId]);
   const dates = Array.from({ length: 7 }, (_, i) => {
     const key = addDaysKey(today, i);
     return {
@@ -70,8 +70,14 @@ async function Browser({ locale, t }: { locale: Locale; t: SiteMessages }) {
         ]),
       )}
       tags={tags}
+      next={next}
       cities={Object.fromEntries(cins.map((c) => [c.city.slug, c.city.name[locale]]))}
-      cinemas={cins.map((c) => ({ id: c.id, label: c.city.name[locale] }))}
+      cinemas={cins.map((c) => ({
+        id: c.id,
+        label: c.city.name[locale],
+        slug: c.city.slug,
+        name: c.name.replace(/^Max Cinema /, ""),
+      }))}
       t={t}
       locale={locale}
     />

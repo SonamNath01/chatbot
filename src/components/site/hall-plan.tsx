@@ -46,14 +46,12 @@ export function HallPlan({ layout, className }: { layout: ScreenLayout; classNam
 /** A hall's seats at a fixed size per seat, so halls drawn side by side compare truthfully. */
 export function HallShape({ layout, className }: { layout: ScreenLayout; className?: string }) {
   let y = 0;
-  const d = layout.rows
-    .map((row) => {
-      y += row.gapBefore ?? 0;
-      const line = row.seats.map((s) => `M${s.col + 0.5} ${y + 3}h0`).join("");
-      y += 1;
-      return line;
-    })
-    .join("");
+  let d = "";
+  for (const row of layout.rows) {
+    y += row.gapBefore ?? 0;
+    for (const s of row.seats) d += `M${s.col + 0.5} ${y + 3}h0`;
+    y += 1;
+  }
   const w = layout.columns;
   const h = y + 3;
   return (

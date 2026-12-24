@@ -147,14 +147,14 @@ export function CinemaFinder({
         <div
           aria-hidden
           data-now={!supported || undefined}
-          className="hero-fallback screen-edge absolute end-[var(--gutter)] top-[17svh] -z-10 hidden aspect-[1.85] w-[36vw] lg:block"
+          className="hero-fallback screen-edge absolute end-[var(--gutter)] top-[17svh] -z-10 hidden aspect-[1.85] w-[31vw] lg:block"
         >
           <Image
             key={shown.film}
             src={shown.film}
             alt=""
             fill
-            sizes="36vw"
+            sizes="31vw"
             className="animate-fade object-cover"
           />
         </div>
@@ -200,7 +200,7 @@ export function CinemaFinder({
       </div>
 
       {view === "list" ? (
-        <ul className="mt-6 border-b border-[var(--color-line)] [--seat:2.9px] md:[--seat:3.300px] lg:max-w-[min(58vw,1080px)] 2xl:[--seat:4.4px]">
+        <ul className="mt-6 border-b border-[var(--color-line)] [--seat:2.9px] md:[--seat:2.7px] lg:max-w-[min(58vw,1080px)] 2xl:[--seat:4.4px]">
           {sorted.map((c) => (
             <li key={c.slug} className="border-t border-[var(--color-line)]">
               <Link
