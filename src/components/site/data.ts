@@ -14,7 +14,7 @@ import {
 } from "@/lib/catalog";
 import { dayPart } from "@/lib/catalog/site-rules";
 import { sortOffers } from "@/lib/settings";
-import { istMinuteOfDay } from "@/lib/time";
+import { istDateKey, istMinuteOfDay } from "@/lib/time";
 
 export async function cities() {
   "use cache";
@@ -42,6 +42,17 @@ export async function films() {
   cacheLife("minutes");
   cacheTag("films");
   return listFilms();
+}
+
+/** Films still to open, soonest first. */
+export async function comingSoon() {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("films");
+  const today = istDateKey();
+  return (await listFilms())
+    .filter((f) => f.status === "coming_soon" && String(f.releaseDate) > today)
+    .sort((a, b) => String(a.releaseDate).localeCompare(String(b.releaseDate)));
 }
 
 export async function film(slug: string) {
