@@ -47,52 +47,33 @@
     --sc: 0.98;
   }
 
-  /* Hero: slow push-in on the active still, crossfade between stills. */
-  .hero-still {
+  /* Hero: the still waits for the hall, and shows itself only if the hall is late or cannot run. */
+  .hero-fallback {
+    animation: fade 0.9s var(--ease-out) 2.4s both;
+    transition: opacity 0.8s;
+  }
+  .hero-fallback[data-now] {
+    animation-delay: 0s;
+  }
+  .hero-fallback[data-gone] {
+    animation: none;
     opacity: 0;
-    transition: opacity 1.4s var(--ease-out);
   }
-  .hero-still[data-on] {
-    opacity: 1;
-    animation: push 12s linear both;
-  }
-  @keyframes push {
-    from {
-      transform: scale(1.09) translateX(1.2%);
-    }
-    to {
-      transform: none;
-    }
-  }
-  .hero-body > * {
+  .hero-ui {
     transition:
-      opacity 0.5s,
-      transform 0.9s var(--ease-out);
+      opacity 0.9s var(--ease-out),
+      transform 1.4s var(--ease-out);
   }
-  .hero-body > :nth-child(2) {
-    transition-delay: 60ms;
-  }
-  .hero-body > :nth-child(3) {
-    transition-delay: 120ms;
-  }
-  .hero-body > :nth-child(4) {
-    transition-delay: 180ms;
-  }
-  .hero-body > :nth-child(5) {
-    transition-delay: 240ms;
-  }
-  .hero-body[data-out] > * {
+  .hero-ui[data-hold] {
     opacity: 0;
-    transform: translateY(14px);
-    transition-duration: 0.25s;
-    transition-delay: 0s;
+    transform: translateY(24px);
   }
   .pager-fill {
     transform-origin: left;
     transform: scaleX(0);
   }
   [aria-current] > .pager-fill {
-    animation: pager 8s linear both;
+    animation: pager 11s linear both;
   }
   [data-paused] [aria-current] > .pager-fill {
     animation-play-state: paused;
@@ -101,6 +82,15 @@
     to {
       transform: scaleX(1);
     }
+  }
+
+  /* A trailer is running in the hall: everything but the room steps out. */
+  html[data-screening] :is([data-site-header], #content, .ivl-ask) {
+    opacity: 0;
+    pointer-events: none;
+  }
+  :is([data-site-header], #content) {
+    transition: opacity 0.6s var(--ease-out);
   }
 
   .settle {
