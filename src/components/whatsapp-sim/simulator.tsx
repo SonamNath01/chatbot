@@ -11,8 +11,7 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
-import { ReelIndicator } from "@/components/chat/reel";
-import { RestartIcon, SendIcon } from "@/components/chat/icons";
+import { RestartIcon } from "@/components/chat/icons";
 import { spring, stillCut } from "@/lib/motion";
 import type { WABody, WAInteractive } from "@/lib/whatsapp/payloads";
 import { newSimPhone } from "@/lib/whatsapp/simulator";
@@ -36,6 +35,10 @@ const EXAMPLES = [
   "આજે સાંજે કયા શો છે?",
   "Cancel my booking",
 ];
+/** The faint doodles behind every WhatsApp chat: a cup, a ticket, a speech bubble, popcorn, a star. */
+const WALLPAPER = `url("data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180" fill="none" stroke="#d6cec1" stroke-width="1.4" stroke-linejoin="round"><path d="M18 20h22l-3 26H21Zm4-8 6 8M80 24l30-8 5 18-30 8Zm20-5 5 18M146 18h22v14h-12l-6 6v-6h-4ZM30 88a12 12 0 1 0 .1 0Zm-4 10 8 0M84 78l4 8 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1ZM140 84h24l-3 26h-18Zm0 0q2-9 8-6 5-7 9 0 8-1 7 6M20 146h26v18H20Zm26 5 8-4v16l-8-4M88 140a10 10 0 0 1 20 0q0 8-10 18-10-10-10-18ZM146 150q8-14 18 0-8 14-18 0"/></svg>',
+)}")`;
 const stamp = () => Date.now();
 const pretty = (d: string) => `+${d.slice(0, 2)} ${d.slice(2, 7)} ${d.slice(7)}`;
 
@@ -275,11 +278,13 @@ export function Simulator({
     <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:gap-12 xl:gap-16">
       <div className="flex flex-col gap-4 self-start lg:sticky lg:top-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="micro text-ink-3">
+          <p className="text-ink-2 text-[14px]">
             Test number{" "}
-            <span className="text-ink ml-1">{phone ? pretty(phone) : "··· ····· ·····"}</span>
+            <span className="text-ink ml-1 font-semibold">
+              {phone ? pretty(phone) : "··· ····· ·····"}
+            </span>
           </p>
-          <div className="flex gap-2">
+          <div className="flex gap-4">
             <Pill on={false}>{graphLive ? "Captured, not sent" : "Capture only"}</Pill>
             <Pill on={gateway === "test"}>
               {gateway === "test" ? "Test gateway" : "Razorpay live"}
@@ -289,39 +294,34 @@ export function Simulator({
 
         <section
           aria-label="Simulated phone"
-          className="border-ink bg-ink relative mx-auto w-full max-w-[420px] rounded-[38px] border p-[9px] shadow-[var(--shadow-float)]"
+          className="relative mx-auto w-full max-w-[420px] rounded-[46px] bg-black p-[10px] shadow-[inset_0_0_0_2px_#4a4844,0_0_90px_-20px_rgb(217_253_211/0.22)]"
         >
-          <div className="bg-paper-2 relative flex h-[min(740px,calc(100dvh-48px))] min-h-[560px] flex-col overflow-hidden rounded-[30px]">
-            <header className="border-rule bg-paper flex items-center gap-3 border-b px-4 pt-5 pb-3">
+          <div className="relative flex h-[min(780px,calc(100dvh-48px))] min-h-[560px] flex-col overflow-hidden rounded-[36px] bg-[#efeae2] text-[#111b21] [color-scheme:light]">
+            <header className="flex items-center gap-3 bg-[#008069] py-2.5 pr-2 pl-4 text-white">
               <span
                 aria-hidden
-                className="bg-ink font-display text-paper grid size-10 shrink-0 place-items-center rounded-full text-[22px] italic"
+                className="flex size-10 shrink-0 items-center justify-center gap-[5px] rounded-full bg-[#0d0c0a]"
               >
-                m
+                <i className="h-4 w-[5px] rounded-full bg-[#f4f1ea]" />
+                <i className="h-4 w-[5px] rounded-full bg-[#f4f1ea]" />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="font-display text-[22px] leading-none">Max Cinema</p>
-                <p className="micro text-ink-3 mt-1 flex items-center gap-1.5" aria-live="polite">
-                  <span
-                    className={clsx(
-                      "inline-block size-1.5 rounded-full",
-                      awaiting ? "bg-exit" : conv?.status === "human" ? "bg-go" : "bg-ink-3",
-                    )}
-                  />
+                <p className="text-[17px] leading-tight font-semibold">Max Cinema</p>
+                <p className="text-[13px] leading-snug" aria-live="polite">
                   {awaiting
-                    ? "Replying"
+                    ? "typing…"
                     : conv?.status === "human"
                       ? "Box office"
                       : conv?.status === "waiting_human"
                         ? "Waiting for staff"
                         : "Maxi"}
-                  {conv?.language && <span className="text-ink-3">· {conv.language}</span>}
+                  {conv?.language && <span> · {conv.language}</span>}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={reset}
-                className="text-ink-2 hover:bg-paper-3 hover:text-ink focus-visible:outline-ink grid size-10 place-items-center transition-colors focus-visible:outline-2 active:scale-95"
+                className="grid size-11 place-items-center rounded-full hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white active:scale-95"
                 aria-label="Start a new chat with a fresh test number"
                 title="New chat"
               >
@@ -331,7 +331,8 @@ export function Simulator({
 
             <div
               ref={scroller}
-              className="flex-1 overflow-y-auto overscroll-contain px-3 py-4"
+              className="flex-1 overflow-y-auto overscroll-contain px-4 py-4"
+              style={{ backgroundImage: WALLPAPER }}
               role="log"
               aria-label="Conversation"
               aria-live="polite"
@@ -339,23 +340,18 @@ export function Simulator({
               {!items.length && !awaiting ? (
                 <div className="flex h-full flex-col justify-end gap-4 px-1 pb-2">
                   <div>
-                    <p className="font-display text-[28px] leading-[1.05]">
-                      Say hello.
-                      <br />
-                      <span className="text-ink-3 italic">The projector&rsquo;s on.</span>
-                    </p>
-                    <p className="text-ink-2 mt-2 text-[13.5px]">
-                      Every reply here is the exact Cloud API payload the bot would send. Try a
-                      line:
+                    <p className="mx-auto w-fit rounded-lg bg-[#ffeecd] px-3 py-2 text-center text-[13px] leading-snug text-[#54491f] shadow-[0_1px_0.5px_rgb(11_20_26/0.13)]">
+                      <b className="font-semibold">Say hello.</b> Every reply here is the exact
+                      Cloud API payload the bot would send.
                     </p>
                   </div>
-                  <ul className="flex flex-col items-start gap-2">
+                  <ul className="flex flex-col items-end gap-2">
                     {EXAMPLES.map((ex) => (
                       <li key={ex}>
                         <button
                           type="button"
                           onClick={() => post({ kind: "text", text: ex })}
-                          className="border-rule-strong bg-paper hover:border-ink focus-visible:outline-ink rounded-xs border px-3 py-2 text-left text-[13.5px] transition-[border-color,transform] focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.98]"
+                          className="min-h-11 rounded-full bg-white px-4 py-2 text-left text-[14.5px] text-[#027a62] shadow-[0_1px_0.5px_rgb(11_20_26/0.13)] hover:bg-[#f5f6f6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111b21] active:scale-[0.98]"
                         >
                           {ex}
                         </button>
@@ -375,7 +371,7 @@ export function Simulator({
                         animate={{ opacity: 1, y: 0 }}
                         transition={t}
                         className={clsx(
-                          "group relative flex items-end gap-1.5",
+                          "group relative flex items-end gap-1",
                           i.user && "flex-row-reverse",
                         )}
                       >
@@ -383,7 +379,6 @@ export function Simulator({
                           className={clsx(
                             "min-w-0",
                             i.user ? "max-w-[80%]" : "w-[86%] max-w-[300px]",
-                            sel?.id === i.id && "[&>div]:border-ink",
                           )}
                         >
                           {i.user ? (
@@ -398,10 +393,10 @@ export function Simulator({
                           aria-pressed={sel?.id === i.id}
                           aria-label={`Inspect ${summary(i)} payload`}
                           className={clsx(
-                            "hover:bg-paper-3 focus-visible:outline-ink mb-1 grid h-7 w-8 shrink-0 place-items-center font-mono text-[11px] transition-[opacity,background-color,color] focus-visible:opacity-100 focus-visible:outline-2",
+                            "grid size-11 shrink-0 place-items-center rounded-full font-mono text-[12px] hover:bg-black/5 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-[#111b21]",
                             sel?.id === i.id
-                              ? "text-ink opacity-100"
-                              : "text-ink-3 opacity-100 md:opacity-0 md:group-hover:opacity-100",
+                              ? "font-bold text-[#027a62] opacity-100"
+                              : "text-[#54656f] opacity-100 md:opacity-0 md:group-hover:opacity-100",
                           )}
                         >
                           {"{ }"}
@@ -413,9 +408,17 @@ export function Simulator({
                     <motion.li
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
-                      className="border-rule bg-paper w-fit border px-3"
+                      role="status"
+                      aria-label="Maxi is typing"
+                      className="flex w-fit gap-1 rounded-lg rounded-tl-none bg-white px-3.5 py-3.5 shadow-[0_1px_0.5px_rgb(11_20_26/0.13)]"
                     >
-                      <ReelIndicator label="Maxi is typing" />
+                      {[0, 1, 2].map((n) => (
+                        <i
+                          key={n}
+                          className="size-2 animate-pulse rounded-full bg-[#8696a0]"
+                          style={{ animationDelay: `${n * 200}ms` }}
+                        />
+                      ))}
                     </motion.li>
                   )}
                 </ol>
@@ -423,17 +426,15 @@ export function Simulator({
             </div>
 
             {error && (
-              <p
-                role="alert"
-                className="border-exit/30 bg-exit-wash text-exit-ink border-t px-4 py-2 text-[13px]"
-              >
+              <p role="alert" className="bg-[#fdecea] px-4 py-2 text-[13.5px] text-[#a01c14]">
                 {error}
               </p>
             )}
 
             <form
               onSubmit={submit}
-              className="border-rule bg-paper flex items-center gap-2 border-t p-2.5 pb-4"
+              className="flex items-center gap-2 px-2 pt-1.5 pb-4"
+              style={{ backgroundImage: WALLPAPER }}
             >
               <label htmlFor="wa-sim-input" className="sr-only">
                 Message
@@ -445,8 +446,8 @@ export function Simulator({
                 onChange={(e) => setDraft(e.target.value)}
                 maxLength={2000}
                 autoComplete="off"
-                placeholder="Message Max Cinema"
-                className="border-rule-strong bg-paper-2 placeholder:text-ink-3 hover:border-ink-3 focus:border-ink focus:bg-paper min-h-11 min-w-0 flex-1 rounded-xs border px-3 text-[15px] focus:outline-none"
+                placeholder="Message"
+                className="min-h-12 min-w-0 flex-1 rounded-full bg-white px-5 text-[16px] text-[#111b21] shadow-[0_1px_0.5px_rgb(11_20_26/0.13)] placeholder:text-[#667781] focus:outline-2 focus:outline-[#008069]"
               />
               <motion.button
                 whileTap={{ scale: reduced ? 1 : 0.92 }}
@@ -454,9 +455,11 @@ export function Simulator({
                 type="submit"
                 disabled={!draft.trim() || !!awaiting}
                 aria-label="Send message"
-                className="bg-ink text-paper hover:bg-ink-2 focus-visible:outline-ink disabled:bg-rule-strong grid size-11 shrink-0 place-items-center rounded-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+                className="grid size-12 shrink-0 place-items-center rounded-full bg-[#008069] text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111b21] disabled:bg-[#7fb8ac]"
               >
-                <SendIcon />
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+                  <path d="M3 20.500 21.500 12 3 3.500v6.600L15 12 3 13.900Z" />
+                </svg>
               </motion.button>
             </form>
 
@@ -470,22 +473,24 @@ export function Simulator({
                 >
                   <div className="max-h-[52vh] overflow-y-auto">
                     {listSheet.list.action.sections.map((s, si) => (
-                      <fieldset key={si} className="border-rule border-t first:border-t-0">
+                      <fieldset key={si} className="border-t border-[#e9edef] first:border-t-0">
                         {s.title && (
-                          <legend className="micro text-ink-3 px-5 pt-4 pb-1">{s.title}</legend>
+                          <legend className="px-5 pt-4 pb-1 text-[14px] font-medium text-[#027a62]">
+                            {s.title}
+                          </legend>
                         )}
                         {s.rows.map((r) => (
                           <label
                             key={r.id}
                             className={clsx(
-                              "hover:bg-paper-2 flex min-h-14 cursor-pointer items-center gap-3 px-5 py-2.5 transition-colors",
-                              pick === r.id && "bg-exit-wash",
+                              "flex min-h-14 cursor-pointer items-center gap-3 px-5 py-2.5 hover:bg-[#f5f6f6]",
+                              pick === r.id && "bg-[#f0f8f5]",
                             )}
                           >
                             <span className="min-w-0 flex-1">
-                              <span className="text-ink block text-[15px]">{r.title}</span>
+                              <span className="block text-[16px]">{r.title}</span>
                               {r.description && (
-                                <span className="text-ink-3 mt-0.5 block text-[12.5px] leading-snug">
+                                <span className="mt-0.5 block text-[13.5px] leading-snug text-[#54656f]">
                                   {r.description}
                                 </span>
                               )}
@@ -496,19 +501,19 @@ export function Simulator({
                               value={r.id}
                               checked={pick === r.id}
                               onChange={() => setPick(r.id)}
-                              className="accent-exit size-4 shrink-0"
+                              className="size-5 shrink-0 accent-[#008069]"
                             />
                           </label>
                         ))}
                       </fieldset>
                     ))}
                   </div>
-                  <div className="border-rule border-t p-3">
+                  <div className="border-t border-[#e9edef] p-3">
                     <button
                       type="button"
                       disabled={!pick}
                       onClick={sendPick}
-                      className="bg-ink text-paper hover:bg-ink-2 focus-visible:outline-ink disabled:bg-rule-strong min-h-11 w-full rounded-xs text-[15px] font-medium transition-[background-color,transform] focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.98]"
+                      className="min-h-12 w-full rounded-full bg-[#008069] text-[16px] font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111b21] active:scale-[0.98] disabled:bg-[#e9edef] disabled:text-[#667781]"
                     >
                       Send
                     </button>
@@ -523,27 +528,27 @@ export function Simulator({
                   t={t}
                 >
                   <div className="px-5 pt-2 pb-5">
-                    <p className="micro text-ink-3">Payment link</p>
-                    <p className="mt-1 font-mono text-[34px] leading-none tracking-[-0.02em] tabular-nums">
+                    <p className="text-[14px] text-[#54656f]">Payment link</p>
+                    <p className="mt-1 text-[36px] leading-none font-bold tracking-[-0.02em]">
                       {pay.label.replace(/^[^₹]*/, "") || pay.label}
                     </p>
-                    <p className="text-ink-3 mt-3 truncate font-mono text-[11px]" title={pay.url}>
+                    <p className="mt-3 truncate text-[12.5px] text-[#54656f]" title={pay.url}>
                       {pay.url}
                     </p>
-                    <div className="border-rule-strong my-5 border-t border-dashed" aria-hidden />
+                    <div className="my-5 border-t border-dashed border-[#aebac1]" aria-hidden />
                     {pay.state === "paid" ? (
-                      <p role="status" className="text-go text-[15px]">
+                      <p role="status" className="text-[16px] font-medium text-[#027a62]">
                         Paid. {pay.message} Ticket on its way.
                       </p>
                     ) : (
                       <>
                         {pay.state === "failed" && (
-                          <p role="alert" className="text-exit-ink mb-3 text-[14px]">
+                          <p role="alert" className="mb-3 text-[14px] text-[#a01c14]">
                             Card declined. The bot will see a failed attempt; the link stays open.
                           </p>
                         )}
                         {pay.state === "error" && (
-                          <p role="alert" className="text-exit-ink mb-3 text-[14px]">
+                          <p role="alert" className="mb-3 text-[14px] text-[#a01c14]">
                             {pay.message}
                           </p>
                         )}
@@ -552,7 +557,7 @@ export function Simulator({
                             type="button"
                             onClick={() => doPay("success")}
                             disabled={pay.state === "paying" || pay.state === "declining"}
-                            className="bg-exit hover:bg-exit-ink focus-visible:outline-ink min-h-11 flex-1 rounded-xs text-[15px] font-medium text-white transition-[background-color,transform] focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.98] disabled:opacity-60"
+                            className="min-h-12 flex-1 rounded-full bg-[#008069] text-[15.5px] font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111b21] active:scale-[0.98] disabled:opacity-60"
                           >
                             {pay.state === "paying" ? "Paying…" : "Pay with test card"}
                           </button>
@@ -560,7 +565,7 @@ export function Simulator({
                             type="button"
                             onClick={() => doPay("failure")}
                             disabled={pay.state === "paying" || pay.state === "declining"}
-                            className="border-rule-strong hover:border-ink focus-visible:outline-ink min-h-11 rounded-xs border px-4 text-[14px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60"
+                            className="min-h-12 rounded-full border border-[#aebac1] px-5 text-[15px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111b21] disabled:opacity-60"
                           >
                             Decline
                           </button>
@@ -592,16 +597,7 @@ export function Simulator({
 }
 
 function Pill({ on, children }: { on: boolean; children: ReactNode }) {
-  return (
-    <span
-      className={clsx(
-        "inline-flex h-6 items-center gap-1.5 rounded-xs border px-2 font-mono text-[11px] tracking-[0.06em] uppercase",
-        on ? "border-go/40 text-go" : "border-rule-strong text-ink-2",
-      )}
-    >
-      {children}
-    </span>
-  );
+  return <span className={clsx("text-[14px]", on ? "text-go" : "text-ink-2")}>{children}</span>;
 }
 
 function PhoneSheet({
@@ -629,7 +625,7 @@ function PhoneSheet({
   return (
     <>
       <motion.div
-        className="bg-ink/30 absolute inset-0 z-10"
+        className="absolute inset-0 z-10 bg-black/45"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
@@ -641,7 +637,7 @@ function PhoneSheet({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="border-ink bg-paper absolute inset-x-0 bottom-0 z-20 border-t"
+        className="absolute inset-x-0 bottom-0 z-20 rounded-t-[20px] bg-white"
         initial={{ y: "100%" }}
         animate={{ y: 0 }}
         exit={{ y: "100%" }}
@@ -650,13 +646,13 @@ function PhoneSheet({
         <div className="flex items-center justify-between px-5 pt-3 pb-2">
           <span
             aria-hidden
-            className="bg-rule-strong absolute top-1.5 left-1/2 h-1 w-10 -translate-x-1/2 rounded-full"
+            className="absolute top-2 left-1/2 h-1 w-9 -translate-x-1/2 rounded-full bg-[#d1d7db]"
           />
-          <p className="pt-2 text-[16px] font-semibold">{title}</p>
+          <p className="pt-2 text-[17px] font-semibold">{title}</p>
           <button
             type="button"
             onClick={onClose}
-            className="micro text-ink-3 hover:text-ink focus-visible:outline-ink mt-2 min-h-9 px-2 focus-visible:outline-2"
+            className="mt-2 min-h-11 px-2 text-[15px] font-medium text-[#027a62] focus-visible:outline-2 focus-visible:outline-[#111b21]"
           >
             Close
           </button>
@@ -713,30 +709,27 @@ function Inspector({
   return (
     <section aria-labelledby="wire-title" className="flex min-w-0 flex-col gap-6">
       <div>
-        <div className="border-ink flex items-baseline justify-between gap-3 border-b pb-2">
-          <h2 id="wire-title" className="font-display text-[28px] leading-none">
-            The wire
+        <div className="border-rule-strong flex items-baseline justify-between gap-3 border-b pb-3">
+          <h2 id="wire-title" className="font-display text-[26px] leading-none">
+            Payloads
           </h2>
-          <span className="micro text-ink-3">{items.length} frames</span>
+          <span className="text-ink-3 text-[14px]">{items.length}</span>
         </div>
         {items.length ? (
           <ol ref={wire} className="max-h-[260px] overflow-y-auto" aria-label="Payloads in order">
-            {items.map((i, n) => (
+            {items.map((i) => (
               <li key={i.id}>
                 <button
                   type="button"
                   onClick={() => onSelect(i.id)}
                   aria-current={sel?.id === i.id}
                   className={clsx(
-                    "border-rule hover:bg-paper-2 focus-visible:outline-ink grid min-h-10 w-full grid-cols-[3.5rem_3.5rem_minmax(0,1fr)_auto] items-center gap-3 border-b px-1 text-left font-mono text-[12px] transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2",
+                    "border-rule hover:bg-paper-2 focus-visible:outline-ink grid min-h-11 w-full grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-3 border-b px-2 text-left text-[14px] transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2",
                     sel?.id === i.id && "bg-paper-3",
                   )}
                 >
-                  <span className="text-ink-3 tabular-nums">
-                    FR {String(n + 1).padStart(2, "0")}
-                  </span>
                   <span className={i.dir === "in" ? "text-ink" : "text-exit-ink"}>
-                    {i.dir === "in" ? "← IN" : "→ OUT"}
+                    {i.dir === "in" ? "← In" : "→ Out"}
                   </span>
                   <span className="text-ink-2 truncate">{summary(i)}</span>
                   <span className="text-ink-3 tabular-nums">
@@ -751,8 +744,8 @@ function Inspector({
           </ol>
         ) : (
           <p className="text-ink-3 py-6 text-[14px]">
-            Nothing on the wire yet. Send a message from the phone and every webhook and Graph API
-            call lands here.
+            Nothing yet. Send a message from the phone and every webhook and Graph API call lands
+            here.
           </p>
         )}
       </div>
@@ -760,7 +753,7 @@ function Inspector({
       {sel && (
         <div className="border-rule bg-paper min-w-0 border">
           <div className="border-rule flex min-h-12 items-center justify-between gap-3 border-b px-4">
-            <p className="micro text-ink-2 truncate">
+            <p className="text-ink-2 truncate text-[14px]">
               {sel.dir === "in"
                 ? "Webhook · POST /api/whatsapp/webhook"
                 : "Graph API · POST /{phone-number-id}/messages"}
@@ -768,7 +761,7 @@ function Inspector({
             <button
               type="button"
               onClick={() => onCopy(JSON.stringify(sel.raw, null, 2))}
-              className="micro text-ink-2 hover:text-ink focus-visible:outline-ink min-h-9 shrink-0 px-2 transition-colors focus-visible:outline-2"
+              className="text-ink-2 hover:text-ink focus-visible:outline-ink min-h-11 shrink-0 px-2 text-[14px] font-medium transition-colors focus-visible:outline-2"
               aria-live="polite"
             >
               {copied ? "Copied" : "Copy JSON"}
