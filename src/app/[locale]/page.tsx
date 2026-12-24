@@ -3,38 +3,31 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { FilmCard, fmtRuntime } from "@/components/poster";
-import { CinemaCard } from "@/components/site/cinema-card";
+import { fmtRuntime } from "@/components/poster";
 import { cinemas, films, offers } from "@/components/site/data";
+import { AnySeat } from "@/components/site/home/any-seat";
+import { homeCopy } from "@/components/site/home/copy";
 import { Hero, type NextShows } from "@/components/site/home/hero";
+import { OfferStubs } from "@/components/site/home/offer-stubs";
+import { PosterWall } from "@/components/site/home/poster-wall";
+import { Programme, type ProgrammeCinema } from "@/components/site/home/programme";
 import { RemindButton } from "@/components/site/home/remind";
-import { StartingSoon, type SoonShow } from "@/components/site/home/starting-soon";
 import { Page } from "@/components/site/page";
 import { hallFromLayout } from "@/components/world/hall";
-import { Rail } from "@/components/site/rail";
 import { getShowtimes, type Showtime } from "@/lib/catalog";
+import { inr, time12 } from "@/lib/catalog/format";
 import { backdropUrl, heroUrl, trailerEmbedUrl } from "@/lib/catalog/urls";
-import { dayMonth, inr, time12 } from "@/lib/catalog/format";
 import { isLocale, type Locale } from "@/lib/i18n";
-import { istDateKey } from "@/lib/time";
-import type { OfferBenefit } from "@/lib/types";
+import { addDaysKey, istDateKey } from "@/lib/time";
 import { getSiteMessages, tr, type SiteMessages } from "@/messages/site";
 
 const shortName = (name: string) => name.replace(/^Max Cinema /, "");
+const DATE_LOCALE = { en: "en-IN", gu: "gu-IN", hi: "hi-IN" } as const;
 
 async function upcoming() {
   await connection();
   return getShowtimes({ date: istDateKey(), days: 2 });
 }
-
-const big = (b: OfferBenefit) =>
-  b.type === "percent"
-    ? `${b.percent}%`
-    : b.type === "bogo"
-      ? "1+1"
-      : inr(b.type === "flat" ? b.amountPaise : b.pricePaise);
-
-const OFFER_TONES = ["var(--color-amber)", "var(--color-sage)", "var(--color-coral)", "#e8dcc8"];
 
 export default async function Home({ params }: PageProps<"/[locale]">) {
   const { locale } = await params;
@@ -45,17 +38,28 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
     cinemas(),
     offers(),
   ]);
+  const copy = homeCopy(locale);
   const now = all.filter((f) => f.status === "now_showing");
-  const soon = all.filter((f) => f.status === "coming_soon");
+  const soon = all
+    .filter((f) => f.status === "coming_soon")
+    .sort((a, b) => String(a.releaseDate).localeCompare(String(b.releaseDate)));
   const featured = now
     .filter((f) => f.backdropUrl)
     .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))
-    .slice(0, 5);
+    .slice(0, 6);
+  const halls = cins.map((c) => {
+    const s = [...c.screens].sort((a, b) => b.capacity - a.capacity)[0];
+    return {
+      id: s.id,
+      cinema: shortName(c.name),
+      slug: c.slug,
+      name: s.name,
+      capacity: s.capacity,
+      layout: s.layout,
+    };
+  });
+  const main = halls.filter((h) => h.capacity <= 300).sort((a, b) => b.capacity - a.capacity)[0];
   const shows = upcoming();
-  const hall = cins
-    .flatMap((c) => c.screens)
-    .filter((s) => s.capacity <= 300)
-    .sort((a, b) => b.capacity - a.capacity)[0];
   const cinemaName = new Map(cins.map((c) => [c.id, shortName(c.name)]));
   const next: Promise<NextShows> = shows.then((list) => {
     const today = istDateKey();
@@ -71,12 +75,16 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
     }
     return out;
   });
+  const date = (d: string | Date, opts: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(DATE_LOCALE[locale], { ...opts, timeZone: "Asia/Kolkata" }).format(
+      new Date(d),
+    );
 
   return (
     <Page bleed>
       <h1 className="sr-only">Max Cinema</h1>
       <Hero
-        hall={hall ? hallFromLayout(hall.id, hall.layout, 0.58) : null}
+        hall={main ? hallFromLayout(main.id, main.layout, 0.58) : null}
         locale={locale}
         t={t.home}
         trailerClose={t.film.trailerStop}
@@ -97,64 +105,72 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
               .join(", "),
             tr(t.langs, f.originalLanguage),
           ].join(" · "),
-          synopsis: f.synopsis[locale],
           trailer: trailerEmbedUrl(f.trailerUrl),
         }))}
       />
 
-      <div className="bg-bg relative">
-        <Rail
-          id="now"
-          className="pt-2!"
+      <div className="bg-bg relative pb-[clamp(72px,9vw,140px)]">
+        <Suspense fallback={<div className="h-[760px]" />}>
+          <Tonight shows={shows} locale={locale} t={t} />
+        </Suspense>
+        <PosterWall
           title={t.home.nowTitle}
           more={{ href: `/${locale}/movies`, label: t.home.allFilms }}
-          labels={t.home}
-          itemWidth="clamp(142px,15.2vw,268px)"
-        >
-          {now.map((f, i) => (
-            <li key={f.id}>
-              <FilmCard film={f} locale={locale} t={t} morph priority={i < 2} />
-            </li>
-          ))}
-        </Rail>
+          films={now}
+          locale={locale}
+          t={t}
+        />
+      </div>
 
-        <Suspense fallback={<RailSkeleton />}>
-          <Starting shows={shows} locale={locale} t={t} />
-        </Suspense>
+      <AnySeat
+        halls={halls}
+        film={heroUrl(featured[3] ?? featured[0])}
+        locale={locale}
+        copy={copy}
+      />
 
+      <div className="bg-bg relative">
         {soon.length > 0 && (
-          <Rail
-            id="soon"
-            title={t.home.soonTitle}
-            labels={t.home}
-            more={{ href: `/${locale}/calendar`, label: t.more.home.calendar }}
-            itemWidth="clamp(280px,40vw,720px)"
-          >
-            {soon.map((f) => (
-              <li key={f.id} className="lift bg-bg-2 aspect-[16/8.2] overflow-hidden">
-                <Image
-                  src={backdropUrl(f)}
-                  alt=""
-                  fill
-                  sizes="(min-width: 768px) 40vw, 85vw"
-                  className="object-cover"
-                />
-                <span
-                  aria-hidden
-                  className="absolute inset-0 bg-[linear-gradient(0deg,rgb(8_8_7/0.9)_0%,rgb(8_8_7/0)_58%)]"
-                />
-                <div className="absolute inset-x-[clamp(16px,1.8vw,28px)] bottom-[clamp(14px,1.6vw,24px)] flex items-end justify-between gap-3">
+          <section aria-labelledby="soon-title" className="gutter pt-[clamp(72px,9vw,140px)]">
+            <div className="flex items-end justify-between gap-6">
+              <h2 id="soon-title" className="font-display text-display-m">
+                {t.home.soonTitle}
+              </h2>
+              <Link
+                href={`/${locale}/calendar`}
+                className="text-fg-2 hover:text-fg flex h-11 items-center text-[15px] font-[560] transition-colors"
+              >
+                {t.more.home.calendar}
+              </Link>
+            </div>
+            <ul className="mt-8">
+              {soon.map((f) => (
+                <li
+                  key={f.id}
+                  className="soon group relative isolate grid grid-cols-[62px_minmax(0,1fr)_auto] items-center gap-x-4 py-4 shadow-[0_-1px_0_var(--color-line)] md:grid-cols-[150px_minmax(0,1fr)_auto] md:gap-x-8 md:py-5"
+                >
+                  <p className="text-fg-2 text-[14px] leading-tight md:text-[15px]">
+                    <b className="text-fg block text-[30px] leading-none font-[760] [font-stretch:112%] tabular-nums md:text-[46px]">
+                      {date(f.releaseDate, { day: "numeric" })}
+                    </b>
+                    {date(f.releaseDate, { month: "short", year: "numeric" })}
+                  </p>
                   <div className="min-w-0">
-                    <h3 className="mb-1 text-[clamp(19px,2vw,34px)] leading-[1.02] font-[760] tracking-[-0.03em] [font-stretch:118%]">
+                    <h3 className="text-[clamp(20px,3.1vw,50px)] leading-[1.02] font-[760] tracking-[-0.03em] text-balance [font-stretch:118%]">
                       <Link
                         href={`/${locale}/movies/${f.slug}`}
-                        className="rounded-[14px] after:absolute after:inset-0 after:content-['']"
+                        className="after:absolute after:inset-0 after:content-['']"
                       >
                         {f.title}
                       </Link>
                     </h3>
-                    <p className="text-fg-2 text-[14.5px]">
-                      {dayMonth(f.releaseDate, locale)} · {tr(t.langs, f.originalLanguage)}
+                    <p className="text-fg-2 mt-1.5 text-[14.5px]">
+                      {tr(t.langs, f.originalLanguage)}
+                      {f.genres.length > 0 &&
+                        ` · ${f.genres
+                          .slice(0, 2)
+                          .map((g) => tr(t.genres, g))
+                          .join(", ")}`}
                     </p>
                   </div>
                   <RemindButton
@@ -165,91 +181,36 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
                     locale={locale}
                     className="relative z-10"
                   />
-                </div>
-              </li>
-            ))}
-          </Rail>
+                  <span aria-hidden className="soon-still screen-edge">
+                    <Image
+                      src={backdropUrl(f)}
+                      alt=""
+                      fill
+                      sizes="520px"
+                      className="object-cover"
+                    />
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
 
-        <section id="cinemas" aria-labelledby="cinemas-title" className="pt-[clamp(40px,5vw,72px)]">
-          <div className="gutter mb-[clamp(14px,1.4vw,22px)] flex items-end justify-between gap-4">
-            <div>
-              <h2 id="cinemas-title" className="h2">
-                {t.home.cinemasTitle}
-              </h2>
-              <p className="text-fg-2 mt-1.5 text-[15px]">{t.home.cinemasLead}</p>
-            </div>
-            <Link
-              href={`/${locale}/cinemas`}
-              className="text-fg-2 hover:text-fg text-[15px] font-[560] whitespace-nowrap transition-colors"
-            >
-              {t.home.allCinemas}
-            </Link>
-          </div>
-          <ul className="gutter no-scrollbar grid auto-cols-[82%] grid-flow-col gap-[clamp(12px,1.2vw,22px)] overflow-x-auto pb-1.5 max-[600px]:snap-x max-[600px]:snap-mandatory max-[600px]:scroll-px-[var(--gutter)] min-[601px]:grid-flow-row min-[601px]:grid-cols-2 xl:grid-cols-4 [&>li]:snap-start">
-            {cins.map((c) => {
-              const main = [...c.screens].sort((a, b) => b.capacity - a.capacity)[0];
-              return (
-                <li key={c.id} className="flex">
-                  <CinemaCard
-                    href={`/${locale}/cinemas/${c.slug}`}
-                    near={t.home.nearest}
-                    className="w-full"
-                    c={{
-                      slug: c.slug,
-                      name: shortName(c.name),
-                      area: c.city.name[locale],
-                      citySlug: c.city.slug,
-                      features: c.amenities.map((a) => tr(t.data, a)).join(" · "),
-                      layout: main?.layout ?? null,
-                      foot: t.home.seeShowtimes,
-                      meta: `${c.screens.length} · ${c.shortCode}`,
-                    }}
-                  />
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-
         {offerList.length > 0 && (
-          <Rail
-            id="offers"
+          <OfferStubs
             title={t.home.offersTitle}
+            lead={copy.offersLead}
             more={{ href: `/${locale}/offers`, label: t.home.offersAll }}
-            labels={t.home}
-            itemWidth="clamp(260px,28vw,440px)"
-          >
-            {offerList.map((o, i) => (
-              <li key={o.id} className="flex">
-                <Link
-                  href={`/${locale}/offers#${o.code}`}
-                  style={{ "--c": OFFER_TONES[i % OFFER_TONES.length] } as React.CSSProperties}
-                  className="flex min-h-[clamp(220px,17vw,290px)] w-full flex-col rounded-[22px] bg-[color-mix(in_oklab,var(--c)_13%,var(--color-bg-1))] p-[clamp(20px,1.8vw,30px)] shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--c)_18%,transparent)] transition-transform duration-600 ease-[var(--ease-out)] hover:-translate-y-[3px] active:scale-[0.985]"
-                >
-                  <span className="text-[clamp(48px,4.6vw,80px)] leading-[0.9] font-[800] tracking-[-0.05em] text-[var(--c)] [font-stretch:125%]">
-                    {big(o.benefit)}
-                  </span>
-                  <span className="mt-auto block pt-7 text-[18px] font-[650]">
-                    {o.title[locale]}
-                  </span>
-                  <span className="text-fg-2 mt-1 line-clamp-2 text-[14.5px]">
-                    {o.description[locale]}
-                  </span>
-                  <code className="mt-3.5 self-start rounded-[8px] border border-dashed border-[color-mix(in_oklab,var(--c)_50%,transparent)] px-2.5 py-[5px] font-sans text-[13.5px] font-[600] tracking-[0.04em]">
-                    {o.code}
-                  </code>
-                </Link>
-              </li>
-            ))}
-          </Rail>
+            offers={offerList}
+            locale={locale}
+          />
         )}
       </div>
     </Page>
   );
 }
 
-async function Starting({
+async function Tonight({
   shows,
   locale,
   t,
@@ -260,56 +221,41 @@ async function Starting({
 }) {
   const [list, all, cins] = await Promise.all([shows, films(), cinemas()]);
   const film = new Map(all.map((f) => [f.id, f]));
-  const cin = new Map(cins.map((c) => [c.id, c]));
-  const today = istDateKey();
-  const seen = new Set<string>();
-  const out: SoonShow[] = [];
-  for (const s of list) {
-    const f = film.get(s.filmId);
-    const c = cin.get(s.cinemaId);
-    const k = `${s.filmId}|${c?.city.slug}`;
-    if (!f || !c || s.soldOut || seen.has(k)) continue;
-    seen.add(k);
-    out.push({
-      id: s.id,
-      filmId: f.id,
-      title: f.title,
-      backdrop: f.backdropUrl?.replace("/w1280/", "/w780/") ?? null,
-      startsAt: s.startsAt.getTime(),
-      time: time12(s.startsAt),
-      tomorrow: s.dateKey !== today,
-      cinema: shortName(c.name),
+  const todayKey = istDateKey();
+  const left = list.filter((s) => s.dateKey === todayKey);
+  const today = left.length >= cins.length;
+  const key = today ? todayKey : addDaysKey(todayKey, 1);
+  const programme: ProgrammeCinema[] = cins
+    .map((c) => ({
+      slug: c.slug,
       citySlug: c.city.slug,
-      screen: s.screenName,
-      occupancy: s.occupancy,
-      fastFilling: s.fastFilling,
-    });
-  }
-  return (
-    <StartingSoon
-      shows={out}
-      locale={locale}
-      t={t.home}
-      cities={Object.fromEntries(cins.map((c) => [c.city.slug, c.city.name[locale]]))}
-    />
-  );
-}
-
-function RailSkeleton() {
-  return (
-    <div aria-hidden className="pt-[clamp(40px,5vw,72px)]">
-      <div className="gutter mb-[clamp(14px,1.4vw,22px)]">
-        <div className="bg-bg-2 h-7 w-56 rounded-[8px]" />
-        <div className="bg-bg-1 mt-2 h-4 w-72 max-w-full rounded-[6px]" />
-      </div>
-      <div className="gutter flex gap-[clamp(12px,1.2vw,22px)] overflow-hidden pt-1.5 pb-5">
-        {Array.from({ length: 4 }, (_, i) => (
-          <div
-            key={i}
-            className="bg-bg-1 aspect-[16/10] w-[clamp(268px,27vw,470px)] shrink-0 rounded-[14px]"
-          />
-        ))}
-      </div>
-    </div>
-  );
+      name: shortName(c.name),
+      screens: [...c.screens]
+        .sort((a, b) => b.capacity - a.capacity)
+        .map((s) => ({
+          id: s.id,
+          name: s.name,
+          shows: list
+            .filter((x) => x.screenId === s.id && x.dateKey === key)
+            .flatMap((x) => {
+              const f = film.get(x.filmId);
+              if (!f) return [];
+              return {
+                id: x.id,
+                title: f.title,
+                still: f.backdropUrl?.replace("/w1280/", "/w780/") ?? null,
+                start: x.startsAt.getTime(),
+                end: x.startsAt.getTime() + f.runtimeMin * 60_000,
+                time: time12(x.startsAt),
+                meta: tr(t.langs, x.language),
+                price: inr(x.minPricePaise),
+                taken: x.occupancy,
+                soldOut: x.soldOut,
+              };
+            }),
+        }))
+        .filter((s) => s.shows.length),
+    }))
+    .filter((c) => c.screens.length);
+  return <Programme cinemas={programme} locale={locale} today={today} copy={homeCopy(locale)} />;
 }

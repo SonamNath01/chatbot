@@ -1,0 +1,81 @@
+@layer theme, base, components, utilities;
+
+@layer components {
+  .wall-poster {
+    transition:
+      transform 0.7s var(--ease-out),
+      filter 0.7s var(--ease-out);
+  }
+  .wall-floor {
+    filter: blur(5px) brightness(0.55);
+    mask: linear-gradient(#0008, #0000 85%);
+    transition: filter 0.7s var(--ease-out);
+  }
+  @media (hover: hover) {
+    .wall:hover .wall-poster {
+      filter: brightness(0.5) saturate(0.8);
+    }
+    .wall:hover .wall-floor {
+      filter: blur(5px) brightness(0.25);
+    }
+    .wall a:hover .wall-poster {
+      filter: none;
+      transform: translateY(-10px);
+    }
+    .wall a:hover .wall-floor {
+      filter: blur(6px) brightness(0.95);
+    }
+  }
+
+  .soon-still {
+    position: absolute;
+    z-index: -1;
+    right: 15%;
+    top: 50%;
+    width: min(34vw, 520px);
+    aspect-ratio: 2.39;
+    opacity: 0;
+    transform: translateY(-50%) scaleX(0.6);
+    transition:
+      opacity 0.35s,
+      transform 0.8s var(--ease-out);
+    pointer-events: none;
+  }
+  @media (hover: hover) and (min-width: 768px) {
+    .soon:is(:hover, :focus-within) {
+      z-index: 1;
+    }
+    .soon:is(:hover, :focus-within) .soon-still {
+      opacity: 1;
+      transform: translateY(-50%);
+    }
+  }
+
+  .stub {
+    --r: 9px;
+  }
+  .stub-main,
+  .stub-keep {
+    background: var(--paper);
+    transition: transform 0.6s var(--ease-out);
+  }
+  .stub-main {
+    border-radius: 6px 0 0 6px;
+    mask:
+      radial-gradient(circle var(--r) at 100% 0, #0000 97%, #000) top / 100% 51% no-repeat,
+      radial-gradient(circle var(--r) at 100% 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
+  }
+  .stub-keep {
+    border-radius: 0 6px 6px 0;
+    border-left: 2px dashed rgb(23 19 12 / 0.35);
+    transform-origin: 0 100%;
+    mask:
+      radial-gradient(circle var(--r) at 0 0, #0000 97%, #000) top / 100% 51% no-repeat,
+      radial-gradient(circle var(--r) at 0 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
+  }
+  @media (hover: hover) {
+    .stub:hover .stub-keep {
+      transform: translateX(9px) rotate(3.5deg);
+    }
+  }
+}

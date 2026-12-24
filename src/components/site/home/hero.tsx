@@ -2,8 +2,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense, use, useEffect, useRef, useState } from "react";
-import { Stage, useWorldStatus, type HallSpec } from "@/components/world";
+import { cn } from "@/components/ui/cn";
 import { useStillCut } from "@/components/ui/use-reduced-motion";
+import { Stage, useWorldStatus, type HallSpec } from "@/components/world";
 import { fmt } from "@/lib/i18n";
 import type { SiteMessages } from "@/messages/site";
 import { Icon } from "../icons";
@@ -17,14 +18,17 @@ export interface HeroFilm {
   thumb: string;
   rating: string | null;
   meta: string;
-  synopsis: string;
   trailer: string | null;
 }
 export type NextShows = Record<string, { time: string; cinema: string; tomorrow: boolean }>;
 
-const DUR = 8000;
+const DUR = 11_000;
+const OPENED = "interval:opened";
 
-/** Full-bleed stills of the featured films: slow push-in, crossfade, pager with progress, swipe on touch. */
+/**
+ * The hall with a film running. The first visit of a session starts at the projector with the house lights
+ * up; they fall, the film strikes, and the camera walks down to the seats.
+ */
 export function Hero({
   films,
   next,
@@ -41,48 +45,42 @@ export function Hero({
   hall: HallSpec | null;
 }) {
   const [cur, setCur] = useState(0);
-  const [shown, setShown] = useState(0);
-  const [out, setOut] = useState(false);
   const [paused, setPaused] = useState(false);
-  const [seen, setSeen] = useState(() => new Set([0, 1]));
+  const [phase, setPhase] = useState<"wait" | "opening" | "film">("wait");
   const still = useStillCut();
-  const { ready } = useWorldStatus();
+  const { ready, supported } = useWorldStatus();
   const touchX = useRef(0);
-
-  const go = (i: number) => {
-    if (i === cur) return;
-    setCur(i);
-    setSeen((s) => new Set(s).add(i).add((i + 1) % films.length));
-    setOut(true);
-  };
+  const go = (i: number) => setCur((i + films.length) % films.length);
 
   useEffect(() => {
-    if (!out) return;
-    const id = setTimeout(
-      () => {
-        setShown(cur);
-        setOut(false);
-      },
-      still ? 0 : 260,
-    );
-    return () => clearTimeout(id);
-  }, [out, cur, still]);
+    if (!ready || phase === "film") return;
+    const seen = still || sessionStorage.getItem(OPENED);
+    sessionStorage.setItem(OPENED, "1");
+    const steps = seen
+      ? [setTimeout(() => setPhase("film"))]
+      : [setTimeout(() => setPhase("opening")), setTimeout(() => setPhase("film"), 1500)];
+    return () => steps.forEach(clearTimeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, still]);
 
   useEffect(() => {
-    if (still || paused || films.length < 2) return;
-    const id = setTimeout(() => go((cur + 1) % films.length), DUR);
+    if (still || paused || films.length < 2 || (supported && phase !== "film")) return;
+    const id = setTimeout(() => go(cur + 1), DUR);
     return () => clearTimeout(id);
   });
 
-  const f = films[shown];
+  const f = films[cur];
   if (!f) return null;
+  const opening = phase === "opening";
   return (
     <Stage
-      view="house"
-      film={films[cur].backdrop}
+      view={opening ? "opening" : "house"}
+      film={f.backdrop}
       hall={hall}
-      house={0.12}
-      frame={{ y: 0.4 }}
+      house={opening ? 0.95 : 0.1}
+      lit={phase === "film"}
+      frame={{ y: 0.385, zoom: 0.74 }}
+      phone={{ y: 0.31, zoom: 0.96 }}
       aria-roledescription="carousel"
       aria-label={t.featured}
       data-paused={paused || undefined}
@@ -91,109 +89,101 @@ export function Hero({
       onTouchStart={(e) => (touchX.current = e.touches[0].clientX)}
       onTouchEnd={(e) => {
         const dx = e.changedTouches[0].clientX - touchX.current;
-        if (Math.abs(dx) > 50) go((cur + (dx < 0 ? 1 : films.length - 1)) % films.length);
+        if (Math.abs(dx) > 50) go(cur + (dx < 0 ? 1 : -1));
       }}
-      className="relative isolate h-[max(600px,100svh)] overflow-hidden"
+      className="relative isolate h-[max(620px,100svh)] overflow-hidden"
     >
       <div
         aria-hidden
         data-gone={ready || undefined}
-        className="absolute inset-0 -z-10 transition-opacity duration-1000 data-gone:opacity-0"
+        data-now={!supported || undefined}
+        className="hero-fallback absolute inset-0 -z-10"
       >
-        {films.map(
-          (x, i) =>
-            seen.has(i) && (
-              <Image
-                key={x.slug}
-                src={x.backdrop}
-                alt=""
-                fill
-                priority={i === 0}
-                sizes="100vw"
-                data-on={i === cur || undefined}
-                className="hero-still object-cover object-[62%_50%] md:object-[50%_30%]"
-              />
-            ),
-        )}
+        <Image
+          key={f.slug}
+          src={f.backdrop}
+          alt=""
+          fill
+          priority={cur === 0}
+          sizes="100vw"
+          className="animate-fade object-cover object-[62%_30%]"
+        />
+        <div className="absolute inset-0 bg-[linear-gradient(0deg,var(--color-bg)_6%,rgb(10_10_9/0.72)_36%,rgb(10_10_9/0.05)_72%,rgb(10_10_9/0.4))]" />
       </div>
-      <div
-        aria-hidden
-        className="absolute inset-0 -z-10 bg-[linear-gradient(0deg,var(--color-bg)_0%,rgb(10_10_9/0.78)_34%,rgb(10_10_9/0.1)_66%,rgb(10_10_9/0.35)_100%)] md:bg-[linear-gradient(90deg,rgb(10_10_9/0.82)_0%,rgb(10_10_9/0.42)_34%,rgb(10_10_9/0)_62%),linear-gradient(0deg,var(--color-bg)_0%,rgb(10_10_9/0.6)_22%,rgb(10_10_9/0)_52%)]"
-      />
+      {ready && (
+        <div
+          aria-hidden
+          className="absolute inset-x-0 bottom-0 -z-10 h-[42%] bg-[linear-gradient(0deg,rgb(10_10_9/0.86)_0%,rgb(10_10_9/0.4)_50%,rgb(10_10_9/0)_100%)]"
+        />
+      )}
 
       <div
-        data-out={out || undefined}
-        aria-live="polite"
-        className="hero-body absolute bottom-[66px] left-[var(--gutter)] w-[min(620px,calc(100%-2*var(--gutter)))] xl:bottom-[clamp(72px,9vh,120px)]"
+        data-hold={opening || undefined}
+        className="hero-ui gutter absolute inset-x-0 bottom-[max(112px,calc(env(safe-area-inset-bottom)+104px))] grid items-end gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1fr)_auto]"
       >
-        <p className="text-fg-2 mb-4 text-[15px] font-[600]">{t.kicker}</p>
-        <h2 className="mb-4 text-[clamp(40px,5.6vw,104px)] leading-[0.92] font-[800] tracking-[-0.04em] text-balance [overflow-wrap:anywhere] [font-stretch:125%]">
-          {f.title}
-        </h2>
-        <p className="text-fg-2 mb-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[15px] font-[540]">
-          {f.local && <span className="text-fg">{f.local}</span>}
-          {f.rating && (
-            <span className="text-fg inline-flex items-center gap-1.5 tabular-nums">
-              <Icon name="star" className="text-amber size-[15px]" />
-              {f.rating}
-            </span>
-          )}
-          <span>{f.meta}</span>
-        </p>
-        <p className="mb-6 line-clamp-2 max-w-[50ch] text-[clamp(15.5px,1.1vw,18px)] leading-normal text-[rgb(244_241_234/0.84)] md:mb-7 md:line-clamp-3">
-          {f.synopsis}
-        </p>
-        <div className="flex flex-wrap items-center gap-3">
-          <Link
-            href={`/${locale}/movies/${f.slug}#showtimes`}
-            className="bg-fg flex h-[52px] flex-1 items-center justify-center gap-2.5 rounded-full px-[26px] text-[16px] font-[620] whitespace-nowrap text-[#0d0c0b] transition-[background-color,transform] duration-300 hover:bg-white active:scale-[0.96] sm:flex-none"
+        <div key={f.slug} aria-live="polite" className="min-w-0">
+          <h2
+            className={cn(
+              "unsqueeze font-[820] text-balance [overflow-wrap:anywhere] [font-stretch:125%]",
+              f.title.length > 26
+                ? "text-[clamp(30px,4.3vw,84px)] leading-[0.96] tracking-[-0.035em]"
+                : "text-[clamp(42px,7.4vw,148px)] leading-[0.88] tracking-[-0.045em]",
+            )}
           >
-            <Icon name="ticket" />
-            {t.book}
-          </Link>
-          {f.trailer && (
-            <TrailerButton
-              embed={f.trailer}
-              label={`${f.title} · ${t.trailer}`}
-              close={trailerClose}
-              className="glass hover:bg-fg/22 flex h-[52px] flex-1 items-center justify-center gap-2.5 rounded-full px-[26px] text-[16px] font-[620] whitespace-nowrap transition-[background-color,transform] duration-300 active:scale-[0.96] sm:flex-none"
+            {f.title}
+          </h2>
+          <p className="text-fg-2 animate-rise mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] font-[540] [animation-delay:160ms] md:text-[16px]">
+            {f.local && <span className="text-fg">{f.local}</span>}
+            {f.rating && (
+              <span className="text-fg inline-flex items-center gap-1.5 tabular-nums">
+                <Icon name="star" className="text-amber size-[15px]" />
+                {f.rating}
+              </span>
+            )}
+            <span>{f.meta}</span>
+          </p>
+          <div className="animate-rise mt-6 flex flex-wrap items-center gap-3 [animation-delay:240ms]">
+            <Link
+              href={`/${locale}/movies/${f.slug}#showtimes`}
+              className="bg-fg flex h-[52px] flex-1 items-center justify-center gap-2.5 rounded-full px-[26px] text-[16px] font-[640] whitespace-nowrap text-[#0d0c0b] transition-[background-color,transform] duration-300 hover:bg-white active:scale-[0.96] sm:flex-none"
             >
-              <Icon name="play" />
-              {t.trailer}
-            </TrailerButton>
-          )}
-          <Suspense fallback={<span className="h-[38px] basis-full sm:basis-auto" />}>
-            <NextShow next={next} slug={f.slug} t={t} />
-          </Suspense>
+              <Icon name="ticket" />
+              {t.book}
+            </Link>
+            {f.trailer && (
+              <TrailerButton
+                embed={f.trailer}
+                label={`${f.title} · ${t.trailer}`}
+                close={trailerClose}
+                className="glass hover:bg-fg/22 flex h-[52px] flex-1 items-center justify-center gap-2.5 rounded-full px-[26px] text-[16px] font-[640] whitespace-nowrap transition-[background-color,transform] duration-300 active:scale-[0.96] sm:flex-none"
+              >
+                <Icon name="play" />
+                {t.trailer}
+              </TrailerButton>
+            )}
+            <Suspense fallback={<span className="h-[38px] basis-full sm:basis-auto" />}>
+              <NextShow next={next} slug={f.slug} t={t} />
+            </Suspense>
+          </div>
         </div>
-      </div>
 
-      <div
-        role="tablist"
-        aria-label={t.featured}
-        className="absolute bottom-[30px] left-[var(--gutter)] flex gap-1.5 xl:right-[var(--gutter)] xl:bottom-[clamp(72px,9vh,120px)] xl:left-auto xl:gap-3"
-      >
-        {films.map((x, i) => (
-          <button
-            key={x.slug}
-            type="button"
-            role="tab"
-            aria-selected={i === cur}
-            aria-current={i === cur || undefined}
-            aria-label={x.title}
-            onClick={() => go(i)}
-            className="bg-fg/30 relative h-1 w-[26px] overflow-hidden rounded-full transition-[width,opacity,transform] duration-500 aria-selected:w-11 xl:aspect-video xl:h-auto xl:w-[clamp(96px,8.4vw,150px)] xl:rounded-[10px] xl:bg-transparent xl:opacity-50 xl:hover:opacity-85 xl:aria-selected:w-[clamp(96px,8.4vw,150px)] xl:aria-selected:-translate-y-1 xl:aria-selected:opacity-100"
-          >
-            <Image
-              src={x.thumb}
-              alt=""
-              fill
-              sizes="150px"
-              className="hidden object-cover xl:block"
-            />
-            <span className="pager-fill bg-fg absolute inset-0 xl:top-auto xl:h-[3px]" />
-          </button>
-        ))}
+        <div role="tablist" aria-label={t.featured} className="flex gap-2 lg:gap-2.5">
+          {films.map((x, i) => (
+            <button
+              key={x.slug}
+              type="button"
+              role="tab"
+              aria-selected={i === cur}
+              aria-current={i === cur || undefined}
+              aria-label={x.title}
+              onClick={() => go(i)}
+              className="screen-edge group/tab relative h-11 flex-1 opacity-60 transition-[opacity,flex-grow] duration-600 ease-[var(--ease-out)] hover:opacity-100 aria-selected:flex-[1.9] aria-selected:opacity-100 lg:h-[74px] lg:w-[76px] lg:flex-none lg:transition-[opacity,width] lg:aria-selected:w-[164px]"
+            >
+              <Image src={x.thumb} alt="" fill sizes="164px" className="object-cover" />
+              <span className="pager-fill bg-fg absolute inset-x-0 bottom-0 h-[3px]" />
+            </button>
+          ))}
+        </div>
       </div>
     </Stage>
   );

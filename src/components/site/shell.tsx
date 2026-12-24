@@ -10,6 +10,7 @@ import { Shortcuts } from "./display";
 import { Footer } from "./footer";
 import { World } from "@/components/world";
 import { Header } from "./header";
+import "./home/home.css";
 import "./site.css";
 
 const BOOT = `try{var d=document.documentElement.dataset,l=localStorage;if(l.getItem('ivl:motion')==='reduced')d.motion='reduced';if(l.getItem('ivl:contrast'))d.contrast='high';if(l.getItem('ivl:read'))d.read='easy';if(/^\\/[a-z]{2}\\/kiosk/.test(location.pathname))d.kiosk='1'}catch(e){}`;
