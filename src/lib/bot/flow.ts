@@ -1,7 +1,7 @@
 import "server-only";
 import { and, count, eq, gt, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { getCinema, getFilm, getShow, listCities, listFaqs, toCardFilm } from "@/lib/catalog";
+import { getCinema, getFilm, getShow, listCities, listFaqs } from "@/lib/catalog";
 import { createBooking, normalisePhone } from "@/lib/booking/checkout";
 import { isBookingError } from "@/lib/booking/errors";
 import { createPaymentLink } from "@/lib/booking/gateway";
@@ -44,6 +44,8 @@ import { careIntent } from "@/lib/care/intent";
 import { digest, looksLikeInjection } from "@/lib/ai/guard";
 import { requireVerifiedMobile, sendOtp, submitOtp } from "./otp";
 import { callTool, filmsInText, ownedBooking, rupees, type ToolName } from "./tools";
+import { answerMessages } from "@/messages/bot/answers";
+import { answer, askCityText, isQuestion, withTimes } from "./answers";
 import type { BotContext, Emit, PageContext, ToolContext } from "./types";
 
 export interface TurnState {
@@ -169,7 +171,7 @@ export async function advanceBooking(s: TurnState): Promise<void> {
     if (!ctx.cityId && !ctx.cinemaId) {
       ctx.flow = "city";
       const cities = await listCities();
-      say(s, t.askCity);
+      say(s, askCityText(s, ctx.filmId ? (await getFilm(ctx.filmId))?.title : undefined));
       s.replies = cities.map((c) =>
         reply(c.name[localeOf(s.tc.language)] ?? c.name.en, `/city ${c.slug}`),
       );
@@ -224,14 +226,7 @@ export async function advanceBooking(s: TurnState): Promise<void> {
   const holds = await getSessionHolds(ctx.showId, s.tc.sessionId);
   if (holds.length && ctx.heldSeatIds?.length) return orderStep(s);
 
-  if (!ctx.count) {
-    ctx.flow = "count";
-    say(s, t.askCount);
-    s.replies = [1, 2, 3, 4, 5, 6].map((n) =>
-      reply(n === 1 ? t.qr.ticket : fmt(t.qr.tickets, { n }), `/count ${n}`),
-    );
-    return;
-  }
+  if (!ctx.count) return askCount(s);
   const map = await getSeatMap(ctx.showId, s.tc.sessionId);
   const cats = map.categories.filter(
     (c) =>
@@ -869,11 +864,62 @@ export async function action(
       s.replies = [reply(s.t.qr.book, "/book")];
       return true;
     }
+    case "change":
+      return changePart(s, str("part") ?? "");
     case "restart":
       return startOver(s).then(() => true);
     default:
       return false;
   }
+}
+
+function askCount(s: TurnState) {
+  s.tc.ctx.flow = "count";
+  say(s, s.t.askCount);
+  s.replies = [1, 2, 3, 4, 5, 6].map((n) =>
+    reply(n === 1 ? s.t.qr.ticket : fmt(s.t.qr.tickets, { n }), `/count ${n}`),
+  );
+}
+
+/** Reopens one part of the ticket and asks for it again; everything else the guest chose stays. */
+async function changePart(s: TurnState, part: string) {
+  const { ctx } = s.tc;
+  if (part === "seats") return action(s, "change_seats", {});
+  if (!["film", "place", "date", "time", "count"].includes(part)) return false;
+  if (ctx.showId && ctx.heldSeatIds?.length)
+    await callTool("release_seats", { show_id: ctx.showId }, s.tc);
+  delete ctx.awaitingConfirm;
+  delete ctx.suggestedSeatIds;
+  ctx.heldSeatIds = [];
+  if (part === "count") {
+    delete ctx.count;
+    askCount(s);
+    return true;
+  } else {
+    if (ctx.showId) {
+      const show = await getShow(ctx.showId);
+      if (show && part !== "film") ctx.filmId = show.film.id;
+      if (show && part !== "date") ctx.date = istDateKey(show.show.startsAt);
+      if (show && part !== "place") ctx.cityId ??= show.cinema.cityId;
+    }
+    delete ctx.showId;
+    delete ctx.fromMinute;
+    delete ctx.toMinute;
+    if (part === "film") delete ctx.filmId;
+    if (part === "place") {
+      delete ctx.cityId;
+      delete ctx.cinemaId;
+    }
+  }
+  if (part === "date") {
+    delete ctx.date;
+    ctx.flow = "date";
+    say(s, s.t.askDate);
+    s.replies = dateReplies(s.t);
+    return true;
+  }
+  await advanceBooking(s);
+  return true;
 }
 
 /** "/date 2026-12-20" style commands sent by quick replies and WhatsApp buttons. */
@@ -910,6 +956,7 @@ export function parseCommand(
     plan: () => ({ type: "plan_evening", payload: {} }),
     otp: () => ({ type: arg === "change" ? "otp_change" : "otp_resend", payload: {} }),
     personal: () => ({ type: "personal_offers", payload: { consent: arg === "yes" } }),
+    change: () => ({ type: "change", payload: { part: arg } }),
     restart: () => ({ type: "restart", payload: {} }),
   };
   return map[m[1]]?.() ?? null;
@@ -994,6 +1041,9 @@ export async function careTurn(s: TurnState, text: string) {
   return true;
 }
 
+/** Steps waiting for a short, exact reply; a question there still gets answered by the FAQ. */
+const ANSWERING = new Set(["contact", "lookup_code", "lookup_phone", "count", "otp"]);
+
 export async function guided(s: TurnState, text: string): Promise<void> {
   const { ctx } = s.tc;
   const t = s.t;
@@ -1040,6 +1090,7 @@ export async function guided(s: TurnState, text: string): Promise<void> {
   }
 
   if (await exactFaq(s, text)) return;
+  if (!(ctx.flow && ANSWERING.has(ctx.flow)) && (await answer(s, text))) return;
 
   if (wantsCancellation(text)) return startLookup(s, "cancel");
   if (RESEND_WORDS.test(text) && ctx.lastBookingId) {
@@ -1086,11 +1137,19 @@ export async function guided(s: TurnState, text: string): Promise<void> {
     s.replies = menuReplies(t);
     return;
   }
-  if (!slots && !BOOK_WORDS(text)) {
+  const question = isQuestion(text);
+  if (!slots && (!BOOK_WORDS(text) || question)) {
     const faq = await runTool(s, "get_faq", { topic: text.slice(0, 120) }, false);
     if (faq.data.found) {
       s.intent = "faq";
       say(s, faq.data.answer as string);
+      s.replies = menuReplies(t);
+      return;
+    }
+    if (question) {
+      s.failed = true;
+      s.intent = "unknown";
+      say(s, answerMessages(s.tc.lang).dontKnow);
       s.replies = menuReplies(t);
       return;
     }
@@ -1135,7 +1194,7 @@ export async function guided(s: TurnState, text: string): Promise<void> {
 
   if (films.length > 1 && !ctx.filmId) {
     s.intent = "showtimes";
-    card(s, { kind: "films", films: films.slice(0, 6).map(toCardFilm) });
+    card(s, { kind: "films", films: await withTimes(films.slice(0, 6), ctx) });
     say(s, t.askFilm);
     return;
   }

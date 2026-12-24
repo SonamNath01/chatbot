@@ -34,8 +34,10 @@ import { detectMood } from "@/lib/ai/mood";
 import { maskPII } from "@/lib/ai/pii";
 import { baseLanguage, dirOf, isChatLang, type ChatLang } from "@/lib/i18n/languages";
 import { gateLanguage, liveLanguages } from "@/lib/i18n/status";
+import { answer } from "./answers";
 import { helpChoose, planEveningGuided } from "./choose";
 import { isOtpCode } from "./otp";
+import { planOf } from "./plan";
 import { detectChatLang } from "./language";
 import { llmTurn, summarise } from "./llm";
 import {
@@ -169,6 +171,8 @@ function cardDigest(c: ChatCard): string {
         )
         .slice(0, 12)
         .join("; ")}`;
+    case "film_info":
+      return `film ${c.film.title}`;
     case "films":
       return `films ${c.films.map((f) => f.title).join(", ")}`;
     case "seat_map":
@@ -467,8 +471,9 @@ async function turn(input: TurnInput, emit: (e: ChatStreamEvent) => void) {
         }
       } else {
         fallback = true;
-        if (guess?.intent === "choose") await helpChoose(s, freeText);
-        else if (guess?.intent === "plan") await planEveningGuided(s);
+        if (guess?.intent === "choose") {
+          if (!(await answer(s, freeText))) await helpChoose(s, freeText);
+        } else if (guess?.intent === "plan") await planEveningGuided(s);
         else await guided(s, freeText);
       }
     }
@@ -518,6 +523,8 @@ async function turn(input: TurnInput, emit: (e: ChatStreamEvent) => void) {
       .where(eq(schema.messages.id, userMsg.id));
 
   if (replies.length) emit({ type: "quick_replies", replies });
+  if (input.channel === "web")
+    emit({ type: "plan", plan: await planOf(ctx, sessionId, language).catch(() => ({})) });
   const source = [...s.toolCalls].reverse().find((c) => c.ok && SOURCE_OF[c.name]);
   emit({
     type: "done",

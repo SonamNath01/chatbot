@@ -34,6 +34,7 @@ import type { CardFilm, ChatCard } from "@/lib/types";
 import { bookingCard, showBundle, ticketCard, whenLabel } from "./cards";
 import { fmt } from "@/lib/i18n";
 import { botMessages } from "@/messages/bot";
+import { filmInfo, withTimes } from "./answers";
 import { chooseFilms, personalOffers, planEvening } from "./choose";
 import { requestHandoff } from "./handoff";
 import { localeOf } from "./language";
@@ -109,6 +110,17 @@ export async function filmsInText(text: string): Promise<Film[]> {
       ),
   );
   if (hits.length) return hits;
+  const near = films.filter((f) => {
+    const first = foldKey(f.title.split(/[:(–-]/)[0]).replace(/^the /, "");
+    const size = first.split(" ").length;
+    if (first.length < 6) return false;
+    const words = t.trim().split(" ");
+    return words.some((_, i) => {
+      const span = words.slice(i, i + size).join(" ");
+      return Math.abs(span.length - first.length) <= 2 && matchScore(span, [first]) >= 0.68;
+    });
+  });
+  if (near.length) return near;
   if (text.trim().split(/\s+/).length <= 4)
     return (await searchFilms(text, { limit: 3 })).filter((r) => r.score >= 0.7).map((r) => r.film);
   return [];
@@ -366,7 +378,9 @@ export const TOOLS = {
             runtimeMin: f.runtimeMin,
           })),
         },
-        cards: [{ kind: "films", films: films.map(toCardFilm) }],
+        cards: [
+          { kind: "films", films: await withTimes(films, { cityId: c?.id, date: tc.ctx.date }) },
+        ],
       };
     },
   }),
@@ -394,7 +408,7 @@ export const TOOLS = {
           cast: f.cast.slice(0, 5).map((c) => c.name),
           status: f.status,
         },
-        cards: [{ kind: "films", films: [toCardFilm(f)] }],
+        cards: [await filmInfo(f, { tc })],
       };
     },
   }),
@@ -662,7 +676,7 @@ export const TOOLS = {
           s: matchScore(item, [...Object.values(m.name), m.slug.replace(/-/g, " ")]),
         }))
         .sort((a, b) => b.s - a.s)[0];
-      if (!best || best.s < 0.6)
+      if (!best || best.s < 0.75)
         return { data: { error: "unknown_item", menu: menu.map((m) => m.name[loc] ?? m.name.en) } };
       const fnb = (tc.ctx.fnb ?? []).filter((f) => f.itemId !== best.m.id);
       if ((qty ?? 1) > 0) fnb.push({ itemId: best.m.id, qty: qty ?? 1 });

@@ -1,4 +1,6 @@
 import { getTranscript } from "@/lib/bot/handoff";
+import { planOf } from "@/lib/bot/plan";
+import type { BotContext } from "@/lib/bot/types";
 import { ok, rateLimit, route } from "@/lib/http";
 import { ownConversation } from "./auth";
 
@@ -11,6 +13,7 @@ export const GET = route(async (_req: Request, ctx: RouteContext<"/api/chat/[con
   return ok(
     {
       conversation: { id: conv.id, status: conv.status, language: conv.language },
+      plan: await planOf(conv.context as unknown as BotContext, sessionId, conv.language),
       messages: t.messages.map((m) => ({
         id: m.id,
         role: m.role,

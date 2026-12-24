@@ -13,11 +13,11 @@ import {
   listFilms,
   listFnb,
   searchFilms,
-  toCardFilm,
 } from "@/lib/catalog";
 import { fmt } from "@/lib/i18n";
 import { addDaysKey, fmtIST, istDateKey, istDayOfWeek, istMinuteOfDay } from "@/lib/time";
 import type { FilmFormat, QuickReply } from "@/lib/types";
+import { withTimes } from "./answers";
 import { showBundle } from "./cards";
 import { card, runTool, say, type TurnState } from "./flow";
 import { localeOf } from "./language";
@@ -83,7 +83,15 @@ export async function chooseFilms(a: ChooseArgs, tc: ToolContext): Promise<ToolR
         shows: r.shows.length,
       })),
     },
-    cards: [{ kind: "films", films: ranked.map((r) => toCardFilm(r.film)) }],
+    cards: [
+      {
+        kind: "films",
+        films: await withTimes(
+          ranked.map((r) => r.film),
+          { cityId: await cityId(tc, a.city), date },
+        ),
+      },
+    ],
   };
 }
 
