@@ -27,6 +27,7 @@ import {
   rupeesShort,
   whenShort,
 } from "@/lib/admin/format";
+import type { ScreenLayout } from "@/lib/types";
 import { pageStaffWith } from "@/lib/admin/guard";
 import { addDaysKey, fromIST, fmtIST, istDateKey } from "@/lib/time";
 
@@ -60,19 +61,21 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/admin">["
     days: 7,
   };
   const occWindow = sp.occ === "range" ? "range" : "next";
-  const [d, ahead, cinemas] = await Promise.all([
+  const [d, ahead, cinemas, screens] = await Promise.all([
     getDashboard(r),
     occWindow === "next" ? getOccupancy(next) : null,
     db.query.cinemas.findMany({
       columns: { id: true, name: true, shortCode: true },
       orderBy: (c, { asc }) => asc(c.name),
     }),
+    db.query.screens.findMany({ columns: { id: true, layout: true } }),
   ]);
   const occ = ahead ?? d.occupancy;
   const { current: cur, previous: prev } = d.sales;
   const dd = (c: number, p: number) => change(c, p, prev.orders, cur.orders);
   const pinned = staff.role !== "super_admin" && staff.role !== "analyst";
   const cinemaName = cinemas.find((c) => c.id === r.cinemaId)?.name ?? "All four cinemas";
+  const names = new Map(cinemas.map((c) => [c.shortCode, c.name.replace(/^Max Cinema /, "")]));
   const q = rangeQuery(r);
   const occHref = (w: string) =>
     `/admin?${new URLSearchParams({ ...Object.fromEntries(new URLSearchParams(q)), occ: w })}`;
@@ -106,7 +109,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/admin">["
 
       <section
         aria-label="Key figures"
-        className="border-rule grid grid-cols-2 border-t border-l md:grid-cols-3 xl:grid-cols-5"
+        className="bg-rule grid grid-cols-2 gap-px overflow-hidden rounded-[18px] md:grid-cols-3 xl:grid-cols-5"
       >
         <Kpi
           className="col-span-2 md:col-span-1"
@@ -142,6 +145,14 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/admin">["
       </section>
 
       <Reel
+        n="00"
+        title="Every hall"
+        meta={occWindow === "next" ? "Seats sold for the next 7 days" : "Seats sold in the range"}
+      >
+        <Building rows={occ.byScreen} screens={screens} names={names} />
+      </Reel>
+
+      <Reel
         n="01"
         title="Takings"
         meta={`${rupees(cur.grossPaise)} gross over ${r.days} ${r.days === 1 ? "day" : "days"}`}
@@ -174,7 +185,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/admin">["
           actions={
             <nav
               aria-label="Occupancy window"
-              className="border-rule-strong flex border text-[12.5px] font-medium"
+              className="bg-fg/8 flex rounded-full p-1 text-[13px] font-[600]"
             >
               {[
                 ["next", "Next 7D"],
@@ -185,8 +196,8 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/admin">["
                   href={occHref(w)}
                   aria-current={occWindow === w ? "true" : undefined}
                   className={cx(
-                    "not-last:border-rule flex h-8 items-center px-3 not-last:border-r",
-                    occWindow === w ? "bg-ink text-paper" : "text-ink-2 hover:bg-paper-3",
+                    "flex h-8 items-center rounded-full px-3.5",
+                    occWindow === w ? "bg-ink text-paper" : "text-ink-2 hover:text-ink",
                   )}
                 >
                   {l}
@@ -235,7 +246,6 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/admin">["
         </Reel>
         <Reel n="03" title="When the house fills" meta="Occupancy by start time and weekday">
           <Heatmap cells={occ.heatmap} caption="Occupancy by weekday and show start hour" />
-          <ScreenTable rows={occ.byScreen} />
         </Reel>
       </div>
 
@@ -326,9 +336,8 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/admin">["
         </div>
       </Reel>
 
-      <header className="border-ink mt-6 flex flex-col gap-2 border-t-2 pt-6 md:flex-row md:items-end md:justify-between">
+      <header className="mt-10 flex flex-col gap-2 pt-6 md:flex-row md:items-end md:justify-between">
         <div>
-          <p className="micro text-ink-3">Second half</p>
           <h2 className="font-display mt-2 text-[2.25rem] leading-none md:text-[2.75rem]">
             The assistant
           </h2>
@@ -341,7 +350,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/admin">["
 
       <section
         aria-label="Assistant key figures"
-        className="border-rule grid grid-cols-2 border-t border-l md:grid-cols-3 xl:grid-cols-5"
+        className="bg-rule grid grid-cols-2 gap-px overflow-hidden rounded-[18px] md:grid-cols-3 xl:grid-cols-5"
       >
         <Kpi
           className="col-span-2 md:col-span-1"
@@ -379,12 +388,12 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/admin">["
           value={rupees(bot.aiCostPaise)}
           foot={`${numShort(bot.tokens)} tokens · ₹${(bot.conversations ? bot.aiCostPaise / bot.conversations / 100 : 0).toFixed(2)} a chat`}
         />
-        <div className="border-rule col-span-2 flex flex-col gap-3 border-r border-b p-4 md:col-span-1 md:p-5 xl:col-span-3">
+        <div className="bg-paper-2 col-span-2 flex flex-col gap-3 p-4 md:col-span-1 md:p-5 xl:col-span-3">
           <span className="micro text-ink-3">Chat booking funnel</span>
           <ol className="mt-3 grid grid-cols-3 gap-3">
             {bot.chatFunnel.map((f, i) => (
               <li key={f.label}>
-                <span className="block font-mono text-[22px] leading-none tracking-[-0.02em] tabular-nums">
+                <span className="block text-[24px] leading-none font-[700] tracking-[-0.02em] tabular-nums">
                   {num(f.count)}
                 </span>
                 <span className="text-ink-3 mt-2 block text-[12px]">
@@ -507,12 +516,12 @@ function Reel({
 }) {
   return (
     <section aria-labelledby={`reel-${n}`} className="min-w-0">
-      <header className="border-rule mb-5 flex flex-wrap items-end justify-between gap-3 border-b pb-3">
+      <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div className="flex min-w-0 items-baseline gap-3">
           {tone === "exit" ? <span className="bg-exit size-2 self-center rounded-full" /> : null}
           <h2
             id={`reel-${n}`}
-            className="text-[22px] leading-none font-semibold tracking-[-0.01em]"
+            className="text-[22px] leading-none font-[700] tracking-[-0.02em] [font-stretch:112%]"
           >
             {title}
           </h2>
@@ -542,13 +551,10 @@ function Kpi({
 }) {
   return (
     <div
-      className={cx(
-        "group border-rule hover:bg-paper-2 relative flex min-w-0 flex-col gap-3 border-r border-b p-4 transition-colors md:p-5",
-        className,
-      )}
+      className={cx("group bg-paper-2 relative flex min-w-0 flex-col gap-3 p-4 md:p-5", className)}
     >
       <span className="micro text-ink-3">{label}</span>
-      <span className="font-mono text-[26px] leading-none tracking-[-0.02em] tabular-nums md:text-[30px]">
+      <span className="text-[28px] leading-none font-[720] tracking-[-0.03em] [font-stretch:112%] tabular-nums md:text-[34px]">
         {value}
       </span>
       <span className="text-ink-3 flex min-h-4 flex-wrap items-center gap-x-2 gap-y-1 text-[12px]">
@@ -570,45 +576,96 @@ function Fig({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <dt className="micro text-ink-3">{label}</dt>
-      <dd className="font-mono text-[20px] leading-none tabular-nums">{value}</dd>
+      <dd className="text-[21px] leading-none font-[680] tabular-nums">{value}</dd>
     </div>
   );
 }
 
-function ScreenTable({
+/** Every hall in the building as its real seat plan, lit from the front by the share of seats sold. */
+function Building({
   rows,
+  screens,
+  names,
 }: {
+  names: Map<string, string>;
   rows: {
     id: string;
     name: string;
     cinema: string;
     sold: number;
     capacity: number;
-    shows: number;
     rate: number;
   }[];
+  screens: { id: string; layout: ScreenLayout }[];
 }) {
+  const plan = new Map(screens.map((s) => [s.id, s.layout]));
+  const cinemas = [...new Set(rows.map((r) => r.cinema))].sort();
   return (
-    <div className="mt-8">
-      <h3 className="micro border-rule text-ink-3 border-b pb-2">By screen</h3>
-      <ul className="grid gap-x-6 sm:grid-cols-2">
-        {rows.slice(0, 10).map((s) => (
-          <li key={s.id} className="border-rule flex items-center gap-3 border-b py-2 text-[13px]">
-            <span className="text-ink-3 w-9 font-mono text-[11px]">{s.cinema}</span>
-            <span className="min-w-0 flex-1 truncate">{s.name}</span>
-            <span className="bg-paper-3 relative h-[3px] w-16" aria-hidden>
-              <span
-                className={cx("absolute inset-y-0 left-0", s.rate >= 0.8 ? "bg-exit" : "bg-ink")}
-                style={{ width: `${Math.min(100, s.rate * 100)}%` }}
-              />
-            </span>
-            <span className="w-12 text-right font-mono text-[12px] tabular-nums">
-              {pct(s.rate, 0)}
-            </span>
-          </li>
-        ))}
-      </ul>
+    <div className="grid gap-x-10 gap-y-9 xl:grid-cols-2">
+      {cinemas.map((c) => (
+        <div key={c}>
+          <h3 className="text-ink-2 text-[14px] font-[600]">{names.get(c) ?? c}</h3>
+          <ul className="mt-4 grid grid-cols-3 items-end gap-x-6 gap-y-6 sm:grid-cols-4 xl:grid-cols-5">
+            {rows
+              .filter((r) => r.cinema === c)
+              .sort((a, b) => a.name.localeCompare(b.name))
+              .map((r) => {
+                const layout = plan.get(r.id);
+                return (
+                  <li key={r.id} className="min-w-0">
+                    {layout && <SoldPlan layout={layout} rate={r.rate} />}
+                    <span className="mt-2.5 block truncate text-[13.5px] font-[600]">{r.name}</span>
+                    <span
+                      className={cx(
+                        "text-[13px] tabular-nums",
+                        r.rate >= 0.8 ? "text-amber" : "text-ink-3",
+                      )}
+                    >
+                      {pct(r.rate, r.rate < 0.1 ? 1 : 0)} sold
+                    </span>
+                  </li>
+                );
+              })}
+          </ul>
+        </div>
+      ))}
     </div>
+  );
+}
+
+function SoldPlan({ layout, rate }: { layout: ScreenLayout; rate: number }) {
+  const seats = layout.rows.flatMap((r, y) => r.seats.map((s) => ({ x: s.col, y })));
+  const lit = Math.max(rate > 0 ? 1 : 0, Math.round(seats.length * rate));
+  const mid = (layout.columns - 1) / 2;
+  const back = (layout.rows.length - 1) * 0.65;
+  const order = seats
+    .map((s, i) => ({ i, d: Math.abs(s.x - mid) + Math.abs(s.y - back) * 1.4 }))
+    .sort((a, b) => a.d - b.d);
+  const on = new Set(order.slice(0, lit).map((o) => o.i));
+  return (
+    <svg
+      viewBox={`-1 -2 ${layout.columns + 1} ${layout.rows.length + 2.5}`}
+      aria-hidden
+      className="block h-auto w-full"
+    >
+      <path
+        d={`M${layout.columns * 0.12} -0.9 Q ${mid} -1.9 ${layout.columns * 0.85} -0.9`}
+        fill="none"
+        stroke="var(--color-fg-3)"
+        strokeWidth="0.28"
+      />
+      {seats.map((s, i) => (
+        <rect
+          key={i}
+          x={s.x - 0.36}
+          y={s.y}
+          width="0.72"
+          height="0.66"
+          rx="0.2"
+          fill={on.has(i) ? "var(--color-amber)" : "var(--color-bg-3)"}
+        />
+      ))}
+    </svg>
   );
 }
 
@@ -617,7 +674,7 @@ function DashboardSkeleton() {
     <div aria-busy="true" aria-label="Loading the house report">
       <Skeleton className="h-3 w-48" />
       <Skeleton className="mt-4 h-12 w-96 max-w-full" />
-      <div className="border-rule bg-rule mt-10 grid grid-cols-2 gap-px border md:grid-cols-5">
+      <div className="bg-rule mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-[18px] md:grid-cols-5">
         {Array.from({ length: 5 }, (_, i) => (
           <div key={i} className="bg-paper p-5">
             <Skeleton className="h-3 w-20" />

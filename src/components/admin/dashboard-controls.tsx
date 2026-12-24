@@ -48,7 +48,7 @@ export function RangeFilters({
 
   return (
     <div className="flex flex-wrap items-center gap-2" aria-busy={pending}>
-      <div role="group" aria-label="Date range" className="border-rule-strong flex h-10 border">
+      <div role="group" aria-label="Date range" className="bg-fg/8 flex h-10 rounded-full p-1">
         {PRESETS.map((p) => (
           <button
             key={p.id}
@@ -56,10 +56,8 @@ export function RangeFilters({
             aria-pressed={activePreset === p.id}
             onClick={() => go({ from: shift(today, -(p.days - 1)), to: today })}
             className={cx(
-              "not-last:border-rule min-w-12 px-3 font-mono text-[12px] tracking-[0.06em] transition-colors not-last:border-r",
-              activePreset === p.id
-                ? "bg-ink text-paper"
-                : "text-ink-2 hover:bg-paper-3 hover:text-ink",
+              "min-w-12 rounded-full px-3 text-[13px] font-[600] tabular-nums transition-colors",
+              activePreset === p.id ? "bg-ink text-paper" : "text-ink-2 hover:text-ink",
             )}
           >
             {p.label}
@@ -75,7 +73,7 @@ export function RangeFilters({
         value={from}
         max={to}
         onChange={(e) => e.target.value && go({ from: e.target.value })}
-        className={cx(inputClass.replace("w-full", "w-[9.75rem]"), "font-mono text-[13px]")}
+        className={cx(inputClass.replace("w-full", "w-[9.75rem]"), "text-[13.5px] tabular-nums")}
       />
       <span aria-hidden className="text-ink-3">
         –
@@ -90,7 +88,7 @@ export function RangeFilters({
         min={from}
         max={today}
         onChange={(e) => e.target.value && go({ to: e.target.value })}
-        className={cx(inputClass.replace("w-full", "w-[9.75rem]"), "font-mono text-[13px]")}
+        className={cx(inputClass.replace("w-full", "w-[9.75rem]"), "text-[13.5px] tabular-nums")}
       />
       {!pinned && (
         <>
@@ -178,7 +176,7 @@ export function ExportMenu({ query }: { query: string }) {
   ];
   return (
     <details className="group relative">
-      <summary className="border-rule-strong hover:border-ink inline-flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-xs border px-4 text-[14px] font-medium transition-colors [&::-webkit-details-marker]:hidden">
+      <summary className="bg-fg/8 hover:bg-fg/14 inline-flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-full px-4.5 text-[14px] font-[600] transition-colors [&::-webkit-details-marker]:hidden">
         Export CSV
         <svg
           width="10"
@@ -190,13 +188,13 @@ export function ExportMenu({ query }: { query: string }) {
           <path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.4" />
         </svg>
       </summary>
-      <ul className="border-rule bg-paper absolute right-0 z-20 mt-1 w-56 border py-1 shadow-[var(--shadow-float)]">
+      <ul className="bg-paper-3 absolute right-0 z-20 mt-2 w-60 overflow-hidden rounded-[16px] p-1.5 shadow-[var(--shadow-float)]">
         {items.map(([id, label]) => (
           <li key={id}>
             <a
               href={`/api/admin/analytics/export?section=${id}&${query}`}
               download
-              className="hover:bg-paper-2 flex min-h-9 items-center justify-between px-3 text-[14px]"
+              className="hover:bg-fg/8 flex min-h-9 items-center justify-between rounded-[10px] px-3 text-[14px]"
             >
               {label}
               <span className="micro text-ink-3">.csv</span>
