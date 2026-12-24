@@ -631,6 +631,33 @@ export function cardMessages(card: ChatCard, o: MapOptions, lead?: string): WAMe
           ],
         }),
       ];
+    case "film_info":
+      return text(
+        [lead, `*${card.film.title}*`, card.synopsis, card.cast.join(", ")]
+          .filter(Boolean)
+          .join("\n\n"),
+      );
+    case "prices": {
+      return text(
+        [
+          lead,
+          card.rows
+            .map((r) => {
+              const to = r.toPaise > r.fromPaise ? `–${inr(r.toPaise)}` : "";
+              return `${r.place} · ${r.category[0].toUpperCase()}${r.category.slice(1)}: *${inr(r.fromPaise)}${to}*`;
+            })
+            .join("\n"),
+        ]
+          .filter(Boolean)
+          .join("\n\n"),
+      );
+    }
+    case "links":
+      return text(
+        [lead, ...card.links.map((x) => `${x.label}: ${o.baseUrl}${x.href}`)]
+          .filter(Boolean)
+          .join("\n"),
+      );
     case "faq":
       return text(
         [lead, card.items.map((f) => `*${f.q}*\n${f.a}`).join("\n\n")].filter(Boolean).join("\n\n"),

@@ -209,6 +209,23 @@ export interface ChatToolCall {
  */
 export type ChatCard =
   | { kind: "films"; films: CardFilm[] }
+  /** One film, answered in full: what it is, who is in it, when it ends. */
+  | {
+      kind: "film_info";
+      film: CardFilm;
+      synopsis: string;
+      cast: string[];
+      /** yyyy-mm-dd; set when the film isn't out yet. */
+      releaseDate?: string;
+      trailerUrl?: string | null;
+    }
+  /** Ticket prices per seat type, lowest to highest over the coming week. */
+  | {
+      kind: "prices";
+      rows: { place: string; category: SeatCategory; fromPaise: number; toPaise: number }[];
+    }
+  /** Pages on the site that do the job themselves, e.g. gift cards or lost property. */
+  | { kind: "links"; links: { label: string; href: string }[] }
   | {
       kind: "showtimes";
       film: CardFilm | null;
@@ -295,7 +312,29 @@ export interface CardFilm {
   genres: string[];
   backdropUrl?: string;
   rating?: number | null;
+  /** The next few shows, so a guest can go straight to seats. */
+  times?: Pick<CardShow, "id" | "startsAt" | "cinemaName" | "minPricePaise" | "soldOut">[];
 }
+
+/** What the guest has settled on so far. The widget prints it as a ticket while they talk. */
+export interface ChatPlan {
+  film?: Pick<CardFilm, "id" | "slug" | "title" | "posterUrl" | "backdropUrl">;
+  city?: string;
+  cinema?: string;
+  /** yyyy-mm-dd, IST. */
+  date?: string;
+  fromMinute?: number;
+  toMinute?: number;
+  showId?: string;
+  startsAt?: string;
+  screen?: string;
+  count?: number;
+  category?: SeatCategory;
+  seats?: string[];
+  held?: boolean;
+  totalPaise?: number;
+}
+export type PlanPart = "film" | "place" | "date" | "time" | "count" | "seats";
 
 export interface CardCinema {
   id: string;
@@ -340,6 +379,7 @@ export type ChatStreamEvent =
   | { type: "token"; text: string }
   | { type: "card"; card: ChatCard }
   | { type: "quick_replies"; replies: QuickReply[] }
+  | { type: "plan"; plan: ChatPlan }
   | {
       type: "done";
       messageId: string;
