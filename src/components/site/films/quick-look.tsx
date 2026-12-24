@@ -7,6 +7,7 @@ import { trailerEmbedUrl } from "@/lib/catalog/urls";
 import type { Film } from "@/lib/catalog";
 import { dayMonth } from "@/lib/catalog/format";
 import { fmt, type Locale } from "@/lib/i18n";
+import { istDateKey } from "@/lib/time";
 import { tr, type SiteMessages } from "@/messages/site";
 import { Icon } from "../icons";
 import { TrailerButton } from "../trailer";
@@ -86,7 +87,7 @@ export function QuickLook({
         </>
       )}
       <div className="mt-6 flex flex-wrap gap-3 pb-1">
-        {soon ? (
+        {soon && film.releaseDate > istDateKey() ? (
           <RemindButton
             filmId={film.id}
             title={film.title}

@@ -6,8 +6,9 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { fmtRuntime } from "@/components/poster";
 import { AlertForm } from "@/components/site/alert-form";
-import { films } from "@/components/site/data";
+import { filmIndex, films } from "@/components/site/data";
 import { RemindButton } from "@/components/site/home/remind";
+import { Icon } from "@/components/site/icons";
 import { Container, Page, PageHead } from "@/components/site/page";
 import { cn } from "@/components/ui/cn";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -134,7 +135,7 @@ function Month({
 async function Body({ locale, t }: { locale: Locale; t: SiteMessages }) {
   await connection();
   const today = istDateKey();
-  const all = await films();
+  const [all, index] = await Promise.all([films(), filmIndex(today)]);
   const c = t.more.calendar;
   const upcoming = all
     .filter((f) => f.status === "coming_soon" || f.releaseDate > today)
@@ -226,16 +227,28 @@ async function Body({ locale, t }: { locale: Locale; t: SiteMessages }) {
                         fmtRuntime(f.runtimeMin),
                       ].join(" · ")}
                     </p>
-                    <div className="z-[1] w-fit max-sm:absolute max-sm:end-0 max-sm:bottom-3 sm:relative sm:mt-4">
-                      <RemindButton
-                        filmId={f.id}
-                        title={f.title}
-                        t={t.home}
-                        alert={t.more.alert}
-                        locale={locale}
-                        className="h-11 max-[600px]:w-11"
-                      />
-                    </div>
+                    {n > 0 ? (
+                      <div className="z-[1] w-fit max-sm:absolute max-sm:end-0 max-sm:bottom-3 sm:relative sm:mt-4">
+                        <RemindButton
+                          filmId={f.id}
+                          title={f.title}
+                          t={t.home}
+                          alert={t.more.alert}
+                          locale={locale}
+                          className="h-11 max-[600px]:w-11"
+                        />
+                      </div>
+                    ) : (
+                      !!index[f.id]?.dates.length && (
+                        <Link
+                          href={`/${locale}/movies/${f.slug}#showtimes`}
+                          className="bg-fg relative z-[1] mt-4 inline-flex h-11 items-center gap-2 rounded-full px-5 text-[15px] font-[620] text-[#0d0c0b] transition-colors hover:bg-white"
+                        >
+                          <Icon name="ticket" className="size-[18px]" />
+                          {t.more.films.book}
+                        </Link>
+                      )
+                    )}
                   </div>
                 </li>
               );

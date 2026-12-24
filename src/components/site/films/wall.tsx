@@ -180,7 +180,7 @@ export function FilmWall({
                           <span>{place.get(cinema)?.name}</span>
                         </Link>
                       ))}
-                      {soon && (
+                      {soon && film.releaseDate > today && (
                         <RemindButton
                           filmId={film.id}
                           title={film.title}
