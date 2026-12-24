@@ -425,6 +425,11 @@ export async function executePayment(s: TurnState) {
       s.replies = [reply(t.qr.human, "/human")];
       return;
     }
+    if (e.code === "PAYMENT_INVALID") {
+      say(s, answerMessages(tc.lang).paymentsDown);
+      s.replies = [reply(t.qr.human, "/human")];
+      return;
+    }
     say(s, t.needSeatsFirst);
     delete ctx.heldSeatIds;
     return advanceBooking(s);

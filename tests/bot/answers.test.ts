@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db, schema } from "@/db";
 import { runTurn } from "@/lib/bot/engine";
 import { planOf } from "@/lib/bot/plan";
@@ -144,6 +144,18 @@ describe("the ticket", () => {
   it("drops a film the guest only asked about when they look for another", async () => {
     expect((await planFor("who is in Test Film?")).film?.title).toBe("Test Film");
     expect((await planFor("who is in Test Film?", "what else is showing?")).film).toBeUndefined();
+  });
+
+  it("says payments are down instead of asking for seats again", async () => {
+    vi.stubEnv("ALLOW_TEST_GATEWAY", "0");
+    try {
+      const c = chat();
+      await expect(bookByButtons(c, fx)).rejects.toThrow();
+      expect(c.last.text).toMatch(/Online payments aren't working/);
+      expect((await c.ctx()).ctx.showId).toBe(fx.show.id);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("is put away once the booking is paid", async () => {
