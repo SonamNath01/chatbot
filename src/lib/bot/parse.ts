@@ -48,6 +48,11 @@ const TOMORROW = [
   "tomorrow",
   "tmrw",
   "tmr",
+  "tommorow",
+  "tommorrow",
+  "tomorow",
+  "tomorro",
+  "tomrrow",
   "kal",
   "kale",
   "kaale",
@@ -332,6 +337,10 @@ const COUNT_NOUNS = `(?:tickets?|tikit|tikat|seats?|jan|jana|jane|log|logo|peopl
 export const numberWord = (input: string): number | null =>
   NUMBER_WORDS[lower(input).trim()] ?? null;
 
+/** "How much do tickets cost?" is English, not the Hindi "do" (two). */
+const ENGLISH_DO =
+  /\b(?:how|what|when|where|which|why|who)\b[^.?!]*?\bdo\b|\bdo (?:you|i|we|they)\b/g;
+
 export function parseCount(input: string): number | null {
   const t = lower(input);
   const word = Object.keys(NUMBER_WORDS)
@@ -339,15 +348,23 @@ export function parseCount(input: string): number | null {
     .map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
     .join("|");
   const re = new RegExp(
-    `(?:^|[^\\p{L}\\d])(\\d{1,2}|${word})\\s*(?:\\p{L}+\\s+)?${COUNT_NOUNS}`,
+    `(?:^|[^\\p{L}\\d])(?:(\\d{1,2})\\s*|(${word})\\s+)(?:\\p{L}+\\s+)?${COUNT_NOUNS}`,
     "u",
   );
-  const m = t.match(re);
+  const m = t.replace(ENGLISH_DO, " ").match(re);
   if (m) {
-    const n = /^\d+$/.test(m[1]) ? Number(m[1]) : NUMBER_WORDS[m[1]];
+    const n = m[1] ? Number(m[1]) : NUMBER_WORDS[m[2]];
     if (n >= 1 && n <= 20) return n;
   }
-  const f = t.match(/\bfor\s+(\d{1,2})\b/) ?? t.match(/\b(\d{1,2})\s*(?:of us|jan|jana)\b/);
+  if (/\b(just me|only me|by myself|akela|akeli|ekla)\b/.test(t)) return 1;
+  if (
+    /\b(both of us|me and my (wife|husband|girlfriend|boyfriend|friend|mom|dad|partner))\b/.test(t)
+  )
+    return 2;
+  const f =
+    t.match(/\b(?:family|group|party) of (\d{1,2})\b/) ??
+    t.match(/\bfor\s+(\d{1,2})\b/) ??
+    t.match(/\b(\d{1,2})\s*(?:of us|jan|jana)\b/);
   if (f) {
     const n = Number(f[1]);
     if (n >= 1 && n <= 20) return n;
@@ -363,9 +380,9 @@ export function parseMoney(input: string): number | null {
     t.match(/(\d[\d,]*)\s*(?:₹|rs\b|rupees?|rupiya|rupaye|rupiye|rupya|રૂપિયા|रुपये|रुपए)/);
   if (num) return Number(num[1].replace(/,/g, "")) * 100;
   const w = t.match(
-    /(?:(\p{L}+)\s+)?(so|sau|sow|સો|सौ|hazaar|hazar|hajar|હજાર|हज़ार|हजार)\s*(?:rupiya|rupaye|rupees?|rupya|rs|રૂપિયા|रुपये)?/u,
+    /(?:(?<![\p{L}\p{M}])(\p{L}[\p{L}\p{M}]*)\s+)?(?<![\p{L}\p{M}])(so|sau|sow|સો|सौ|hazaar|hazar|hajar|હજાર|हज़ार|हजार)(?![\p{L}\p{M}])\s*(rupiya|rupaye|rupees?|rupya|rs|રૂપિયા|रुपये)?/u,
   );
-  if (w) {
+  if (w && (w[1] in NUMBER_WORDS || w[3] || !/^(so|sow)$/.test(w[2]))) {
     const mult = /^(so|sau|sow|સો|सौ)$/.test(w[2]) ? 100 : 1000;
     const k = w[1] && NUMBER_WORDS[w[1]] ? NUMBER_WORDS[w[1]] : 1;
     return k * mult * 100;
