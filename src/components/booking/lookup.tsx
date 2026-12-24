@@ -1,6 +1,5 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -8,6 +7,7 @@ import { authClient } from "@/lib/auth-client";
 import type { Locale } from "@/lib/i18n";
 import type { BookingView } from "@/lib/booking/lookup";
 import type { BookingMessages } from "@/messages/booking";
+import { KeptStub } from "@/components/ticket";
 import { Button, cn, EmptyState, Field, type ButtonState } from "@/components/ui";
 import { inr, showDate, showTime } from "./format";
 
@@ -188,9 +188,10 @@ export function LookupPage({ locale, t }: { locale: Locale; t: BookingMessages }
           <p className="bk-lede">{l.body}</p>
           <div aria-hidden className="bk-mini-tk">
             <div>
-              <i className="w-14" />
-              <i className="mt-4 h-5! w-40" />
-              <i className="mt-3 w-28" />
+              <i className="w-24" />
+              <i className="mt-4 h-6! w-48" />
+              <i className="mt-3 w-36" />
+              <i className="mt-8 w-28" />
             </div>
             <div>
               <small>{t.ticket.stub.booking}</small>
@@ -297,7 +298,7 @@ export function MyBookings({ locale, t }: { locale: Locale; t: BookingMessages }
           (group as BookingView[]).length ? (
             <section key={label as string} className="mt-12">
               <h2 className="bk-h3">{label as string}</h2>
-              <ul className="bk-list">
+              <ul className="ks-wall">
                 {(group as BookingView[]).map((b, i) => {
                   const ok = b.status === "paid" || b.status === "checked_in";
                   return (
@@ -307,30 +308,17 @@ export function MyBookings({ locale, t }: { locale: Locale; t: BookingMessages }
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ delay: Math.min(i, 8) * 0.04 }}
                     >
-                      <Link href={`/${locale}/bookings/${b.id}`} data-off={!ok || undefined}>
-                        <span className="bk-list-art">
-                          <Image
-                            src={b.film.posterUrl}
-                            alt=""
-                            fill
-                            sizes="56px"
-                            unoptimized={!b.film.posterUrl.startsWith("https://image.tmdb.org/")}
-                          />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <b>{b.film.title}</b>
-                          <small>
-                            {showDate(b.show.startsAt, locale)} · {showTime(b.show.startsAt)} ·{" "}
-                            {b.cinema.name}
-                          </small>
-                          <small>
-                            {b.seats.map((s) => s.label).join(" ")} · {inr(b.totalPaise)}
-                          </small>
-                        </span>
-                        <span className={cn("bk-status", ok && "bk-status-ok")}>
-                          {m.status[b.status] ?? b.status}
-                        </span>
-                      </Link>
+                      <KeptStub
+                        href={`/${locale}/bookings/${b.id}`}
+                        title={b.film.title}
+                        image={b.film.posterUrl}
+                        when={`${showDate(b.show.startsAt, locale)}, ${showTime(b.show.startsAt)}`}
+                        where={b.cinema.name}
+                        seats={b.seats.map((s) => s.label)}
+                        paid={inr(b.totalPaise)}
+                        status={b.status === "paid" ? undefined : (m.status[b.status] ?? b.status)}
+                        off={!ok}
+                      />
                     </motion.li>
                   );
                 })}

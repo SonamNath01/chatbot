@@ -1,14 +1,14 @@
 "use client";
 import { motion } from "motion/react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { SeatStage } from "@/components/booking/seat-stage";
+import { KeptStub } from "@/components/ticket";
 import { inr, showDate, showTime } from "@/components/booking/format";
 import {
   Button,
   ButtonLink,
-  cn,
   Dialog,
   EmptyState,
   Field,
@@ -44,74 +44,108 @@ export function MyMax({
     router.refresh();
   };
 
+  const next = data.upcoming
+    .filter((b) => b.status === "paid" || b.status === "checked_in")
+    .sort((a, b) => a.show.startsAt.localeCompare(b.show.startsAt))[0];
+  const head = (
+    <div className="mx-head">
+      <div>
+        <p className="bk-kicker">{fmt(t.signedInAs, { phone: data.phone })}</p>
+        <h1 className="bk-display">
+          {data.profile.name ? fmt(t.hello, { name: data.profile.name }) : t.helloAnon}
+        </h1>
+      </div>
+      <Button variant="outline" size="sm" state={leaving} onClick={signOut}>
+        {t.signOut}
+      </Button>
+    </div>
+  );
+
   return (
     <>
-      <div className="mx-head">
-        <div>
-          <p className="bk-kicker">{fmt(t.signedInAs, { phone: data.phone })}</p>
-          <h1 className="bk-display">
-            {data.profile.name ? fmt(t.hello, { name: data.profile.name }) : t.helloAnon}
-          </h1>
-        </div>
-        <Button variant="outline" size="sm" state={leaving} onClick={signOut}>
-          {t.signOut}
-        </Button>
-      </div>
-
-      <div className="mx-stats">
-        <Link href={`/${locale}/club`} className="mx-stat" data-accent>
-          <span>{s.points}</span>
-          <b>{data.points.toLocaleString("en-IN")}</b>
-          <small>
-            {fmt(s.pointsWorth, { amount: inr(data.points * data.settings.club.pointValuePaise) })}
-          </small>
-        </Link>
-        <div className="mx-stat">
-          <span>{s.wallet}</span>
-          <b>{inr(data.walletPaise)}</b>
-          <small>{s.walletNote}</small>
-        </div>
-        <Link href={`/${locale}/pass`} className="mx-stat">
-          <span>{s.pass}</span>
-          <b>{passLive ? data.filmsLeft : "–"}</b>
-          <small>{passLive ? fmt(s.passFilms, { n: data.filmsLeft }) : s.passNone}</small>
-        </Link>
-        <div className="mx-stat">
-          <span>{s.paperless}</span>
-          <b>{data.paperless}</b>
-          <small>{fmt(s.paperlessNote, { n: data.paperless })}</small>
-        </div>
-      </div>
-
-      <nav aria-label={t.myMax} className="mx-tags mt-6!">
-        {(
-          [
-            ["me/diary", t.links.diary],
-            ["gift-cards", t.links.giftCards],
-            ["club", t.links.club],
-            ["pass", t.links.pass],
-            ["refer", t.links.refer],
-          ] as const
-        ).map(([href, label]) => (
-          <Link key={href} href={`/${locale}/${href}`} className="bk-pill">
-            {label}
+      {next && (
+        <SeatStage
+          showId={next.show.id}
+          film={next.film.backdropUrl}
+          seats={next.seats.map((x) => x.seatId)}
+          house={0.35}
+          frame={{ y: 0.46 }}
+          phone={{ y: 0.42 }}
+          className="bk-enjoy mx-next"
+        >
+          {head}
+          <ul data-stage-ui>
+            <BookingCard b={next} i={0} live next data={data} locale={locale} t={t} />
+          </ul>
+        </SeatStage>
+      )}
+      <div className="bk-wrap">
+        {!next && head}
+        <div className="mx-stats">
+          <Link href={`/${locale}/club`} className="mx-stat" data-accent>
+            <span>{s.points}</span>
+            <b>{data.points.toLocaleString("en-IN")}</b>
+            <small>
+              {fmt(s.pointsWorth, {
+                amount: inr(data.points * data.settings.club.pointValuePaise),
+              })}
+            </small>
           </Link>
-        ))}
-      </nav>
+          <div className="mx-stat">
+            <span>{s.wallet}</span>
+            <b>{inr(data.walletPaise)}</b>
+            <small>{s.walletNote}</small>
+          </div>
+          <Link href={`/${locale}/pass`} className="mx-stat">
+            <span>{s.pass}</span>
+            <b>{passLive ? data.filmsLeft : "–"}</b>
+            <small>{passLive ? fmt(s.passFilms, { n: data.filmsLeft }) : s.passNone}</small>
+          </Link>
+          <div className="mx-stat">
+            <span>{s.paperless}</span>
+            <b>{data.paperless}</b>
+            <small>{fmt(s.paperlessNote, { n: data.paperless })}</small>
+          </div>
+        </div>
 
-      <div className="mx-grid">
-        <Bookings data={data} locale={locale} t={t} />
+        <nav aria-label={t.myMax} className="mx-tags mt-6!">
+          {(
+            [
+              ["me/diary", t.links.diary],
+              ["gift-cards", t.links.giftCards],
+              ["club", t.links.club],
+              ["pass", t.links.pass],
+              ["refer", t.links.refer],
+            ] as const
+          ).map(([href, label]) => (
+            <Link key={href} href={`/${locale}/${href}`} className="bk-pill">
+              {label}
+            </Link>
+          ))}
+        </nav>
+
+        <Bookings data={data} skip={next?.id} locale={locale} t={t} />
         <Settings data={data} locale={locale} t={t} />
       </div>
     </>
   );
 }
 
-function Bookings({ data, locale, t }: { data: MyMaxData; locale: Locale; t: AccountMessages }) {
+function Bookings({
+  data,
+  skip,
+  locale,
+  t,
+}: {
+  data: MyMaxData;
+  skip?: string;
+  locale: Locale;
+  t: AccountMessages;
+}) {
   const b = t.bookings;
   if (!data.upcoming.length && !data.past.length)
     return (
-      <section>
+      <section className="mx-sec">
         <h2 className="bk-h3">{b.title}</h2>
         <EmptyState
           art="ticket"
@@ -126,25 +160,25 @@ function Bookings({ data, locale, t }: { data: MyMaxData; locale: Locale; t: Acc
       </section>
     );
   return (
-    <section>
+    <>
       {(
         [
-          [b.upcoming, data.upcoming, true],
+          [b.upcoming, data.upcoming.filter((x) => x.id !== skip), true],
           [b.past, data.past, false],
         ] as const
       ).map(([label, list, live]) =>
         list.length ? (
-          <div key={label} className="mx-sec">
+          <section key={label} className="mx-sec">
             <h2 className="bk-h3">{label}</h2>
-            <ul className="mt-4 p-0">
+            <ul className="ks-wall">
               {list.map((x, i) => (
                 <BookingCard key={x.id} b={x} i={i} live={live} data={data} locale={locale} t={t} />
               ))}
             </ul>
-          </div>
+          </section>
         ) : null,
       )}
-    </section>
+    </>
   );
 }
 
@@ -152,6 +186,7 @@ function BookingCard({
   b,
   i,
   live,
+  next,
   data,
   locale,
   t,
@@ -159,6 +194,7 @@ function BookingCard({
   b: MyBooking;
   i: number;
   live: boolean;
+  next?: boolean;
   data: MyMaxData;
   locale: Locale;
   t: AccountMessages;
@@ -202,31 +238,18 @@ function BookingCard({
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: Math.min(i, 8) * 0.04 }}
     >
-      <div className="bk-list">
-        <Link href={href} data-off={!ok || undefined}>
-          <span className="bk-list-art">
-            <Image
-              src={b.film.posterUrl}
-              alt=""
-              fill
-              sizes="56px"
-              unoptimized={!b.film.posterUrl.startsWith("https://image.tmdb.org/")}
-            />
-          </span>
-          <span className="min-w-0 flex-1">
-            <b>{b.film.title}</b>
-            <small>
-              {showDate(b.show.startsAt, locale)} · {showTime(b.show.startsAt)} · {b.cinema.name}
-            </small>
-            <small>
-              {b.seats.map((s) => s.label).join(" ")} · {inr(b.totalPaise)}
-            </small>
-          </span>
-          <span className={cn("bk-status", ok && "bk-status-ok")}>
-            {m.status[b.status] ?? b.status}
-          </span>
-        </Link>
-      </div>
+      <KeptStub
+        href={href}
+        title={b.film.title}
+        image={b.film.posterUrl}
+        when={`${showDate(b.show.startsAt, locale)}, ${showTime(b.show.startsAt)}`}
+        where={b.cinema.name}
+        seats={b.seats.map((s) => s.label)}
+        paid={inr(b.totalPaise)}
+        status={b.status === "paid" ? undefined : (m.status[b.status] ?? b.status)}
+        off={!ok}
+        next={next}
+      />
       {ok && (
         <div className="mx-actions">
           {live && (
@@ -279,7 +302,7 @@ function BookingCard({
         </div>
       )}
       {again && (
-        <div className="mt-3 px-1">
+        <div className="mt-3">
           <p className="text-fg-3 text-[13.5px]">{m.againTitle}</p>
           {shows.length ? (
             <div className="mx-again">

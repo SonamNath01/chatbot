@@ -24,7 +24,7 @@ export function Settings({
 }) {
   const [profile, setProfile] = useState(data.profile);
   return (
-    <aside className="flex flex-col gap-10">
+    <aside className="mx-settings">
       <Prefs profile={profile} onSaved={setProfile} cinemas={data.cinemas} t={t} />
       <Stars profile={profile} onSaved={setProfile} t={t} />
       <Consent profile={profile} onSaved={setProfile} push={data.push} locale={locale} t={t} />
@@ -204,7 +204,13 @@ function Prefs({
           {error}
         </p>
       )}
-      <Button type="submit" variant="accent" size="lg" state={state} className="w-full">
+      <Button
+        type="submit"
+        variant="accent"
+        size="lg"
+        state={state}
+        className="w-full sm:w-auto sm:justify-self-start"
+      >
         {p.save}
       </Button>
     </form>
@@ -250,10 +256,11 @@ function Stars({
 
   return (
     <section className="bk-card-panel" aria-busy={busy || undefined}>
-      <h2 className="bk-h3">{s.title}</h2>
-      <p className="text-fg-3 mt-1.5 text-[14.5px]">{s.lede}</p>
+      <div>
+        <h2 className="bk-h3">{s.title}</h2>
+        <p className="text-fg-3 mt-1.5 text-[14.5px]">{s.lede}</p>
+      </div>
       <Field
-        className="mt-5"
         label={s.search}
         type="search"
         value={q}
@@ -331,9 +338,11 @@ function Consent({
   };
   return (
     <section className="bk-card-panel">
-      <h2 className="bk-h3">{c.title}</h2>
-      <p className="text-fg-3 mt-1.5 text-[14.5px]">{c.lede}</p>
-      <div className="mt-3">
+      <div>
+        <h2 className="bk-h3">{c.title}</h2>
+        <p className="text-fg-3 mt-1.5 text-[14.5px]">{c.lede}</p>
+      </div>
+      <div>
         {(
           [
             ["offers", c.offers, c.offersBody],

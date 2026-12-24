@@ -152,9 +152,17 @@ export function ReferActions({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="bk-card-panel">
-        <p className="text-fg-3 text-[14px] font-[560]">{r.yourCode}</p>
-        <p className="mx-code mt-3">{code}</p>
+      <div>
+        <div className="mx-refer">
+          <div>
+            <p>{r.yourCode}</p>
+            <p className="mx-code">{code}</p>
+          </div>
+          <div>
+            <p className="mx-code">{amount}</p>
+            <p>{r.each}</p>
+          </div>
+        </div>
         <div className="mt-6 flex flex-wrap gap-2">
           <Button variant="accent" onClick={copy}>
             {r.copy}

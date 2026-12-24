@@ -90,29 +90,37 @@ async function Membership({
 }) {
   const p = t.pass;
   const phone = await currentPhone();
-  if (!phone) return <SignIn t={t} title={p.signIn} />;
+  const films = s.pass.filmsPerMonth;
+  if (!phone)
+    return (
+      <div className="mx-object">
+        <PassCard
+          title={p.title}
+          line={fmt(p.price, { amount: inr(s.pass.pricePaise) })}
+          films={films}
+        />
+        <SignIn t={t} title={p.signIn} />
+      </div>
+    );
   const profile = await getProfile(phone);
   const pass = profile?.pass ?? null;
   const live = !!pass && pass.status !== "expired" && new Date(pass.renewsAt) > new Date();
   const until = pass ? showDate(pass.renewsAt, locale) : null;
   const left = live ? await passFilmsLeft(phone, s) : 0;
   return (
-    <div className="bk-card-panel self-start">
-      {live && (
-        <>
-          <h2 className="bk-h3">
-            {fmt(pass!.status === "cancelled" ? p.cancelled : p.active, { date: until! })}
-          </h2>
-          <p className="text-fg-2 mt-2">{fmt(p.filmsLeft, { n: left })}</p>
-        </>
-      )}
-      {!live && (
-        <>
-          <h2 className="bk-h3">{p.title}</h2>
-          <p className="text-fg-2 mt-2">{fmt(p.price, { amount: inr(s.pass.pricePaise) })}</p>
-        </>
-      )}
-      <div className="mt-6">
+    <div className="mx-object">
+      <PassCard
+        title={p.title}
+        line={
+          live
+            ? fmt(pass!.status === "cancelled" ? p.cancelled : p.active, { date: until! })
+            : fmt(p.price, { amount: inr(s.pass.pricePaise) })
+        }
+        note={live ? fmt(p.filmsLeft, { n: left }) : undefined}
+        films={films}
+        used={live ? films - left : 0}
+      />
+      <div>
         <PassActions
           t={t}
           pricePaise={s.pass.pricePaise}
@@ -122,5 +130,32 @@ async function Membership({
         />
       </div>
     </div>
+  );
+}
+
+function PassCard({
+  title,
+  line,
+  note,
+  films,
+  used = 0,
+}: {
+  title: string;
+  line: string;
+  note?: string;
+  films: number;
+  used?: number;
+}) {
+  return (
+    <section className="mx-pass">
+      <h2>{title}</h2>
+      <div className="mx-punches" aria-hidden>
+        {Array.from({ length: Math.min(films, 12) }, (_, i) => (
+          <i key={i} data-used={i < used || undefined} />
+        ))}
+      </div>
+      <p>{line}</p>
+      {note && <p>{note}</p>}
+    </section>
   );
 }

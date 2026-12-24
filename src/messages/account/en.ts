@@ -226,6 +226,7 @@ const account = {
   refer: {
     title: "Refer a friend",
     lede: "When a friend books for the first time with your code, you both get {amount} off.",
+    each: "off for each of you",
     yourCode: "Your code",
     copy: "Copy code",
     copied: "Code copied",

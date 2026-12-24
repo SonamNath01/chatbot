@@ -11,6 +11,34 @@ import { AccountPay, type AccountOrder } from "./pay";
 const AMOUNTS = [50000, 100000, 200000, 500000];
 const MOBILE = /^(?:\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}$/;
 
+export function GiftCard({
+  title,
+  paise = 100000,
+  to,
+  from,
+  message,
+}: {
+  title: string;
+  paise?: number;
+  to?: string;
+  from?: string;
+  message?: string;
+}) {
+  return (
+    <div className="mx-gift" aria-hidden>
+      <p>
+        <b>Max Cinema</b> {title}
+      </p>
+      <strong>{inr(paise)}</strong>
+      <p className="mx-gift-note">{message}</p>
+      <p>
+        <span>{to}</span>
+        <span>{from}</span>
+      </p>
+    </div>
+  );
+}
+
 export function BuyGiftCard({
   locale,
   t,
@@ -88,7 +116,14 @@ export function BuyGiftCard({
     );
 
   return (
-    <form noValidate onSubmit={submit} className="bk-card-panel flex flex-col gap-5">
+    <form noValidate onSubmit={submit} className="mx-object">
+      <GiftCard
+        title={g.title}
+        paise={amountBad ? 0 : paise}
+        to={toName}
+        from={from.trim() && `${g.fromName} ${from.trim()}`}
+        message={message}
+      />
       <h2 className="bk-h3">{g.buyTitle}</h2>
       <fieldset>
         <legend className="text-fg-2 mb-2 text-[14px] font-[560]">{g.amount}</legend>

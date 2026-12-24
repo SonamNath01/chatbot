@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { BuyGiftCard, GiftBalance } from "@/components/account/gift-cards";
+import { BuyGiftCard, GiftBalance, GiftCard } from "@/components/account/gift-cards";
 import { AccountShell } from "@/components/account/shell";
 import { SignIn } from "@/components/account/sign-in";
 import { getProfile } from "@/lib/account/profile";
@@ -32,17 +32,17 @@ export default async function GiftCardsPage({
           <p className="bk-kicker">Max Cinema</p>
           <h1 className="bk-display">{t.gift.title}</h1>
           <p className="bk-lede">{t.gift.lede}</p>
-          <div className="mt-10 max-w-md">
-            <Suspense fallback={<GiftBalance t={t} />}>
-              <Balance t={t} searchParams={searchParams} />
-            </Suspense>
-          </div>
         </div>
         <Suspense
           fallback={<span aria-busy="true" className="bk-bone block h-96! rounded-[22px]!" />}
         >
           <Buy locale={locale} t={t} />
         </Suspense>
+        <div className="mx-check max-w-md">
+          <Suspense fallback={<GiftBalance t={t} />}>
+            <Balance t={t} searchParams={searchParams} />
+          </Suspense>
+        </div>
       </div>
     </AccountShell>
   );
@@ -50,7 +50,13 @@ export default async function GiftCardsPage({
 
 async function Buy({ locale, t }: { locale: Locale; t: AccountMessages }) {
   const phone = await currentPhone();
-  if (!phone) return <SignIn t={t} title={t.gift.signInFirst} />;
+  if (!phone)
+    return (
+      <div className="mx-object">
+        <GiftCard title={t.gift.title} />
+        <SignIn t={t} title={t.gift.signInFirst} />
+      </div>
+    );
   const profile = await getProfile(phone);
   return <BuyGiftCard locale={locale} t={t} fromName={profile?.name ?? null} />;
 }

@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { inr, showDate } from "@/components/booking/format";
+import { inr, showDate, showTime } from "@/components/booking/format";
 import { AccountShell } from "@/components/account/shell";
 import { SignIn } from "@/components/account/sign-in";
 import { ButtonLink, EmptyState } from "@/components/ui";
@@ -146,22 +146,32 @@ async function Diary({
         <ul className="mx-diary">
           {diary.entries.map((e) => (
             <li key={e.bookingId}>
-              <Link href={`/${locale}/movies/${e.film.slug}`} className="group block">
+              <Link href={`/${locale}/movies/${e.film.slug}`}>
+                <span className="mx-day">
+                  {new Date(e.startsAt).toLocaleString("en-IN", {
+                    day: "numeric",
+                    timeZone: "Asia/Kolkata",
+                  })}
+                </span>
                 <span className="mx-poster">
                   <Image
                     src={e.film.posterUrl}
                     alt=""
                     fill
-                    sizes="(min-width: 900px) 200px, 45vw"
-                    className="object-cover transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transition-none"
+                    sizes="140px"
+                    className="object-cover"
                     unoptimized={!e.film.posterUrl.startsWith("https://image.tmdb.org/")}
                   />
                 </span>
-                <b>{e.film.title}</b>
-                <small>
-                  {showDate(e.startsAt, locale)} · {e.cinema}
-                </small>
-                <small>{fmt(d.seats, { n: e.seats })}</small>
+                <span>
+                  <b>{e.film.title}</b>
+                  <small>
+                    {showDate(e.startsAt, locale)}, {showTime(e.startsAt)}
+                  </small>
+                  <small>
+                    {e.cinema}, {fmt(d.seats, { n: e.seats })}
+                  </small>
+                </span>
               </Link>
             </li>
           ))}

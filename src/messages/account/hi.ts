@@ -225,6 +225,7 @@ const account: AccountMessages = {
   refer: {
     title: "दोस्त को बुलाएँ",
     lede: "आपके कोड से कोई दोस्त पहली बार बुक करे, तो दोनों को {amount} की छूट।",
+    each: "की छूट, आप दोनों को",
     yourCode: "आपका कोड",
     copy: "कोड कॉपी करें",
     copied: "कोड कॉपी हो गया",
