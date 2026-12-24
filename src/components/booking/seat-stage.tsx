@@ -21,8 +21,8 @@ export function SeatStage({
   film: string;
   seats: string[];
   house?: number;
-  frame: { x?: number; y?: number };
-  phone: { x?: number; y?: number };
+  frame: { x?: number; y?: number; zoom?: number };
+  phone: { x?: number; y?: number; zoom?: number };
   className?: string;
   children: React.ReactNode;
 }) {
