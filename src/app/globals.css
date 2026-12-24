@@ -191,6 +191,9 @@
       scroll-behavior: auto !important;
     }
   }
+  html[data-motion="reduced"] .unsqueeze {
+    animation: none;
+  }
   html[data-motion="reduced"] *,
   html[data-motion="reduced"] *::before,
   html[data-motion="reduced"] *::after {
@@ -225,6 +228,35 @@
   }
 }
 
+/* The anamorphic lens: titles arrive squeezed, as on the print, and open to full width. */
+@utility unsqueeze {
+  animation: unsqueeze 1.1s var(--ease-out) both;
+}
+@keyframes unsqueeze {
+  from {
+    opacity: 0;
+    font-stretch: 75%;
+    transform: scaleX(0.72);
+    transform-origin: left;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+/* A torn ticket edge between two parts of one stub. Sits on the parent's top edge. */
+@utility perforated {
+  --hole: 7px;
+  mask:
+    radial-gradient(circle var(--hole) at 0 var(--tear, 50%), #0000 98%, #000) left / 51% 100%
+      no-repeat,
+    radial-gradient(circle var(--hole) at 100% var(--tear, 50%), #0000 98%, #000) right / 51% 100%
+      no-repeat;
+}
+/* Pictures keep the shape of a cinema screen: near-square corners, no frame. */
+@utility screen-edge {
+  border-radius: 5px;
+  overflow: hidden;
+}
 @utility gutter {
   padding-inline: var(--gutter);
 }
@@ -296,4 +328,34 @@
 }
 html[data-motion="reduced"]::view-transition-group(.morph) {
   animation-duration: 0ms;
+}
+
+@layer components {
+  .aisle {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .aisle i {
+    width: 16px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--color-line-2);
+    transition:
+      background-color 0.5s var(--ease-out) calc(var(--i) * 90ms),
+      box-shadow 0.5s var(--ease-out) calc(var(--i) * 90ms);
+  }
+  .aisle i[data-lit] {
+    background: var(--color-amber);
+    box-shadow: 0 5px 12px -1px rgb(243 182 91 / 0.55);
+  }
+  .aisle-wait i {
+    animation: aisle 1.4s var(--ease-in-out) calc(var(--i) * 130ms) infinite;
+  }
+  @keyframes aisle {
+    35% {
+      background: var(--color-amber);
+      box-shadow: 0 5px 12px -1px rgb(243 182 91 / 0.55);
+    }
+  }
 }

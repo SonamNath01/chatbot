@@ -1,3 +1,4 @@
+export { Aisle } from "./aisle";
 export { Button, ButtonLink, type ButtonProps, type ButtonState } from "./button";
 export { Chip } from "./chip";
 export { cn } from "./cn";
@@ -8,6 +9,7 @@ export { FrameCounter } from "./frame-counter";
 export { IntervalCard } from "./interval-card";
 export { Odometer } from "./odometer";
 export { ReelTimer } from "./reel-timer";
+export { SeatGlyph } from "./seat-glyph";
 export { ShowtimeChip, type ShowtimeChipProps } from "./showtime-chip";
 export { Skeleton } from "./skeleton";
 export { Stepper } from "./stepper";
