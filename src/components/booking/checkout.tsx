@@ -1,6 +1,5 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -13,7 +12,6 @@ import { cn, EmptyState, Field, toast, useStillCut, type ButtonState } from "@/c
 import { RedeemPanel, type RedeemInput } from "@/components/account/redeem-panel";
 import { Counter } from "./counter";
 import { CountUp } from "./count-up";
-import { FOOD } from "./food";
 import { inr, showDate, showTime, type ShowInfo } from "./format";
 import { HoldTimer } from "./hold-timer";
 import { raiseHouseLights } from "./house-lights";
@@ -21,17 +19,8 @@ import { PaymentSheet, type PendingPayment } from "./payment-sheet";
 import { ReviewSheet, type Method, type PayOptions } from "./review-sheet";
 import { BookBar, Spill } from "./seat-picker";
 import { SeatStage } from "./seat-stage";
-import "./checkout.css";
+import { Photos, SnackList, VegMark, type FnbItem } from "./snacks";
 
-export interface FnbItem {
-  id: string;
-  slug: string;
-  name: string;
-  description: string;
-  pricePaise: number;
-  isCombo: boolean;
-  veg: boolean;
-}
 export interface OfferChip {
   code: string;
   title: string;
@@ -85,30 +74,6 @@ function Section({
     </section>
   );
 }
-
-const VegMark = ({ veg, t }: { veg: boolean; t: { veg: string; nonVeg: string } }) => (
-  <span
-    role="img"
-    aria-label={veg ? t.veg : t.nonVeg}
-    className="bk-veg"
-    data-veg={veg || undefined}
-  >
-    <i />
-  </span>
-);
-
-const Photos = ({ item, sizes }: { item: FnbItem; sizes: string }) => {
-  const photos = FOOD[item.slug];
-  return photos ? (
-    <div className="bk-food" aria-hidden>
-      {photos.map((src) => (
-        <span key={src.src}>
-          <Image src={src} alt="" fill sizes={sizes} placeholder="blur" />
-        </span>
-      ))}
-    </div>
-  ) : null;
-};
 
 const Dots = () => (
   <span className="bk-dots" aria-hidden>
@@ -478,11 +443,18 @@ export function Checkout({
 
   return (
     <Spill color={show.film.spill}>
-      <SeatStage show={show} seats={seatIds} className="bk-co">
+      <SeatStage
+        showId={show.id}
+        film={show.film.backdrop}
+        seats={seatIds}
+        frame={{ x: 0.34, y: 0.41 }}
+        phone={{ y: 0.325 }}
+        className="bk-co"
+      >
         <BookBar show={show} locale={locale} t={t} step={3} backHref={seatsHref} />
 
         <main id="main" className="bk-shell">
-          <div className="bk-form">
+          <div className="bk-form" data-stage-ui>
             <h2 className="bk-title">{c.title}</h2>
             {options.demo && (
               <div className="bk-demo" role="note">
@@ -514,21 +486,7 @@ export function Checkout({
                   </motion.li>
                 ))}
               </ul>
-              <ul className="bk-snacks">
-                {singles.map((item) => (
-                  <li key={item.id} data-on={(qty[item.id] ?? 0) > 0 || undefined}>
-                    <Photos item={item} sizes="120px" />
-                    <div>
-                      <h3>
-                        <VegMark veg={item.veg} t={c} /> {item.name}
-                      </h3>
-                      <p>{item.description}</p>
-                    </div>
-                    <b className="bk-num">{inr(item.pricePaise)}</b>
-                    {qtyCounter(item)}
-                  </li>
-                ))}
-              </ul>
+              <SnackList items={singles} qty={qty} t={c} counter={qtyCounter} />
               <AnimatePresence initial={false}>
                 {fnbLines.length > 0 && (
                   <motion.fieldset key="pickup" {...grow} className="bk-pickup">
@@ -941,7 +899,7 @@ export function Checkout({
             </p>
           </div>
 
-          <aside className="bk-order" aria-label={c.orderTitle}>
+          <aside className="bk-order" data-stage-ui aria-label={c.orderTitle}>
             <div className="bk-slot">
               <h3>{c.orderTitle}</h3>
               <HoldTimer
@@ -1074,7 +1032,7 @@ export function Checkout({
           </aside>
         </main>
 
-        <div className="bk-dock">
+        <div className="bk-dock" data-stage-ui>
           <div className="bk-info">
             <div className="bk-seats-line">
               <HoldTimer expiresAt={quote?.holdExpiresAt ?? null} aria={t.heldAria} />

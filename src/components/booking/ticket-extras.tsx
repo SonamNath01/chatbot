@@ -7,9 +7,9 @@ import { fmt, type Locale } from "@/lib/i18n";
 import type { BookingMessages } from "@/messages/booking";
 import { toast } from "@/components/ui";
 import { Counter } from "./counter";
-import type { FnbItem } from "./checkout";
 import { inr, mmss, showDate, showTime } from "./format";
 import { PaymentSheet, type PendingPayment } from "./payment-sheet";
+import { SnackList, type FnbItem } from "./snacks";
 
 const post = async <T,>(url: string, body: unknown) => {
   const r = await fetch(url, {
@@ -233,7 +233,7 @@ export function SnacksPanel({
   };
 
   return (
-    <section className="bk-card-panel" aria-label={k.snacksTitle}>
+    <section className="bk-card-panel bk-wide" aria-label={k.snacksTitle}>
       <h2 className="bk-h3">{k.snacksTitle}</h2>
       {placed.map((o) => (
         <p key={o.id} className="bk-applied">
@@ -248,28 +248,24 @@ export function SnacksPanel({
           <p className="text-fg-2 mt-2 text-sm">
             {fmt(k.snacksBody, { time: showTime(at.toISOString()) })}
           </p>
-          <ul className="bk-snacks mt-4">
-            {menu.map((m) => (
-              <li key={m.id} data-on={(qty[m.id] ?? 0) > 0 || undefined}>
-                <div className="min-w-0 flex-1">
-                  <p className="font-[600]">{m.name}</p>
-                  <p className="text-fg-3 truncate text-sm">{m.description}</p>
-                </div>
-                <span className="bk-num text-sm font-[600]">{inr(m.pricePaise)}</span>
-                <Counter
-                  value={qty[m.id] ?? 0}
-                  max={10}
-                  label={fmt(t.checkout.quantity, { item: m.name })}
-                  less={fmt(t.map.less, { what: m.name })}
-                  more={fmt(t.map.more, { what: m.name })}
-                  onChange={(v) => setQty((x) => ({ ...x, [m.id]: v }))}
-                />
-              </li>
-            ))}
-          </ul>
+          <SnackList
+            items={menu}
+            qty={qty}
+            t={t.checkout}
+            counter={(m) => (
+              <Counter
+                value={qty[m.id] ?? 0}
+                max={10}
+                label={fmt(t.checkout.quantity, { item: m.name })}
+                less={fmt(t.map.less, { what: m.name })}
+                more={fmt(t.map.more, { what: m.name })}
+                onChange={(v) => setQty((x) => ({ ...x, [m.id]: v }))}
+              />
+            )}
+          />
           <button
             type="button"
-            className="bk-cta mt-5"
+            className="bk-cta mt-6 max-w-sm"
             disabled={!total}
             aria-busy={busy || undefined}
             onClick={busy ? undefined : order}

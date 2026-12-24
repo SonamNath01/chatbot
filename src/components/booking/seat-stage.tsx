@@ -3,29 +3,31 @@ import Image from "next/image";
 import { useMemo } from "react";
 import { hallFromMap, Stage } from "@/components/world";
 import { cn } from "@/components/ui";
-import type { ShowInfo } from "./format";
 import { useHall, useShowMap } from "./use-hall";
 import "./hall.css";
 
-const FRAME = { x: 0.34, y: 0.41 };
-const PHONE = { y: 0.325 };
-
 /** The view from the guest's own seat, behind whatever the page puts over it. */
 export function SeatStage({
-  show,
+  showId,
+  film,
   seats,
   house = 0,
+  frame,
+  phone,
   className,
   children,
 }: {
-  show: ShowInfo;
+  showId: string;
+  film: string;
   seats: string[];
   house?: number;
+  frame: { x?: number; y?: number };
+  phone: { x?: number; y?: number };
   className?: string;
   children: React.ReactNode;
 }) {
   const hall = useHall();
-  const map = useShowMap(show.id);
+  const map = useShowMap(showId);
   const key = seats.join();
   const spec = useMemo(() => {
     if (!map || !key) return null;
@@ -39,22 +41,22 @@ export function SeatStage({
     <Stage
       view="seat"
       seatId={seats[0]}
-      film={show.film.backdrop}
+      film={film}
       hall={spec}
       house={house}
-      frame={FRAME}
-      phone={PHONE}
+      frame={frame}
+      phone={phone}
       className={cn("bk-hall", className)}
       data-hall={hall}
     >
       {hall !== "on" && (
         <div className="bk-hall-wait" aria-hidden>
           <Image
-            src={show.film.backdrop}
+            src={film}
             alt=""
             fill
             sizes="70vw"
-            unoptimized={!show.film.backdrop.startsWith("https://image.tmdb.org/")}
+            unoptimized={!film.startsWith("https://image.tmdb.org/")}
           />
         </div>
       )}

@@ -17,8 +17,9 @@ import {
   useStillCut,
   type ButtonState,
 } from "@/components/ui";
-import type { FnbItem } from "./checkout";
 import { inr, showDate, showTime } from "./format";
+import { SeatStage } from "./seat-stage";
+import type { FnbItem } from "./snacks";
 import { ChangesList, DoorMode, SnacksPanel, SplitPanel } from "./ticket-extras";
 
 interface Data {
@@ -32,16 +33,12 @@ interface Data {
 export function TicketSkeleton() {
   return (
     <div className="bk-page">
-      <main aria-busy="true" className="bk-wrap">
-        <span className="bk-bone h-4! w-40!" />
-        <span className="bk-bone mt-6 h-14! max-w-xl" />
-        <span className="bk-bone mt-3 h-5! w-72!" />
-        <span className="bk-bone mt-10 h-[420px]! rounded-[22px]! md:h-[380px]!" />
-        <div className="mt-6 flex gap-2">
-          {[0, 1, 2].map((i) => (
-            <span key={i} className="bk-bone h-11! w-36! rounded-full!" />
-          ))}
+      <main aria-busy="true" className="bk-enjoy">
+        <div className="bk-enjoy-head">
+          <span className="bk-bone h-10! w-80!" />
+          <span className="bk-bone mt-3 h-5! w-60!" />
         </div>
+        <span className="bk-bone bk-ticket-stage h-[320px]!" />
       </main>
     </div>
   );
@@ -462,236 +459,251 @@ export function TicketView({
 
   return (
     <div className="bk-page">
-      <main id="main" className="bk-wrap">
-        <motion.div {...rise(0)} className="bk-kicker">
-          <span>
-            {b.cinema.name}
-            {b.show.event && (
-              <span className="bk-badge ml-3">
-                {t.extra.eventKinds[b.show.event] ?? t.extra.live}
-              </span>
-            )}
-          </span>
-          <span>{b.code}</span>
-        </motion.div>
-        <motion.h1 {...rise(1)} className={cn("bk-display", voided && "text-fg-2")}>
-          {title}
-        </motion.h1>
-        <motion.p {...rise(2)} className="bk-lede">
-          {body}
-        </motion.p>
-
-        {dead ? (
-          <div className="mt-10">
-            <Link href={`/${locale}/movies/${b.film.slug}`} className="bk-cta w-auto">
-              {k.bookAgain}
-            </Link>
-          </div>
-        ) : (
-          <motion.div
-            className="bk-ticket-stage"
-            initial={still ? { opacity: 0 } : { opacity: 0, y: 40, rotateX: 18 }}
-            animate={{ opacity: 1, y: 0, rotateX: 0 }}
-            transition={
-              still
-                ? { duration: 0.12 }
-                : { type: "spring", stiffness: 120, damping: 18, delay: 0.3 }
-            }
-          >
-            <TicketStub
-              title={b.film.title}
-              cinema={`${b.cinema.name}, ${b.cinema.city}`}
-              screen={b.show.screenName}
-              startsAt={b.show.startsAt}
-              format={b.show.format}
-              language={langs[b.show.language] ?? b.show.language}
-              seats={seats}
-              code={b.code}
-              serial={b.serial}
-              totalPaise={b.totalPaise}
-              qrDataUrl={qrDataUrl}
-              image={b.film.backdropUrl}
-              status={b.status}
-              refundPaise={b.refund?.amountPaise ?? null}
-              torn={torn}
-              locale={locale}
-              labels={k.stub}
-            />
-          </motion.div>
-        )}
-
-        {live && b.express && b.status === "paid" && (
-          <motion.p {...rise(4)} className="bk-express">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-              <path d="M13 3 5 14h6l-1 7 8-11h-6l1-7Z" strokeLinejoin="round" />
-            </svg>
-            <b>{k.express}</b>
-            <span>{k.expressBody}</span>
-          </motion.p>
-        )}
-
-        {live && b.status === "paid" && visit && (
-          <TicketLeave
-            bookingId={b.id}
-            query={q}
-            cinema={b.cinema}
-            startsAt={b.show.startsAt}
-            locale={locale}
-            t={visit}
-          />
-        )}
-
-        {pending && b.extras.payMode === "split" && (
-          <motion.div {...rise(5)} className="mt-8">
-            <SplitPanel b={b} token={token} locale={locale} t={t} />
-          </motion.div>
-        )}
-
-        {live && (
-          <motion.div {...rise(5)} className="bk-actions">
-            {qrDataUrl && b.status === "paid" && (
-              <Action icon="qr" onClick={() => setDoor(true)}>
-                {k.showAtDoor}
-              </Action>
-            )}
-            <Action icon="pdf" href={`/api/tickets/${b.id}/pdf${q}`} download>
-              {k.pdf}
-            </Action>
-            <Action icon="calendar" href={`/api/tickets/${b.id}/ics${q}`} download>
-              {k.calendar}
-            </Action>
-            <Action icon="whatsapp" href={`https://wa.me/?text=${encodeURIComponent(share)}`}>
-              {k.whatsapp}
-            </Action>
-            <Action icon="share" onClick={nativeShare}>
-              {k.share}
-            </Action>
-            <Action icon="map" href={maps}>
-              {k.directions}
-            </Action>
-            {!data.viewOnly && (
-              <Action icon="invoice" href={`/${locale}/bookings/${b.id}/invoice${q}`}>
-                {k.invoice}
-              </Action>
-            )}
-            {(b.contact.email || b.contact.phone) && (
-              <Action icon="resend" onClick={doResend} state={resend}>
-                {resend === "loading" ? (
-                  <span className="bk-dots" aria-hidden>
-                    <i />
-                    <i />
-                    <i />
-                  </span>
-                ) : (
-                  k.resend
-                )}
-              </Action>
-            )}
-          </motion.div>
-        )}
-
-        {!dead || b.refund ? (
-          <motion.div {...rise(6)} className="bk-after">
-            <section aria-label={k.receipt} className="bk-card-panel">
-              <h2 className="bk-h3">{k.receipt}</h2>
-              <dl className="bk-lines">
-                {[
-                  [`${t.checkout.tickets} × ${bd.seats.length}`, bd.ticketsPaise],
-                  ...bd.fnb.map((f) => [`${f.label} × ${f.qty}`, f.totalPaise] as const),
-                  ...(bd.discountPaise
-                    ? [
-                        [
-                          `${t.checkout.discount} · ${bd.offer?.code ?? ""}`,
-                          -bd.discountPaise,
-                        ] as const,
-                      ]
-                    : []),
-                  [t.checkout.convenience, bd.convenienceFeePaise],
-                  [t.checkout.gstOnFee, bd.convenienceGstPaise],
-                ].map(([label, paise]) => (
-                  <div key={label} className={cn("bk-line", Number(paise) < 0 && "bk-save")}>
-                    <dt>{label}</dt>
-                    <dd>{Number(paise) < 0 ? `−${inr(-paise)}` : inr(Number(paise))}</dd>
-                  </div>
-                ))}
-              </dl>
-              <div className="bk-total">
-                <span>{t.checkout.total}</span>
-                <b className="text-[24px]!">{inr(b.totalPaise)}</b>
-              </div>
-              <p className="text-fg-3 text-[13px]">
-                {fmt(k.bookedOn, { date: showDate(b.createdAt, locale) })}
-                {b.payment?.method &&
-                  ` · ${fmt(k.paidVia, { method: b.payment.method === "test" ? t.checkout.testTitle : b.payment.method.toUpperCase() })}`}
-              </p>
-            </section>
-
-            <section
-              aria-label={b.refund ? k.refundTitle : k.policyTitle}
-              className="bk-card-panel flex flex-col gap-8"
-            >
-              {b.refund && <RefundTimeline refund={b.refund} locale={locale} t={k} />}
-              <ChangesList b={b} t={k} />
-              {live && !data.viewOnly && (
-                <>
-                  <PolicyWindows tiers={tiers} quote={cancellation} t={k} />
-                  {cancellation.allowed ? (
-                    <div className="flex flex-col gap-5">
-                      {b.status === "paid" && (
-                        <div>
-                          <h3 className="font-[650]">{k.changeTitle}</h3>
-                          <p className="text-fg-3 mt-1 text-sm">
-                            {fmt(k.changeBody, {
-                              fee: inr(
-                                Math.round(
-                                  data.cancellation.feePaise / Math.max(1, b.seats.length),
-                                ),
-                              ),
-                            })}
-                          </p>
-                          <Link
-                            href={`/${locale}/book/${b.show.id}?change=${b.id}${token ? `&t=${encodeURIComponent(token)}` : ""}`}
-                            className="bk-pill mt-3"
-                          >
-                            {k.changeGo}
-                          </Link>
-                        </div>
-                      )}
-                      <div>
-                        <button
-                          type="button"
-                          className="bk-pill bk-danger"
-                          onClick={() => {
-                            setPick(allSeats);
-                            setConfirming(true);
-                          }}
-                        >
-                          {k.cancel}
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <p className="bk-warn mt-0!">
-                      {k.cancelReasons[cancellation.reason ?? "too_late"]}
-                    </p>
-                  )}
-                </>
+      <main id="main">
+        <SeatStage
+          showId={b.show.id}
+          film={b.film.backdropUrl}
+          seats={allSeats}
+          house={live && torn ? 0.55 : voided ? 0.3 : 0.05}
+          frame={{ y: 0.49 }}
+          phone={{ y: 0.43 }}
+          className="bk-enjoy"
+        >
+          <div className="bk-enjoy-head">
+            <motion.h1 {...rise(1)} className={cn("bk-display", voided && "text-fg-2")}>
+              {title}
+            </motion.h1>
+            <motion.p {...rise(2)} className="bk-lede">
+              {body}
+              {b.show.event && (
+                <span className="bk-badge ml-3">
+                  {t.extra.eventKinds[b.show.event] ?? t.extra.live}
+                </span>
               )}
-            </section>
+            </motion.p>
+          </div>
 
-            {b.status === "paid" && !data.viewOnly && menu.length > 0 && (
-              <SnacksPanel
-                b={b}
-                token={token}
-                menu={menu}
-                preShowMinutes={opts.preShowMinutes}
-                cutoffMinutes={opts.cutoffMinutes}
-                t={t}
-                onDone={() => setReload((n) => n + 1)}
+          {dead ? (
+            <div className="bk-enjoy-dead">
+              <Link href={`/${locale}/movies/${b.film.slug}`} className="bk-cta w-auto">
+                {k.bookAgain}
+              </Link>
+            </div>
+          ) : (
+            <motion.div
+              className="bk-ticket-stage"
+              data-stage-ui
+              initial={still ? { opacity: 0 } : { opacity: 0, y: 40, rotateX: 18 }}
+              animate={{ opacity: 1, y: 0, rotateX: 0 }}
+              transition={
+                still
+                  ? { duration: 0.12 }
+                  : { type: "spring", stiffness: 120, damping: 18, delay: 0.3 }
+              }
+            >
+              <TicketStub
+                title={b.film.title}
+                cinema={`${b.cinema.name}, ${b.cinema.city}`}
+                screen={b.show.screenName}
+                startsAt={b.show.startsAt}
+                format={b.show.format}
+                language={langs[b.show.language] ?? b.show.language}
+                seats={seats}
+                code={b.code}
+                serial={b.serial}
+                totalPaise={b.totalPaise}
+                qrDataUrl={qrDataUrl}
+                image={b.film.posterUrl}
+                status={b.status}
+                refundPaise={b.refund?.amountPaise ?? null}
+                torn={torn && !pending}
+                locale={locale}
+                labels={k.stub}
               />
-            )}
-          </motion.div>
-        ) : null}
+            </motion.div>
+          )}
+        </SeatStage>
+
+        <div className="bk-wrap">
+          {live && b.express && b.status === "paid" && (
+            <motion.p {...rise(4)} className="bk-express">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                aria-hidden
+              >
+                <path d="M13 3 5 14h6l-1 7 8-11h-6l1-7Z" strokeLinejoin="round" />
+              </svg>
+              <b>{k.express}</b>
+              <span>{k.expressBody}</span>
+            </motion.p>
+          )}
+
+          {pending && b.extras.payMode === "split" && (
+            <motion.div {...rise(5)} className="mt-8">
+              <SplitPanel b={b} token={token} locale={locale} t={t} />
+            </motion.div>
+          )}
+
+          {live && (
+            <motion.div {...rise(5)} className="bk-actions">
+              {qrDataUrl && b.status === "paid" && (
+                <Action icon="qr" onClick={() => setDoor(true)}>
+                  {k.showAtDoor}
+                </Action>
+              )}
+              <Action icon="pdf" href={`/api/tickets/${b.id}/pdf${q}`} download>
+                {k.pdf}
+              </Action>
+              <Action icon="calendar" href={`/api/tickets/${b.id}/ics${q}`} download>
+                {k.calendar}
+              </Action>
+              <Action icon="whatsapp" href={`https://wa.me/?text=${encodeURIComponent(share)}`}>
+                {k.whatsapp}
+              </Action>
+              <Action icon="share" onClick={nativeShare}>
+                {k.share}
+              </Action>
+              <Action icon="map" href={maps}>
+                {k.directions}
+              </Action>
+              {!data.viewOnly && (
+                <Action icon="invoice" href={`/${locale}/bookings/${b.id}/invoice${q}`}>
+                  {k.invoice}
+                </Action>
+              )}
+              {(b.contact.email || b.contact.phone) && (
+                <Action icon="resend" onClick={doResend} state={resend}>
+                  {resend === "loading" ? (
+                    <span className="bk-dots" aria-hidden>
+                      <i />
+                      <i />
+                      <i />
+                    </span>
+                  ) : (
+                    k.resend
+                  )}
+                </Action>
+              )}
+            </motion.div>
+          )}
+
+          {live && b.status === "paid" && visit && (
+            <TicketLeave
+              bookingId={b.id}
+              query={q}
+              cinema={b.cinema}
+              startsAt={b.show.startsAt}
+              locale={locale}
+              t={visit}
+            />
+          )}
+
+          {!dead || b.refund ? (
+            <motion.div {...rise(6)} className="bk-after">
+              <section aria-label={k.receipt} className="bk-paper bk-receipt">
+                <h2 className="bk-h3">{k.receipt}</h2>
+                <dl className="bk-lines">
+                  {[
+                    [`${t.checkout.tickets} × ${bd.seats.length}`, bd.ticketsPaise],
+                    ...bd.fnb.map((f) => [`${f.label} × ${f.qty}`, f.totalPaise] as const),
+                    ...(bd.discountPaise
+                      ? [
+                          [
+                            `${t.checkout.discount} · ${bd.offer?.code ?? ""}`,
+                            -bd.discountPaise,
+                          ] as const,
+                        ]
+                      : []),
+                    [t.checkout.convenience, bd.convenienceFeePaise],
+                    [t.checkout.gstOnFee, bd.convenienceGstPaise],
+                  ].map(([label, paise]) => (
+                    <div key={label} className={cn("bk-line", Number(paise) < 0 && "bk-save")}>
+                      <dt>{label}</dt>
+                      <dd>{Number(paise) < 0 ? `−${inr(-paise)}` : inr(Number(paise))}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <div className="bk-total">
+                  <span>{t.checkout.total}</span>
+                  <b className="text-[24px]!">{inr(b.totalPaise)}</b>
+                </div>
+                <p className="text-fg-3 text-[13px]">
+                  {fmt(k.bookedOn, { date: showDate(b.createdAt, locale) })}
+                  {b.payment?.method &&
+                    ` · ${fmt(k.paidVia, { method: b.payment.method === "test" ? t.checkout.testTitle : b.payment.method.toUpperCase() })}`}
+                </p>
+              </section>
+
+              <section
+                aria-label={b.refund ? k.refundTitle : k.policyTitle}
+                className="bk-card-panel flex flex-col gap-8"
+              >
+                {b.refund && <RefundTimeline refund={b.refund} locale={locale} t={k} />}
+                <ChangesList b={b} t={k} />
+                {live && !data.viewOnly && (
+                  <>
+                    <PolicyWindows tiers={tiers} quote={cancellation} t={k} />
+                    {cancellation.allowed ? (
+                      <div className="flex flex-col gap-5">
+                        {b.status === "paid" && (
+                          <div>
+                            <h3 className="font-[650]">{k.changeTitle}</h3>
+                            <p className="text-fg-3 mt-1 text-sm">
+                              {fmt(k.changeBody, {
+                                fee: inr(
+                                  Math.round(
+                                    data.cancellation.feePaise / Math.max(1, b.seats.length),
+                                  ),
+                                ),
+                              })}
+                            </p>
+                            <Link
+                              href={`/${locale}/book/${b.show.id}?change=${b.id}${token ? `&t=${encodeURIComponent(token)}` : ""}`}
+                              className="bk-pill mt-3"
+                            >
+                              {k.changeGo}
+                            </Link>
+                          </div>
+                        )}
+                        <div>
+                          <button
+                            type="button"
+                            className="bk-pill bk-danger"
+                            onClick={() => {
+                              setPick(allSeats);
+                              setConfirming(true);
+                            }}
+                          >
+                            {k.cancel}
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <p className="bk-warn mt-0!">
+                        {k.cancelReasons[cancellation.reason ?? "too_late"]}
+                      </p>
+                    )}
+                  </>
+                )}
+              </section>
+
+              {b.status === "paid" && !data.viewOnly && menu.length > 0 && (
+                <SnacksPanel
+                  b={b}
+                  token={token}
+                  menu={menu}
+                  preShowMinutes={opts.preShowMinutes}
+                  cutoffMinutes={opts.cutoffMinutes}
+                  t={t}
+                  onDone={() => setReload((n) => n + 1)}
+                />
+              )}
+            </motion.div>
+          ) : null}
+        </div>
       </main>
 
       {qrDataUrl && <DoorMode open={door} onClose={closeDoor} qr={qrDataUrl} b={b} t={t} />}

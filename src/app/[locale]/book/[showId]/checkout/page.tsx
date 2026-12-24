@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { cacheLife } from "next/cache";
-import { Checkout, type FnbItem, type OfferChip } from "@/components/booking/checkout";
+import { Checkout, type OfferChip } from "@/components/booking/checkout";
+import type { FnbItem } from "@/components/booking/snacks";
 import { otpDeliverable } from "@/lib/booking/otp";
 import { getBookingSettings } from "@/lib/booking/settings";
 import { demoMode } from "@/lib/demo";

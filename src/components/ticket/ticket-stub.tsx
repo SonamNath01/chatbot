@@ -62,7 +62,7 @@ export interface TicketStubProps {
 
 const INTL: Record<string, string> = { en: "en-IN", gu: "gu-IN", hi: "hi-IN" };
 
-/** The e-ticket: a dark stub lit by the film, with a counterfoil that tears off on confirmation. */
+/** The e-ticket: a paper stub with a still from the film and a counterfoil that tears off on confirmation. */
 export function TicketStub(p: TicketStubProps) {
   const L = { ...TICKET_LABELS, ...p.labels };
   const still = useStillCut();
@@ -98,51 +98,53 @@ export function TicketStub(p: TicketStubProps) {
                 src={p.image}
                 alt=""
                 fill
-                sizes="(max-width: 767px) 100vw, 760px"
+                sizes="(max-width: 767px) 100vw, 420px"
                 unoptimized={!p.image.startsWith("https://image.tmdb.org/")}
               />
             </div>
           )}
-          <div className="tk-head">
-            <p>
-              <b>Max Cinema</b> · {L.admit} {p.seats.length}
-            </p>
-            <p className="tk-serial">{p.serial}</p>
-          </div>
-          <h3>{p.title}</h3>
-          <p className="tk-where">{p.cinema}</p>
-          <dl className="tk-facts">
-            <div>
-              <dt>{L.date}</dt>
-              <dd>{date}</dd>
+          <div className="tk-text">
+            <div className="tk-head">
+              <p>
+                <b>Max Cinema</b> · {L.admit} {p.seats.length}
+              </p>
+              <p className="tk-serial">{p.serial}</p>
             </div>
-            <div>
-              <dt>{L.time}</dt>
-              <dd>{time}</dd>
-            </div>
-            <div>
-              <dt>{L.screen}</dt>
-              <dd>{p.screen}</dd>
-            </div>
-            <div>
-              <dt>{L.format}</dt>
-              <dd>
-                {p.format.toUpperCase()} · {p.language}
-              </dd>
-            </div>
-          </dl>
-          <div className="tk-seats">
-            <div>
-              <p>{L.seats}</p>
-              <ul>
-                {p.seats.map((s) => (
-                  <li key={s}>{s}</li>
-                ))}
-              </ul>
-            </div>
-            <div className="text-right">
-              <p>{L.total}</p>
-              <b>{inr(p.totalPaise)}</b>
+            <h3>{p.title}</h3>
+            <p className="tk-where">{p.cinema}</p>
+            <dl className="tk-facts">
+              <div>
+                <dt>{L.date}</dt>
+                <dd>{date}</dd>
+              </div>
+              <div>
+                <dt>{L.time}</dt>
+                <dd>{time}</dd>
+              </div>
+              <div>
+                <dt>{L.screen}</dt>
+                <dd>{p.screen}</dd>
+              </div>
+              <div>
+                <dt>{L.format}</dt>
+                <dd>
+                  {p.format.toUpperCase()} · {p.language}
+                </dd>
+              </div>
+            </dl>
+            <div className="tk-seats">
+              <div>
+                <p>{L.seats}</p>
+                <ul data-many={p.seats.length > 4 || undefined}>
+                  {p.seats.map((s) => (
+                    <li key={s}>{s}</li>
+                  ))}
+                </ul>
+              </div>
+              <div className="text-right">
+                <p>{p.status === "pending" ? L.pending : L.total}</p>
+                <b>{inr(p.totalPaise)}</b>
+              </div>
             </div>
           </div>
         </section>
@@ -151,7 +153,7 @@ export function TicketStub(p: TicketStubProps) {
           className="tk-stub"
           data-torn={torn || undefined}
           initial={false}
-          animate={torn && !still ? { rotate: 2, y: 10, x: 3 } : { rotate: 0, y: 0, x: 0 }}
+          animate={torn && !still ? { rotate: 1.6, y: 6, x: 7 } : { rotate: 0, y: 0, x: 0 }}
           transition={{ type: "spring", stiffness: 180, damping: 14, delay: 0.25 }}
           style={{ transformOrigin: "0% 0%" }}
         >
@@ -172,7 +174,7 @@ export function TicketStub(p: TicketStubProps) {
           )}
           <p className="tk-label">{L.booking}</p>
           <p className="tk-code">{p.code}</p>
-          {!voided && <p className="tk-hint">{L.showAtEntry}</p>}
+          {!voided && p.status !== "pending" && <p className="tk-hint">{L.showAtEntry}</p>}
         </motion.section>
       </div>
 

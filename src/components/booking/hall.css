@@ -1,6 +1,6 @@
 /* Pages that sit inside the 3D hall. `wait`: the hall is loading. `on`: it is live. `off`: still layout. */
 
-.bk-page:has(> .bk-hall:not([data-hall="off"])) {
+.bk-page:has(.bk-hall:not([data-hall="off"])) {
   background: none;
 }
 
