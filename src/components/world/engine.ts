@@ -334,6 +334,16 @@ export class Engine {
     this.wake();
   }
 
+  /** Turns the guest's head to an angle in degrees, from the way they hold their phone. */
+  tilt(yaw: number, pitch: number) {
+    if (world.shot().view !== "seat") return;
+    this.turnTo.set(
+      THREE.MathUtils.clamp(THREE.MathUtils.degToRad(yaw), -1.2, 1.2),
+      THREE.MathUtils.clamp(THREE.MathUtils.degToRad(pitch), -0.55, 0.8),
+    );
+    this.touch();
+  }
+
   private paintSeats(instant = false) {
     const h = this.hall;
     if (!h || !this.seatMesh) return;
@@ -436,6 +446,7 @@ export class Engine {
       this.spec = shot.hall;
     }
     if (!this.hall) return;
+    if (!shot.film && !world.status().ready) return world.setStatus({ ready: true });
     this.paintSeats();
     if (shot.film !== undefined && shot.film !== this.filmUrl) this.loadFilm(shot.film);
     const key = `${this.hall.key}|${shot.view}|${shot.seatId ?? ""}|${JSON.stringify(this.frameOf(shot))}`;

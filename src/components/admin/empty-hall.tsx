@@ -24,7 +24,6 @@ export function EmptyHall({ children }: { children: React.ReactNode }) {
       <World />
       <Stage
         view="opening"
-        film="/admin/app-icon/512"
         hall={HALL}
         house={1}
         lit={false}

@@ -41,7 +41,7 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
   const copy = homeCopy(locale);
   const now = all.filter((f) => f.status === "now_showing");
   const soon = all
-    .filter((f) => f.status === "coming_soon")
+    .filter((f) => f.status === "coming_soon" && String(f.releaseDate) > istDateKey())
     .sort((a, b) => String(a.releaseDate).localeCompare(String(b.releaseDate)));
   const featured = now
     .filter((f) => f.backdropUrl)

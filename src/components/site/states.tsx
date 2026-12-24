@@ -56,7 +56,6 @@ export function Lost() {
     <main>
       <Stage
         view="audience"
-        film="/admin/app-icon/512"
         hall={EMPTY}
         lit={false}
         house={0.9}

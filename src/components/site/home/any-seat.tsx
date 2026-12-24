@@ -1,8 +1,15 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { cn } from "@/components/ui/cn";
-import { hallFromLayout, Stage, useWorldStatus, world } from "@/components/world";
+import {
+  canTilt,
+  hallFromLayout,
+  Stage,
+  startTilt,
+  useWorldStatus,
+  world,
+} from "@/components/world";
 import { fmt } from "@/lib/i18n";
 import type { ScreenLayout } from "@/lib/types";
 import { HallPlan } from "../hall-plan";
@@ -17,6 +24,8 @@ export interface HallChoice {
   capacity: number;
   layout: ScreenLayout;
 }
+
+const noChange = () => () => {};
 
 /** Pick any seat in a real hall and sit in it. Without 3D it becomes the list of cinemas and their plans. */
 export function AnySeat({
@@ -49,6 +58,15 @@ export function AnySeat({
     };
   }, [ready, free]);
 
+  const tiltable = useSyncExternalStore(noChange, canTilt, () => false);
+  const [refused, setRefused] = useState(false);
+  const [stopTilt, setStopTilt] = useState<(() => void) | null>(null);
+  useEffect(() => () => stopTilt?.(), [stopTilt]);
+  const stand = () => {
+    setStopTilt(null);
+    setSeat(null);
+  };
+
   const cur = hall.seats.find((s) => s.id === seat);
   const step = (dx: number, dy: number) =>
     cur &&
@@ -68,7 +86,7 @@ export function AnySeat({
     setSeat([...free].sort((a, b) => score(a) - score(b))[0]?.id ?? null);
   };
   const choose = (i: number) => {
-    setSeat(null);
+    stand();
     setHover(null);
     setAt(i);
   };
@@ -168,9 +186,24 @@ export function AnySeat({
                   <Icon name="arrow" className={cn("size-5", turn)} />
                 </button>
               ))}
+              {tiltable && !refused && (
+                <button
+                  type="button"
+                  aria-pressed={!!stopTilt}
+                  aria-label={copy.tilt}
+                  onClick={async () => {
+                    const stop = stopTilt ? null : await startTilt();
+                    setRefused(!stopTilt && !stop);
+                    setStopTilt(() => stop);
+                  }}
+                  className="material aria-pressed:text-amber grid size-12 place-items-center rounded-full transition-[color,transform] active:scale-90"
+                >
+                  <Icon name="tilt" className="size-[22px]" />
+                </button>
+              )}
               <button
                 type="button"
-                onClick={() => setSeat(null)}
+                onClick={stand}
                 className="material hover:bg-fg/16 h-12 rounded-full px-5 text-[15px] font-[620] transition-[background-color,transform] active:scale-95"
               >
                 {copy.stand}

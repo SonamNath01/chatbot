@@ -9,6 +9,29 @@ let engine: Engine | null = null;
 /** Highlights a seat in the hall from the 2D plan. */
 export const highlightSeat = (id: string | null) => engine?.highlight(id);
 
+type AskMotion = { requestPermission?: () => Promise<"granted" | "denied"> };
+export const canTilt = () =>
+  typeof DeviceOrientationEvent !== "undefined" &&
+  isSecureContext &&
+  matchMedia("(pointer: coarse)").matches;
+
+/** Looks around with the phone. Resolves to a stop function, or null when the phone says no. */
+export async function startTilt() {
+  const ask = (DeviceOrientationEvent as unknown as AskMotion).requestPermission;
+  if (ask && (await ask().catch(() => "denied")) !== "granted") return null;
+  let from: { a: number; b: number } | null = null;
+  const turn = (e: DeviceOrientationEvent) => {
+    if (e.alpha === null || e.beta === null) return;
+    from ??= { a: e.alpha, b: e.beta };
+    engine?.tilt(((e.alpha - from.a + 540) % 360) - 180, e.beta - from.b);
+  };
+  addEventListener("deviceorientation", turn);
+  return () => {
+    removeEventListener("deviceorientation", turn);
+    engine?.tilt(0, 0);
+  };
+}
+
 /** WebGL2 on a real GPU. Software renderers and data savers keep the still picture instead. */
 function capable() {
   const nav = navigator as Navigator & {
