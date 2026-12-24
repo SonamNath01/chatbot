@@ -1,0 +1,104 @@
+@layer theme, base, components, utilities;
+
+@layer components {
+  .coupons {
+    --jag: 7px;
+    display: grid;
+    color: #17130c;
+    filter: drop-shadow(0 26px 34px rgb(0 0 0 / 0.55));
+  }
+  .coupon {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    scroll-margin-top: 96px;
+  }
+  .coupon-main,
+  .coupon-keep {
+    background:
+      linear-gradient(100deg, rgb(255 255 255 / 0.2), transparent 34%, rgb(0 0 0 / 0.07) 92%),
+      var(--paper);
+  }
+  .coupon-main {
+    padding: clamp(22px, 2.2vw, 34px);
+  }
+  .coupon + .coupon .coupon-main {
+    border-top: 2px dashed rgb(23 19 12 / 0.32);
+  }
+  .coupon-keep {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 76px;
+    padding: 12px clamp(22px, 2.2vw, 34px);
+    border-top: 2px dashed rgb(23 19 12 / 0.32);
+    text-align: start;
+    cursor: pointer;
+    transition:
+      translate 0.7s var(--ease-out),
+      rotate 0.7s var(--ease-out);
+  }
+  .coupon-keep:focus-visible {
+    outline: 3px solid var(--color-fg);
+    outline-offset: 3px;
+    z-index: 1;
+  }
+  .coupon:target .coupon-main {
+    box-shadow: inset 0 0 0 3px rgb(23 19 12 / 0.85);
+  }
+  .coupon:first-child .coupon-main {
+    padding-top: calc(clamp(22px, 2.2vw, 34px) + var(--jag));
+    mask:
+      conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top /
+        calc(var(--jag) * 2) var(--jag) repeat-x,
+      linear-gradient(#000 0 0) 0 var(--jag) / 100% calc(100% - var(--jag)) no-repeat;
+  }
+
+  @media (min-width: 768px) {
+    .coupon {
+      grid-template-columns: minmax(0, 1fr) clamp(190px, 17vw, 300px);
+      --n: 9px;
+    }
+    .coupon-main {
+      display: grid;
+      grid-template-columns: clamp(170px, 17vw, 330px) minmax(0, 1fr);
+      gap: clamp(20px, 2.6vw, 48px);
+      align-items: start;
+    }
+    .coupon-keep,
+    .coupon + .coupon .coupon-keep {
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: space-between;
+      padding-block: clamp(22px, 2.2vw, 34px);
+      border-top: 0;
+      border-left: 2px dashed rgb(23 19 12 / 0.36);
+      transform-origin: 0 100%;
+    }
+    .coupon + .coupon .coupon-keep {
+      box-shadow: inset 0 2px rgb(23 19 12 / 0.14);
+    }
+    .coupon:first-child .coupon-keep {
+      padding-top: calc(clamp(22px, 2.2vw, 34px) + var(--jag));
+      mask:
+        conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top /
+          calc(var(--jag) * 2) var(--jag) repeat-x,
+        linear-gradient(#000 0 0) 0 var(--jag) / 100% calc(100% - var(--jag)) no-repeat;
+    }
+    .coupon-keep:hover {
+      translate: 6px 0;
+      rotate: 0.6deg;
+    }
+    .coupon-keep[data-torn] {
+      translate: 22px 6px;
+      rotate: 2.4deg;
+    }
+  }
+  @media (max-width: 767px) {
+    .coupon-keep[data-torn] {
+      translate: 4px 8px;
+      rotate: 1.2deg;
+    }
+  }
+}
