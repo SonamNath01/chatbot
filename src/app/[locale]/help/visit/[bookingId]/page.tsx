@@ -84,39 +84,37 @@ async function Body({
       title={view.film.title}
       lead={`${weekday(start, locale)} ${dayMonth(start, locale)} · ${time12(start)} · ${view.cinema.name.replace(/^Max Cinema /, "")} · ${view.show.screenName} · ${fmt(m.seats, { seats })}`}
       aside={
-        <>
-          <div className="flex flex-wrap gap-2">
-            <Link
-              href={`/${locale}/bookings/${view.id}${q}`}
-              className={`${pill} bg-fg! text-[#0d0c0b] hover:bg-white!`}
-            >
-              <Icon name="ticket" className="size-[18px]" />
-              {m.ticket}
-            </Link>
-            <a href={`/api/tickets/${view.id}/ics${q}`} className={pill}>
-              <Icon name="clock" className="size-[18px]" />
-              {m.calendar}
-            </a>
-            <a
-              href={mapsDirections(view.cinema.lat, view.cinema.lng)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={pill}
-            >
-              <Icon name="pin" className="size-[18px]" />
-              {m.directions}
-            </a>
-          </div>
-          <Link
-            href={`/${locale}/lost-found`}
-            className="text-fg-2 hover:text-fg mt-5 inline-flex min-h-11 items-center gap-1.5 text-[15px] font-[580] transition-colors"
-          >
-            {m.lost}
-            <Icon name="arrow" className="size-4 rtl:rotate-180" />
-          </Link>
-        </>
+        <Link
+          href={`/${locale}/lost-found`}
+          className="text-fg-2 hover:text-fg inline-flex min-h-11 items-center gap-1.5 text-[15px] font-[580] transition-colors"
+        >
+          {m.lost}
+          <Icon name="arrow" className="size-4 rtl:rotate-180" />
+        </Link>
       }
     >
+      <div className="mb-10 flex flex-wrap gap-2">
+        <Link
+          href={`/${locale}/bookings/${view.id}${q}`}
+          className={`${pill} bg-fg! text-[#0d0c0b] hover:bg-white!`}
+        >
+          <Icon name="ticket" className="size-[18px]" />
+          {m.ticket}
+        </Link>
+        <a href={`/api/tickets/${view.id}/ics${q}`} className={pill}>
+          <Icon name="clock" className="size-[18px]" />
+          {m.calendar}
+        </a>
+        <a
+          href={mapsDirections(view.cinema.lat, view.cinema.lng)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={pill}
+        >
+          <Icon name="pin" className="size-[18px]" />
+          {m.directions}
+        </a>
+      </div>
       {!ended && (
         <section aria-labelledby="leave" className={part}>
           <h2 id="leave" className="h2 mb-4">
