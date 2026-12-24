@@ -224,7 +224,7 @@ function StaffForm({
             type="email"
             required
             autoComplete="off"
-            placeholder="name@interval.test"
+            placeholder="name@maxcinema.in"
           />
         </Field>
       )}

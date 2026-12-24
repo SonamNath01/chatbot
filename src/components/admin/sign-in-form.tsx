@@ -27,7 +27,7 @@ export function SignInForm() {
       }}
     >
       <Field label="Email" htmlFor="email">
-        <Input id="email" name="email" type="email" autoComplete="username" required autoFocus placeholder="you@interval.test" />
+        <Input id="email" name="email" type="email" autoComplete="username" required autoFocus placeholder="you@maxcinema.in" />
       </Field>
       <Field label="Password" htmlFor="password" error={error ?? undefined}>
         <Input id="password" name="password" type="password" autoComplete="current-password" required minLength={10} aria-invalid={!!error} />
