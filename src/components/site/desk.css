@@ -1,0 +1,56 @@
+@layer theme, base, components, utilities;
+
+@layer components {
+  .desk {
+    display: grid;
+    gap: 36px clamp(40px, 6vw, 130px);
+    padding-top: clamp(36px, 4.6vw, 84px);
+  }
+  .desk-lit {
+    position: relative;
+    isolation: isolate;
+    min-width: 0;
+    max-width: 780px;
+    padding-top: clamp(30px, 3vw, 48px);
+  }
+  .desk-lit::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 88px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--color-amber);
+    box-shadow: 0 6px 18px rgb(243 182 91 / 0.6);
+    translate: -50% 0;
+  }
+  .desk-lit::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 2px calc(var(--gutter) * -1) auto;
+    height: 460px;
+    background: radial-gradient(56% 100% at 50% 0, rgb(243 182 91 / 0.15), transparent 72%);
+    mask: linear-gradient(90deg, #0000, #000 38% 62%, #0000);
+    pointer-events: none;
+  }
+  @media (min-width: 1024px) {
+    .desk {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      grid-template-rows: auto 1fr;
+    }
+    .desk-lit {
+      grid-area: 1 / 2 / span 2;
+      justify-self: end;
+      width: 100%;
+    }
+    .desk-aside {
+      grid-area: 2 / 1;
+      max-width: 400px;
+    }
+  }
+  html[data-contrast="high"] .desk-lit::after {
+    display: none;
+  }
+}

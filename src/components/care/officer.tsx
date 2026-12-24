@@ -65,7 +65,7 @@ export async function OfficerBlock({ t, privacy }: { t: CareMessages; privacy?: 
           </div>
         </dl>
       </section>
-      <section aria-labelledby="outside-t" className="bg-fg/5 rounded-[18px] p-5">
+      <section aria-labelledby="outside-t" className="border-t border-[var(--color-line)] pt-6">
         <h2 id="outside-t" className="text-[15.5px] font-[650]">
           {t.outside.title}
         </h2>

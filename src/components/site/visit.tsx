@@ -166,7 +166,7 @@ export function SeatHelp({
             aria-checked={kind === k}
             onClick={() => setKind(k)}
             className={cn(
-              "min-h-14 rounded-[16px] px-4 py-3 text-start text-[15px] font-[600] transition-[background-color,color,transform] active:scale-[0.97]",
+              "min-h-14 rounded-[8px] px-4 py-3 text-start text-[15px] font-[600] transition-[background-color,color,transform] active:scale-[0.97]",
               kind === k ? "bg-fg text-bg" : "bg-fg/6 rim hover:bg-fg/12",
             )}
           >

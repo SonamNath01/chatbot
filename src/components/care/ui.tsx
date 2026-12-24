@@ -39,7 +39,10 @@ export function Card({ className, ...rest }: React.HTMLAttributes<HTMLDivElement
   return (
     <div
       {...rest}
-      className={cn("bg-bg-1 rim rounded-[22px] p-[clamp(20px,2.6vw,36px)]", className)}
+      className={cn(
+        "border-t border-[var(--color-line)] pt-8 first:border-t-0 first:pt-0",
+        className,
+      )}
     />
   );
 }

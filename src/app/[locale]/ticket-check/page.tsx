@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { TicketCheck } from "@/components/care/ticket-check";
-import { Container, Page, PageHead } from "@/components/site/page";
+import { Desk } from "@/components/site/desk";
 import { isLocale } from "@/lib/i18n";
 import { getCareMessages } from "@/messages/care";
 
@@ -19,13 +19,8 @@ export default async function TicketCheckPage({ params }: PageProps<"/[locale]/t
   if (!isLocale(locale)) notFound();
   const t = await getCareMessages(locale);
   return (
-    <Page>
-      <Container className="max-w-[1100px]">
-        <PageHead title={t.ticket.title} lead={t.ticket.lead} />
-        <div className="mt-10">
-          <TicketCheck t={t} locale={locale} />
-        </div>
-      </Container>
-    </Page>
+    <Desk title={t.ticket.title} lead={t.ticket.lead}>
+      <TicketCheck t={t} locale={locale} />
+    </Desk>
   );
 }

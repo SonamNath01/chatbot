@@ -1,8 +1,11 @@
 "use client";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { hallFromLayout, Stage, useWorldStatus } from "@/components/world";
 import { isLocale } from "@/lib/i18n";
+import type { ScreenLayout } from "@/lib/types";
 import { STATES } from "@/messages/site/states";
+import { HallShape } from "./hall-plan";
 import { Icon } from "./icons";
 
 function useStates() {
@@ -11,33 +14,33 @@ function useStates() {
   return { l, s: STATES[l] };
 }
 
-function Frame({
-  code,
+const HALL: ScreenLayout = {
+  version: 1,
+  aisles: [],
+  columns: 20,
+  rows: Array.from({ length: 10 }, (_, r) => ({
+    label: "ABCDEFGHIJ"[r],
+    category: "classic",
+    seats: Array.from({ length: 18 }, (_, i) => ({ n: i + 1, col: i + (i > 8 ? 2 : 0) })),
+  })),
+};
+const EMPTY = hallFromLayout("empty", HALL);
+
+function Words({
   title,
   body,
   children,
 }: {
-  code: string;
   title: string;
   body: string;
   children: React.ReactNode;
 }) {
   return (
-    <main className="gutter relative isolate flex min-h-[86svh] flex-col justify-end overflow-hidden pt-28 pb-[clamp(72px,9vh,120px)]">
-      <span
-        aria-hidden
-        className="text-fg/[0.04] absolute top-1/2 right-[-0.06em] -z-10 -translate-y-1/2 text-[clamp(180px,34vw,560px)] leading-none font-[800] tracking-[-0.06em] [font-stretch:125%] select-none"
-      >
-        {code}
-      </span>
-      <h1 className="font-display text-display-l animate-rise max-w-[14ch]">{title}</h1>
-      <p className="text-fg-2 animate-rise mt-4 max-w-[46ch] text-[clamp(15.5px,1.1vw,18px)] [animation-delay:80ms]">
-        {body}
-      </p>
-      <div className="animate-rise mt-8 flex flex-wrap gap-3 [animation-delay:160ms]">
-        {children}
-      </div>
-    </main>
+    <>
+      <h1 className="font-display text-display-xl max-w-[13ch] text-balance">{title}</h1>
+      <p className="mt-5 max-w-[46ch] text-[clamp(16.5px,1.2vw,20px)] leading-relaxed">{body}</p>
+      <div className="mt-8 flex flex-wrap gap-3">{children}</div>
+    </>
   );
 }
 
@@ -46,33 +49,58 @@ const btn =
 
 export function Lost() {
   const { l, s } = useStates();
+  const { ready } = useWorldStatus();
   return (
-    <Frame code="404" title={s.notFoundTitle} body={s.notFoundBody}>
-      <Link href={`/${l}/movies`} className={`${btn} bg-fg text-[#0d0c0b] hover:bg-white`}>
-        <Icon name="ticket" />
-        {s.films}
-      </Link>
-      <Link href={`/${l}`} className={`${btn} glass hover:bg-fg/22`}>
-        {s.home}
-      </Link>
-    </Frame>
+    <main>
+      <Stage
+        view="audience"
+        film="/admin/app-icon/512"
+        hall={EMPTY}
+        lit={false}
+        house={0.9}
+        className="gutter relative isolate flex min-h-[max(640px,100svh)] flex-col justify-end pt-28 pb-[clamp(96px,11vh,140px)]"
+      >
+        <div
+          aria-hidden
+          data-gone={ready || undefined}
+          className="hero-fallback absolute inset-0 -z-10 grid place-items-center overflow-hidden pb-[24vh] [--seat:clamp(12px,2.6vw,46px)]"
+        >
+          <HallShape layout={HALL} className="text-fg/25" />
+        </div>
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[72%] bg-[linear-gradient(0deg,rgb(10_10_9/0.94)_20%,rgb(10_10_9/0.6)_58%,rgb(10_10_9/0))]"
+        />
+        <Words title={s.notFoundTitle} body={s.notFoundBody}>
+          <Link href={`/${l}/movies`} className={`${btn} bg-fg text-[#0d0c0b] hover:bg-white`}>
+            <Icon name="ticket" />
+            {s.films}
+          </Link>
+          <Link href={`/${l}`} className={`${btn} glass hover:bg-fg/22`}>
+            {s.home}
+          </Link>
+        </Words>
+      </Stage>
+    </main>
   );
 }
 
 export function Snapped({ retry }: { retry: () => void }) {
   const { l, s } = useStates();
   return (
-    <Frame code="500" title={s.errorTitle} body={s.errorBody}>
-      <button
-        type="button"
-        onClick={retry}
-        className={`${btn} bg-fg text-[#0d0c0b] hover:bg-white`}
-      >
-        {s.retry}
-      </button>
-      <Link href={`/${l}`} className={`${btn} glass hover:bg-fg/22`}>
-        {s.home}
-      </Link>
-    </Frame>
+    <main className="gutter flex min-h-[86svh] flex-col justify-end pt-28 pb-[clamp(96px,11vh,140px)]">
+      <Words title={s.errorTitle} body={s.errorBody}>
+        <button
+          type="button"
+          onClick={retry}
+          className={`${btn} bg-fg text-[#0d0c0b] hover:bg-white`}
+        >
+          {s.retry}
+        </button>
+        <Link href={`/${l}`} className={`${btn} glass hover:bg-fg/22`}>
+          {s.home}
+        </Link>
+      </Words>
+    </main>
   );
 }

@@ -90,8 +90,8 @@ export function MyDataView({ t, locale }: { t: CareMessages; locale: Locale }) {
   const none = <p className="text-fg-3 text-[14.5px]">{m.none}</p>;
   const a = data.account;
   return (
-    <div className="flex flex-col gap-6">
-      <div className="grid gap-6 md:grid-cols-2">
+    <div className="flex flex-col gap-8">
+      <div className="grid gap-8">
         <Section title={m.account}>
           <dl>
             {[
