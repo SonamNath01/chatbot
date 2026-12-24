@@ -1028,6 +1028,10 @@
   unicode-bidi: plaintext;
   text-align: right;
 }
+.ivl-chat[data-contrast] .aisle i:not([data-lit]) {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--c-fg-2);
+}
 .c-msg.me .via {
   display: flex;
   align-items: center;
@@ -1507,6 +1511,9 @@
   padding: 11px 13px 11px 4px;
 }
 .c-compose textarea::placeholder {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   color: var(--c-fg-3);
 }
 .c-compose[data-code] textarea {
@@ -3036,8 +3043,7 @@
   animation: none !important;
   transition: none !important;
 }
-.ivl-chat[data-contrast]
-  :is(.c-card, .c-chip, .c-action, .c-time, .c-offer, .c-order .face, .c-order .stub) {
+.ivl-chat[data-contrast] :is(.c-card, .c-chip, .c-time, .c-offer, .c-order .face, .c-order .stub) {
   box-shadow: inset 0 0 0 1.5px var(--c-line-2);
 }
 
