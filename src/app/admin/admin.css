@@ -9,3 +9,23 @@
   font-stretch: 125%;
   letter-spacing: -0.035em;
 }
+
+.ivl-admin {
+  --radius-xs: 12px;
+}
+
+.ivl-admin .font-mono {
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: normal;
+}
+
+.ivl-admin :is(div, section, ul, ol, dl, form, article, aside).border.border-rule {
+  border-color: transparent;
+  border-radius: 18px;
+  background-clip: padding-box;
+}
+
+.ivl-admin :is(section, form, article).border.border-rule {
+  background-color: var(--color-bg-2);
+}

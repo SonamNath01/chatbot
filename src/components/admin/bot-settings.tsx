@@ -38,7 +38,7 @@ export function BotSettingsForm({
       </div>
 
       <div>
-        <p className="micro text-ink-3 mb-3">01 · First words</p>
+        <p className="micro text-ink-3 mb-3">First words</p>
         <div className="border-rule bg-rule grid gap-px border lg:grid-cols-3">
           {LANGS.map((l) => (
             <div key={l.id} className="bg-paper flex flex-col gap-3 p-4">
@@ -75,7 +75,7 @@ export function BotSettingsForm({
 
       <div className="grid gap-8 lg:grid-cols-2">
         <div>
-          <p className="micro text-ink-3 mb-3">02 · Box office hours</p>
+          <p className="micro text-ink-3 mb-3">Box office hours</p>
           <div className="border-rule flex flex-col gap-4 border p-4">
             <div className="flex items-center gap-2 text-[14px]">
               <span
@@ -134,7 +134,7 @@ export function BotSettingsForm({
         </div>
 
         <div>
-          <p className="micro text-ink-3 mb-3">03 · Features</p>
+          <p className="micro text-ink-3 mb-3">Features</p>
           <ul className="border-rule flex flex-col border">
             <Toggle
               title="Voice"

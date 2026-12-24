@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
+import { Wordmark as Brand } from "@/components/site/wordmark";
 import { toast, Toaster } from "@/components/ui/toast";
 import { chime, desktopNotify } from "./alerts";
 import { ROLE_LABEL, type NavItem } from "@/lib/admin/nav";
@@ -64,6 +65,17 @@ export function AdminShell({ nav, staff, children }: Props) {
     };
   }, [hasInbox, router]);
 
+  const [find, setFind] = useState("");
+  const query = find.trim().toLowerCase();
+  const groups = query
+    ? nav
+        .map((g) => ({
+          ...g,
+          items: g.items.filter((i) => `${g.group} ${i.label}`.toLowerCase().includes(query)),
+        }))
+        .filter((g) => g.items.length)
+    : nav;
+
   const isActive = (href: string) =>
     href === "/admin"
       ? pathname === "/admin"
@@ -71,7 +83,22 @@ export function AdminShell({ nav, staff, children }: Props) {
 
   const navList = (
     <nav aria-label="Admin" className="flex flex-col gap-6">
-      {nav.map((g) => (
+      <input
+        type="search"
+        value={find}
+        onChange={(e) => setFind(e.target.value)}
+        onKeyDown={(e) => {
+          const first = groups[0]?.items[0];
+          if (e.key !== "Enter" || !query || !first) return;
+          router.push(first.href);
+          setFind("");
+        }}
+        aria-label="Find a page"
+        placeholder="Find a page"
+        className="bg-fg/8 hover:bg-fg/11 focus:border-fg/60 placeholder:text-ink-3 h-10 w-full rounded-[12px] border border-transparent px-3.5 text-[14px] transition-colors outline-none"
+      />
+      {groups.length === 0 && <p className="text-ink-3 px-3 text-[14px]">No page by that name.</p>}
+      {groups.map((g) => (
         <div key={g.group}>
           <p className="micro text-ink-3 px-3 pb-2">{g.group}</p>
           <ul className="flex flex-col">
@@ -83,19 +110,22 @@ export function AdminShell({ nav, staff, children }: Props) {
                     href={i.href}
                     aria-current={active ? "page" : undefined}
                     className={cx(
-                      "relative flex min-h-9 items-center justify-between gap-2 px-3 text-[14px] transition-colors",
+                      "relative flex min-h-9 items-center justify-between gap-2 rounded-[10px] px-3 text-[14.5px] transition-colors",
                       active
-                        ? "bg-paper-3 text-ink font-medium"
-                        : "text-ink-2 hover:bg-paper-2 hover:text-ink",
+                        ? "bg-fg/10 text-ink font-[600]"
+                        : "text-ink-2 hover:bg-fg/6 hover:text-ink",
                     )}
                   >
                     {active && (
-                      <span aria-hidden className="bg-exit absolute inset-y-1.5 left-0 w-[2px]" />
+                      <span
+                        aria-hidden
+                        className="bg-amber absolute top-1/2 -left-3 h-4 w-1 -translate-y-1/2 rounded-r-full shadow-[4px_0_12px_rgb(243_182_91/0.6)]"
+                      />
                     )}
                     {i.label}
                     {i.key === "inbox" && waiting > 0 && (
                       <span
-                        className="bg-exit inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 font-mono text-[11px] text-white tabular-nums"
+                        className="bg-amber text-amber-ink inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[12px] font-[700] tabular-nums"
                         aria-label={`${waiting} waiting`}
                       >
                         {waiting}
@@ -149,7 +179,7 @@ export function AdminShell({ nav, staff, children }: Props) {
         </div>
       )}
       <div className="lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
-        <aside className="border-rule sticky top-0 hidden h-dvh flex-col justify-between overflow-y-auto border-r px-3 py-6 lg:flex">
+        <aside className="no-scrollbar sticky top-0 hidden h-dvh flex-col justify-between overflow-y-auto bg-[#0e0e0c] px-3 py-6 lg:flex">
           <div className="flex flex-col gap-8">
             <div className="px-3">
               <Wordmark />
@@ -158,7 +188,7 @@ export function AdminShell({ nav, staff, children }: Props) {
           </div>
           <Account staff={staff} />
         </aside>
-        <main id="admin-main" className="min-w-0 px-4 py-6 md:px-8 md:py-8 xl:px-12">
+        <main id="admin-main" className="min-w-0 px-4 py-6 md:px-8 md:py-9 xl:px-12">
           {children}
         </main>
       </div>
@@ -169,11 +199,13 @@ export function AdminShell({ nav, staff, children }: Props) {
 
 function Wordmark() {
   return (
-    <Link href="/admin" className="flex items-baseline gap-2" aria-label="Max Cinema admin home">
-      <span className="font-display text-[24px] leading-none font-bold tracking-[-0.03em]">
-        Max Cinema
-      </span>
-      <span className="micro text-exit">Admin</span>
+    <Link
+      href="/admin"
+      className="flex items-center gap-2 whitespace-nowrap"
+      aria-label="Max Cinema admin home"
+    >
+      <Brand className="text-[15px] whitespace-nowrap" />
+      <span className="text-ink-3 text-[12.5px] font-[560]">Admin</span>
     </Link>
   );
 }
@@ -182,7 +214,7 @@ function Account({ staff }: { staff: Props["staff"] }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   return (
-    <div className="border-rule mt-8 border-t px-3 pt-4">
+    <div className="mt-8 px-3 pt-4">
       <p className="text-[14px] font-medium">{staff.name}</p>
       <p className="micro text-ink-3 mt-1">
         {ROLE_LABEL[staff.role] ?? staff.role}
