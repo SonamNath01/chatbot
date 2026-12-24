@@ -99,40 +99,10 @@ export const SCREEN = {
   fragmentShader: /* glsl */ `
     ${COMMON}
     varying vec2 vUv;
-    uniform float uBurn;
-    uniform float uTime;
-    float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-    float noise(vec2 p) {
-      vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
-      return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
-    }
-    float fbm(vec2 p) {
-      float sum = 0.0;
-      float a = 0.5;
-      for (int i = 0; i < 5; i++) {
-        sum += a * noise(p);
-        p = mat2(1.6, 1.2, -1.2, 1.6) * p + 17.3;
-        a *= 0.5;
-      }
-      return sum;
-    }
     void main() {
       vec2 q = abs(vUv - 0.5) * 2.0;
       float mask = smoothstep(1.0, 0.992, q.x) * smoothstep(1.0, 0.986, q.y);
-      vec3 c = filmAt(vUv, 0.0) * mask * 1.35 + 0.002;
-      if (uBurn > 0.0) {
-        vec2 p = vUv * vec2(1.778, 1.0);
-        vec2 warp = vec2(fbm(p * 3.0 + 7.0), fbm(p * 3.0 + 31.0)) - 0.5;
-        float n = fbm(p * 3.4 + warp * 1.6);
-        float gone = length(p - vec2(0.889, 0.46)) * 0.9 + (n - 0.5) * 0.75 - uBurn * 1.6 + 0.2;
-        if (gone < 0.0) discard;
-        float ash = fbm(p * 34.0);
-        c *= mix(vec3(1.0), vec3(0.95, 0.5, 0.2), smoothstep(0.3, 0.06, gone));
-        c *= smoothstep(0.012, 0.13, gone + (ash - 0.5) * 0.05);
-        float live = 0.35 + 1.3 * fbm(p * 22.0 + vec2(uTime * 0.7, -uTime * 0.4));
-        c += (vec3(3.4, 0.8, 0.08) * exp(-gone * 210.0) + vec3(0.32, 0.045, 0.004) * exp(-gone * 34.0)) * live;
-      }
-      gl_FragColor = vec4(encode(c), 1.0);
+      gl_FragColor = vec4(encode(filmAt(vUv, 0.0) * mask * 1.35 + 0.002), 1.0);
     }
   `,
 };

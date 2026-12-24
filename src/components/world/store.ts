@@ -11,10 +11,8 @@ import type { HallSpec } from "./hall";
  * - `screen`: square on to the screen, for a trailer.
  * - `audience`: under the screen looking back at the rows.
  * - `side`: along the wall, for quieter pages.
- * - `passage`: one take from the seat, through the screen, past every film in `reel`. Scrubbed by `world.progress`.
  */
-export type View =
-  "house" | "opening" | "plan" | "seat" | "screen" | "audience" | "side" | "passage";
+export type View = "house" | "opening" | "plan" | "seat" | "screen" | "audience" | "side";
 
 export interface Frame {
   x?: number;
@@ -38,8 +36,6 @@ export interface Shot {
   phone?: Frame;
   /** False keeps the projector off, so the hall waits with its house lights. */
   lit?: boolean;
-  /** Pictures for the screens in the passage. */
-  reel?: string[];
   /** A trailer is laid over the screen: the room flickers with it. */
   screening?: boolean;
 }
@@ -84,8 +80,6 @@ export const world = {
       emit();
     };
   },
-  /** How far through the passage the page is scrolled, 0 to 1. */
-  progress: 0,
   /** Seconds without input before the hall takes its interval. */
   idleAfter: 75,
   onHover: null as ((seatId: string | null) => void) | null,

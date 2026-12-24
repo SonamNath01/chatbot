@@ -33,7 +33,6 @@ const OPENED = "interval:opened";
  * up; they fall, the film strikes, and the camera walks down to the seats.
  */
 export function Hero({
-  reel,
   films,
   next,
   locale,
@@ -43,7 +42,6 @@ export function Hero({
   startsIn,
 }: {
   films: HeroFilm[];
-  reel: string[];
   next: Promise<NextShows>;
   locale: string;
   t: SiteMessages["home"];
@@ -97,7 +95,6 @@ export function Hero({
   const opening = phase === "opening";
   return (
     <Stage
-      reel={reel}
       view={opening ? "opening" : "house"}
       film={f.backdrop}
       hall={room}
@@ -137,13 +134,13 @@ export function Hero({
       {ready && (
         <div
           aria-hidden
-          className="hero-away absolute inset-x-0 bottom-0 -z-10 h-[42%] bg-[linear-gradient(0deg,rgb(10_10_9/0.86)_0%,rgb(10_10_9/0.4)_50%,rgb(10_10_9/0)_100%)]"
+          className="absolute inset-x-0 bottom-0 -z-10 h-[42%] bg-[linear-gradient(0deg,rgb(10_10_9/0.86)_0%,rgb(10_10_9/0.4)_50%,rgb(10_10_9/0)_100%)]"
         />
       )}
 
       <div
         data-hold={opening || undefined}
-        className="hero-ui hero-away gutter absolute inset-x-0 bottom-[max(112px,calc(env(safe-area-inset-bottom)+104px))] grid items-end gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1fr)_auto]"
+        className="hero-ui gutter absolute inset-x-0 bottom-[max(112px,calc(env(safe-area-inset-bottom)+104px))] grid items-end gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1fr)_auto]"
       >
         <div key={f.slug} aria-live="polite" className="min-w-0">
           <h2
@@ -217,14 +214,14 @@ const everyMinute = (tick: () => void) => {
   const id = setInterval(tick, 20_000);
   return () => clearInterval(id);
 };
-export const useMinute = () =>
+const useMinute = () =>
   useSyncExternalStore(
     everyMinute,
     () => Math.floor(Date.now() / 20_000) * 20_000,
     () => null,
   );
 
-export function NextShow({
+function NextShow({
   next,
   slug,
   t,
