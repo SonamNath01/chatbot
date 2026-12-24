@@ -19,6 +19,14 @@ const en = {
   >,
   story: "The story",
   facts: "Details",
+  chooseHall: "Walk between the halls",
+  look: "Look from",
+  looks: { house: "Back rows", seat: "Middle seat", plan: "Above", audience: "The screen" },
+  sitHint: "Pick a seat to sit in it.",
+  seat: "Row {row}, seat {n}",
+  onScreen: "On screen: {film}",
+  address: "Address",
+  about: "Good to know",
 };
 export type HallCopy = typeof en;
 
@@ -38,6 +46,14 @@ const gu: HallCopy = {
   jobs: { Writer: "લેખન", Music: "સંગીત", Cinematography: "સિનેમેટોગ્રાફી" },
   story: "વાર્તા",
   facts: "વિગતો",
+  chooseHall: "હોલ બદલીને જુઓ",
+  look: "અહીંથી જુઓ",
+  looks: { house: "પાછળની હરોળ", seat: "વચ્ચેની સીટ", plan: "ઉપરથી", audience: "સ્ક્રીન પાસેથી" },
+  sitHint: "બેસીને જોવા કોઈ સીટ પસંદ કરો.",
+  seat: "હરોળ {row}, સીટ {n}",
+  onScreen: "સ્ક્રીન પર: {film}",
+  address: "સરનામું",
+  about: "જાણવા જેવું",
 };
 const hi: HallCopy = {
   now: "अभी",
@@ -55,5 +71,13 @@ const hi: HallCopy = {
   jobs: { Writer: "लेखन", Music: "संगीत", Cinematography: "सिनेमैटोग्राफ़ी" },
   story: "कहानी",
   facts: "जानकारी",
+  chooseHall: "हॉल बदलकर देखें",
+  look: "यहाँ से देखें",
+  looks: { house: "पीछे की पंक्तियाँ", seat: "बीच की सीट", plan: "ऊपर से", audience: "स्क्रीन के पास से" },
+  sitHint: "बैठकर देखने के लिए कोई सीट चुनें.",
+  seat: "पंक्ति {row}, सीट {n}",
+  onScreen: "स्क्रीन पर: {film}",
+  address: "पता",
+  about: "जानने लायक",
 };
 export const hallCopy = (l: Locale) => ({ en, gu, hi })[l];

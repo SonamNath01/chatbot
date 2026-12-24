@@ -42,3 +42,32 @@ export function HallPlan({ layout, className }: { layout: ScreenLayout; classNam
     </svg>
   );
 }
+
+/** A hall's seats at a fixed size per seat, so halls drawn side by side compare truthfully. */
+export function HallShape({ layout, className }: { layout: ScreenLayout; className?: string }) {
+  let y = 0;
+  const d = layout.rows
+    .map((row) => {
+      y += row.gapBefore ?? 0;
+      const line = row.seats.map((s) => `M${s.col + 0.5} ${y + 3}h0`).join("");
+      y += 1;
+      return line;
+    })
+    .join("");
+  const w = layout.columns;
+  const h = y + 3;
+  return (
+    <svg
+      viewBox={`0 0 ${w} ${h}`}
+      aria-hidden
+      style={{ width: `calc(${w} * var(--seat, 5px))`, height: `calc(${h} * var(--seat, 5px))` }}
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeLinecap="round"
+    >
+      <path d={`M${w * 0.12} 0.9Q${w / 2} 0.200 ${w * 0.88} 0.9`} strokeWidth="0.5" />
+      <path d={d} strokeWidth="0.72" opacity="0.62" />
+    </svg>
+  );
+}

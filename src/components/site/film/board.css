@@ -148,8 +148,22 @@
   .show-pic .show-seats {
     height: 10px;
   }
+  .show-pic::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: linear-gradient(90deg, rgb(8 8 7 / 0.86), rgb(8 8 7 / 0.5) 60%, rgb(8 8 7 / 0.34));
+  }
+  .board-lane:has(.show-pic) {
+    --row: 104px;
+  }
+  .show-pic .show-meta,
+  .show-pic .show-price {
+    opacity: 0.86;
+  }
   .show-still {
-    opacity: 0.42;
+    opacity: 0.8;
     transition: opacity 0.4s var(--ease-out);
   }
   .show-out {
@@ -171,7 +185,7 @@
       color: #8a5200;
     }
     a.show-pic:hover .show-still {
-      opacity: 0.75;
+      opacity: 1;
     }
   }
   html[data-contrast="high"] a.show {
