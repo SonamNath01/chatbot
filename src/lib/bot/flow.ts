@@ -144,6 +144,13 @@ function dateReplies(t: BotMessages): QuickReply[] {
 
 function resetBooking(ctx: BotContext) {
   for (const k of [
+    "filmId",
+    "cityId",
+    "cinemaId",
+    "date",
+    "fromMinute",
+    "toMinute",
+    "sort",
     "showId",
     "count",
     "category",

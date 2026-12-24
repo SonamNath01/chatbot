@@ -103,10 +103,16 @@ export async function filmsInText(text: string): Promise<Film[]> {
   const t = ` ${foldKey(text)} `;
   const films = await listFilms();
   const hits = films.filter((f) =>
-    [f.title, ...Object.values(f.titleLocal ?? {}), ...(f.aliases ?? [])]
+    [f.title, ...Object.values(f.titleLocal ?? {})]
+      .flatMap((n) => [n, n?.split(":")[0]])
+      .concat(f.aliases ?? [])
       .map((n) => foldKey(n ?? ""))
       .some(
-        (k) => k.length >= 3 && (t.includes(` ${k} `) || (k.length >= 5 && t.includes(` ${k}`))),
+        (k) =>
+          k.length >= 3 &&
+          (t.includes(` ${k} `) ||
+            (k.length >= 5 && t.includes(` ${k}`)) ||
+            (k.length === 4 && new RegExp(` ${k}a?(man?|na|ni|nu|no|ne) `).test(t))),
       ),
   );
   if (hits.length) return hits;

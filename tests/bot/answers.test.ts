@@ -2,10 +2,11 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db, schema } from "@/db";
 import { runTurn } from "@/lib/bot/engine";
+import { planOf } from "@/lib/bot/plan";
 import { parseCount, parseMoney } from "@/lib/bot/parse";
 import { cardMessages } from "@/lib/whatsapp/payloads";
 import type { ChatPlan } from "@/lib/types";
-import { chat, setup, type Fx } from "./helpers";
+import { bookByButtons, chat, setup, type Fx } from "./helpers";
 
 let fx: Fx;
 beforeEach(async () => {
@@ -143,6 +144,26 @@ describe("the ticket", () => {
   it("drops a film the guest only asked about when they look for another", async () => {
     expect((await planFor("who is in Test Film?")).film?.title).toBe("Test Film");
     expect((await planFor("who is in Test Film?", "what else is showing?")).film).toBeUndefined();
+  });
+
+  it("is put away once the booking is paid", async () => {
+    const c = chat();
+    await bookByButtons(c, fx);
+    const { ctx } = await c.ctx();
+    expect(await planOf(ctx, c.sessionId!, "en")).toEqual({});
+    expect(ctx.lastBookingId).toBeTruthy();
+  });
+
+  it("knows a film by its short name in Hindi and Gujarati", async () => {
+    await db
+      .update(schema.films)
+      .set({
+        title: "Dune: Part Three",
+        titleLocal: { hi: "ड्यून: पार्ट थ्री" },
+      })
+      .where(eq(schema.films.id, fx.film.id));
+    expect((await chat().say("ड्यून में कौन है?")).text).toMatch(/Asha Parekh/);
+    expect((await chat().say("ડ્યુનમાં કોણ છે?")).text).toMatch(/Asha Parekh/);
   });
 
   it("is empty until something is settled", async () => {
