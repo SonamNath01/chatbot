@@ -149,7 +149,7 @@ export function ShowScheduler(p: Props) {
       </div>
 
       <nav aria-label="Pick a day" className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
-        <ol className="border-rule flex min-w-max border-t border-l">
+        <ol className="flex min-w-max gap-1">
           {p.days.map((d) => {
             const at = fromIST(d.key, "12:00");
             const active = d.key === p.date;
@@ -160,7 +160,7 @@ export function ShowScheduler(p: Props) {
                   onClick={() => go({ d: d.key })}
                   aria-current={active ? "date" : undefined}
                   className={cx(
-                    "border-rule flex w-[4.5rem] flex-col items-start gap-0.5 border-r border-b px-3 py-2 text-left transition-colors",
+                    "flex w-[5.25rem] flex-col items-start gap-0.5 rounded-[14px] px-3 py-2.5 text-left whitespace-nowrap transition-colors",
                     active ? "bg-ink text-paper" : "hover:bg-paper-2",
                   )}
                 >
@@ -170,7 +170,7 @@ export function ShowScheduler(p: Props) {
                   <span className="font-display text-[22px] leading-none">{fmtIST(at, "d")}</span>
                   <span
                     className={cx(
-                      "font-mono text-[10px] tabular-nums",
+                      "text-[11.5px] tabular-nums",
                       active ? "text-paper/70" : "text-ink-3",
                     )}
                   >
@@ -385,7 +385,7 @@ function Gantt({
                       className="border-exit pointer-events-none absolute inset-y-1 z-[1] border-l border-dashed"
                       style={{ left: (ghost.min / 60) * hourW }}
                     >
-                      <span className="bg-exit absolute top-0 left-1 px-1 font-mono text-[10px] text-white tabular-nums">
+                      <span className="bg-exit text-amber-ink absolute top-0 left-1 rounded-full px-2 py-px text-[11px] font-[680] tabular-nums">
                         + {minToTime(ghost.min)}
                       </span>
                     </span>
@@ -417,9 +417,9 @@ function Gantt({
                           onClick={() => onOpen(s)}
                           aria-label={`${f?.title ?? "Show"} at ${fmtIST(s.startsAt, "HH:mm")} on ${sc.name}${clash ? ", clashes" : ""}${cancelled ? ", cancelled" : ""}`}
                           className={cx(
-                            "bg-paper absolute inset-y-2 flex flex-col justify-between overflow-hidden border py-1.5 pr-2 pl-3 text-left transition-[box-shadow,transform,border-color] duration-150 hover:z-[2] hover:-translate-y-px hover:shadow-[var(--shadow-lift)] focus-visible:z-[2] active:translate-y-0",
+                            "bg-paper-3 absolute inset-y-2 flex flex-col justify-between overflow-hidden rounded-[6px] border py-1.5 pr-2 pl-3 text-left transition-[box-shadow,transform,border-color] duration-150 hover:z-[2] hover:-translate-y-px hover:shadow-[var(--shadow-lift)] focus-visible:z-[2] active:translate-y-0",
                             clash
-                              ? "border-exit border-[1.5px]"
+                              ? "border-coral border-[1.5px]"
                               : "border-rule-strong hover:border-ink",
                             cancelled && "opacity-45",
                           )}
@@ -443,7 +443,7 @@ function Gantt({
                             <span className="uppercase">
                               {s.format} · {s.language.slice(0, 2)}
                             </span>
-                            {clash && <span className="text-exit">Clash</span>}
+                            {clash && <span className="text-coral">Clash</span>}
                           </span>
                           <span
                             aria-hidden
@@ -468,8 +468,8 @@ function Gantt({
               className="bg-exit pointer-events-none absolute top-0 bottom-0 z-[2] w-px"
               style={{ left: labelW + nowX }}
             >
-              <span className="bg-exit absolute top-1 -translate-x-1/2 px-1 font-mono text-[10px] text-white">
-                NOW
+              <span className="bg-exit text-amber-ink absolute top-1 -translate-x-1/2 rounded-full px-2 py-px text-[11px] font-[680]">
+                now
               </span>
             </span>
           )}
@@ -930,10 +930,7 @@ function BulkForm({ films, screens, date, onDone }: Props & { onDone: () => void
                 />
                 {s.name}
                 <span
-                  className={cx(
-                    "text-[11.5px] font-medium",
-                    on ? "text-paper/70" : "text-ink-3",
-                  )}
+                  className={cx("text-[11.5px] font-medium", on ? "text-paper/70" : "text-ink-3")}
                 >
                   {s.formats.join("/")}
                 </span>

@@ -50,7 +50,7 @@ function addToLog(a: Admission) {
 const TONE = {
   admitted: { box: "border-go bg-go text-white", label: "Admit" },
   already: { box: "border-caution bg-caution text-white", label: "Already in" },
-  refused: { box: "border-exit bg-exit text-white", label: "Stop" },
+  refused: { box: "border-coral bg-coral text-[#200a04]", label: "Stop" },
 } as const;
 
 export function CheckinScanner() {

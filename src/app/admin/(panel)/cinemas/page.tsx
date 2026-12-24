@@ -108,7 +108,7 @@ async function List() {
                   >
                     <div className="flex items-baseline justify-between gap-2">
                       <span className="text-house-ink-3 font-mono text-[11px] tabular-nums">
-                        SCR {String(s.number).padStart(2, "0")}
+                        Screen {s.number}
                       </span>
                       {s.isPremium && <span className="micro text-seat-prime">Premium</span>}
                     </div>
