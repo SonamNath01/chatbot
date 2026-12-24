@@ -6,6 +6,11 @@
     gap: 36px clamp(40px, 6vw, 130px);
     padding-top: clamp(36px, 4.6vw, 84px);
   }
+  /* Room for Maxi's button in the bottom right corner. */
+  .desk,
+  .clear-maxi {
+    padding-bottom: 96px;
+  }
   .desk-lit {
     position: relative;
     isolation: isolate;
@@ -52,5 +57,13 @@
   }
   html[data-contrast="high"] .desk-lit::after {
     display: none;
+  }
+}
+
+/* Unlayered: it has to beat the gutter utility. */
+@media (min-width: 1024px) {
+  .desk,
+  .clear-maxi {
+    padding-inline-end: max(var(--gutter), 108px);
   }
 }

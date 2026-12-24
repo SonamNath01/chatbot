@@ -63,7 +63,7 @@ export default async function OffersPage({ params }: PageProps<"/[locale]/offers
   })).filter((g) => g.items.length);
   return (
     <Page>
-      <Container>
+      <Container className="clear-maxi">
         <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-5 pt-10 md:pt-16">
           <h1 className="unsqueeze text-[clamp(52px,8.6vw,172px)] leading-[0.86] font-[820] tracking-[-0.05em] [font-stretch:125%]">
             {t.offers.title}

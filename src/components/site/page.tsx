@@ -1,5 +1,6 @@
 import { ViewTransition } from "react";
 import { cn } from "@/components/ui/cn";
+import "./desk.css";
 
 /** Page frame: a soft fade-and-rise on navigation. `bleed` pages start under the floating top bar. */
 export function Page({

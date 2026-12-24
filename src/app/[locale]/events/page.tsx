@@ -28,7 +28,7 @@ export default async function EventsPage({ params }: PageProps<"/[locale]/events
   const t = await getSiteMessages(locale);
   return (
     <Page>
-      <Container>
+      <Container className="clear-maxi">
         <PageHead title={t.more.events.title} lead={t.more.events.lead}>
           <Link
             href={`/${locale}/private-screenings`}

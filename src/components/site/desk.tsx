@@ -1,5 +1,4 @@
 import { Container, Page } from "./page";
-import "./desk.css";
 
 /** Help, safety and legal pages: the title on the left, and one narrow column under a reading lamp. */
 export function Desk({
