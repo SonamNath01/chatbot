@@ -8,6 +8,7 @@ import { HideOnBooking } from "./chrome";
 import { cities } from "./data";
 import { Shortcuts } from "./display";
 import { Footer } from "./footer";
+import { World } from "@/components/world";
 import { Header } from "./header";
 import "./site.css";
 
@@ -48,7 +49,10 @@ export async function SiteShell({
           cities={cityList.map((c) => ({ slug: c.slug, name: c.name[locale] }))}
         />
       </Suspense>
-      <div id="content" tabIndex={-1} className="outline-none">
+      <Suspense>
+        <World />
+      </Suspense>
+      <div id="content" tabIndex={-1} className="relative z-[1] outline-none">
         {children}
       </div>
       <Suspense>

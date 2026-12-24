@@ -2,6 +2,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense, use, useEffect, useRef, useState } from "react";
+import { Stage, useWorldStatus, type HallSpec } from "@/components/world";
 import { useStillCut } from "@/components/ui/use-reduced-motion";
 import { fmt } from "@/lib/i18n";
 import type { SiteMessages } from "@/messages/site";
@@ -30,12 +31,14 @@ export function Hero({
   locale,
   t,
   trailerClose,
+  hall,
 }: {
   films: HeroFilm[];
   next: Promise<NextShows>;
   locale: string;
   t: SiteMessages["home"];
   trailerClose: string;
+  hall: HallSpec | null;
 }) {
   const [cur, setCur] = useState(0);
   const [shown, setShown] = useState(0);
@@ -43,6 +46,7 @@ export function Hero({
   const [paused, setPaused] = useState(false);
   const [seen, setSeen] = useState(() => new Set([0, 1]));
   const still = useStillCut();
+  const { ready } = useWorldStatus();
   const touchX = useRef(0);
 
   const go = (i: number) => {
@@ -73,7 +77,12 @@ export function Hero({
   const f = films[shown];
   if (!f) return null;
   return (
-    <section
+    <Stage
+      view="house"
+      film={films[cur].backdrop}
+      hall={hall}
+      house={0.12}
+      frame={{ y: 0.4 }}
       aria-roledescription="carousel"
       aria-label={t.featured}
       data-paused={paused || undefined}
@@ -84,9 +93,13 @@ export function Hero({
         const dx = e.changedTouches[0].clientX - touchX.current;
         if (Math.abs(dx) > 50) go((cur + (dx < 0 ? 1 : films.length - 1)) % films.length);
       }}
-      className="relative isolate h-[max(560px,84svh)] overflow-hidden md:h-[max(600px,min(86svh,1040px))]"
+      className="relative isolate h-[max(600px,100svh)] overflow-hidden"
     >
-      <div aria-hidden className="absolute inset-0 -z-10">
+      <div
+        aria-hidden
+        data-gone={ready || undefined}
+        className="absolute inset-0 -z-10 transition-opacity duration-1000 data-gone:opacity-0"
+      >
         {films.map(
           (x, i) =>
             seen.has(i) && (
@@ -182,7 +195,7 @@ export function Hero({
           </button>
         ))}
       </div>
-    </section>
+    </Stage>
   );
 }
 

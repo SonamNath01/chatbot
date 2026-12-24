@@ -10,6 +10,7 @@ import { Hero, type NextShows } from "@/components/site/home/hero";
 import { RemindButton } from "@/components/site/home/remind";
 import { StartingSoon, type SoonShow } from "@/components/site/home/starting-soon";
 import { Page } from "@/components/site/page";
+import { hallFromLayout } from "@/components/world/hall";
 import { Rail } from "@/components/site/rail";
 import { getShowtimes, type Showtime } from "@/lib/catalog";
 import { backdropUrl, heroUrl, trailerEmbedUrl } from "@/lib/catalog/urls";
@@ -51,6 +52,10 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
     .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))
     .slice(0, 5);
   const shows = upcoming();
+  const hall = cins
+    .flatMap((c) => c.screens)
+    .filter((s) => s.capacity <= 300)
+    .sort((a, b) => b.capacity - a.capacity)[0];
   const cinemaName = new Map(cins.map((c) => [c.id, shortName(c.name)]));
   const next: Promise<NextShows> = shows.then((list) => {
     const today = istDateKey();
@@ -71,6 +76,7 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
     <Page bleed>
       <h1 className="sr-only">Max Cinema</h1>
       <Hero
+        hall={hall ? hallFromLayout(hall.id, hall.layout, 0.58) : null}
         locale={locale}
         t={t.home}
         trailerClose={t.film.trailerStop}
@@ -96,145 +102,149 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
         }))}
       />
 
-      <Rail
-        id="now"
-        className="pt-2!"
-        title={t.home.nowTitle}
-        more={{ href: `/${locale}/movies`, label: t.home.allFilms }}
-        labels={t.home}
-        itemWidth="clamp(142px,15.2vw,268px)"
-      >
-        {now.map((f, i) => (
-          <li key={f.id}>
-            <FilmCard film={f} locale={locale} t={t} morph priority={i < 2} />
-          </li>
-        ))}
-      </Rail>
-
-      <Suspense fallback={<RailSkeleton />}>
-        <Starting shows={shows} locale={locale} t={t} />
-      </Suspense>
-
-      {soon.length > 0 && (
+      <div className="bg-bg relative">
         <Rail
-          id="soon"
-          title={t.home.soonTitle}
+          id="now"
+          className="pt-2!"
+          title={t.home.nowTitle}
+          more={{ href: `/${locale}/movies`, label: t.home.allFilms }}
           labels={t.home}
-          more={{ href: `/${locale}/calendar`, label: t.more.home.calendar }}
-          itemWidth="clamp(280px,40vw,720px)"
+          itemWidth="clamp(142px,15.2vw,268px)"
         >
-          {soon.map((f) => (
-            <li key={f.id} className="lift bg-bg-2 aspect-[16/8.2] overflow-hidden">
-              <Image
-                src={backdropUrl(f)}
-                alt=""
-                fill
-                sizes="(min-width: 768px) 40vw, 85vw"
-                className="object-cover"
-              />
-              <span
-                aria-hidden
-                className="absolute inset-0 bg-[linear-gradient(0deg,rgb(8_8_7/0.9)_0%,rgb(8_8_7/0)_58%)]"
-              />
-              <div className="absolute inset-x-[clamp(16px,1.8vw,28px)] bottom-[clamp(14px,1.6vw,24px)] flex items-end justify-between gap-3">
-                <div className="min-w-0">
-                  <h3 className="mb-1 text-[clamp(19px,2vw,34px)] leading-[1.02] font-[760] tracking-[-0.03em] [font-stretch:118%]">
-                    <Link
-                      href={`/${locale}/movies/${f.slug}`}
-                      className="rounded-[14px] after:absolute after:inset-0 after:content-['']"
-                    >
-                      {f.title}
-                    </Link>
-                  </h3>
-                  <p className="text-fg-2 text-[14.5px]">
-                    {dayMonth(f.releaseDate, locale)} · {tr(t.langs, f.originalLanguage)}
-                  </p>
-                </div>
-                <RemindButton
-                  filmId={f.id}
-                  title={f.title}
-                  t={t.home}
-                  alert={t.more.alert}
-                  locale={locale}
-                  className="relative z-10"
-                />
-              </div>
+          {now.map((f, i) => (
+            <li key={f.id}>
+              <FilmCard film={f} locale={locale} t={t} morph priority={i < 2} />
             </li>
           ))}
         </Rail>
-      )}
 
-      <section id="cinemas" aria-labelledby="cinemas-title" className="pt-[clamp(40px,5vw,72px)]">
-        <div className="gutter mb-[clamp(14px,1.4vw,22px)] flex items-end justify-between gap-4">
-          <div>
-            <h2 id="cinemas-title" className="h2">
-              {t.home.cinemasTitle}
-            </h2>
-            <p className="text-fg-2 mt-1.5 text-[15px]">{t.home.cinemasLead}</p>
-          </div>
-          <Link
-            href={`/${locale}/cinemas`}
-            className="text-fg-2 hover:text-fg text-[15px] font-[560] whitespace-nowrap transition-colors"
+        <Suspense fallback={<RailSkeleton />}>
+          <Starting shows={shows} locale={locale} t={t} />
+        </Suspense>
+
+        {soon.length > 0 && (
+          <Rail
+            id="soon"
+            title={t.home.soonTitle}
+            labels={t.home}
+            more={{ href: `/${locale}/calendar`, label: t.more.home.calendar }}
+            itemWidth="clamp(280px,40vw,720px)"
           >
-            {t.home.allCinemas}
-          </Link>
-        </div>
-        <ul className="gutter no-scrollbar grid auto-cols-[82%] grid-flow-col gap-[clamp(12px,1.2vw,22px)] overflow-x-auto pb-1.5 max-[600px]:snap-x max-[600px]:snap-mandatory max-[600px]:scroll-px-[var(--gutter)] min-[601px]:grid-flow-row min-[601px]:grid-cols-2 xl:grid-cols-4 [&>li]:snap-start">
-          {cins.map((c) => {
-            const main = [...c.screens].sort((a, b) => b.capacity - a.capacity)[0];
-            return (
-              <li key={c.id} className="flex">
-                <CinemaCard
-                  href={`/${locale}/cinemas/${c.slug}`}
-                  near={t.home.nearest}
-                  className="w-full"
-                  c={{
-                    slug: c.slug,
-                    name: shortName(c.name),
-                    area: c.city.name[locale],
-                    citySlug: c.city.slug,
-                    features: c.amenities.map((a) => tr(t.data, a)).join(" · "),
-                    layout: main?.layout ?? null,
-                    foot: t.home.seeShowtimes,
-                    meta: `${c.screens.length} · ${c.shortCode}`,
-                  }}
+            {soon.map((f) => (
+              <li key={f.id} className="lift bg-bg-2 aspect-[16/8.2] overflow-hidden">
+                <Image
+                  src={backdropUrl(f)}
+                  alt=""
+                  fill
+                  sizes="(min-width: 768px) 40vw, 85vw"
+                  className="object-cover"
                 />
+                <span
+                  aria-hidden
+                  className="absolute inset-0 bg-[linear-gradient(0deg,rgb(8_8_7/0.9)_0%,rgb(8_8_7/0)_58%)]"
+                />
+                <div className="absolute inset-x-[clamp(16px,1.8vw,28px)] bottom-[clamp(14px,1.6vw,24px)] flex items-end justify-between gap-3">
+                  <div className="min-w-0">
+                    <h3 className="mb-1 text-[clamp(19px,2vw,34px)] leading-[1.02] font-[760] tracking-[-0.03em] [font-stretch:118%]">
+                      <Link
+                        href={`/${locale}/movies/${f.slug}`}
+                        className="rounded-[14px] after:absolute after:inset-0 after:content-['']"
+                      >
+                        {f.title}
+                      </Link>
+                    </h3>
+                    <p className="text-fg-2 text-[14.5px]">
+                      {dayMonth(f.releaseDate, locale)} · {tr(t.langs, f.originalLanguage)}
+                    </p>
+                  </div>
+                  <RemindButton
+                    filmId={f.id}
+                    title={f.title}
+                    t={t.home}
+                    alert={t.more.alert}
+                    locale={locale}
+                    className="relative z-10"
+                  />
+                </div>
               </li>
-            );
-          })}
-        </ul>
-      </section>
+            ))}
+          </Rail>
+        )}
 
-      {offerList.length > 0 && (
-        <Rail
-          id="offers"
-          title={t.home.offersTitle}
-          more={{ href: `/${locale}/offers`, label: t.home.offersAll }}
-          labels={t.home}
-          itemWidth="clamp(260px,28vw,440px)"
-        >
-          {offerList.map((o, i) => (
-            <li key={o.id} className="flex">
-              <Link
-                href={`/${locale}/offers#${o.code}`}
-                style={{ "--c": OFFER_TONES[i % OFFER_TONES.length] } as React.CSSProperties}
-                className="flex min-h-[clamp(220px,17vw,290px)] w-full flex-col rounded-[22px] bg-[color-mix(in_oklab,var(--c)_13%,var(--color-bg-1))] p-[clamp(20px,1.8vw,30px)] shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--c)_18%,transparent)] transition-transform duration-600 ease-[var(--ease-out)] hover:-translate-y-[3px] active:scale-[0.985]"
-              >
-                <span className="text-[clamp(48px,4.6vw,80px)] leading-[0.9] font-[800] tracking-[-0.05em] text-[var(--c)] [font-stretch:125%]">
-                  {big(o.benefit)}
-                </span>
-                <span className="mt-auto block pt-7 text-[18px] font-[650]">{o.title[locale]}</span>
-                <span className="text-fg-2 mt-1 line-clamp-2 text-[14.5px]">
-                  {o.description[locale]}
-                </span>
-                <code className="mt-3.5 self-start rounded-[8px] border border-dashed border-[color-mix(in_oklab,var(--c)_50%,transparent)] px-2.5 py-[5px] font-sans text-[13.5px] font-[600] tracking-[0.04em]">
-                  {o.code}
-                </code>
-              </Link>
-            </li>
-          ))}
-        </Rail>
-      )}
+        <section id="cinemas" aria-labelledby="cinemas-title" className="pt-[clamp(40px,5vw,72px)]">
+          <div className="gutter mb-[clamp(14px,1.4vw,22px)] flex items-end justify-between gap-4">
+            <div>
+              <h2 id="cinemas-title" className="h2">
+                {t.home.cinemasTitle}
+              </h2>
+              <p className="text-fg-2 mt-1.5 text-[15px]">{t.home.cinemasLead}</p>
+            </div>
+            <Link
+              href={`/${locale}/cinemas`}
+              className="text-fg-2 hover:text-fg text-[15px] font-[560] whitespace-nowrap transition-colors"
+            >
+              {t.home.allCinemas}
+            </Link>
+          </div>
+          <ul className="gutter no-scrollbar grid auto-cols-[82%] grid-flow-col gap-[clamp(12px,1.2vw,22px)] overflow-x-auto pb-1.5 max-[600px]:snap-x max-[600px]:snap-mandatory max-[600px]:scroll-px-[var(--gutter)] min-[601px]:grid-flow-row min-[601px]:grid-cols-2 xl:grid-cols-4 [&>li]:snap-start">
+            {cins.map((c) => {
+              const main = [...c.screens].sort((a, b) => b.capacity - a.capacity)[0];
+              return (
+                <li key={c.id} className="flex">
+                  <CinemaCard
+                    href={`/${locale}/cinemas/${c.slug}`}
+                    near={t.home.nearest}
+                    className="w-full"
+                    c={{
+                      slug: c.slug,
+                      name: shortName(c.name),
+                      area: c.city.name[locale],
+                      citySlug: c.city.slug,
+                      features: c.amenities.map((a) => tr(t.data, a)).join(" · "),
+                      layout: main?.layout ?? null,
+                      foot: t.home.seeShowtimes,
+                      meta: `${c.screens.length} · ${c.shortCode}`,
+                    }}
+                  />
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+
+        {offerList.length > 0 && (
+          <Rail
+            id="offers"
+            title={t.home.offersTitle}
+            more={{ href: `/${locale}/offers`, label: t.home.offersAll }}
+            labels={t.home}
+            itemWidth="clamp(260px,28vw,440px)"
+          >
+            {offerList.map((o, i) => (
+              <li key={o.id} className="flex">
+                <Link
+                  href={`/${locale}/offers#${o.code}`}
+                  style={{ "--c": OFFER_TONES[i % OFFER_TONES.length] } as React.CSSProperties}
+                  className="flex min-h-[clamp(220px,17vw,290px)] w-full flex-col rounded-[22px] bg-[color-mix(in_oklab,var(--c)_13%,var(--color-bg-1))] p-[clamp(20px,1.8vw,30px)] shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--c)_18%,transparent)] transition-transform duration-600 ease-[var(--ease-out)] hover:-translate-y-[3px] active:scale-[0.985]"
+                >
+                  <span className="text-[clamp(48px,4.6vw,80px)] leading-[0.9] font-[800] tracking-[-0.05em] text-[var(--c)] [font-stretch:125%]">
+                    {big(o.benefit)}
+                  </span>
+                  <span className="mt-auto block pt-7 text-[18px] font-[650]">
+                    {o.title[locale]}
+                  </span>
+                  <span className="text-fg-2 mt-1 line-clamp-2 text-[14.5px]">
+                    {o.description[locale]}
+                  </span>
+                  <code className="mt-3.5 self-start rounded-[8px] border border-dashed border-[color-mix(in_oklab,var(--c)_50%,transparent)] px-2.5 py-[5px] font-sans text-[13.5px] font-[600] tracking-[0.04em]">
+                    {o.code}
+                  </code>
+                </Link>
+              </li>
+            ))}
+          </Rail>
+        )}
+      </div>
     </Page>
   );
 }
