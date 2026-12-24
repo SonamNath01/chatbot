@@ -82,7 +82,7 @@ const site = {
     inHours: "in {h}h {m}m",
     startingEmpty: "No more shows in the next few hours. Pick a film to see tomorrow's times.",
     cinemasTitle: "Our cinemas",
-    cinemasLead: "Four halls across Gujarat, each with its own big room.",
+    cinemasLead: "Four cinemas across Gujarat, each with its own big room.",
     allCinemas: "All cinemas",
     nearest: "Your city",
     remind: "Remind me",
@@ -187,7 +187,7 @@ const site = {
   },
   cinemas: {
     title: "Cinemas",
-    lead: "Four halls across Gujarat. Same popcorn, different neighbourhoods.",
+    lead: "Four cinemas across Gujarat. Same popcorn, different neighbourhoods.",
     regions: ["Kutch", "Saurashtra", "Arabian Sea"],
     mapLabel: "Map of Gujarat showing Max Cinema locations",
     screens: "{n} screens",

@@ -42,7 +42,7 @@ export default async function CinemasPage({ params }: PageProps<"/[locale]/cinem
           meta: `${fmt(t.cinemas.screens, { n: c.screens.length })} · ${fmt(t.cinemas.seats, { n: n.format(c.screens.reduce((a, s) => a + s.capacity, 0)) })}`,
           features: [
             ...[...new Set(c.screens.flatMap((s) => s.formats))]
-              .filter((f) => f !== "2d")
+              .filter((f) => f !== "2d" && !c.amenities.some((a) => a.toLowerCase().startsWith(f)))
               .map((f) => t.formatNames[f as FilmFormat]),
             ...c.amenities.map((a) => tr(t.data, a)),
           ].join(" · "),
