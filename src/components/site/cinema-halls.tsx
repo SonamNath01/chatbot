@@ -106,7 +106,7 @@ export function CinemaHalls({
           className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[64%] bg-[linear-gradient(0deg,var(--color-bg)_0%,rgb(10_10_9/0.84)_34%,rgb(10_10_9/0.5)_64%,rgb(10_10_9/0)_100%)]"
         />
       )}
-      <div className="gutter flex min-h-[max(680px,100svh)] flex-col justify-end pt-[42svh] pb-10">
+      <div className="gutter flex min-h-[max(680px,100svh)] flex-col justify-end pt-[38svh] pb-[92px]">
         <div data-stage-ui onClick={(e) => e.stopPropagation()}>
           {children}
           {supported && (
