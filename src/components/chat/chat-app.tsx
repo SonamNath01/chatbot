@@ -203,9 +203,20 @@ export default function ChatApp({
 
   useEffect(() => {
     if (embed || open || localStorage.getItem(GREETED) || isBookingPath(pathname)) return;
-    const id = setTimeout(() => setGreet(true), 4000);
+    const id = setTimeout(() => setGreet(scrollY < 240), 4000);
     return () => clearTimeout(id);
   }, [embed, open, pathname]);
+
+  useEffect(() => {
+    if (!greet) return;
+    const aside = () => {
+      if (scrollY < 240) return;
+      setGreet(false);
+      localStorage.setItem(GREETED, "1");
+    };
+    addEventListener("scroll", aside, { passive: true });
+    return () => removeEventListener("scroll", aside);
+  }, [greet]);
 
   const openPanel = useCallback(() => {
     restoreFocus.current = document.activeElement as HTMLElement | null;

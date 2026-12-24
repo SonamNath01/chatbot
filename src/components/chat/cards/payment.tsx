@@ -49,8 +49,11 @@ export function PaymentCard(p: {
   paymentLinkUrl?: string;
 }) {
   const { t, chat, live } = useChatCtx();
+  const paid = chat.messages.some((m) =>
+    m.cards.some((c) => c.kind === "ticket" && c.bookingId === p.bookingId),
+  );
   const [state, setState] = useState<"idle" | "opening" | "sheet" | "working" | "done" | "failed">(
-    "idle",
+    paid ? "done" : "idle",
   );
   const [method, setMethod] = useState<Method>("upi");
   const payLabel = fill(t.payWith, { amount: inr(p.amountPaise), method: t.methods[method] });

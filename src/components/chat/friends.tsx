@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { Button, ButtonLink, Field } from "@/components/ui";
+import { SeatGlyph } from "@/components/ui/seat-glyph";
 import type { Locale } from "@/lib/i18n/config";
 import type { CardCinema, CardFilm, CardShow } from "@/lib/types";
 import type { ChatMessages } from "@/messages/chat";
@@ -40,17 +41,23 @@ const post = async <T,>(url: string, body: object): Promise<T | null> => {
   return r?.ok ? ((await r.json()) as T) : null;
 };
 
-function Poster({ film }: { film: CardFilm }) {
+function Still({ film, children }: { film: CardFilm; children?: React.ReactNode }) {
+  const src = film.backdropUrl ?? film.posterUrl;
   return (
-    <div className="bg-bg-2 relative aspect-[2/3] w-20 shrink-0 overflow-hidden rounded-[14px] sm:w-24">
+    <div className="bg-bg-2 relative aspect-[2.39] overflow-hidden rounded-[4px]">
       <Image
-        src={film.posterUrl}
+        src={src}
         alt=""
         fill
-        sizes="96px"
-        className="object-cover"
-        unoptimized={!film.posterUrl.startsWith("https://image.tmdb.org/")}
+        sizes="(max-width: 700px) 100vw, 680px"
+        className="object-cover object-[50%_25%]"
+        unoptimized={!src.startsWith("https://image.tmdb.org/")}
       />
+      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
+      <h2 className="font-display absolute inset-x-5 bottom-4 text-[clamp(22px,3.4vw,34px)] leading-[1.08] text-white">
+        {film.title}
+      </h2>
+      {children}
     </div>
   );
 }
@@ -71,15 +78,16 @@ export function PollView({
   const [name, setName] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState(false);
-  const total = poll.options.reduce((n, o) => n + o.votes, 0);
   const f = t.friends;
   return (
-    <div className="mx-auto grid max-w-[640px] gap-6 pt-8 pb-24">
-      <header className="flex items-center gap-4">
-        <Maxi mood="wave" size={64} />
+    <div className="mx-auto grid max-w-[680px] gap-8 pt-10 pb-28">
+      <header className="flex items-center gap-5">
+        <Maxi mood="wave" size={72} />
         <div>
-          <h1 className="font-display text-[clamp(28px,4vw,44px)] leading-tight">{f.pollTitle}</h1>
-          <p className="text-fg-2 mt-1">{poll.closed ? f.closed : f.pollSub}</p>
+          <h1 className="font-display unsqueeze text-[clamp(30px,5vw,52px)] leading-[1.05]">
+            {f.pollTitle}
+          </h1>
+          <p className="text-fg-2 mt-2">{poll.closed ? f.closed : f.pollSub}</p>
         </div>
       </header>
       {poll.closed ? null : (
@@ -91,68 +99,60 @@ export function PollView({
           onChange={(e) => setName(e.target.value)}
         />
       )}
-      <ul className="grid gap-3" aria-live="polite">
+      <ul data-ask-clear className="grid gap-12" aria-live="polite">
         {poll.options.map((o) => {
           const mine = poll.myVote === o.show.id;
           const lead = poll.winner === o.show.id;
-          const share = total ? o.votes / total : 0;
           return (
-            <li
-              key={o.show.id}
-              className="bg-bg-1 rim relative overflow-hidden rounded-[22px] p-4"
-              data-mine={mine ? "" : undefined}
-            >
-              <span
-                aria-hidden
-                className="bg-amber/12 absolute inset-y-0 left-0 transition-[width] duration-700"
-                style={{ width: `${share * 100}%` }}
-              />
-              <div className="relative flex gap-4">
-                <Poster film={o.film} />
-                <div className="flex min-w-0 flex-1 flex-col gap-1">
-                  <div className="flex items-start justify-between gap-3">
-                    <h2 className="text-[18px] leading-snug font-[680]">{o.film.title}</h2>
-                    {lead ? (
-                      <span className="bg-amber text-amber-ink shrink-0 rounded-full px-2.5 py-0.5 text-[12.5px] font-[640]">
-                        {f.leading}
-                      </span>
-                    ) : null}
-                  </div>
-                  <p className="text-fg-2 text-[14.5px]">{when(o.show, locale)}</p>
-                  <p className="text-fg-3 text-[13.5px]">
+            <li key={o.show.id} data-mine={mine ? "" : undefined}>
+              <Still film={o.film}>
+                {lead ? (
+                  <span className="bg-amber text-amber-ink absolute top-0 left-5 rounded-b-[4px] px-3 pt-2 pb-1.5 text-[14px] font-[640]">
+                    {f.leading}
+                  </span>
+                ) : null}
+              </Still>
+              <div className="mt-4 flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
+                <div>
+                  <p className="text-[17px] font-[640]">{when(o.show, locale)}</p>
+                  <p className="text-fg-2 mt-0.5 text-[15px]">
                     {o.cinema.name} · {o.show.format.toUpperCase()} · {o.show.language}
                   </p>
-                  <div className="mt-auto flex flex-wrap items-center gap-3 pt-2">
-                    <span className="text-[14px] font-[620] tabular-nums">
+                  <p className="mt-3 flex flex-wrap items-center gap-1 text-[15px]">
+                    {Array.from({ length: Math.min(o.votes, 10) }, (_, i) => (
+                      <SeatGlyph key={i} lit />
+                    ))}
+                    <span className={o.votes ? "ms-1.5" : "text-fg-3"}>
                       {o.votes === 1 ? f.oneVote : fill(f.votes, { n: o.votes })}
                     </span>
-                    {poll.closed ? null : (
-                      <Button
-                        size="sm"
-                        variant={mine ? "primary" : "outline"}
-                        state={busy === o.show.id ? "loading" : "idle"}
-                        aria-pressed={mine}
-                        onClick={async () => {
-                          setBusy(o.show.id);
-                          setError(false);
-                          const next = await post<PollData>(`/api/chat/polls/${poll.id}/vote`, {
-                            showId: o.show.id,
-                            name: name.trim() || undefined,
-                          });
-                          setBusy(null);
-                          if (next) setPoll(next);
-                          else setError(true);
-                        }}
-                      >
-                        {mine ? f.voted : f.vote}
-                      </Button>
-                    )}
-                    {lead ? (
-                      <ButtonLink href={`/${locale}/book/${o.show.id}`} size="sm" variant="accent">
-                        {f.bookWinner}
-                      </ButtonLink>
-                    ) : null}
-                  </div>
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2.5">
+                  {poll.closed ? null : (
+                    <Button
+                      variant={mine ? "primary" : "outline"}
+                      state={busy === o.show.id ? "loading" : "idle"}
+                      aria-pressed={mine}
+                      onClick={async () => {
+                        setBusy(o.show.id);
+                        setError(false);
+                        const next = await post<PollData>(`/api/chat/polls/${poll.id}/vote`, {
+                          showId: o.show.id,
+                          name: name.trim() || undefined,
+                        });
+                        setBusy(null);
+                        if (next) setPoll(next);
+                        else setError(true);
+                      }}
+                    >
+                      {mine ? f.voted : f.vote}
+                    </Button>
+                  )}
+                  {lead ? (
+                    <ButtonLink href={`/${locale}/book/${o.show.id}`} variant="accent">
+                      {f.bookWinner}
+                    </ButtonLink>
+                  ) : null}
                 </div>
               </div>
             </li>
@@ -174,7 +174,7 @@ export function PollView({
   );
 }
 
-const SEAT_TONE = { held: "text-amber", booked: "text-sage", released: "text-fg-3 line-through" };
+const SEAT_TONE = { held: "text-amber", booked: "text-sage", released: "text-fg-3 opacity-50" };
 
 export function PlanView({
   initial,
@@ -191,57 +191,50 @@ export function PlanView({
   const [error, setError] = useState(false);
   const f = t.friends;
   return (
-    <div className="mx-auto grid max-w-[640px] gap-6 pt-8 pb-24">
-      <header className="flex items-center gap-4">
-        <Maxi mood="happy" size={64} />
-        <h1 className="font-display text-[clamp(28px,4vw,44px)] leading-tight">
+    <div className="mx-auto grid max-w-[680px] gap-10 pt-10 pb-28">
+      <header className="flex items-center gap-5">
+        <Maxi mood="happy" size={72} />
+        <h1 className="font-display unsqueeze text-[clamp(30px,5vw,52px)] leading-[1.05]">
           {plan.host ? fill(f.planTitle, { host: plan.host }) : f.planTitleAnon}
         </h1>
       </header>
-      <section className="bg-bg-1 rim flex gap-4 rounded-[22px] p-4">
-        <Poster film={plan.film} />
-        <div className="flex min-w-0 flex-col gap-1">
-          <h2 className="text-[20px] leading-snug font-[700]">{plan.film.title}</h2>
-          <p className="text-fg-2">{when(plan.show, locale)}</p>
-          <p className="text-fg-3 text-[14px]">
-            {plan.cinema.name} · {plan.show.screenName} · {plan.show.format.toUpperCase()}
-          </p>
-          <p className="text-fg-3 mt-2 text-[13.5px]">{f.held}</p>
-          <ul className="flex flex-wrap gap-2">
-            {plan.seats.map((s) => (
-              <li
-                key={s.label}
-                className={`bg-fg/8 rounded-full px-3 py-1 text-[14px] font-[640] ${SEAT_TONE[s.state]}`}
-              >
+      <section>
+        <Still film={plan.film} />
+        <p className="mt-4 text-[19px] font-[660]">{when(plan.show, locale)}</p>
+        <p className="text-fg-2 mt-0.5">
+          {plan.cinema.name} · {plan.show.screenName} · {plan.show.format.toUpperCase()}
+        </p>
+        <p className="text-fg-2 mt-7 text-[15px]">
+          {f.held}
+          {plan.heldUntil ? ` · ${fill(f.heldUntil, { time: time12(plan.heldUntil) })}` : null}
+        </p>
+        <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-4">
+          {plan.seats.map((s) => (
+            <li key={s.label} className="grid justify-items-center gap-1 text-[17px] font-[680]">
+              <SeatGlyph className={`size-11 ${SEAT_TONE[s.state]}`} />
+              <span className={s.state === "released" ? "text-fg-3 line-through" : undefined}>
                 {s.label}
-                <span className="sr-only">
-                  {s.state === "booked" ? f.booked : s.state === "released" ? f.released : ""}
-                </span>
-              </li>
-            ))}
-          </ul>
-          {plan.heldUntil ? (
-            <p className="text-fg-3 text-[13px]">
-              {fill(f.heldUntil, { time: time12(plan.heldUntil) })}
-            </p>
-          ) : null}
-        </div>
+              </span>
+              <span className="sr-only">
+                {s.state === "booked" ? f.booked : s.state === "released" ? f.released : ""}
+              </span>
+            </li>
+          ))}
+        </ul>
       </section>
-      <section className="grid gap-3">
-        <h2 className="text-[17px] font-[680]">{f.whosIn}</h2>
+      <section data-ask-clear className="border-line grid gap-4 border-t pt-7">
+        <h2 className="text-[20px] font-[680]">{f.whosIn}</h2>
         {plan.joins.length ? (
-          <ul className="flex flex-wrap gap-2" aria-live="polite">
+          <ul className="flex flex-wrap gap-x-7 gap-y-3" aria-live="polite">
             {plan.joins.map((n, i) => (
-              <li
-                key={`${n}-${i}`}
-                className="bg-sage/15 text-sage rounded-full px-3 py-1 text-[14px] font-[620]"
-              >
+              <li key={`${n}-${i}`} className="flex items-center gap-2 text-[17px] font-[620]">
+                <SeatGlyph lit />
                 {n}
               </li>
             ))}
           </ul>
         ) : (
-          <p className="text-fg-3">{f.nobody}</p>
+          <p className="text-fg-2">{f.nobody}</p>
         )}
         {plan.expired ? null : plan.joined ? (
           <p className="text-sage font-[620]" role="status">

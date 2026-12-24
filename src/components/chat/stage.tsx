@@ -19,12 +19,12 @@ export function Stage({ m, mood }: { m?: UiMessage; mood: Mood }) {
       </div>
     );
   const live = ctx.chat.messages.findLast((x) => x.role !== "user")?.id === m.id;
-  const map = m.cards.find((c) => c.kind === "seat_map" || c.kind === "showtimes");
+  const shows = m.cards.find((c) => c.kind === "showtimes");
   return (
     <ChatCtx.Provider value={{ ...ctx, live }}>
       <div className="c-stage" key={m.key ?? m.id}>
         <div className="c-cards">
-          {map?.film ? <ScreenPic film={map.film} /> : null}
+          {shows?.film ? <ScreenPic film={shows.film} /> : null}
           {m.cards.map((c, i) => (
             <CardView key={i} card={c} />
           ))}
