@@ -331,7 +331,7 @@ const NUMBER_WORDS: Record<string, number> = {
   दस: 10,
   ...lexNumbers(),
 };
-const COUNT_NOUNS = `(?:tickets?|tikit|tikat|seats?|jan|jana|jane|log|logo|people|persons?|adults?|ppl|recliners?|prime|classic|ટિકિટ|ટિકીટ|સીટ|સીટો|જણ|જણા|લોકો|टिकट|टिकटें|सीट|सीटें|लोग|लोगों|${lexWords("countNouns").map(escape).join("|")})`;
+const COUNT_NOUNS = `(?:tickets?|tikit|tikat|seats?|jan|jana|jane|log|logo|people|persons?|adults?|ppl|recliners?|prime|classic|રિક્લાઇનર|પ્રાઇમ|ક્લાસિક|रिक्लाइनर|प्राइम|क्लासिक|ટિકિટ|ટિકીટ|સીટ|સીટો|જણ|જણા|લોકો|टिकट|टिकटें|सीट|सीटें|लोग|लोगों|${lexWords("countNouns").map(escape).join("|")})`;
 
 /** A bare number word ("don", "இரண்டு") → its value. */
 export const numberWord = (input: string): number | null =>
@@ -343,6 +343,15 @@ const ENGLISH_DO =
 
 export function parseCount(input: string): number | null {
   const t = lower(input);
+  const people = [
+    ...t.matchAll(
+      /(\d{1,2})\s*(?:adults?|kids?|child(?:ren)?|bachch?[ae]|bade|seniors?|elders?)\b/g,
+    ),
+  ];
+  if (people.length > 1) {
+    const n = people.reduce((sum, m) => sum + Number(m[1]), 0);
+    if (n <= 10) return n;
+  }
   const word = Object.keys(NUMBER_WORDS)
     .sort((a, b) => b.length - a.length)
     .map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
