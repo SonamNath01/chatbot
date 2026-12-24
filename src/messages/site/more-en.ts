@@ -251,7 +251,7 @@ const more = {
         title: "Your data",
         body: [
           "We keep your chat, your bookings and the contact details you give us, to run your booking and support you.",
-          "Names, phone numbers and emails are masked before anything is sent to the AI. Chats are not used to train AI models.",
+          "Phone numbers and emails are masked, and card, Aadhaar, PAN and UPI details are removed, before anything is sent to the AI. A name you type is not masked. Chats are not used to train AI models.",
           "Marketing messages go only to people who opt in. You can withdraw consent or ask us to delete your data at any time.",
         ],
       },
