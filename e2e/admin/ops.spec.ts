@@ -71,3 +71,12 @@ test("bookings export as a real Excel file", async ({ browser }, info) => {
   expect(head.subarray(0, 2).toString()).toBe("PK");
   await ctx.close();
 });
+
+test("the camera is open to the ticket scanner and closed to the public site", async ({
+  request,
+}) => {
+  const policy = async (path: string) =>
+    (await request.get(path)).headers()["permissions-policy"] ?? "";
+  expect(await policy("/admin/sign-in")).toContain("camera=(self)");
+  expect(await policy("/en")).toContain("camera=()");
+});

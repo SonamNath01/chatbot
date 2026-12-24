@@ -19,6 +19,11 @@ const securityHeaders = [
     : [{ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" }]),
 ];
 
+/** Staff scan tickets with the camera; guests never need it. */
+const adminHeaders = securityHeaders
+  .filter((h) => h.key === "Permissions-Policy")
+  .map((h) => ({ ...h, value: h.value.replace("camera=()", "camera=(self)") }));
+
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
@@ -47,6 +52,7 @@ const nextConfig: NextConfig = {
     return [
       { source: "/", headers: securityHeaders },
       { source: "/:path((?!embed(?:/|$)).*)", headers: securityHeaders },
+      { source: "/admin/:path*", headers: adminHeaders },
       { source: "/embed/:path*", headers: embed },
       { source: "/maxi.js", headers: [{ key: "Cache-Control", value: "public, max-age=3600" }] },
     ];
