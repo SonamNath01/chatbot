@@ -183,7 +183,7 @@ const chat: ChatPack = {
     faqTitle: "सरासनस्रा सोंनायफोर",
     faqEmpty: "बेयाव दासिम जेबो सोंनाय गैया।",
     steps: ["फिल्म", "शोनि सम", "सिट", "बिबुंथि", "पेमेन्ट", "टिकेट"],
-    stepOf: "थाखो {n} / 6: {name}",
+    slip: { place: "जायगा", day: "सान", time: "सम", change: "{part} सोलाय" },
     copy: "कपि",
     copied: "कपि जाबाय",
     copyWhat: "{what} कपि खालाम",

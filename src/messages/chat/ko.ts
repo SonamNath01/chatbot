@@ -184,7 +184,7 @@ const chat: ChatPack = {
     faqTitle: "자주 묻는 질문",
     faqEmpty: "아직 질문이 없어요.",
     steps: ["영화", "상영 시간", "좌석", "정보 입력", "결제", "티켓"],
-    stepOf: "{n}/6단계: {name}",
+    slip: { place: "장소", day: "날짜", time: "시간", change: "{part} 변경" },
     copy: "복사",
     copied: "복사됨",
     copyWhat: "{what} 복사",

@@ -20,14 +20,25 @@ export const dayLabel = (iso: string, locale: string) => {
   });
   if (key === today) return cap(rel.format(0, "day"));
   if (key === tomorrow) return cap(rel.format(1, "day"));
-  return new Intl.DateTimeFormat(locale === "en" ? "en-IN" : `${locale}-IN`, {
+  return shortDate(iso, locale);
+};
+export const shortDate = (iso: string, locale: string) =>
+  new Intl.DateTimeFormat(locale === "en" ? "en-IN" : `${locale}-IN`, {
     weekday: "short",
     day: "numeric",
     month: "short",
     timeZone: "Asia/Kolkata",
-  }).format(d);
-};
+  }).format(new Date(iso));
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+/** "Mon 28", for places without room for the month. */
+export const dayNumber = (iso: string, locale: string) => {
+  const part = (o: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(locale === "en" ? "en-IN" : `${locale}-IN`, {
+      ...o,
+      timeZone: "Asia/Kolkata",
+    }).format(new Date(iso));
+  return `${part({ weekday: "short" })} ${part({ day: "numeric" })}`;
+};
 export const mmss = (ms: number) => {
   const s = Math.max(0, Math.floor(ms / 1000));
   return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;

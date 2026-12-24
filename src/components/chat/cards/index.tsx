@@ -2,14 +2,15 @@
 
 import { lazy, Suspense } from "react";
 import type { ChatCard } from "@/lib/types";
+import { ArrowIcon } from "../icons";
 import { BookingCard } from "./booking";
 import { CinemasCard } from "./cinemas";
 import { ConfirmCard } from "./confirm";
-import { FilmsCard } from "./films";
+import { FilmInfoCard, FilmsCard } from "./films";
 import { HandoffCard } from "./handoff";
 import { OffersCard } from "./offers";
 import { OrderSummaryCard } from "./order";
-
+import { PricesCard } from "./prices";
 import { RefundQuoteCard } from "./refund";
 import { SeatPreviewCard } from "./seat-preview";
 import { ShowtimesCard } from "./showtimes";
@@ -27,6 +28,23 @@ export function CardView({ card }: { card: ChatCard }) {
   switch (card.kind) {
     case "films":
       return <FilmsCard films={card.films} />;
+    case "film_info":
+      return <FilmInfoCard {...card} />;
+    case "prices":
+      return <PricesCard rows={card.rows} />;
+    case "links":
+      return (
+        <ul className="c-links">
+          {card.links.map((l) => (
+            <li key={l.href}>
+              <a href={l.href} className="c-action">
+                {l.label}
+                <ArrowIcon />
+              </a>
+            </li>
+          ))}
+        </ul>
+      );
     case "showtimes":
       return <ShowtimesCard film={card.film} groups={card.groups} />;
     case "cinemas":

@@ -187,7 +187,7 @@ const chat: ChatPack = {
     faqTitle: "ᱟᱹᱰᱤ ᱠᱩᱞᱤᱟᱱ ᱠᱟᱹᱛᱷᱟᱹ",
     faqEmpty: "ᱱᱚᱟ ᱨᱮ ᱱᱤᱛᱚᱜ ᱡᱟᱦᱟᱱ ᱠᱩᱞᱤ ᱵᱟᱹᱱᱩᱜᱼᱟ᱾",
     steps: ["ᱯᱷᱤᱞᱢ", "ᱥᱳ ᱴᱟᱭᱢ", "ᱥᱤᱴ", "ᱰᱤᱴᱮᱞ", "ᱯᱮᱢᱮᱱᱴ", "ᱴᱤᱠᱮᱴ"],
-    stepOf: "6 ᱨᱮ {n} ᱥᱴᱮᱯ: {name}",
+    slip: { place: "ᱡᱟᱭᱜᱟ", day: "ᱢᱟᱦᱟᱸ", time: "ᱚᱠᱛᱚ", change: "{part} ᱵᱚᱫᱚᱞ ᱢᱮ" },
     copy: "ᱠᱟᱯᱤ",
     copied: "ᱠᱟᱯᱤ ᱮᱱᱟ",
     copyWhat: "{what} ᱠᱟᱯᱤ ᱢᱮ",

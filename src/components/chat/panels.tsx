@@ -1,40 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Aisle } from "@/components/ui/aisle";
 import { useChatCtx } from "./context";
-import { fill, mmss } from "./format";
+import { fill } from "./format";
 import { transcriptText } from "./flow";
 import { CloseIcon, SearchIcon, WifiOffIcon } from "./icons";
-import { useCountdown } from "./cards/order";
-
-/** The walk to the seat in aisle lamps, with the hold countdown while seats are held. */
-export function Walk({ step, holdExpiresAt }: { step: number; holdExpiresAt: string | null }) {
-  const { t } = useChatCtx();
-  const left = useCountdown(step < 5 ? holdExpiresAt : null);
-  const showHold = step < 5 && holdExpiresAt;
-  return (
-    <div className="c-walk">
-      <Aisle
-        total={t.mx.steps.length}
-        at={step + 1}
-        label={fill(t.mx.stepOf, { n: step + 1, name: t.mx.steps[step] })}
-      />
-      <span aria-hidden>{t.mx.steps[step]}</span>
-      {showHold ? (
-        <span
-          className="c-held"
-          role="timer"
-          aria-live="off"
-          aria-label={left > 0 ? fill(t.holdEndsIn, { time: mmss(left) }) : t.holdExpired}
-          data-tone={left <= 30_000 ? "low" : left <= 120_000 ? "hot" : undefined}
-        >
-          {left > 0 ? mmss(left) : t.holdExpired}
-        </span>
-      ) : null}
-    </div>
-  );
-}
 
 export function Banner({
   children,

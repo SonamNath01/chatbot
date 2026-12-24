@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
+import { useLayoutEffect, useRef } from "react";
 import type { BookingStatus, CardCinema, CardFilm, CardShow } from "@/lib/types";
 import { useChatCtx } from "../context";
 import { dayLabel, fill, inr, time12 } from "../format";
@@ -22,14 +23,29 @@ export function TicketCard(p: {
   const { t, locale, reduced, live } = useChatCtx();
   const voided = p.status === "cancelled" || p.status === "refunded";
   const tear = live && !reduced && !voided;
+  const paper = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!tear) return;
+    queueMicrotask(() => {
+      const el = paper.current;
+      const top = el?.closest(".c-talk")?.getBoundingClientRect().top;
+      if (!el || top === undefined) return;
+      el.animate(
+        [
+          {
+            translate: `0 ${top - el.getBoundingClientRect().top}px`,
+            clipPath: "inset(0 0 calc(100% - 72px) 0)",
+          },
+          { translate: "0 0", clipPath: "inset(0 0 0 0)" },
+        ],
+        { duration: 1000, easing: "cubic-bezier(0.5, 0, 0.15, 1)" },
+      );
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return (
-    <div className="c-ticket" data-void={voided ? "" : undefined}>
-      <motion.div
-        initial={tear ? { y: 10, opacity: 0 } : false}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ type: "spring", stiffness: 260, damping: 24 }}
-        className="face"
-      >
+    <div ref={paper} className="c-ticket" data-void={voided ? "" : undefined}>
+      <div className="face">
         <div className="hero">
           <Art src={p.film.backdropUrl ?? p.film.posterUrl} sizes="480px" />
         </div>
@@ -52,11 +68,11 @@ export function TicketCard(p: {
             <dd>{p.seats.join(", ")}</dd>
           </div>
         </dl>
-      </motion.div>
+      </div>
       <motion.div
         initial={tear ? { rotate: 0, y: 0 } : false}
         animate={tear ? { rotate: [0, 2, 0], y: [0, 8, 3] } : undefined}
-        transition={{ delay: 0.5, duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
+        transition={{ delay: 0.8, duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
         style={{ transformOrigin: "0% 0%" }}
         className="stub"
       >

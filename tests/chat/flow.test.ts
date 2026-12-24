@@ -2,14 +2,16 @@ import { describe, expect, it } from "vitest";
 import {
   agoLabel,
   bookingStep,
+  foldLabel,
   mascotMood,
   searchMessages,
+  slipSlots,
   smartReplies,
   sourceOf,
 } from "@/components/chat/flow";
 import { pollWinner } from "@/components/chat/friends-rules";
 import type { UiMessage } from "@/components/chat/types";
-import type { ChatCard } from "@/lib/types";
+import type { ChatCard, ChatPlan } from "@/lib/types";
 
 let n = 0;
 const msg = (cards: Partial<ChatCard>[] = [], extra: Partial<UiMessage> = {}): UiMessage => ({
@@ -105,5 +107,54 @@ describe("watch-party poll", () => {
     expect(pollWinner([o("a", "2026-12-20T10:00", 1), o("b", "2026-12-20T09:00", 3)])).toBe("b");
     expect(pollWinner([o("a", "2026-12-20T10:00", 2), o("b", "2026-12-20T09:00", 2)])).toBe("b");
     expect(pollWinner([o("a", "2026-12-20T10:00", 0)])).toBeNull();
+  });
+});
+
+describe("the ticket that prints itself", () => {
+  const values = (p: ChatPlan) =>
+    Object.fromEntries(Object.entries(slipSlots(p, "en")).map(([k, s]) => [k, s.value]));
+
+  it("leaves unsettled parts blank and fills in the ones the guest has settled", () => {
+    expect(values({})).toEqual({
+      film: undefined,
+      place: undefined,
+      date: undefined,
+      time: undefined,
+      seats: undefined,
+    });
+    expect(
+      values({ city: "Surat", date: "2026-12-25", fromMinute: 17 * 60, toMinute: 21 * 60 }),
+    ).toMatchObject({ place: "Surat", date: "Fri, 25 Dec", time: "5–9 PM" });
+    expect(values({ fromMinute: 19 * 60, toMinute: 24 * 60 }).time).toBe("7 PM+");
+    expect(values({ toMinute: 12 * 60 }).time).toBe("9 AM–12 PM");
+  });
+
+  it("takes place, day and time from the show once one is picked", () => {
+    const plan = { city: "Surat", cinema: "Max Cinema Vesu", startsAt: "2026-12-28T17:35:00.000Z" };
+    expect(values(plan)).toMatchObject({ place: "Vesu", date: "Mon, 28 Dec", time: "11:05 PM" });
+    expect(slipSlots(plan, "en").date.short).toBe("Mon 28");
+  });
+
+  it("changes the count until seats are known, then the seats", () => {
+    expect(slipSlots({ count: 2 }, "en").seats).toMatchObject({ value: "× 2", change: "count" });
+    expect(slipSlots({ count: 2, seats: ["H5", "H6"] }, "en").seats).toMatchObject({
+      value: "H5 H6",
+      change: "seats",
+    });
+    expect(slipSlots({ seats: ["A1", "A2", "A3", "A4"] }, "en").seats.value).toBe("A1 +3");
+  });
+});
+
+describe("old turns", () => {
+  const t = { seeShows: "Showtimes", seats: "Seats", offers: "Offers" };
+  it("fold choices to one line, but keep orders and tickets open", () => {
+    const films = [{ title: "Amba" }, { title: "Dune" }];
+    expect(foldLabel([{ kind: "films", films }] as never, t)).toBe("Amba, Dune");
+    expect(foldLabel([{ kind: "showtimes", film: films[1], groups: [] }] as never, t)).toBe(
+      "Dune, Showtimes",
+    );
+    expect(foldLabel([{ kind: "ticket" }] as never, t)).toBeNull();
+    expect(foldLabel([{ kind: "films", films }, { kind: "payment" }] as never, t)).toBeNull();
+    expect(foldLabel([], t)).toBeNull();
   });
 });

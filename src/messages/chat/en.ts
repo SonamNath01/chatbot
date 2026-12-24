@@ -164,9 +164,8 @@ const chat = {
     suggestTitle: "Ask me things like",
     suggestions: [
       "Two recliners tonight in Surat",
-      "Which films are in Gujarati?",
-      "Is there a student offer?",
-      "When does the last show start?",
+      "Something funny for the family tonight",
+      "What do tickets cost in Vadodara?",
     ],
     actions: {
       book: "Book tickets",
@@ -182,7 +181,7 @@ const chat = {
     faqTitle: "Common questions",
     faqEmpty: "No questions here yet.",
     steps: ["Film", "Showtimes", "Seats", "Details", "Pay", "Ticket"],
-    stepOf: "Step {n} of 6: {name}",
+    slip: { place: "Place", day: "Day", time: "Time", change: "Change {part}" },
     copy: "Copy",
     copied: "Copied",
     copyWhat: "Copy {what}",

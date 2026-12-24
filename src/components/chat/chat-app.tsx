@@ -13,22 +13,16 @@ import { Composer, type ComposerHandle } from "./composer";
 import { ChatCtx, type ChatCtxValue } from "./context";
 import { AskBar, isBookingPath } from "./ask-bar";
 import { fill } from "./format";
-import {
-  bookingStep,
-  mascotMood,
-  searchMessages,
-  smartReplies,
-  stageMessage,
-  walkStep,
-} from "./flow";
+import { bookingStep, mascotMood, searchMessages, smartReplies, stageMessage } from "./flow";
 import { AboutMaxi, ChatBar, ChatHeader, ChatMenu, type Panel } from "./header";
 import { CloseIcon } from "./icons";
 import { Maxi } from "./mascot";
 import { MessageList } from "./messages";
-import { AgentPicker, Banner, OfflineBanner, SearchBar, TranscriptForm, Walk } from "./panels";
+import { AgentPicker, Banner, OfflineBanner, SearchBar, TranscriptForm } from "./panels";
 import { setPrefs, speaks, speechRate, usePrefs, zoomOf } from "./prefs";
 import { pageReply, QuickReplies } from "./quick-replies";
 import type { ChatConfig, ChatPage, ConvStatus, UiMessage } from "./types";
+import { Slip } from "./slip";
 import { Stage } from "./stage";
 import { useChat } from "./use-chat";
 import "./chat.css";
@@ -465,7 +459,9 @@ export default function ChatApp({
   );
   const greeting = (isLocale(lang) && config.greeting[lang]) || t.greetingFallback;
   const step = bookingStep(chat.messages);
-  const walk = walkStep(chat.messages);
+  const printing =
+    Object.keys(chat.plan).length > 0 &&
+    !(lastMsg?.status === "done" && lastMsg.cards.some((c) => c.kind === "ticket"));
   const wide = expanded && !mobile;
   const staged = wide ? stageMessage(chat.messages) : undefined;
   const hits = useMemo(
@@ -641,7 +637,6 @@ export default function ChatApp({
             />
             <ChatBar
               t={t}
-              walk={walk ? <Walk step={walk.step} holdExpiresAt={walk.holdExpiresAt} /> : undefined}
               voiceEnabled={config.voiceEnabled && canSpeak(lang)}
               speaking={playing.status === "playing" || playing.status === "loading"}
               onStop={() => player.stop()}
@@ -787,6 +782,15 @@ export default function ChatApp({
             </AnimatePresence>
             <div className="c-main">
               <div className="c-talk">
+                <AnimatePresence>
+                  {printing ? (
+                    <Slip
+                      key="slip"
+                      plan={chat.plan}
+                      holdExpiresAt={step && step.step < 3 ? step.holdExpiresAt : null}
+                    />
+                  ) : null}
+                </AnimatePresence>
                 <MessageList
                   voice={config.voiceEnabled}
                   showCallback={showCallback}

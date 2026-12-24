@@ -184,7 +184,7 @@ const chat: ChatPack = {
     faqTitle: "عام سوالات",
     faqEmpty: "یہاں ابھی کوئی سوال نہیں۔",
     steps: ["فلم", "شو کے اوقات", "سیٹیں", "تفصیلات", "ادائیگی", "ٹکٹ"],
-    stepOf: "مرحلہ {n} از 6: {name}",
+    slip: { place: "جگہ", day: "دن", time: "وقت", change: "{part} بدلیں" },
     copy: "کاپی",
     copied: "کاپی ہو گیا",
     copyWhat: "{what} کاپی کریں",

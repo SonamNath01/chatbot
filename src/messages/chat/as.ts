@@ -183,7 +183,7 @@ const chat: ChatPack = {
     faqTitle: "সাধাৰণ প্ৰশ্ন",
     faqEmpty: "ইয়াত এতিয়ালৈকে কোনো প্ৰশ্ন নাই।",
     steps: ["ছবি", "শ্ব'ৰ সময়", "চিট", "তথ্য", "পেমেণ্ট", "টিকট"],
-    stepOf: "6টাৰ ভিতৰত খোজ {n}: {name}",
+    slip: { place: "ঠাই", day: "দিন", time: "সময়", change: "{part} সলনি কৰক" },
     copy: "কপি",
     copied: "কপি হ'ল",
     copyWhat: "{what} কপি কৰক",

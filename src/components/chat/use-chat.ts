@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { ChatCard, ChatStreamEvent, Language, QuickReply } from "@/lib/types";
+import type { ChatCard, ChatPlan, ChatStreamEvent, Language, QuickReply } from "@/lib/types";
 import { ChatHttpError, streamChat, TokenSmoother } from "./stream";
 import type { ChatPage, ConvStatus, SendInput, UiMessage } from "./types";
 
@@ -20,6 +20,7 @@ interface Cached {
   language: Language | null;
   messages: UiMessage[];
   quickReplies: QuickReply[];
+  plan?: ChatPlan;
 }
 
 function readCache(): Cached | null {
@@ -84,6 +85,7 @@ export function useChat(opts: {
     ),
   );
   const [quickReplies, setQuickReplies] = useState<QuickReply[]>(initial?.quickReplies ?? []);
+  const [plan, setPlan] = useState<ChatPlan>(initial?.plan ?? {});
   const [busy, setBusy] = useState(false);
   const [thinking, setThinking] = useState(false);
   const [error, setError] = useState<ChatError | null>(null);
@@ -113,10 +115,11 @@ export function useChat(opts: {
           language,
           messages: settled,
           quickReplies,
+          plan,
         } satisfies Cached),
       );
     } catch {}
-  }, [hydrated, conversationId, status, language, messages, quickReplies]);
+  }, [hydrated, conversationId, status, language, messages, quickReplies, plan]);
 
   /**
    * Pulls the transcript. A fresh open takes it whole; a live connection, or a chat that moved on
@@ -131,6 +134,7 @@ export function useChat(opts: {
         localStorage.removeItem(CACHE_KEY);
         setConversationId(null);
         setMessages([]);
+        setPlan({});
         return;
       }
       if (!res.ok) return;
@@ -139,6 +143,7 @@ export function useChat(opts: {
         status?: ConvStatus;
         messages?: HistoryMessage[];
         quickReplies?: QuickReply[];
+        plan?: ChatPlan;
       };
       const st = j.conversation?.status ?? j.status;
       if (st) setStatus(st);
@@ -172,6 +177,7 @@ export function useChat(opts: {
         });
       }
       if (j.quickReplies) setQuickReplies(j.quickReplies);
+      if (j.plan && !abortRef.current) setPlan(j.plan);
     } catch {}
   }, []);
 
@@ -293,6 +299,9 @@ export function useChat(opts: {
             case "quick_replies":
               setQuickReplies(ev.replies);
               break;
+            case "plan":
+              setPlan(ev.plan);
+              break;
             case "done":
               gotDone = true;
               finalId = ev.messageId || assistantId;
@@ -385,6 +394,7 @@ export function useChat(opts: {
     setConversationId(null);
     setMessages([]);
     setQuickReplies([]);
+    setPlan({});
     setStatus("bot");
     setLanguage(null);
     setError(null);
@@ -448,6 +458,7 @@ export function useChat(opts: {
       messages,
       setMessages,
       quickReplies,
+      plan,
       busy,
       thinking,
       error,
@@ -470,6 +481,7 @@ export function useChat(opts: {
       flush,
       messages,
       quickReplies,
+      plan,
       busy,
       thinking,
       error,

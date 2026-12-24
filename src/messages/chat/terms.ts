@@ -64,3 +64,47 @@ export const CARD_TERMS: Record<
     },
   },
 };
+
+const FILM_TERMS = {
+  en: {
+    seat: {
+      classic: "Classic",
+      prime: "Prime",
+      recliner: "Recliner",
+      companion: "Companion",
+      wheelchair: "Wheelchair",
+    },
+    cast: "With {names}",
+    releases: "In cinemas from {date}",
+    trailer: "Watch the trailer",
+    perSeat: "Ticket prices per seat",
+  },
+  hi: {
+    seat: {
+      classic: "क्लासिक",
+      prime: "प्राइम",
+      recliner: "रिक्लाइनर",
+      companion: "साथी सीट",
+      wheelchair: "व्हीलचेयर",
+    },
+    cast: "कलाकार: {names}",
+    releases: "{date} से सिनेमाघरों में",
+    trailer: "ट्रेलर देखें",
+    perSeat: "हर सीट के टिकट के दाम",
+  },
+  gu: {
+    seat: {
+      classic: "ક્લાસિક",
+      prime: "પ્રાઇમ",
+      recliner: "રિક્લાઇનર",
+      companion: "સાથી સીટ",
+      wheelchair: "વ્હીલચેર",
+    },
+    cast: "કલાકારો: {names}",
+    releases: "{date}થી સિનેમાઘરોમાં",
+    trailer: "ટ્રેલર જુઓ",
+    perSeat: "દરેક સીટના ટિકિટના ભાવ",
+  },
+};
+export const filmTerms = (locale: string) =>
+  FILM_TERMS[locale as keyof typeof FILM_TERMS] ?? FILM_TERMS.en;

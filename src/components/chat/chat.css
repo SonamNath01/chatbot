@@ -314,7 +314,7 @@
   bottom: 0;
   display: flex;
   flex-direction: column;
-  width: clamp(420px, 32vw, 500px);
+  width: clamp(440px, 32vw, 500px);
   overflow: hidden;
   color: var(--c-fg);
   font-size: 15.5px;
@@ -637,7 +637,7 @@
   height: 15px;
 }
 
-/* The walk: film, time, seats, details, pay, ticket */
+/* Aisle lamps */
 
 .ivl-chat .aisle i {
   background: var(--c-line-2);
@@ -645,38 +645,236 @@
 .ivl-chat .aisle i[data-lit] {
   background: var(--c-lamp);
 }
-.c-walk {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  flex: 1;
-  font-size: 13.5px;
-  font-weight: 600;
-}
-.c-walk .aisle {
-  gap: 5px;
+
+/* The ticket under the header. It prints itself as the guest decides. */
+
+.c-slip {
+  --p: #f1ebdd;
+  --p-ink: #1a1712;
+  --p-2: #5a5243;
   flex: none;
+  overflow: hidden;
+  padding-inline: 22px;
+  color: var(--p-ink);
 }
-.c-walk .aisle i {
-  width: 13px;
+:where(html[data-chat-theme="light"]) .ivl-chat .c-slip {
+  --p: #fffefb;
+  filter: drop-shadow(0 2px 5px rgb(23 21 15 / 0.2));
 }
-.c-walk > span:not(.aisle) {
+.ivl-chat[data-contrast] .c-slip {
+  --p: #fff;
+  --p-ink: #000;
+  --p-2: #1c1a16;
+}
+.c-slip .paper {
+  position: relative;
+  display: flex;
+  height: 72px;
+  max-width: 720px;
+  margin: 0 auto;
+  background: var(--p);
+  mask:
+    conic-gradient(from -45deg at 50% 100%, #000 90deg, #0000 0) 50% 100% / 12px 6px repeat-x,
+    linear-gradient(#000 0 0) top / 100% calc(100% - 5.5px) no-repeat;
+}
+.c-slip .still {
+  position: relative;
+  flex: none;
+  width: 66px;
+  overflow: hidden;
+  animation: c-lit 0.5s var(--c-ease);
+}
+.c-slip .still img {
+  object-fit: cover;
+}
+.c-slip .main,
+.c-slip .foil {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 12px 5px;
+}
+.c-slip .main {
+  flex: 1;
   min-width: 0;
+}
+.c-slip .foil {
+  position: relative;
+  flex: none;
+  max-width: 44%;
+  min-width: 84px;
+  border-inline-start: 2px dashed rgb(26 23 18 / 0.3);
+}
+.c-slip .line {
+  display: flex;
+  gap: 0 12px;
+  min-width: 0;
+}
+.c-slip .part {
+  display: block;
+  min-width: 0;
+  padding-block: 3px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  text-align: start;
+  font-size: 14px;
+  font-weight: 620;
+  line-height: 20px;
 }
-.c-held {
+.c-slip .line > .part {
+  flex: 0 0 auto;
+}
+.c-slip .line > .part[data-part="place"] {
+  flex: 0 1 auto;
+}
+.c-slip :is([data-part="film"], [data-part="seats"]) {
+  font-size: 17.5px;
+  font-weight: 780;
+  font-stretch: 112%;
+  letter-spacing: -0.02em;
+  line-height: 22px;
+}
+.c-slip [data-part]:lang(gu),
+.c-slip [data-part]:lang(hi) {
+  letter-spacing: 0;
+}
+.c-slip .part i {
+  padding-bottom: 1px;
+  border-bottom: 1.5px dotted rgb(26 23 18 / 0.45);
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 480;
+  font-stretch: 100%;
+  letter-spacing: 0;
+  color: var(--p-2);
+}
+.c-slip .part svg {
+  display: inline;
+  width: 17px;
+  height: 17px;
+  margin-inline-end: 4px;
+  vertical-align: -2px;
+}
+.c-slip .ink {
+  animation: c-print 0.32s steps(11) calc(var(--i) * 90ms + 0.12s) backwards;
+}
+.c-slip .ink,
+.c-slip .part i {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: top;
+}
+@keyframes c-print {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+.ivl-chat[dir="rtl"] .c-slip .ink {
+  animation-name: c-print-rtl;
+}
+@keyframes c-print-rtl {
+  from {
+    clip-path: inset(0 0 0 100%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@media (hover: hover) {
+  .c-slip button.part:hover {
+    text-decoration: underline 1.5px;
+    text-underline-offset: 3px;
+  }
+}
+.c-slip :focus-visible {
+  outline-color: var(--p-ink);
+  outline-offset: -2px;
+}
+.c-slip .hold {
   flex: none;
-  font-weight: 560;
-  color: var(--c-fg-3);
+  margin-inline-start: auto;
+  padding-block: 3px;
+  font-size: 14px;
+  font-weight: 620;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+  color: var(--p-2);
 }
-.c-held[data-tone="hot"] {
-  color: var(--c-tungsten);
+.c-slip .hold[data-low] {
+  color: #a32a05;
 }
-.c-held[data-tone="low"] {
-  color: var(--c-coral);
+.c-slip .tap {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 10px 5px;
+}
+.c-slip .tap svg {
+  width: 18px;
+  height: 18px;
+}
+.c-slip:has(.tap) .foil {
+  padding-inline-end: 34px;
+}
+.c-slip .paper:has(.tap):has(.hold):not([data-open]) [data-part="total"] {
+  display: none;
+}
+.c-slip [data-open] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 14px;
+  height: auto;
+  padding: 6px 14px 14px;
+}
+.c-slip [data-open] :is(.main, .foil, .line) {
+  display: contents;
+}
+.c-slip [data-open] .still {
+  display: none;
+}
+.c-slip [data-open] .part {
+  min-height: 54px;
+  border-bottom: 1px solid rgb(26 23 18 / 0.16);
+  font-size: 16px;
+}
+.c-slip [data-open] [data-part="film"] {
+  grid-column: 1 / -1;
+  margin-inline-end: 44px;
+}
+.c-slip [data-open] .part small {
+  display: block;
+  font-size: 13px;
+  font-weight: 540;
+  font-stretch: 100%;
+  letter-spacing: 0;
+  line-height: 18px;
+  color: var(--p-2);
+}
+.c-slip [data-open] .hold {
+  align-self: center;
+  margin: 0;
+  font-size: 16px;
+}
+.c-slip [data-open] .tap {
+  inset: 0 0 auto auto;
+  width: 48px;
+  height: 54px;
+  justify-content: center;
+  padding: 0;
+}
+.c-slip [data-open] .tap svg {
+  rotate: 180deg;
+}
+.ivl-chat[dir="rtl"] .c-slip [data-open] .tap {
+  inset: 0 auto auto 0;
 }
 
 /* Drawers under the header */
@@ -1235,7 +1433,8 @@
 }
 .c-typing {
   max-width: 720px;
-  margin: 26px auto 8px;
+  height: 26px;
+  margin: 22px auto 8px;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -1299,9 +1498,6 @@
 
 /* First screen */
 
-.c-hero {
-  margin: 0 0 18px -4px;
-}
 .c-hello .c-text {
   font-size: clamp(21px, 1.6vw, 25px);
   line-height: 1.32;
@@ -1315,8 +1511,75 @@
   letter-spacing: 0;
 }
 .c-actions {
-  display: grid;
-  margin-top: 22px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 22px;
+  margin-top: 18px;
+  border-top: 1px solid var(--c-line);
+}
+.c-actions button {
+  min-height: 48px;
+  font-size: 15px;
+  font-weight: 560;
+  color: var(--c-fg-2);
+}
+@media (hover: hover) {
+  .c-actions button:hover:not(:disabled) {
+    color: var(--c-tungsten);
+  }
+}
+.c-tonight {
+  margin: 20px 0 18px;
+}
+.c-tonight h3 {
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 560;
+  color: var(--c-fg-3);
+}
+.c-tonight ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.c-tonight > ul > li {
+  display: flex;
+  gap: 14px;
+  min-height: 104px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--c-line);
+}
+.c-tonight > ul > li > div {
+  flex: 1;
+  min-width: 0;
+}
+.c-tonight .still {
+  position: relative;
+  flex: none;
+  width: 104px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: var(--c-2);
+}
+.c-tonight .still img {
+  object-fit: cover;
+  object-position: 50% 30%;
+}
+.c-tonight b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 16px;
+  font-weight: 680;
+  line-height: 1.3;
+}
+.ivl-chat .c-tonight .c-next {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 7px;
+}
+.c-tonight .c-next button {
+  padding-inline: 9px;
 }
 .c-action {
   display: flex;
@@ -1338,21 +1601,21 @@
   height: 18px;
   color: var(--c-fg-3);
 }
-.c-action:first-child {
+.c-start > .c-action {
   isolation: isolate;
   position: relative;
+  width: 100%;
   min-height: 60px;
-  margin-bottom: 12px;
   padding: 0 20px;
   border: 0;
   font-size: 18px;
   font-weight: 680;
   color: var(--c-paper-ink);
 }
-.c-action:first-child svg {
+.c-start > .c-action svg {
   color: inherit;
 }
-.c-action:first-child::before,
+.c-start > .c-action::before,
 .c-chip::before {
   content: "";
   position: absolute;
@@ -1368,7 +1631,7 @@
   border-radius: 4px;
 }
 @media (hover: hover) {
-  .c-action:not(:first-child):hover:not(:disabled) {
+  .c-links .c-action:hover:not(:disabled) {
     padding-inline-start: 10px;
     color: var(--c-tungsten);
   }
@@ -1995,6 +2258,182 @@
   }
 }
 
+/* Next shows: a tap goes straight to seats */
+
+.ivl-chat .c-next {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ivl-chat .c-next li {
+  display: block;
+  padding: 0;
+  border: 0;
+}
+.c-next button {
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 10px;
+  border-radius: 4px;
+  text-align: start;
+  background: var(--c-2);
+  transition: background 0.2s;
+}
+@media (hover: hover) {
+  .c-next button:hover:not(:disabled) {
+    background: var(--c-3);
+  }
+}
+.c-next b {
+  display: block;
+  font-size: 15.5px;
+  font-weight: 660;
+  line-height: 1.25;
+}
+.c-next span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--c-fg-2);
+}
+.c-films li:has(.c-next) {
+  flex-wrap: wrap;
+}
+.c-films li > .c-next {
+  flex: 1 0 100%;
+  margin-bottom: 6px;
+}
+
+/* One film, answered in full */
+
+.c-film {
+  container-type: inline-size;
+}
+.c-film .c-screenpic {
+  aspect-ratio: 1.78;
+}
+.c-film > p {
+  margin: 12px 0 0;
+  font-size: 15.5px;
+  line-height: 1.5;
+  color: var(--c-fg-2);
+}
+.c-film .soon {
+  font-size: 17px;
+  font-weight: 640;
+  color: var(--c-tungsten);
+}
+.c-film .plot[data-clamp] {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.c-film .cast {
+  color: var(--c-fg);
+}
+.c-film .c-next {
+  margin-top: 14px;
+}
+
+/* Prices: a small board, seats in the colours of the hall */
+
+.c-prices {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+.c-prices caption {
+  padding-bottom: 6px;
+  text-align: start;
+  font-size: 16px;
+  font-weight: 640;
+}
+.c-prices :is(th, td) {
+  padding: 12px 0 12px 10px;
+  border-top: 1px solid var(--c-line);
+  text-align: start;
+  font-weight: 560;
+  font-variant-numeric: tabular-nums;
+}
+.c-prices :is(th, td):first-child {
+  padding-inline: 0;
+}
+.c-prices thead th {
+  padding-top: 0;
+  border: 0;
+  font-size: 13.5px;
+  color: var(--c-fg-2);
+}
+.c-prices tbody th {
+  font-weight: 640;
+}
+.c-prices td {
+  white-space: nowrap;
+}
+.c-prices [data-cat] {
+  display: block;
+  color: var(--seat);
+}
+.c-prices[data-one] th {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.c-prices[data-one] td {
+  text-align: end;
+  font-size: 18px;
+  font-weight: 680;
+}
+.c-links {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.c-links li:last-child {
+  border-bottom: 1px solid var(--c-line);
+}
+.c-links .c-action {
+  min-height: 54px;
+}
+
+/* Old choices fold away: the pick is on the ticket */
+
+.c-fold {
+  margin-top: 4px;
+}
+.c-fold summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  list-style: none;
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--c-fg-3);
+}
+.c-fold summary::-webkit-details-marker {
+  display: none;
+}
+.c-fold summary span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.c-fold summary svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+.c-fold[open] summary svg {
+  rotate: 180deg;
+}
+
 /* Showtimes: the evening as one axis, each show as long as the film */
 
 .c-days {
@@ -2568,9 +3007,9 @@
 /* Ticket: the one bright thing in the room */
 
 .c-ticket {
-  --p: #f6f2e8;
-  --p-ink: #17150f;
-  --p-2: rgb(23 21 15 / 0.72);
+  --p: #f1ebdd;
+  --p-ink: #1a1712;
+  --p-2: #5a5243;
   position: relative;
   color: var(--p-ink);
 }
@@ -2935,6 +3374,12 @@
   .c-log {
     padding: 20px 18px 14px;
   }
+  .c-slip {
+    padding-inline: 12px;
+  }
+  .c-slip .still {
+    width: 52px;
+  }
   .c-msg[data-last]::before {
     inset-inline-start: -18px;
   }
@@ -2959,15 +3404,6 @@
   }
 }
 @media (max-width: 459px) {
-  .c-walk {
-    gap: 8px;
-  }
-  .c-walk .aisle {
-    gap: 4px;
-  }
-  .c-walk .aisle i {
-    width: 10px;
-  }
   .c-seg button[aria-pressed] svg + span {
     position: absolute;
     width: 1px;
@@ -3000,7 +3436,8 @@
 
 .c-msgs,
 .c-suggest,
-.c-drop {
+.c-drop,
+.c-slip {
   zoom: var(--c-zoom, 1);
 }
 .ivl-chat[data-easy] .c-text {
@@ -3008,6 +3445,7 @@
   line-height: 1.7;
 }
 .ivl-chat[data-easy] .c-msg:not([data-last]) .c-cards,
+.ivl-chat[data-easy] .c-fold,
 .ivl-chat[data-easy] .c-src,
 .ivl-chat[data-senior] .c-src {
   display: none;

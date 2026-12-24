@@ -8,10 +8,23 @@ import { CardView } from "./cards";
 import { CallbackForm } from "./cards/handoff";
 import { ChatCtx, useChatCtx } from "./context";
 import { Feedback, SourceTag } from "./feedback";
-import { ArrowIcon, BadgeIcon, DownIcon, MicIcon, PauseIcon, PersonIcon, PlayIcon } from "./icons";
-import { Maxi } from "./mascot";
-import { usePrefs } from "./prefs";
+import { foldLabel } from "./flow";
+import {
+  ArrowIcon,
+  BadgeIcon,
+  DownIcon,
+  MicIcon,
+  MinIcon,
+  PauseIcon,
+  PersonIcon,
+  PlayIcon,
+} from "./icons";
 import { RichText } from "./rich-text";
+import { Times } from "./cards/films";
+import { Art } from "./cards/primitives";
+import { dayLabel } from "./format";
+import { filmsTonight } from "./tonight";
+import type { CardFilm } from "@/lib/types";
 import type { UiMessage } from "./types";
 
 function PlayButton({ m, label }: { m: UiMessage; label: boolean }) {
@@ -54,6 +67,7 @@ function PlayButton({ m, label }: { m: UiMessage; label: boolean }) {
 
 /** Follow new content, but never push the start of the latest turn off the top. */
 function restingScroll(el: HTMLElement) {
+  if (el.querySelector(".c-hello")) return 0;
   const end = el.scrollHeight - el.clientHeight;
   const turn =
     [...el.querySelectorAll(".c-msg.me")].pop() ?? [...el.querySelectorAll(".c-msg")].pop();
@@ -92,6 +106,7 @@ function Message({
     return (
       <motion.li
         {...enter}
+        initial={reduced ? { opacity: 0 } : { opacity: 0, y: 44 }}
         className="c-msg me"
         data-hit={hit ? "" : undefined}
         data-msg={m.id}
@@ -120,6 +135,7 @@ function Message({
     );
   }
   const staff = m.role === "staff";
+  const fold = isLast || staff ? null : foldLabel(m.cards, t);
   const name = m.staffName ?? "Priya";
   const body = (
     <>
@@ -157,18 +173,34 @@ function Message({
           ) : null}
         </div>
       ) : null}
-      {m.cards.length && !staged ? (
+      {fold ? (
+        <details className="c-fold">
+          <summary>
+            <span>{fold}</span>
+            <MinIcon />
+          </summary>
+          <ChatCtx.Provider value={{ ...ctx, live: false }}>
+            <div className="c-cards">
+              {m.cards.map((c, i) => (
+                <CardView key={i} card={c} />
+              ))}
+            </div>
+          </ChatCtx.Provider>
+        </details>
+      ) : m.cards.length && !staged && m.status !== "streaming" ? (
         <ChatCtx.Provider value={{ ...ctx, live: isLast }}>
           <div className="c-cards">
             {m.cards.map((c, i) => (
               <motion.div
                 key={i}
-                initial={reduced ? { opacity: 0 } : { opacity: 0, y: 16 }}
+                initial={
+                  c.kind === "ticket" ? false : reduced ? { opacity: 0 } : { opacity: 0, y: 18 }
+                }
                 animate={{ opacity: 1, y: 0 }}
                 transition={{
                   duration: reduced ? 0.12 : 0.7,
                   ease: EASE,
-                  delay: delay + 0.08 + i * 0.07,
+                  delay: delay + i * 0.12,
                 }}
                 className="min-w-0"
               >
@@ -218,6 +250,41 @@ function Message({
   );
 }
 
+let tonight: CardFilm[] | null = null;
+
+/** Real films with shows left today, so a guest can go straight to seats. */
+function Tonight() {
+  const { locale } = useChatCtx();
+  const [films, setFilms] = useState(tonight);
+  useEffect(() => {
+    filmsTonight().then(
+      (f) => setFilms((tonight = f)),
+      () => setFilms((had) => had ?? []),
+    );
+  }, []);
+  if (films && !films.length) return null;
+  return (
+    <section className="c-tonight" aria-busy={!films}>
+      <h3>{dayLabel(films?.[0].times?.[0].startsAt ?? new Date().toISOString(), locale)}</h3>
+      <ul>
+        {films
+          ? films.map((f) => (
+              <li key={f.id}>
+                <span className="still">
+                  <Art src={f.backdropUrl ?? f.posterUrl} sizes="140px" />
+                </span>
+                <div>
+                  <b>{f.title}</b>
+                  <Times film={f} max={2} />
+                </div>
+              </li>
+            ))
+          : [0, 1, 2].map((i) => <li key={i} className="c-skel" />)}
+      </ul>
+    </section>
+  );
+}
+
 export function MessageList({
   voice,
   showCallback,
@@ -237,7 +304,6 @@ export function MessageList({
 }) {
   const ctx = useChatCtx();
   const { chat, t, reduced } = ctx;
-  const prefs = usePrefs();
   const hitSet = new Set(hits);
   const scroller = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -299,50 +365,25 @@ export function MessageList({
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: reduced ? 0.12 : 0.7, ease: EASE, delay: reduced ? 0 : 0.2 }}
           >
-            {chat.messages.length || prefs.lite ? null : (
-              <Maxi mood="wave" size={88} className="c-hero" />
-            )}
             <div className="c-text">
               <p>{greeting}</p>
             </div>
             <p className="c-note">{t.poweredBy}</p>
             {chat.messages.length ? null : (
               <div className="c-start">
-                <div className="c-actions">
-                  {(
-                    [
-                      [
-                        t.mx.actions.book,
-                        () => chat.send({ message: t.mx.askBook, display: t.mx.actions.book }),
-                      ],
-                      [
-                        t.mx.actions.offers,
-                        () => chat.send({ message: t.mx.askOffers, display: t.mx.actions.offers }),
-                      ],
-                      [t.mx.actions.faq, onFaq],
-                      [
-                        t.mx.actions.bookings,
-                        () =>
-                          chat.send({ message: t.mx.askBookings, display: t.mx.actions.bookings }),
-                      ],
-                      [t.mx.agent, onAgent],
-                    ] as const
-                  ).map(([label, go]) => (
-                    <button
-                      key={label}
-                      type="button"
-                      className="c-action"
-                      disabled={chat.busy}
-                      onClick={go}
-                    >
-                      {label}
-                      <ArrowIcon />
-                    </button>
-                  ))}
-                </div>
+                <Tonight />
+                <button
+                  type="button"
+                  className="c-action"
+                  disabled={chat.busy}
+                  onClick={() => chat.send({ message: t.mx.askBook, display: t.mx.actions.book })}
+                >
+                  {t.mx.actions.book}
+                  <ArrowIcon />
+                </button>
                 <p className="c-mh">{t.mx.suggestTitle}</p>
                 <ul className="c-asks">
-                  {t.mx.suggestions.map((q) => (
+                  {t.mx.suggestions.slice(0, 3).map((q) => (
                     <li key={q}>
                       <button
                         type="button"
@@ -354,6 +395,27 @@ export function MessageList({
                     </li>
                   ))}
                 </ul>
+                <div className="c-actions">
+                  {(
+                    [
+                      [
+                        t.mx.actions.offers,
+                        () => chat.send({ message: t.mx.askOffers, display: t.mx.actions.offers }),
+                      ],
+                      [
+                        t.mx.actions.bookings,
+                        () =>
+                          chat.send({ message: t.mx.askBookings, display: t.mx.actions.bookings }),
+                      ],
+                      [t.mx.actions.faq, onFaq],
+                      [t.mx.agent, onAgent],
+                    ] as const
+                  ).map(([label, go]) => (
+                    <button key={label} type="button" disabled={chat.busy} onClick={go}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
           </motion.li>
@@ -375,20 +437,12 @@ export function MessageList({
             </li>
           ) : null}
         </ul>
-        <AnimatePresence>
-          {chat.thinking || chat.staffTyping ? (
-            <motion.div
-              key="wait"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="c-typing"
-            >
-              <Aisle total={9} at={null} label={chat.thinking ? t.thinking : t.staff} />
-              {chat.thinking ? null : <span aria-hidden>{t.staff}</span>}
-            </motion.div>
-          ) : null}
-        </AnimatePresence>
+        {chat.thinking || chat.staffTyping ? (
+          <div className="c-typing">
+            <Aisle total={9} at={null} label={chat.thinking ? t.thinking : t.staff} />
+            {chat.thinking ? null : <span aria-hidden>{t.staff}</span>}
+          </div>
+        ) : null}
         {chat.error ? (
           <div className="c-err" role="alert">
             <span>

@@ -181,7 +181,7 @@ const chat: ChatPack = {
     faqTitle: "आम सवाल",
     faqEmpty: "एतय एखन कोनो सवाल नहि अछि।",
     steps: ["फिल्म", "शो टाइम", "सीट", "विवरण", "पेमेंट", "टिकट"],
-    stepOf: "डेग {n} / 6: {name}",
+    slip: { place: "जगह", day: "दिन", time: "समय", change: "{part} बदलू" },
     copy: "कॉपी",
     copied: "कॉपी भेल",
     copyWhat: "{what} कॉपी करू",

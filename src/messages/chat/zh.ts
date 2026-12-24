@@ -181,7 +181,7 @@ const chat: ChatPack = {
     faqTitle: "常见问题",
     faqEmpty: "这里还没有问题。",
     steps: ["电影", "场次", "座位", "信息", "付款", "电影票"],
-    stepOf: "第 {n} 步，共 6 步：{name}",
+    slip: { place: "地点", day: "日期", time: "时间", change: "更改{part}" },
     copy: "复制",
     copied: "已复制",
     copyWhat: "复制{what}",

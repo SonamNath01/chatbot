@@ -183,7 +183,7 @@ const chat: ChatPack = {
     faqTitle: "عام سوال",
     faqEmpty: "هتي اڃا ڪو سوال ناهي.",
     steps: ["فلم", "شو ٽائيم", "سيٽون", "تفصيل", "پيمينٽ", "ٽڪيٽ"],
-    stepOf: "6 مان قدم {n}: {name}",
+    slip: { place: "جڳھه", day: "ڏينهن", time: "وقت", change: "{part} بدلايو" },
     copy: "ڪاپي",
     copied: "ڪاپي ٿي وئي",
     copyWhat: "{what} ڪاپي ڪريو",
