@@ -18,6 +18,7 @@ const en = {
   remind: "Set a reminder on the {film} page and we'll tell you when booking opens.",
   paymentsDown:
     "Online payments aren't working right now, so I can't finish this booking. Please try again in a few minutes, or book at the box office.",
+  pricesOn: "Prices per seat for {day}. They change with the show time.",
   notOut: "{film} opens on {date}.",
   rated: "Audiences give {film} {rating} out of 10.",
   noRating: "{film} doesn't have an audience score yet.",
@@ -59,6 +60,7 @@ const hi: AnswerMessages = {
   remind: "{film} के पेज पर रिमाइंडर लगाएँ, बुकिंग खुलते ही हम बता देंगे।",
   paymentsDown:
     "अभी ऑनलाइन पेमेंट नहीं हो पा रहा, इसलिए बुकिंग पूरी नहीं कर सकता। कुछ मिनट बाद फिर कोशिश करें, या बॉक्स ऑफिस पर बुक करें।",
+  pricesOn: "{day} के लिए एक सीट की क़ीमत। शो के समय के साथ बदलती है।",
   notOut: "{film} {date} को रिलीज़ होगी।",
   rated: "दर्शकों ने {film} को 10 में से {rating} दिए हैं।",
   noRating: "{film} की दर्शक रेटिंग अभी नहीं आई है।",
@@ -99,6 +101,7 @@ const gu: AnswerMessages = {
   remind: "{film}ના પેજ પર રિમાઇન્ડર મૂકો, બુકિંગ ખૂલતાં જ અમે જણાવીશું.",
   paymentsDown:
     "અત્યારે ઑનલાઇન પેમેન્ટ થતું નથી, એટલે બુકિંગ પૂરું કરી શકતો નથી. થોડી મિનિટ પછી ફરી પ્રયત્ન કરો, અથવા બૉક્સ ઑફિસ પર બુક કરો.",
+  pricesOn: "{day} માટે એક સીટનો ભાવ. શોના સમય પ્રમાણે બદલાય છે.",
   notOut: "{film} {date}એ રિલીઝ થશે.",
   rated: "દર્શકોએ {film}ને 10માંથી {rating} આપ્યા છે.",
   noRating: "{film}નું દર્શક રેટિંગ હજી આવ્યું નથી.",
@@ -140,6 +143,7 @@ const hinglish: AnswerMessages = {
   remind: "{film} ke page par reminder lagao, booking khulte hi hum bata denge.",
   paymentsDown:
     "Abhi online payment nahi ho pa raha, isliye booking poori nahi kar sakta. Kuch minute baad phir try karo, ya box office par book karo.",
+  pricesOn: "{day} ke liye ek seat ka price. Show ke time ke saath badalta hai.",
   notOut: "{film} {date} ko release hogi.",
   rated: "Audience ne {film} ko 10 mein se {rating} diye hain.",
   noRating: "{film} ki audience rating abhi nahi aayi.",
@@ -182,6 +186,7 @@ const gujlish: AnswerMessages = {
   remind: "{film} na page par reminder muko, booking khulta j ame janavishu.",
   paymentsDown:
     "Atyare online payment thatu nathi, etle booking puru kari shakto nathi. Thodi minute pachhi fari try karo, ke box office par book karo.",
+  pricesOn: "{day} mate ek seat no bhav. Show na time pramane badlay che.",
   notOut: "{film} {date} e release thashe.",
   rated: "Audience e {film} ne 10 mathi {rating} aapya che.",
   noRating: "{film} nu audience rating haji nathi aavyu.",

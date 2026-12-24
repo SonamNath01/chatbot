@@ -82,6 +82,7 @@ describe("answers before selling", () => {
     expect(c.card("prices").rows).toContainEqual(
       expect.objectContaining({ category: "prime", fromPaise: 30000, toPaise: 30000 }),
     );
+    expect((await c.say("how much are tickets tomorrow?")).text).toMatch(/seat for tomorrow/);
     await c.say("gift card balance");
     expect(c.card("links").links[0].href).toBe("/en/gift-cards");
     await c.say("I lost my wallet in the cinema");

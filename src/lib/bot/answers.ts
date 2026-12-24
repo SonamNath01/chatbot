@@ -300,7 +300,8 @@ async function prices(s: TurnState, text: string, film?: Film) {
   }
   if (!rows.size) return false;
   s.intent = "faq";
-  say(s, answerMessages(s.tc.lang).prices);
+  const a = answerMessages(s.tc.lang);
+  say(s, ctx.date ? fmt(a.pricesOn, { day: dayLabel(ctx.date, s) }) : a.prices);
   card(s, {
     kind: "prices",
     rows: [...rows.values()].map(({ from, to, ...r }) => ({ ...r, fromPaise: from, toPaise: to })),
