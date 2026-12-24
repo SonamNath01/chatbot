@@ -293,3 +293,33 @@ test("hand-off round trip: staff joins, replies live and hands back", async ({
   await expect(log.getByText("any offers?", { exact: true })).toHaveCount(1);
   await staff.ctx.close();
 });
+
+test("the ticket prints as the guest decides, survives a reload and can be changed", async ({
+  page,
+}, info) => {
+  const phone = info.project.name === "mobile";
+  const panel = await openChat(page);
+  const ticket = panel.getByRole("region", { name: en.mx.steps[5] });
+  const part = (name: string) => ticket.getByRole("button", { name: new RegExp(`^${name}: `) });
+  const unfold = async () => {
+    if (phone) await ticket.getByRole("button", { expanded: false }).click();
+  };
+  await expect(panel.getByRole("button", { name: en.mx.actions.book })).toBeVisible();
+  await expect(ticket).toHaveCount(0);
+
+  await say(panel, "Two tickets in Surat tomorrow");
+  await expect(ticket).toContainText("Surat", WAIT);
+  await expect(ticket).toContainText("× 2");
+  await expect(part(en.mx.steps[0])).toHaveCount(0);
+
+  await page.reload();
+  await expect(ticket).toContainText("Surat", WAIT);
+  await unfold();
+  await expect(part(en.mx.slip.place)).toBeEnabled(WAIT);
+  await part(en.mx.slip.place).click();
+  await expect(panel.getByRole("log").getByText("Change place")).toBeVisible();
+  await expect(ticket).not.toContainText("Surat", WAIT);
+  await expect(ticket).toContainText("× 2");
+  await tap(panel, "Rajkot");
+  await expect(ticket).toContainText("Rajkot", WAIT);
+});
