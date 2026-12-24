@@ -17,6 +17,7 @@ export function Stage({
   lit = true,
   frame,
   phone,
+  reel,
   className,
   children,
   ...rest
@@ -37,12 +38,13 @@ export function Stage({
       lit,
       frame,
       phone,
+      ...(reel ? { reel } : {}),
       ...(film ? { film } : {}),
       ...(hall ? { hall } : {}),
     };
     if (directing.current) world.set(shot.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, seatId, film, hall, house, pick, lit, key]);
+  }, [view, seatId, film, hall, house, pick, lit, reel, key]);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;

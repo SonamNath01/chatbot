@@ -6,7 +6,7 @@ test.beforeEach(async ({ page }) => {
 
 test("home → film → showtime chip lands on the booking page", async ({ page }) => {
   await page.goto("/en");
-  const film = page.locator('main a[href^="/en/movies/"]:not([href*="#"])').first();
+  const film = page.locator('#now a[href^="/en/movies/"]:not([href*="#"])').first();
   const href = await film.getAttribute("href");
   expect(href).toMatch(/^\/en\/movies\/[a-z0-9-]+$/);
   await film.click();

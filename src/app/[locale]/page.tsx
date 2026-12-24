@@ -4,10 +4,11 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { fmtRuntime } from "@/components/poster";
-import { cinemas, films, offers } from "@/components/site/data";
+import { cinemas, comingSoon, films, offers } from "@/components/site/data";
 import { AnySeat } from "@/components/site/home/any-seat";
 import { homeCopy } from "@/components/site/home/copy";
 import { Hero, type NextShows } from "@/components/site/home/hero";
+import { OneTake } from "@/components/site/home/one-take";
 import { OfferStubs } from "@/components/site/home/offer-stubs";
 import { PosterWall } from "@/components/site/home/poster-wall";
 import { Programme, type ProgrammeCinema } from "@/components/site/home/programme";
@@ -32,21 +33,18 @@ async function upcoming() {
 export default async function Home({ params }: PageProps<"/[locale]">) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  const [t, all, cins, offerList] = await Promise.all([
+  const [t, all, soon, cins, offerList] = await Promise.all([
     getSiteMessages(locale),
     films(),
+    comingSoon(),
     cinemas(),
     offers(),
   ]);
   const copy = homeCopy(locale);
   const now = all.filter((f) => f.status === "now_showing");
-  const soon = all
-    .filter((f) => f.status === "coming_soon" && String(f.releaseDate) > istDateKey())
-    .sort((a, b) => String(a.releaseDate).localeCompare(String(b.releaseDate)));
-  const featured = now
-    .filter((f) => f.backdropUrl)
-    .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))
-    .slice(0, 6);
+  const [featured, others] = ((list) => [list.slice(0, 6), list.slice(6, 8)])(
+    now.filter((f) => f.backdropUrl).sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0)),
+  );
   const halls = cins.map((c) => {
     const s = [...c.screens].sort((a, b) => b.capacity - a.capacity)[0];
     return {
@@ -64,7 +62,7 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
   const next: Promise<NextShows> = shows.then((list) => {
     const today = istDateKey();
     const out: NextShows = {};
-    for (const f of featured) {
+    for (const f of [...featured, ...others]) {
       const s = list.find((x) => x.filmId === f.id && !x.soldOut);
       if (s)
         out[f.slug] = {
@@ -81,6 +79,27 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
       new Date(d),
     );
 
+  const card = (f: (typeof now)[number]) => ({
+    slug: f.slug,
+    title: f.title,
+    local: locale !== "en" ? f.titleLocal[locale] : undefined,
+    backdrop: heroUrl(f),
+    thumb: f.backdropUrl!.replace("/w1280/", "/w300/"),
+    rating: f.rating ? (f.rating / 10).toFixed(1) : null,
+    meta: [
+      f.certificate,
+      fmtRuntime(f.runtimeMin),
+      f.genres
+        .slice(0, 2)
+        .map((g) => tr(t.genres, g))
+        .join(", "),
+      tr(t.langs, f.originalLanguage),
+    ].join(" · "),
+    trailer: trailerEmbedUrl(f.trailerUrl),
+  });
+  const tonight = [...featured.slice(1), ...others].map(card);
+  const reel = tonight.map((f) => f.backdrop);
+
   return (
     <Page bleed>
       <h1 className="sr-only">Max Cinema</h1>
@@ -91,37 +110,35 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
         trailerClose={t.film.trailerStop}
         next={next}
         startsIn={copy.startsIn}
-        films={featured.map((f) => ({
-          slug: f.slug,
-          title: f.title,
-          local: locale !== "en" ? f.titleLocal[locale] : undefined,
-          backdrop: heroUrl(f),
-          thumb: f.backdropUrl!.replace("/w1280/", "/w300/"),
-          rating: f.rating ? (f.rating / 10).toFixed(1) : null,
-          meta: [
-            f.certificate,
-            fmtRuntime(f.runtimeMin),
-            f.genres
-              .slice(0, 2)
-              .map((g) => tr(t.genres, g))
-              .join(", "),
-            tr(t.langs, f.originalLanguage),
-          ].join(" · "),
-          trailer: trailerEmbedUrl(f.trailerUrl),
-        }))}
+        films={featured.map(card)}
+        reel={reel}
       />
+
+      <OneTake
+        films={tonight}
+        reel={reel}
+        next={next}
+        title={t.home.nowTitle}
+        all={{ href: `/${locale}/movies`, label: t.home.allFilms }}
+        locale={locale}
+        startsIn={copy.startsIn}
+        t={t.home}
+      >
+        <div className="bg-bg relative">
+          <PosterWall
+            title={t.home.nowTitle}
+            more={{ href: `/${locale}/movies`, label: t.home.allFilms }}
+            films={now}
+            locale={locale}
+            t={t}
+          />
+        </div>
+      </OneTake>
 
       <div className="bg-bg relative pb-[clamp(72px,9vw,140px)]">
         <Suspense fallback={<div className="h-[760px]" />}>
           <Tonight shows={shows} locale={locale} t={t} />
         </Suspense>
-        <PosterWall
-          title={t.home.nowTitle}
-          more={{ href: `/${locale}/movies`, label: t.home.allFilms }}
-          films={now}
-          locale={locale}
-          t={t}
-        />
       </div>
 
       <AnySeat

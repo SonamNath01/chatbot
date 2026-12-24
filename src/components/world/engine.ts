@@ -3,6 +3,8 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { SeatCategory } from "@/lib/types";
 import { buildHall, EYE, type Hall, type HallSpec, type PlacedSeat } from "./hall";
+import { Passage, type Aim } from "./passage";
+import { beats, REACH, THROUGH } from "./route";
 import * as S from "./shaders";
 import { world, type Frame, type Shot } from "./store";
 import { walkAt, walkTo, type Walk } from "./walk";
@@ -92,6 +94,7 @@ export class Engine {
     uBooth: { value: new THREE.Vector3(0, 6, 22) },
     uDpr: { value: 1 },
     uGrow: { value: new THREE.Vector2(1.9, 2.2) },
+    uBurn: { value: 0 },
   };
   private group = new THREE.Group();
   private hall: Hall | null = null;
@@ -108,6 +111,9 @@ export class Engine {
   private turnTo = new THREE.Vector2();
   private seatGeo = seatGeometry();
   private personGeo = personGeometry();
+  private passage = new Passage(this.personGeo, this.seatGeo, this.u.uTime);
+  private beat = 0;
+  private screen: THREE.Mesh | null = null;
   private filmUrl: string | null = null;
   private filmAge = [0, 0];
   private mixing = false;
@@ -169,7 +175,7 @@ export class Engine {
       },
     });
     this.filmScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.filmMat));
-    this.scene.add(this.group);
+    this.scene.add(this.group, this.passage.group);
     this.cur = this.to = {
       pos: new THREE.Vector3(0, 4, 14),
       look: new THREE.Vector3(0, 4, 0),
@@ -202,6 +208,7 @@ export class Engine {
     const screenMesh = new THREE.Mesh(screen, this.mat(S.SCREEN));
     screenMesh.position.set(0, cy, 0);
     this.group.add(screenMesh);
+    this.screen = screenMesh;
 
     const add = { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false };
     const grow = this.u.uGrow.value;
@@ -455,10 +462,19 @@ export class Engine {
       this.viewKey = key;
       this.turnTo.set(0, 0);
       this.to = this.pose(shot);
+      if (shot.reel && this.passage.key !== shot.reel.join()) {
+        this.passage.build(shot.reel, (url, done) =>
+          this.loader.load(optimised(url, 1080), (t) =>
+            this.disposed ? t.dispose() : (done(t), this.wake()),
+          ),
+        );
+        this.gl.compileAsync(this.passage.group, this.camera, this.scene).catch(() => {});
+      }
+      const cut = this.cur.pos.z < 0;
       const dist = this.cur.pos.distanceTo(this.to.pos);
       this.flightTime = THREE.MathUtils.clamp(0.7 + dist * 0.11, 0.8, 2.2);
       this.from = { pos: this.cur.pos.clone(), look: this.cur.look.clone(), fov: this.cur.fov };
-      this.flight = first || this.still ? 1 : 0;
+      this.flight = first || cut || this.still ? 1 : 0;
     }
     this.wake();
   };
@@ -637,10 +653,16 @@ export class Engine {
       };
       this.cur.pos.y += lift;
     } else this.cur = this.to;
+    const aim = this.ride(shot, dt);
 
     this.sway.x = damp(this.sway.x, this.pointer.x, 2.2);
     this.sway.y = damp(this.sway.y, this.pointer.y, 2.2);
-    const amp = this.still || shot.view === "screen" ? 0 : shot.view === "seat" ? 0.5 : 0.32;
+    const amp =
+      this.still || shot.view === "screen" || shot.view === "passage"
+        ? 0
+        : shot.view === "seat"
+          ? 0.5
+          : 0.32;
     const breathe = this.still ? 0 : Math.sin(u.uTime.value * 0.4) * 0.012;
     this.camera.position.copy(this.cur.pos);
     const look = this.cur.look.clone();
@@ -652,8 +674,8 @@ export class Engine {
       );
     this.camera.fov = this.cur.fov;
     const f = this.frameOf(shot);
-    this.at.x = damp(this.at.x, f.x ?? 0.5, 2.6);
-    this.at.y = damp(this.at.y, f.y ?? 0.5, 2.6);
+    this.at.x = damp(this.at.x, aim?.x ?? f.x ?? 0.5, aim ? 14 : 2.6);
+    this.at.y = damp(this.at.y, aim?.y ?? f.y ?? 0.5, aim ? 14 : 2.6);
     const { x, y } = this.at;
     this.camera.setViewOffset(
       this.size.w,
@@ -672,6 +694,33 @@ export class Engine {
     this.camera.updateMatrixWorld();
     this.measureScreen();
     return this.flight < 1 || this.mixing || sitting;
+  }
+
+  /** Follows the scroll through the screen and along the passage. */
+  private ride(shot: Shot, dt: number): Aim | null {
+    const on = shot.view === "passage" && !!shot.reel?.length;
+    if (!on) this.beat = 0;
+    const n = shot.reel?.length ?? 0;
+    this.beat += (world.progress * beats(n) - this.beat) * (on ? 1 - Math.exp(-dt * 7) : 0);
+    const { w, h, cy } = this.hall!.screen;
+    const aspect = this.size.w / this.size.h;
+    const half = Math.tan(THREE.MathUtils.degToRad(this.to.fov / 2));
+    const fill = Math.min(h / 2 / half, w / 2 / (half * aspect)) * 0.93;
+    const inside = on && this.beat >= REACH * 0.985;
+    this.u.uBurn.value = on
+      ? Math.min(1, Math.max(0, (this.beat - REACH) / (THROUGH - REACH) / 0.94))
+      : 0;
+    this.group.children.forEach(
+      (o) => (o.visible = o === this.screen ? this.u.uBurn.value < 1 : !inside),
+    );
+    this.passage.group.visible = inside;
+    if (!on) return null;
+    const f = this.frameOf(shot);
+    const seat = { ...this.cur, x: f.x ?? 0.5, y: f.y ?? 0.5 };
+    const aim = this.passage.aim(this.beat, seat, fill, cy, aspect);
+    this.passage.update(this.beat, dt);
+    this.cur = { pos: aim.pos, look: aim.look, fov: aim.fov };
+    return aim;
   }
 
   private walkPeople(dt: number, own: string | null | undefined) {
@@ -723,6 +772,7 @@ export class Engine {
 
   dispose() {
     this.disposed = true;
+    this.passage.clear();
     this.sleep();
     this.film.dispose();
     this.gl.dispose();
