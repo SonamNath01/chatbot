@@ -29,25 +29,20 @@ export function BookingCard(p: {
   const voided = p.status === "cancelled" || p.status === "refunded";
   return (
     <div className="c-card c-pay">
-      <div
-        className="top"
-        style={
-          p.refund || (p.status === "paid" && live) ? undefined : { border: 0, paddingBottom: 0 }
-        }
-      >
+      <div className="top">
         <div className="poster">
-          <Art src={p.film.posterUrl} sizes="48px" />
+          <Art src={p.film.backdropUrl ?? p.film.posterUrl} sizes="120px" />
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[13px] font-bold tracking-wide">
+            <span className="text-[15px] font-bold">
               <Copy value={p.code} label={fill(t.mx.copyWhat, { what: t.mx.bookingId })} />
             </span>
             <span className="c-pill" data-tone={TONE[p.status]}>
               {t.bookingStatus[p.status]}
             </span>
           </div>
-          <h4 className="c-title mt-1 truncate">{p.film.title}</h4>
+          <h4 className="c-title">{p.film.title}</h4>
           <p className="c-sub">
             {dayLabel(p.show.startsAt, locale)} · {time12(p.show.startsAt)} · {p.cinema.name}
           </p>
@@ -58,7 +53,7 @@ export function BookingCard(p: {
         </div>
       </div>
       {p.refund ? (
-        <div className="flex items-center justify-between gap-3 pt-3 text-[13.5px]">
+        <div className="flex items-center justify-between gap-3 pt-3 text-[14px]">
           <span className="text-[var(--c-fg-2)]">Refund {inr(p.refund.amountPaise)}</span>
           <RefundSteps status={p.refund.status} />
         </div>

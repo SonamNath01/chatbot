@@ -23,10 +23,7 @@ export function TicketCard(p: {
   const voided = p.status === "cancelled" || p.status === "refunded";
   const tear = live && !reduced && !voided;
   return (
-    <div
-      className="c-ticket"
-      style={voided ? { filter: "grayscale(0.7)", opacity: 0.85 } : undefined}
-    >
+    <div className="c-ticket" data-void={voided ? "" : undefined}>
       <motion.div
         initial={tear ? { y: 10, opacity: 0 } : false}
         animate={{ y: 0, opacity: 1 }}
@@ -34,15 +31,15 @@ export function TicketCard(p: {
         className="face"
       >
         <div className="hero">
-          <Art src={p.film.backdropUrl ?? p.film.posterUrl} sizes="420px" />
+          <Art src={p.film.backdropUrl ?? p.film.posterUrl} sizes="480px" />
+        </div>
+        <div className="head">
           <span className="c-pill" data-tone={voided ? undefined : "ok"}>
             {fill(t.admit, { count: p.seats.length })} · {t.bookingStatus[p.status]}
           </span>
-        </div>
-        <div className="head">
           <h4>{p.film.title}</h4>
           <p className="c-sub">
-            {dayLabel(p.show.startsAt, locale)} · {time12(p.show.startsAt)} · {p.cinema.name}
+            {dayLabel(p.show.startsAt, locale)}, {time12(p.show.startsAt)} · {p.cinema.name}
           </p>
         </div>
         <dl>
@@ -52,11 +49,10 @@ export function TicketCard(p: {
           </div>
           <div className="min-w-0">
             <dt>{t.seats}</dt>
-            <dd className="text-[var(--c-tungsten)]">{p.seats.join(", ")}</dd>
+            <dd>{p.seats.join(", ")}</dd>
           </div>
         </dl>
       </motion.div>
-      <div className="tear" aria-hidden />
       <motion.div
         initial={tear ? { rotate: 0, y: 0 } : false}
         animate={tear ? { rotate: [0, 2, 0], y: [0, 8, 3] } : undefined}
@@ -69,13 +65,13 @@ export function TicketCard(p: {
           <img src={p.qrDataUrl} alt={`QR code for booking ${p.code}`} width={96} height={96} />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="c-sub mt-0">Booking</p>
           <p className="c-code">
             <Copy value={p.code} label={fill(t.mx.copyWhat, { what: t.mx.bookingId })} />
           </p>
-          <p className="c-sub mt-2">{t.serial}</p>
-          <p className="truncate text-[12.5px] text-[var(--c-fg-2)]">{p.serial}</p>
-          <p className="mt-1.5 text-[15px] font-semibold tabular-nums">{inr(p.totalPaise)}</p>
+          <p className="c-sub">
+            {t.serial} {p.serial}
+          </p>
+          <p className="mt-2 text-[17px] font-[680] tabular-nums">{inr(p.totalPaise)}</p>
         </div>
       </motion.div>
       <a href={`/${locale}/bookings/${p.bookingId}`} className="c-link">

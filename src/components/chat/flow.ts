@@ -34,6 +34,39 @@ export function bookingStep(messages: UiMessage[]) {
   return null;
 }
 
+/** The whole walk, Film → Time → Seats → Details → Pay → Ticket, or null outside a booking. */
+export function walkStep(messages: UiMessage[]) {
+  const booking = bookingStep(messages);
+  if (booking) return { ...booking, step: booking.step + 2 };
+  for (let i = messages.length - 1, seen = 0; i >= 0 && seen < 8; i--, seen++) {
+    const kinds = messages[i].cards.map((c) => c.kind);
+    const at = kinds.includes("showtimes") ? 1 : kinds.includes("films") ? 0 : null;
+    if (at !== null) {
+      const asked = messages.slice(i + 1).some((m) => m.role === "assistant" && !m.cards.length);
+      return { step: at === 1 && asked ? 2 : at, holdExpiresAt: null };
+    }
+    if (kinds.length) return null;
+  }
+  return null;
+}
+
+const STAGED = new Set<ChatCard["kind"]>([
+  "films",
+  "showtimes",
+  "seat_map",
+  "order_summary",
+  "confirm",
+  "payment",
+  "ticket",
+  "booking",
+  "refund_quote",
+  "cinemas",
+  "offers",
+]);
+/** The message whose cards belong on the big side of the expanded view. */
+export const stageMessage = (messages: UiMessage[]) =>
+  messages.findLast((m) => m.cards.some((c) => STAGED.has(c.kind)));
+
 export function mascotMood(s: {
   thinking: boolean;
   streaming: boolean;

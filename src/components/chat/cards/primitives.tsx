@@ -4,23 +4,6 @@ import Image from "next/image";
 import { useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { CheckIcon, CopyIcon } from "../icons";
 
-export function CardShell({
-  label,
-  children,
-  className = "",
-}: {
-  label?: ReactNode;
-  children: ReactNode;
-  className?: string;
-}) {
-  return (
-    <div className={`c-card ${className}`}>
-      {label ? <div className="c-card-h">{label}</div> : null}
-      {children}
-    </div>
-  );
-}
-
 type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: "primary" | "danger" | "ghost";
 };

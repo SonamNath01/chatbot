@@ -13,15 +13,23 @@ import { Composer, type ComposerHandle } from "./composer";
 import { ChatCtx, type ChatCtxValue } from "./context";
 import { AskBar, isBookingPath } from "./ask-bar";
 import { fill } from "./format";
-import { bookingStep, mascotMood, searchMessages, smartReplies } from "./flow";
+import {
+  bookingStep,
+  mascotMood,
+  searchMessages,
+  smartReplies,
+  stageMessage,
+  walkStep,
+} from "./flow";
 import { AboutMaxi, ChatBar, ChatHeader, ChatMenu, type Panel } from "./header";
 import { CloseIcon } from "./icons";
 import { Maxi } from "./mascot";
 import { MessageList } from "./messages";
-import { AgentPicker, Banner, OfflineBanner, Progress, SearchBar, TranscriptForm } from "./panels";
+import { AgentPicker, Banner, OfflineBanner, SearchBar, TranscriptForm, Walk } from "./panels";
 import { setPrefs, speaks, speechRate, usePrefs, zoomOf } from "./prefs";
 import { pageReply, QuickReplies } from "./quick-replies";
 import type { ChatConfig, ChatPage, ConvStatus, UiMessage } from "./types";
+import { Stage } from "./stage";
 import { useChat } from "./use-chat";
 import "./chat.css";
 
@@ -152,6 +160,7 @@ export default function ChatApp({
   const panelRef = useRef<HTMLDivElement>(null);
   const composer = useRef<ComposerHandle>(null);
   const restoreFocus = useRef<HTMLElement | null>(null);
+  const torch = useRef<HTMLDivElement>(null);
   const drag = useDragControls();
 
   const onAssistantDone = useCallback((m: UiMessage) => {
@@ -425,9 +434,8 @@ export default function ChatApp({
     if (!lastMsg.cards.some((c) => c.kind === "ticket" && c.status === "paid")) return;
     celebrated.current.add(lastMsg.id);
     const p = prefsRef.current;
-    if (reduced || p.lite || !panelRef.current) return;
-    const host = panelRef.current;
-    import("./celebrate").then((m) => m.celebrate(host, !p.muted));
+    if (reduced || p.lite || p.muted) return;
+    import("./celebrate").then((m) => m.celebrate());
   }, [lastMsg, reduced]);
 
   const [nudgedOn, setNudgedOn] = useState<string | null>(null);
@@ -442,6 +450,9 @@ export default function ChatApp({
   );
   const greeting = (isLocale(lang) && config.greeting[lang]) || t.greetingFallback;
   const step = bookingStep(chat.messages);
+  const walk = walkStep(chat.messages);
+  const wide = expanded && !mobile;
+  const staged = wide ? stageMessage(chat.messages) : undefined;
   const hits = useMemo(
     () => (panel === "search" ? searchMessages(chat.messages, q) : []),
     [panel, q, chat.messages],
@@ -505,13 +516,13 @@ export default function ChatApp({
             className="ivl-greet"
             role="dialog"
             aria-label={t.title}
-            initial={reduced ? { opacity: 0 } : { opacity: 0, y: 10, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 6 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
             transition={{ duration: reduced ? 0.12 : 0.5, ease }}
           >
-            <button type="button" onClick={openPanel}>
-              {prefs.lite ? null : <Maxi mood="wave" size={44} />}
+            <button type="button" onClick={openPanel} data-chat-launcher>
+              {prefs.lite ? null : <Maxi mood="wave" size={56} />}
               <span>
                 <b>{t.ask}</b>
                 {hello ? t.mx.hello : greeting}
@@ -536,7 +547,7 @@ export default function ChatApp({
         ref={launcherRef}
         t={t}
         corner={embed || isBookingPath(pathname)}
-        hidden={open}
+        hidden={open || greet || hello}
         wiggle={hello && !reduced}
         onOpen={openPanel}
       />
@@ -561,7 +572,7 @@ export default function ChatApp({
             aria-modal="true"
             aria-label={t.title}
             className="ivl-chat"
-            initial={reduced ? { opacity: 0 } : off}
+            initial={reduced ? { opacity: 0 } : false}
             animate={reduced ? { opacity: 1 } : { x: 0, y: 0 }}
             exit={reduced ? { opacity: 0 } : off}
             transition={reduced ? { duration: 0.12 } : { duration: 0.7, ease }}
@@ -573,9 +584,16 @@ export default function ChatApp({
             onDragEnd={(_, info) => {
               if (info.offset.y > 140 || info.velocity.y > 700) closePanel();
             }}
+            onPointerMove={(e) => {
+              if (reduced || e.pointerType !== "mouse" || !torch.current) return;
+              const r = e.currentTarget.getBoundingClientRect();
+              torch.current.style.translate = `${e.clientX - r.left}px ${e.clientY - r.top}px`;
+            }}
             data-chat-panel
+            data-mood={mood}
+            data-lighting={waving && !reduced ? "" : undefined}
             data-embed={embed ? "" : undefined}
-            data-expanded={expanded && !mobile ? "" : undefined}
+            data-expanded={wide ? "" : undefined}
             data-senior={prefs.senior ? "" : undefined}
             data-easy={prefs.easy ? "" : undefined}
             data-contrast={prefs.contrast ? "" : undefined}
@@ -584,6 +602,7 @@ export default function ChatApp({
             lang={lang}
             dir={isChatLang(lang) ? dirOf(lang) : undefined}
           >
+            <div ref={torch} className="c-torch" aria-hidden />
             <ChatHeader
               t={t}
               lang={lang}
@@ -607,6 +626,7 @@ export default function ChatApp({
             />
             <ChatBar
               t={t}
+              walk={walk ? <Walk step={walk.step} holdExpiresAt={walk.holdExpiresAt} /> : undefined}
               voiceEnabled={config.voiceEnabled && canSpeak(lang)}
               speaking={playing.status === "playing" || playing.status === "loading"}
               onStop={() => player.stop()}
@@ -673,7 +693,6 @@ export default function ChatApp({
                 </div>
               </div>
             ) : null}
-            {step ? <Progress step={step.step} holdExpiresAt={step.holdExpiresAt} /> : null}
             {!online ? <OfflineBanner queued={chat.queued} /> : null}
             {liteAsk ? (
               <Banner
@@ -751,33 +770,39 @@ export default function ChatApp({
                 </motion.div>
               ) : null}
             </AnimatePresence>
-            <MessageList
-              voice={config.voiceEnabled}
-              showCallback={showCallback}
-              greeting={ended ? t.mx.ended : greeting}
-              hits={hits}
-              onAgent={askAgent}
-              onFaq={async () => {
-                const r = await fetch(`/api/chat/faqs?lang=${uiLocale}`).catch(() => null);
-                const j = r?.ok
-                  ? ((await r.json()) as { items: { q: string; a: string }[] })
-                  : null;
-                chat.addLocal({
-                  role: "assistant",
-                  text: j?.items.length ? t.mx.faqTitle : t.mx.faqEmpty,
-                  cards: j?.items.length ? [{ kind: "faq", items: j.items }] : [],
-                });
-              }}
-            />
-            <QuickReplies
-              replies={prefs.senior || prefs.easy ? replies.slice(0, 3) : replies}
-              prompt={here?.prompt}
-            />
-            <Composer
-              ref={composer}
-              voiceEnabled={config.voiceEnabled}
-              onVoiceUsed={(l) => (lastVoiceLang.current = l)}
-            />
+            <div className="c-main">
+              <div className="c-talk">
+                <MessageList
+                  voice={config.voiceEnabled}
+                  showCallback={showCallback}
+                  greeting={ended ? t.mx.ended : greeting}
+                  hits={hits}
+                  stageId={staged?.id}
+                  onAgent={askAgent}
+                  onFaq={async () => {
+                    const r = await fetch(`/api/chat/faqs?lang=${uiLocale}`).catch(() => null);
+                    const j = r?.ok
+                      ? ((await r.json()) as { items: { q: string; a: string }[] })
+                      : null;
+                    chat.addLocal({
+                      role: "assistant",
+                      text: j?.items.length ? t.mx.faqTitle : t.mx.faqEmpty,
+                      cards: j?.items.length ? [{ kind: "faq", items: j.items }] : [],
+                    });
+                  }}
+                />
+                <QuickReplies
+                  replies={prefs.senior || prefs.easy ? replies.slice(0, 3) : replies}
+                  prompt={here?.prompt}
+                />
+                <Composer
+                  ref={composer}
+                  voiceEnabled={config.voiceEnabled}
+                  onVoiceUsed={(l) => (lastVoiceLang.current = l)}
+                />
+              </div>
+              {wide ? <Stage m={staged} mood={mood} /> : null}
+            </div>
           </motion.div>
         ) : null}
       </AnimatePresence>

@@ -4,6 +4,8 @@ export type ConvStatus = "bot" | "waiting_human" | "human" | "closed";
 
 export interface UiMessage {
   id: string;
+  /** Stays the same when the server id arrives, so the message never remounts. */
+  key?: string;
   role: "user" | "assistant" | "staff" | "system";
   text: string;
   cards: ChatCard[];

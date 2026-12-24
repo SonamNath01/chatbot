@@ -1,40 +1,36 @@
 "use client";
 
 import { useState } from "react";
+import { Aisle } from "@/components/ui/aisle";
 import { useChatCtx } from "./context";
 import { fill, mmss } from "./format";
 import { transcriptText } from "./flow";
 import { CloseIcon, SearchIcon, WifiOffIcon } from "./icons";
 import { useCountdown } from "./cards/order";
 
-/** Seats → Details → Pay → Ticket, with the seat-hold countdown while seats are held. */
-export function Progress({ step, holdExpiresAt }: { step: number; holdExpiresAt: string | null }) {
+/** The walk to the seat in aisle lamps, with the hold countdown while seats are held. */
+export function Walk({ step, holdExpiresAt }: { step: number; holdExpiresAt: string | null }) {
   const { t } = useChatCtx();
-  const left = useCountdown(step < 3 ? holdExpiresAt : null);
-  const showHold = step < 3 && holdExpiresAt;
+  const left = useCountdown(step < 5 ? holdExpiresAt : null);
+  const showHold = step < 5 && holdExpiresAt;
   return (
-    <div className="c-progress">
-      <ol aria-label={fill(t.mx.stepOf, { n: step + 1, name: t.mx.steps[step] })}>
-        {t.mx.steps.map((s, i) => (
-          <li
-            key={s}
-            data-state={i < step ? "done" : i === step ? "now" : undefined}
-            aria-current={i === step ? "step" : undefined}
-          >
-            <i aria-hidden />
-            <span>{s}</span>
-          </li>
-        ))}
-      </ol>
+    <div className="c-walk">
+      <Aisle
+        total={t.mx.steps.length}
+        at={step + 1}
+        label={fill(t.mx.stepOf, { n: step + 1, name: t.mx.steps[step] })}
+      />
+      <span aria-hidden>{t.mx.steps[step]}</span>
       {showHold ? (
-        <p
+        <span
           className="c-held"
           role="timer"
           aria-live="off"
+          aria-label={left > 0 ? fill(t.holdEndsIn, { time: mmss(left) }) : t.holdExpired}
           data-tone={left <= 30_000 ? "low" : left <= 120_000 ? "hot" : undefined}
         >
-          {left > 0 ? fill(t.holdEndsIn, { time: mmss(left) }) : t.holdExpired}
-        </p>
+          {left > 0 ? mmss(left) : t.holdExpired}
+        </span>
       ) : null}
     </div>
   );

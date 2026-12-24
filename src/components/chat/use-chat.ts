@@ -288,6 +288,7 @@ export function useChat(opts: {
               patch(assistantId, (m) => ({
                 ...m,
                 id: finalId,
+                key: assistantId,
                 status: "done",
                 language: ev.language,
                 lang: ev.lang,

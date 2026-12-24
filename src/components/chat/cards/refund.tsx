@@ -35,10 +35,10 @@ export function RefundQuoteCard({
               transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: 0.2 }}
             />
           </div>
-          <p className="mt-2 text-[13px] font-semibold text-[var(--c-sage)]">
+          <p className="mt-2 text-[14px] font-semibold text-[var(--c-sage)]">
             {fill(t.refundPercent, { percent: quote.percent })}
           </p>
-          <div className="c-lines mt-2 border-t border-[var(--c-line)]">
+          <div className="c-lines">
             <Row k={t.refundPaid} v={inr(quote.paidPaise)} />
             {quote.feePaise ? <Row k={t.refundFee} v={`− ${inr(quote.feePaise)}`} /> : null}
           </div>

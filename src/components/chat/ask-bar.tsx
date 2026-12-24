@@ -1,8 +1,8 @@
 "use client";
 
-import { forwardRef, useEffect, useRef, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { useStillCut } from "@/components/ui/use-reduced-motion";
 import type { ChatMessages } from "@/messages/chat";
-import { MicIcon } from "./icons";
 import { Maxi } from "./mascot";
 
 const scriptLang = (s: string) =>
@@ -10,7 +10,7 @@ const scriptLang = (s: string) =>
 
 export const isBookingPath = (p: string) => /^\/[a-z]{2}\/(book|bookings|pay)(\/|$)/.test(p);
 
-/** The floating "Ask Maxi" bar. Shrinks to a disc while scrolling down; tucks into the corner on booking screens. */
+/** The launcher: a torch in the corner. It reads out ideas by its own light and folds to a lamp on scroll. */
 export const AskBar = forwardRef<
   HTMLButtonElement,
   {
@@ -24,7 +24,10 @@ export const AskBar = forwardRef<
 >(function AskBar({ t, corner, hidden = false, wiggle = false, onOpen, onIntent }, ref) {
   const [mini, setMini] = useState(false);
   const [i, setI] = useState(0);
+  const bar = useRef<HTMLButtonElement>(null);
+  const still = useStillCut();
   const line = useRef<HTMLSpanElement>(null);
+  useImperativeHandle(ref, () => bar.current!);
 
   useEffect(() => {
     let lastY = scrollY;
@@ -49,34 +52,30 @@ export const AskBar = forwardRef<
   }, [corner]);
 
   useEffect(() => {
-    if (hidden || corner || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (hidden || corner || still) return;
     const id = setInterval(() => {
       const el = line.current;
-      if (!el || document.hidden) return;
-      el.animate([{ opacity: 1 }, { opacity: 0, transform: "translateY(-6px)" }], {
-        duration: 220,
-        fill: "forwards",
-      }).onfinish = () => setI((n) => n + 1);
-    }, 3600);
+      if (!el || document.hidden || bar.current?.matches(":hover")) return;
+      el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: "forwards" }).onfinish =
+        () => setI((n) => n + 1);
+    }, 4200);
     return () => clearInterval(id);
-  }, [hidden, corner]);
+  }, [hidden, corner, still]);
 
   useEffect(() => {
     if (!i) return;
-    line.current?.animate(
-      [
-        { opacity: 0, transform: "translateY(6px)" },
-        { opacity: 1, transform: "none" },
-      ],
-      { duration: 420, easing: "cubic-bezier(.16,1,.3,1)", fill: "forwards" },
-    );
+    line.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, fill: "forwards" });
+    bar.current?.animate([{ "--lx": "20px" }, { "--lx": "290px" }, { "--lx": "40px" }], {
+      duration: 2400,
+      easing: "cubic-bezier(.5,0,.2,1)",
+    });
   }, [i]);
 
   const text = t.askLines[i % t.askLines.length];
 
   return (
     <button
-      ref={ref}
+      ref={bar}
       type="button"
       className="ivl-ask"
       data-mini={mini || corner ? "" : undefined}
@@ -89,6 +88,11 @@ export const AskBar = forwardRef<
       aria-expanded={false}
       onClick={onOpen}
       onPointerEnter={onIntent}
+      onPointerMove={(e) => {
+        const x = e.clientX - e.currentTarget.getBoundingClientRect().left - 64;
+        e.currentTarget.style.setProperty("--lx", `${x}px`);
+      }}
+      onPointerLeave={(e) => e.currentTarget.style.removeProperty("--lx")}
       onFocus={onIntent}
       data-chat-launcher
     >
@@ -100,9 +104,6 @@ export const AskBar = forwardRef<
         <span ref={line} lang={scriptLang(text)}>
           {text}
         </span>
-      </span>
-      <span className="mic" aria-hidden>
-        <MicIcon />
       </span>
     </button>
   );

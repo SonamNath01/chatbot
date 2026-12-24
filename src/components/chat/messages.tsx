@@ -2,12 +2,13 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Aisle } from "@/components/ui/aisle";
 import { canSpeak, player } from "@/lib/voice/player";
 import { CardView } from "./cards";
 import { CallbackForm } from "./cards/handoff";
 import { ChatCtx, useChatCtx } from "./context";
 import { Feedback, SourceTag } from "./feedback";
-import { BadgeIcon, DownIcon, MicIcon, PauseIcon, PersonIcon, PlayIcon } from "./icons";
+import { ArrowIcon, BadgeIcon, DownIcon, MicIcon, PauseIcon, PersonIcon, PlayIcon } from "./icons";
 import { Maxi } from "./mascot";
 import { usePrefs } from "./prefs";
 import { RichText } from "./rich-text";
@@ -51,6 +52,16 @@ function PlayButton({ m, label }: { m: UiMessage; label: boolean }) {
   );
 }
 
+/** Follow new content, but never push the start of the latest turn off the top. */
+function restingScroll(el: HTMLElement) {
+  const end = el.scrollHeight - el.clientHeight;
+  const turn =
+    [...el.querySelectorAll(".c-msg.me")].pop() ?? [...el.querySelectorAll(".c-msg")].pop();
+  if (!turn) return end;
+  const top = turn.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop;
+  return Math.min(end, top - 16);
+}
+
 const EASE = [0.16, 1, 0.3, 1] as const;
 
 function Message({
@@ -59,6 +70,7 @@ function Message({
   voice,
   delay,
   hit,
+  staged,
   onAgent,
 }: {
   m: UiMessage;
@@ -66,6 +78,7 @@ function Message({
   voice: boolean;
   delay: number;
   hit: boolean;
+  staged: boolean;
   onAgent: () => void;
 }) {
   const ctx = useChatCtx();
@@ -131,13 +144,6 @@ function Message({
             <RichText text={m.text} />
             {m.status === "streaming" && !reduced ? <span className="c-caret" aria-hidden /> : null}
           </div>
-          {voice &&
-          !staff &&
-          m.status === "done" &&
-          m.text &&
-          canSpeak(m.lang ?? m.language ?? "en") ? (
-            <PlayButton m={m} label={isLast} />
-          ) : null}
         </div>
       ) : null}
       {m.unsure && m.status === "done" ? (
@@ -151,14 +157,14 @@ function Message({
           ) : null}
         </div>
       ) : null}
-      {m.cards.length ? (
+      {m.cards.length && !staged ? (
         <ChatCtx.Provider value={{ ...ctx, live: isLast }}>
           <div className="c-cards">
             {m.cards.map((c, i) => (
               <motion.div
                 key={i}
-                initial={reduced ? { opacity: 0 } : { opacity: 0, y: 16, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
+                initial={reduced ? { opacity: 0 } : { opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
                 transition={{
                   duration: reduced ? 0.12 : 0.7,
                   ease: EASE,
@@ -172,8 +178,15 @@ function Message({
           </div>
         </ChatCtx.Provider>
       ) : null}
-      {m.status === "done" && !staff ? <SourceTag m={m} /> : null}
-      {m.status === "done" && !staff && m.text && chat.conversationId ? <Feedback m={m} /> : null}
+      {m.status === "done" && !staff ? (
+        <div className="c-foot">
+          {voice && m.text && canSpeak(m.lang ?? m.language ?? "en") ? (
+            <PlayButton m={m} label={isLast} />
+          ) : null}
+          {m.text && chat.conversationId ? <Feedback m={m} /> : null}
+          <SourceTag m={m} />
+        </div>
+      ) : null}
       {isLast && m.mood === "upset" && chat.status === "bot" ? (
         <div className="c-unsure" data-tone="care">
           <p>{t.mx.upset}</p>
@@ -210,6 +223,7 @@ export function MessageList({
   showCallback,
   greeting,
   hits,
+  stageId,
   onAgent,
   onFaq,
 }: {
@@ -217,6 +231,7 @@ export function MessageList({
   showCallback: boolean;
   greeting: string;
   hits: string[];
+  stageId?: string;
   onAgent: () => void;
   onFaq: () => void;
 }) {
@@ -236,10 +251,26 @@ export function MessageList({
 
   const lastAssistantIdx = chat.messages.findLastIndex((m) => m.role !== "user");
 
+  const turns = chat.messages.filter((m) => m.role === "user").length;
+  const [seen, setSeen] = useState(turns);
+  if (turns !== seen) {
+    setSeen(turns);
+    setStuck(true);
+  }
+
+  const list = useRef<HTMLUListElement>(null);
   useLayoutEffect(() => {
     const el = scroller.current;
-    if (el && stuck) el.scrollTop = el.scrollHeight;
-  });
+    if (!el || !list.current || !stuck) return;
+    const follow = () => {
+      const to = restingScroll(el);
+      if (el.scrollTop < to) el.scrollTop = to;
+    };
+    follow();
+    const ro = new ResizeObserver(follow);
+    ro.observe(list.current);
+    return () => ro.disconnect();
+  }, [stuck, chat.messages, chat.thinking, chat.error]);
 
   const lastMsg = chat.messages[chat.messages.length - 1];
   const announce =
@@ -255,21 +286,21 @@ export function MessageList({
         ref={scroller}
         onScroll={(e) => {
           const el = e.currentTarget;
-          setStuck(el.scrollHeight - el.scrollTop - el.clientHeight < 48);
+          setStuck(el.scrollTop > restingScroll(el) - 48);
         }}
         className="c-log"
         role="log"
         aria-label={t.title}
       >
-        <ul className="c-msgs">
+        <ul ref={list} className="c-msgs">
           <motion.li
-            className="c-msg"
+            className={chat.messages.length ? "c-msg" : "c-msg c-hello"}
             initial={reduced ? { opacity: 0 } : { opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: reduced ? 0.12 : 0.7, ease: EASE, delay: reduced ? 0 : 0.2 }}
           >
             {chat.messages.length || prefs.lite ? null : (
-              <Maxi mood="wave" size={84} className="c-hero" />
+              <Maxi mood="wave" size={88} className="c-hero" />
             )}
             <div className="c-text">
               <p>{greeting}</p>
@@ -305,6 +336,7 @@ export function MessageList({
                       onClick={go}
                     >
                       {label}
+                      <ArrowIcon />
                     </button>
                   ))}
                 </div>
@@ -327,12 +359,13 @@ export function MessageList({
           </motion.li>
           {chat.messages.map((m, i) => (
             <Message
-              key={m.id}
+              key={m.key ?? m.id}
               m={m}
               isLast={i === lastAssistantIdx}
               voice={voice}
               delay={delayOf(i)}
               hit={hitSet.has(m.id)}
+              staged={m.id === stageId}
               onAgent={onAgent}
             />
           ))}
@@ -343,33 +376,16 @@ export function MessageList({
           ) : null}
         </ul>
         <AnimatePresence>
-          {chat.thinking ? (
+          {chat.thinking || chat.staffTyping ? (
             <motion.div
-              key="thinking"
+              key="wait"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               className="c-typing"
-              role="status"
-              aria-label={t.thinking}
             >
-              <i />
-              <i />
-              <i />
-            </motion.div>
-          ) : chat.staffTyping ? (
-            <motion.div
-              key="staff"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="c-typing"
-              role="status"
-            >
-              <i />
-              <i />
-              <i />
-              <span>{t.staff}</span>
+              <Aisle total={9} at={null} label={chat.thinking ? t.thinking : t.staff} />
+              {chat.thinking ? null : <span aria-hidden>{t.staff}</span>}
             </motion.div>
           ) : null}
         </AnimatePresence>
@@ -399,7 +415,7 @@ export function MessageList({
             exit={{ opacity: 0, y: 8 }}
             onClick={() =>
               scroller.current?.scrollTo({
-                top: scroller.current.scrollHeight,
+                top: restingScroll(scroller.current),
                 behavior: reduced ? "auto" : "smooth",
               })
             }

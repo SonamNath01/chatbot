@@ -17,8 +17,8 @@ export function ConfirmCard({
   const [done, setDone] = useState(false);
   const yes = action === "pay" ? t.confirmPay : t.confirmCancel;
   return (
-    <div className="c-card">
-      <p className="text-[15px] leading-snug">{prompt}</p>
+    <div className="c-card c-ask">
+      <p>{prompt}</p>
       {live ? (
         <div className="c-row-btns">
           <Btn

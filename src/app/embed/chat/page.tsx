@@ -23,9 +23,11 @@ async function Embed({ searchParams }: { searchParams: PageProps<"/embed/chat">[
   const forced = theme === "dark" || theme === "light" ? theme : null;
   return (
     <>
-      {forced && (
-        <script>{`document.documentElement.dataset.chatTheme=${JSON.stringify(forced)}`}</script>
-      )}
+      <script>{`document.documentElement.dataset.chatTheme=${
+        forced
+          ? JSON.stringify(forced)
+          : 'matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"'
+      }`}</script>
       <ChatLoader
         locale={locale}
         t={await getChatMessages(locale)}

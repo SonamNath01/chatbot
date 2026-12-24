@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { Aisle } from "@/components/ui/aisle";
 import type { Recording } from "@/lib/voice/client";
 import { VoiceServiceUnavailable } from "@/lib/voice/player";
 import { guessLanguage } from "@/lib/voice/text";
@@ -27,7 +28,7 @@ export const Composer = forwardRef<
   ComposerHandle,
   { voiceEnabled: boolean; onVoiceUsed: (lang: Language) => void }
 >(function Composer({ voiceEnabled, onVoiceUsed }, ref) {
-  const { t, chat, locale, reduced } = useChatCtx();
+  const { t, chat, locale } = useChatCtx();
   const [text, setText] = useState("");
   const [viaVoice, setViaVoice] = useState(false);
   const [mode, setMode] = useState<"type" | "recording" | "transcribing">("type");
@@ -44,6 +45,7 @@ export const Composer = forwardRef<
       "webkitSpeechRecognition" in window,
   );
   const micSupported = voiceEnabled && canMic;
+  const code = chat.quickReplies.some((r) => r.value.startsWith("/otp"));
 
   useImperativeHandle(ref, () => ({
     focus: () => area.current?.focus(),
@@ -67,6 +69,7 @@ export const Composer = forwardRef<
   useEffect(() => {
     if (mode !== "recording") return;
     let raf = 0;
+    const ink = canvas.current ? getComputedStyle(canvas.current).color : "#f4f1ea";
     const draw = () => {
       const c = canvas.current;
       const levels = rec.current?.levels;
@@ -87,7 +90,7 @@ export const Composer = forwardRef<
         for (let i = 0; i < n; i++) {
           const v = Math.max(0.06, levels[i]);
           const bh = v * (h - 4);
-          ctx.fillStyle = i > n - 4 ? "#ff8f6e" : "rgba(244,241,234,0.85)";
+          ctx.fillStyle = i > n - 4 ? "#f3b65b" : ink;
           ctx.beginPath();
           ctx.roundRect(i * bw + bw * 0.2, (h - bh) / 2, bw * 0.6, bh, bw * 0.3);
           ctx.fill();
@@ -183,6 +186,7 @@ export const Composer = forwardRef<
       <form
         className="c-compose"
         data-rec={mode === "recording" ? "" : undefined}
+        data-code={code ? "" : undefined}
         onSubmit={(e) => {
           e.preventDefault();
           submit();
@@ -201,7 +205,9 @@ export const Composer = forwardRef<
                 submit();
               }
             }}
-            placeholder={t.placeholder}
+            placeholder={code ? "······" : t.placeholder}
+            inputMode={code ? "numeric" : undefined}
+            autoComplete={code ? "one-time-code" : undefined}
             aria-label={t.placeholder}
           />
         ) : (
@@ -215,17 +221,18 @@ export const Composer = forwardRef<
               </>
             ) : (
               <span className="writing">
-                <span className="c-typing" style={{ marginTop: 0 }} aria-hidden>
-                  <i />
-                  <i />
-                  <i />
+                <span className="c-typing m-0" aria-hidden>
+                  <Aisle total={3} at={null} label="" />
                 </span>
                 {t.transcribing}
               </span>
             )}
           </div>
         )}
-        {micSupported ? (
+        {code && mode === "type" ? (
+          <Aisle total={6} at={Math.min(6, text.replace(/\D/g, "").length)} label={t.mx.code} />
+        ) : null}
+        {micSupported && !code ? (
           <button
             type="button"
             className="c-ib"
@@ -239,17 +246,14 @@ export const Composer = forwardRef<
             {mode === "recording" ? <StopIcon /> : <MicIcon />}
           </button>
         ) : null}
-        <motion.button
+        <button
           type="submit"
           className="c-send"
-          initial={false}
-          animate={reduced ? undefined : { scale: text.trim() && mode === "type" ? 1 : 0.92 }}
-          transition={{ type: "spring", stiffness: 500, damping: 22 }}
           disabled={!text.trim() || chat.busy || mode !== "type"}
           aria-label={t.send}
         >
           <UpIcon />
-        </motion.button>
+        </button>
       </form>
     </div>
   );

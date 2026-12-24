@@ -13,16 +13,6 @@ const base = {
   "aria-hidden": true,
 } as const;
 
-/** Ticket stub with a perforation line: the launcher mark. */
-export function StubIcon(p: P) {
-  return (
-    <svg {...base} viewBox="0 0 28 28" width={26} height={26} {...p}>
-      <path d="M5 8.5a1.5 1.5 0 0 1 1.5-1.5h15A1.5 1.5 0 0 1 23 8.5v2.2a2.6 2.6 0 0 0 0 5.2v2.6a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 5 18.5v-2.6a2.6 2.6 0 0 0 0-5.2Z" />
-      <path d="M17.5 7.6v1.4M17.5 11.2v1.4M17.5 14.8v1.4M17.5 18.4v1.2" strokeWidth={1.4} />
-      <path d="M9 12h5M9 15h3.5" strokeWidth={1.4} />
-    </svg>
-  );
-}
 export const CloseIcon = (p: P) => (
   <svg {...base} {...p}>
     <path d="M6 6l12 12M18 6 6 18" />
@@ -78,12 +68,6 @@ export const PersonIcon = (p: P) => (
 export const ArrowIcon = (p: P) => (
   <svg {...base} {...p}>
     <path d="M7 17 17 7M9 7h8v8" />
-  </svg>
-);
-export const AskIcon = (p: P) => (
-  <svg {...base} strokeWidth={2} {...p}>
-    <path d="M5 18.5V6.5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2H9.2L5 18.5Z" />
-    <path d="M9 9.5h6M9 12.5h3.5" />
   </svg>
 );
 export const UpIcon = (p: P) => (

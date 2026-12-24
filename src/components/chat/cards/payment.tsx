@@ -117,7 +117,7 @@ export function PaymentCard(p: {
   const disabled = !live || chat.busy || state === "working" || state === "done";
 
   return (
-    <div className="c-card c-pay">
+    <div className="c-card c-checkout">
       <div className="c-amount">
         <span>{p.provider === "test" ? t.testGateway : "Razorpay"}</span>
         <b>{inr(p.amountPaise)}</b>
@@ -179,7 +179,7 @@ export function PaymentCard(p: {
                   transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
                   className="overflow-hidden"
                 >
-                  <p className="c-policy mt-0 mb-3">{t.testGatewayNote}</p>
+                  <p className="c-policy">{t.testGatewayNote}</p>
                   <div className="flex gap-2">
                     <Btn className="flex-1" disabled={disabled} onClick={() => testPay("success")}>
                       {state === "working" ? t.paying : t.testSucceed}

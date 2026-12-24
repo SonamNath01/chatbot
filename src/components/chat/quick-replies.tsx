@@ -24,14 +24,14 @@ export function QuickReplies({ replies, prompt }: { replies: QuickReply[]; promp
         {replies.map((r, i) => (
           <motion.li
             key={`${r.label}-${i}`}
-            initial={reduced ? false : { opacity: 0, x: 12 }}
-            animate={{ opacity: 1, x: 0 }}
+            initial={reduced ? false : { opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
             transition={{ delay: stagger(i), duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
           >
             <button
               type="button"
               className="c-chip"
-              data-here={r.value === "/page" ? "" : undefined}
+              data-here={r.value === "/page" || r.value === "/hold" ? "" : undefined}
               disabled={chat.busy}
               onClick={() => chat.send({ message: r.value, display: r.label })}
             >

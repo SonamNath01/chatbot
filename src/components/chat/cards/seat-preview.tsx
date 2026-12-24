@@ -4,6 +4,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import type { CardFilm, CardShow, SeatMapData } from "@/lib/types";
 import { useChatCtx } from "../context";
 import { dayLabel, fill, time12 } from "../format";
+import { HallScreen, bend, CELL, GAP, seatPath, STEP } from "./hall";
 import { buzz } from "./primitives";
 
 const SeatMapCard = lazy(() => import("./seat-map").then((m) => ({ default: m.SeatMapCard })));
@@ -41,13 +42,10 @@ export function SeatPreviewCard(p: Props) {
     );
 
   const left = map?.seats.filter((s) => s.state === "available").length ?? 0;
-  const xs = map?.seats.map((s) => s.x) ?? [0];
-  const ys = map?.seats.map((s) => s.y) ?? [0];
-  const [minX, minY] = [Math.min(...xs), Math.min(...ys)];
-  const w = Math.max(...xs) - minX + 1;
-  const h = Math.max(...ys) - minY + 1;
+  const w = Math.max(0, ...(map?.seats.map((s) => s.x) ?? [])) + 1;
+  const h = Math.max(0, ...(map?.seats.map((s) => s.y) ?? [])) + 1;
   return (
-    <div className="c-card c-preview">
+    <div className="c-hall">
       <div className="c-card-h">
         <b>{p.film.title}</b>
         <span>
@@ -55,23 +53,32 @@ export function SeatPreviewCard(p: Props) {
         </span>
       </div>
       {map ? (
-        <svg
-          viewBox={`-1 -2 ${w + 2} ${h + 3}`}
-          className="c-mini-map"
-          role="img"
-          aria-label={fill(t.mx.seatsLeft, { n: left })}
-        >
-          <path d={`M${w * 0.2} -1.2 Q${w / 2} -2 ${w * 0.8} -1.2`} className="scr" />
-          {map.seats.map((s) => (
-            <circle
-              key={s.id}
-              cx={s.x - minX + 0.5}
-              cy={s.y - minY + 0.5}
-              r={0.36}
-              data-s={s.mine || p.suggested.includes(s.label) ? "mine" : s.state}
-            />
-          ))}
-        </svg>
+        <div className="c-mapbox">
+          <HallScreen film={p.film} />
+          <svg
+            viewBox={`0 0 ${w * STEP - GAP} ${h * STEP + CELL / 2}`}
+            style={{ maxWidth: w * 22 }}
+            role="img"
+            aria-label={fill(t.mx.seatsLeft, { n: left })}
+          >
+            {map.seats.map((s) => (
+              <g
+                key={s.id}
+                className="c-seat"
+                data-cat={s.category}
+                data-state={
+                  s.mine || p.suggested.includes(s.label)
+                    ? "mine"
+                    : s.state === "available"
+                      ? undefined
+                      : "taken"
+                }
+              >
+                <path className="s" d={seatPath(s.x * STEP, s.y * STEP + bend(s.x, w))} />
+              </g>
+            ))}
+          </svg>
+        </div>
       ) : failed ? (
         <p className="c-sub">{t.errorGeneric}</p>
       ) : (
@@ -81,7 +88,7 @@ export function SeatPreviewCard(p: Props) {
         <span>{map ? fill(t.mx.seatsLeft, { n: left }) : "\u00a0"}</span>
         <button
           type="button"
-          className="c-mini"
+          className="c-ghost"
           disabled={!live}
           onClick={() => {
             buzz();

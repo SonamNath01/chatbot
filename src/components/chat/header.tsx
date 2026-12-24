@@ -138,9 +138,10 @@ export function ChatHeader(p: {
   );
 }
 
-/** Second header row: text size and the Text/Voice reply mode with mute and stop. */
+/** Second header row: the walk to the seat, text size and the Text/Voice reply mode. */
 export function ChatBar(p: {
   t: ChatMessages;
+  walk?: ReactNode;
   voiceEnabled: boolean;
   speaking: boolean;
   onStop: () => void;
@@ -151,12 +152,11 @@ export function ChatBar(p: {
   const size = Math.max(prefs.size, prefs.senior || prefs.easy ? 3 : 0);
   return (
     <div className="c-bar">
-      {p.quickHelp ? (
-        <span className="c-qh" title={t.mx.quickHelpNote}>
-          {t.mx.quickHelp}
+      {p.walk ?? (
+        <span className="c-qh flex-1" title={p.quickHelp ? t.mx.quickHelpNote : undefined}>
+          {p.quickHelp ? t.mx.quickHelp : null}
         </span>
-      ) : null}
-      <span className="flex-1" />
+      )}
       <div className="c-seg" role="group" aria-label={t.mx.textSize}>
         <button
           type="button"
@@ -190,7 +190,7 @@ export function ChatBar(p: {
             onClick={() => setPrefs({ voice: true, muted: false })}
           >
             <MicIcon />
-            {t.mx.modeVoice}
+            <span>{t.mx.modeVoice}</span>
           </button>
         </div>
       ) : null}

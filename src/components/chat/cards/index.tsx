@@ -63,7 +63,7 @@ export function CardView({ card }: { card: ChatCard }) {
       return <ConfirmCard action={card.action} bookingId={card.bookingId} prompt={card.prompt} />;
     case "faq":
       return (
-        <ul className="c-card c-faq">
+        <ul className="c-faq">
           {card.items.map((f) => (
             <li key={f.q}>
               <details>

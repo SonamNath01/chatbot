@@ -1,20 +1,11 @@
+import { useId } from "react";
+
 export type Mood = "idle" | "wave" | "talk" | "think" | "happy" | "sorry";
 
-const BODY =
-  "M20 7h24a7 7 0 0 1 7 7v21.2a4.8 4.8 0 0 0 0 9.6V50a7 7 0 0 1-7 7H20a7 7 0 0 1-7-7v-5.2a4.8 4.8 0 0 0 0-9.6V14a7 7 0 0 1 7-7Z";
-
-const MOUTH: Record<Mood, string> = {
-  idle: "M28.5 30.2q3.5 2.6 7 0",
-  wave: "M28 29.6q4 3.6 8 0",
-  talk: "M29 29.4q3 -.6 6 0q-.4 3.4 -3 3.4t-3 -3.4Z",
-  think: "M29.6 31h4.6",
-  happy: "M27.4 28.8h9.2q-.3 4.8 -4.6 4.8t-4.6 -4.8Z",
-  sorry: "M28.6 31.8q3.4 -2.4 6.8 0",
-};
-
 /**
- * Maxi, the ticket-stub mascot. Pure SVG + CSS: blinks on its own, waves, talks, thinks,
- * cheers and apologises. All motion lives in chat.css and stops under reduced motion.
+ * Maxi, the usher's torch: a lamp with two eyes that speaks through its light. It breathes when idle,
+ * signals hello, flickers with speech, searches while thinking, shines when happy and dims to say sorry.
+ * All motion lives in chat.css and stops under reduced motion.
  */
 export function Maxi({
   mood = "idle",
@@ -25,6 +16,7 @@ export function Maxi({
   size?: number;
   className?: string;
 }) {
+  const id = useId();
   return (
     <svg
       data-maxi-mascot
@@ -35,34 +27,35 @@ export function Maxi({
       data-mood={mood}
       aria-hidden
     >
-      <g className="mx-bob">
-        <g className="mx-arm mx-arm-l">
-          <path d="M13.4 49c-3.6.8-6 2.8-7.2 5.6" />
+      <defs>
+        <radialGradient id={`${id}l`} cx=".5" cy=".46" r=".54">
+          <stop offset="0" stopColor="#fffdf8" />
+          <stop offset=".62" stopColor="#ffefd0" />
+          <stop offset=".9" stopColor="#f8c77c" />
+          <stop offset="1" stopColor="#ee9f35" />
+        </radialGradient>
+        <linearGradient id={`${id}m`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#7a7265" />
+          <stop offset=".45" stopColor="#3b3730" />
+          <stop offset="1" stopColor="#1f1c18" />
+        </linearGradient>
+      </defs>
+      <g className="mx-tilt">
+        <g transform="rotate(-38 29 27)">
+          <path
+            className="mx-metal"
+            d="M18 40h22l-3.6 9.5v12a2.5 2.5 0 0 1-2.5 2.5h-9.8a2.5 2.5 0 0 1-2.5-2.5v-12Z"
+            fill={`url(#${id}m)`}
+          />
+          <path className="mx-grip" d="M22 53.5h14M22 56.7h14M22 59.9h14" />
         </g>
-        <g className="mx-arm mx-arm-r">
-          <path d="M51 29.5c4-1.2 6.6-4 7.6-8" />
-          <circle cx="58.8" cy="20" r="2.2" />
-        </g>
-        <g className="mx-tilt">
-          <path className="mx-body" d={BODY} />
-          <path className="mx-shine" d="M19 10.5h18" />
-          <path className="mx-perf" d="M19.5 40h25" />
-          <rect className="mx-tab" x="27" y="47.2" width="10" height="4.2" rx="2.1" />
-          <g className="mx-brows">
-            <path d="M22.4 18.2l4.6-1.8" />
-            <path d="M41.6 18.2l-4.6-1.8" />
-          </g>
-          <g className="mx-eyes">
-            <ellipse cx="25.6" cy="22.4" rx="2.5" ry="3.3" />
-            <ellipse cx="38.4" cy="22.4" rx="2.5" ry="3.3" />
-            <circle className="mx-glint" cx="26.5" cy="21.2" r=".9" />
-            <circle className="mx-glint" cx="39.3" cy="21.2" r=".9" />
-          </g>
-          <g className="mx-cheeks">
-            <ellipse cx="21.6" cy="28.4" rx="2.4" ry="1.4" />
-            <ellipse cx="42.4" cy="28.4" rx="2.4" ry="1.4" />
-          </g>
-          <path className="mx-mouth" d={MOUTH[mood]} />
+        <circle className="mx-metal" cx="29" cy="27" r="23" fill={`url(#${id}m)`} />
+        <circle className="mx-off" cx="29" cy="27" r="18.5" />
+        <circle className="mx-lens" cx="29" cy="27" r="18.5" fill={`url(#${id}l)`} />
+        <circle className="mx-sweep" cx="29" cy="27" r="20.75" pathLength="100" />
+        <g className="mx-eyes">
+          <rect x="22" y="20.5" width="3.8" height="12" rx="1.9" />
+          <rect x="32.2" y="20.5" width="3.8" height="12" rx="1.9" />
         </g>
       </g>
     </svg>

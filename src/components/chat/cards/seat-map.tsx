@@ -3,21 +3,12 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { seatAriaLabel, strandedSingles, suggestBestSeats } from "@/lib/booking/seat-rules";
-import type { CardFilm, CardShow, SeatCategory, SeatMapData, SeatMapSeat } from "@/lib/types";
+import type { CardFilm, CardShow, SeatMapData, SeatMapSeat } from "@/lib/types";
 import { useChatCtx } from "../context";
 import { fill, inr, time12 } from "../format";
 import { ArrowIcon } from "../icons";
+import { bend, CELL, GAP, HallScreen, seatPath, STEP } from "./hall";
 import { buzz } from "./primitives";
-
-const FILL: Record<SeatCategory, string> = {
-  classic: "rgba(244,241,234,0.2)",
-  prime: "rgba(244,241,234,0.27)",
-  recliner: "rgba(244,241,234,0.36)",
-  wheelchair: "transparent",
-  companion: "rgba(166,211,160,0.28)",
-};
-const CELL = 14;
-const GAP = 4;
 
 type LiveChange = { seatId: string; label: string; state: "available" | "held" | "booked" };
 
@@ -47,6 +38,10 @@ export function SeatMapCard({
   const [focusId, setFocusId] = useState<string | null>(null);
   const [rippling, setRippling] = useState<Set<string>>(new Set());
   const seedOnce = useRef(false);
+  const holding = useRef(false);
+  useEffect(() => {
+    holding.current = chat.busy;
+  }, [chat.busy]);
   const svgRef = useRef<SVGSVGElement>(null);
 
   const load = useCallback(async () => {
@@ -97,6 +92,7 @@ export function SeatMapCard({
             ),
           };
         });
+        if (holding.current) return;
         const taken = ev.changes.filter((c) => c.state !== "available");
         setSelected((sel) => {
           const lost = taken.filter((c) => sel.includes(c.seatId));
@@ -122,7 +118,7 @@ export function SeatMapCard({
     if (!map) return null;
     const maxX = Math.max(...map.seats.map((s) => s.x));
     const maxY = Math.max(...map.seats.map((s) => s.y));
-    return { w: (maxX + 1) * (CELL + GAP) + 28, h: (maxY + 1) * (CELL + GAP) };
+    return { cols: maxX + 1, w: (maxX + 1) * STEP + 16, h: (maxY + 1) * STEP + CELL };
   }, [map]);
 
   const seatById = useMemo(() => new Map(map?.seats.map((s) => [s.id, s]) ?? []), [map]);
@@ -177,7 +173,7 @@ export function SeatMapCard({
   const focused = seatById.get(focusId ?? "");
 
   return (
-    <div className="c-card">
+    <div className="c-hall">
       <div className="c-card-h">
         <b>{film.title}</b>
         <span className="flex shrink-0 items-center gap-2">
@@ -186,19 +182,11 @@ export function SeatMapCard({
             type="button"
             onClick={() => setZoom((z) => !z)}
             className="c-ghost"
-            style={{ height: 28, padding: "0 10px", fontSize: 12.5 }}
             aria-pressed={zoom}
           >
             {zoom ? "1×" : "2×"}
           </button>
         </span>
-      </div>
-
-      <div className="c-screen" aria-hidden>
-        <div
-          style={film.backdropUrl ? { backgroundImage: `url(${film.backdropUrl})` } : undefined}
-        />
-        <p>{t.screenThisWay}</p>
       </div>
 
       <div className="relative">
@@ -213,6 +201,7 @@ export function SeatMapCard({
           </div>
         ) : (
           <div className="c-mapbox">
+            <HallScreen film={film} />
             <svg
               ref={svgRef}
               role="grid"
@@ -224,26 +213,27 @@ export function SeatMapCard({
               }
               aria-activedescendant={focusId ? `seat-${showId}-${focusId}` : undefined}
               viewBox={`0 0 ${layout!.w} ${layout!.h}`}
-              style={{ width: zoom ? layout!.w * 1.6 : "100%", touchAction: "manipulation" }}
+              style={{
+                width: zoom ? layout!.w * 2.2 : "100%",
+                maxWidth: zoom ? undefined : layout!.cols * 34,
+                touchAction: "manipulation",
+              }}
             >
               {map!.rows.map((r) => (
                 <text
                   key={r.label}
                   x={4}
-                  y={r.y * (CELL + GAP) + CELL - 3}
-                  fontSize="8"
-                  fontWeight="600"
-                  fill="rgba(244,241,234,0.45)"
+                  y={r.y * STEP + CELL - 3 + bend(0, layout!.cols)}
+                  className="c-row"
                 >
                   {r.label}
                 </text>
               ))}
               {map!.seats.map((s) => {
                 const sel = selected.includes(s.id);
-                const x = s.x * (CELL + GAP) + 16;
-                const y = s.y * (CELL + GAP);
+                const x = s.x * STEP + 16;
+                const y = s.y * STEP + bend(s.x, layout!.cols);
                 const free = selectable(s) && live;
-                const wheel = s.category === "wheelchair";
                 return (
                   <g
                     key={s.id}
@@ -254,52 +244,28 @@ export function SeatMapCard({
                     aria-selected={sel}
                     aria-disabled={!selectable(s)}
                     data-free={free && !sel ? "" : undefined}
+                    data-cat={s.category}
+                    data-state={selectable(s) ? undefined : s.state === "held" ? "held" : "taken"}
                     onClick={() => {
                       setFocusId(s.id);
                       toggle(s);
                     }}
-                    style={{ cursor: free ? "pointer" : "default" }}
                   >
                     <rect
-                      x={x - 2}
-                      y={y - 2}
-                      width={CELL + 4}
-                      height={CELL + 4}
+                      x={x - GAP / 2}
+                      y={y - GAP / 2}
+                      width={STEP}
+                      height={STEP}
                       fill="transparent"
                     />
-                    <rect
-                      className="s"
-                      x={x}
-                      y={y}
-                      width={CELL}
-                      height={CELL - 1}
-                      rx={4}
-                      fill={
-                        sel
-                          ? "#f3b65b"
-                          : !selectable(s)
-                            ? "rgba(244,241,234,0.05)"
-                            : FILL[s.category]
-                      }
-                      stroke={
-                        sel
-                          ? "none"
-                          : s.state === "held" && !s.mine
-                            ? "rgba(244,241,234,0.28)"
-                            : wheel && selectable(s)
-                              ? "rgba(166,211,160,0.75)"
-                              : "none"
-                      }
-                      strokeWidth={1.2}
-                      strokeDasharray={s.state === "held" && !s.mine ? "2 1.5" : undefined}
-                    />
-                    {wheel && !sel && selectable(s) ? (
-                      <circle cx={x + CELL / 2} cy={y + CELL / 2 - 0.5} r={2.2} fill="#a6d3a0" />
+                    <path className="s" d={seatPath(x, y)} />
+                    {s.category === "wheelchair" && !sel && selectable(s) ? (
+                      <circle cx={x + CELL / 2} cy={y + CELL / 2} r={2.4} fill="#a6d3a0" />
                     ) : null}
                     {sel ? (
                       <text
                         x={x + CELL / 2}
-                        y={y + 9.4}
+                        y={y + 10.4}
                         fontSize="6.6"
                         fontWeight="700"
                         textAnchor="middle"
@@ -357,19 +323,13 @@ export function SeatMapCard({
         <div className="c-legend">
           {map.categories.map((c) => (
             <span key={c.category}>
-              <i
-                style={
-                  c.category === "wheelchair"
-                    ? { boxShadow: "inset 0 0 0 1.5px rgba(166,211,160,0.75)" }
-                    : { background: FILL[c.category] }
-                }
-              />
+              <i data-cat={c.category} />
               <span className="capitalize">{c.category}</span>
               <span className="tabular">{inr(c.pricePaise)}</span>
             </span>
           ))}
           <span>
-            <i style={{ background: "#f3b65b" }} />
+            <i data-cat="mine" />
             {fill(t.selected, { count: selected.length })}
           </span>
         </div>
@@ -393,18 +353,12 @@ export function SeatMapCard({
       ) : null}
       {live ? (
         <div className="c-row-btns">
-          <button
-            type="button"
-            onClick={best}
-            className="c-btn ghost"
-            style={{ height: 44, fontSize: 14 }}
-          >
+          <button type="button" onClick={best} className="c-btn ghost">
             {t.bestAvailable}
           </button>
           <button
             type="button"
             className="c-btn flex-1"
-            style={{ height: 44, fontSize: 14 }}
             disabled={!selected.length || chat.busy}
             onClick={() =>
               chat.send({
