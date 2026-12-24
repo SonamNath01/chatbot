@@ -95,33 +95,35 @@ export function SharePay({
           : null;
 
   return (
-    <section className="bk-card-panel bk-share-card">
-      <div className="flex gap-4">
-        <div className="bk-poster">
-          <Image
-            src={b.poster}
-            alt=""
-            fill
-            sizes="62px"
-            unoptimized={!b.poster.startsWith("https://image.tmdb.org/")}
-          />
+    <section className="bk-share-card">
+      <div className="bk-paper">
+        <div className="flex gap-4">
+          <div className="bk-poster self-start">
+            <Image
+              src={b.poster}
+              alt=""
+              fill
+              sizes="62px"
+              unoptimized={!b.poster.startsWith("https://image.tmdb.org/")}
+            />
+          </div>
+          <div className="min-w-0">
+            <p className="text-fg-3 text-[13px] font-[600]">{x.payShareTitle}</p>
+            <h1 className="mt-1 text-[26px] leading-tight font-[780]">{b.film}</h1>
+            <p className="text-fg-2 mt-1 text-sm">
+              {fmt(x.payShareBody, {
+                film: b.film,
+                cinema: `${b.cinema}, ${b.screen}`,
+                date: `${showDate(b.startsAt, locale)} ${showTime(b.startsAt)}`,
+                paid: data.paidCount,
+                count: data.count,
+              })}
+            </p>
+            <p className="bk-num mt-1 text-sm font-[600]">{b.seats.join(", ")}</p>
+          </div>
         </div>
-        <div className="min-w-0">
-          <p className="text-fg-3 text-[13px] font-[600]">{x.payShareTitle}</p>
-          <h1 className="text-[22px] leading-tight font-[750]">{b.film}</h1>
-          <p className="text-fg-2 mt-1 text-sm">
-            {fmt(x.payShareBody, {
-              film: b.film,
-              cinema: `${b.cinema}, ${b.screen}`,
-              date: `${showDate(b.startsAt, locale)} ${showTime(b.startsAt)}`,
-              paid: data.paidCount,
-              count: data.count,
-            })}
-          </p>
-          <p className="bk-num mt-1 text-sm font-[600]">{b.seats.join(", ")}</p>
-        </div>
+        <p className="bk-gw-amount mt-6!">{inr(share.amountPaise)}</p>
       </div>
-      <p className="bk-gw-amount mt-6">{inr(share.amountPaise)}</p>
       {message ? (
         <p className="bk-applied" role="status">
           {message}

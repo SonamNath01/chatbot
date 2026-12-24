@@ -111,26 +111,28 @@ export function ChangeReview({
         ? fmt(x.refund, { amount: inr(-quote.diffPaise) })
         : x.even;
   return (
-    <section className="bk-card-panel">
-      <h1 className="bk-h3">{x.review}</h1>
-      <dl className="bk-lines">
-        <div className="bk-line">
-          <dt>{x.from}</dt>
-          <dd className="bk-num">{inr(quote.oldNetPaise)}</dd>
-        </div>
-        <div className="bk-line">
-          <dt>
-            {x.to} · <span className="bk-num">{quote.seats.map((s) => s.label).join(", ")}</span>
-          </dt>
-          <dd className="bk-num">{inr(quote.newTicketsPaise)}</dd>
-        </div>
-        {quote.feePaise > 0 && (
+    <section>
+      <div className="bk-paper bk-receipt">
+        <h1 className="text-[26px] leading-tight font-[780]">{x.review}</h1>
+        <dl className="bk-lines">
           <div className="bk-line">
-            <dt>{x.fee}</dt>
-            <dd className="bk-num">{inr(quote.feePaise)}</dd>
+            <dt>{x.from}</dt>
+            <dd className="bk-num">{inr(quote.oldNetPaise)}</dd>
           </div>
-        )}
-      </dl>
+          <div className="bk-line">
+            <dt>
+              {x.to} · <span className="bk-num">{quote.seats.map((s) => s.label).join(", ")}</span>
+            </dt>
+            <dd className="bk-num">{inr(quote.newTicketsPaise)}</dd>
+          </div>
+          {quote.feePaise > 0 && (
+            <div className="bk-line">
+              <dt>{x.fee}</dt>
+              <dd className="bk-num">{inr(quote.feePaise)}</dd>
+            </div>
+          )}
+        </dl>
+      </div>
       <button
         type="button"
         className="bk-cta mt-6"
