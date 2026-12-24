@@ -213,7 +213,9 @@ export function PlanView({
         <Still film={plan.film} />
         <p className="mt-4 text-[19px] font-[660]">{when(plan.show, locale)}</p>
         <p className="text-fg-2 mt-0.5">
-          {plan.cinema.name} · {plan.show.screenName} · {plan.show.format.toUpperCase()}
+          {plan.cinema.name} · {plan.show.screenName}
+          {plan.show.format.toLowerCase() !== plan.show.screenName.toLowerCase() &&
+            ` · ${plan.show.format.toUpperCase()}`}
         </p>
         <p className="text-fg-2 mt-7 text-[15px]">
           {f.held}
