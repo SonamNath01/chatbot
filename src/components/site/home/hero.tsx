@@ -1,10 +1,10 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
-import { Suspense, use, useEffect, useRef, useState } from "react";
+import { Suspense, use, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { cn } from "@/components/ui/cn";
 import { useStillCut } from "@/components/ui/use-reduced-motion";
-import { Stage, useWorldStatus, type HallSpec } from "@/components/world";
+import { audienceIn, Stage, thinned, useWorldStatus, type HallSpec } from "@/components/world";
 import { fmt } from "@/lib/i18n";
 import type { SiteMessages } from "@/messages/site";
 import { Icon } from "../icons";
@@ -20,7 +20,10 @@ export interface HeroFilm {
   meta: string;
   trailer: string | null;
 }
-export type NextShows = Record<string, { time: string; cinema: string; tomorrow: boolean }>;
+export type NextShows = Record<
+  string,
+  { at: number; time: string; cinema: string; tomorrow: boolean }
+>;
 
 const DUR = 11_000;
 const OPENED = "interval:opened";
@@ -36,6 +39,7 @@ export function Hero({
   t,
   trailerClose,
   hall,
+  startsIn,
 }: {
   films: HeroFilm[];
   next: Promise<NextShows>;
@@ -43,6 +47,7 @@ export function Hero({
   t: SiteMessages["home"];
   trailerClose: string;
   hall: HallSpec | null;
+  startsIn: string;
 }) {
   const [cur, setCur] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -69,6 +74,22 @@ export function Hero({
     return () => clearTimeout(id);
   });
 
+  const [first, setFirst] = useState<number | null>(null);
+  const now = useMinute();
+  useEffect(() => {
+    let alive = true;
+    next.then((all) => {
+      const at = Math.min(...Object.values(all).map((s) => s.at));
+      if (alive && Number.isFinite(at)) setFirst(at);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [next]);
+  const left = first && now ? (first - now) / 60_000 : null;
+  const audience = audienceIn(left) * (phase === "film" ? 1 : 0.4);
+  const room = useMemo(() => hall && thinned(hall, audience), [hall, audience]);
+
   const f = films[cur];
   if (!f) return null;
   const opening = phase === "opening";
@@ -76,8 +97,8 @@ export function Hero({
     <Stage
       view={opening ? "opening" : "house"}
       film={f.backdrop}
-      hall={hall}
-      house={opening ? 0.95 : 0.1}
+      hall={room}
+      house={opening ? 0.95 : left !== null && left > 0 && left < 10 ? 0.32 : 0.1}
       lit={phase === "film"}
       frame={{ y: 0.385, zoom: 0.74 }}
       phone={{ y: 0.31, zoom: 0.96 }}
@@ -162,7 +183,7 @@ export function Hero({
               </TrailerButton>
             )}
             <Suspense fallback={<span className="h-[38px] basis-full sm:basis-auto" />}>
-              <NextShow next={next} slug={f.slug} t={t} />
+              <NextShow next={next} slug={f.slug} t={t} now={now} startsIn={startsIn} />
             </Suspense>
           </div>
         </div>
@@ -189,22 +210,41 @@ export function Hero({
   );
 }
 
+const everyMinute = (tick: () => void) => {
+  const id = setInterval(tick, 20_000);
+  return () => clearInterval(id);
+};
+const useMinute = () =>
+  useSyncExternalStore(
+    everyMinute,
+    () => Math.floor(Date.now() / 20_000) * 20_000,
+    () => null,
+  );
+
 function NextShow({
   next,
   slug,
   t,
+  now,
+  startsIn,
 }: {
   next: Promise<NextShows>;
   slug: string;
   t: SiteMessages["home"];
+  now: number | null;
+  startsIn: string;
 }) {
   const s = use(next)[slug];
   if (!s) return null;
+  const left = now ? Math.ceil((s.at - now) / 60_000) : 0;
   return (
     <span className="text-fg-2 basis-full text-[14px] leading-[1.35] sm:ml-2.5 sm:basis-auto">
       <b className="text-fg block font-[600] tabular-nums">
         {s.tomorrow && `${t.tomorrow} `}
         {s.time}
+        {left > 0 && left <= 60 && (
+          <span className="text-amber ml-2">{fmt(startsIn, { n: left })}</span>
+        )}
       </b>
       {fmt(t.nextShow, { cinema: s.cinema })}
     </span>

@@ -118,7 +118,10 @@ export function AnySeat({
       frame={seat ? { y: 0.46 } : { x: 0.64, zoom: 1.02 }}
       phone={seat ? { y: 0.36 } : { y: 0.55, zoom: 0.96 }}
       data-stage-pick
-      className={cn("relative h-[max(640px,100svh)] overflow-hidden", !seat && "cursor-pointer")}
+      className={cn(
+        "relative h-[max(640px,100svh)] overflow-hidden",
+        seat ? "cursor-grab active:cursor-grabbing" : "cursor-pointer",
+      )}
     >
       <div
         data-seated={seat ? "" : undefined}
@@ -149,6 +152,7 @@ export function AnySeat({
               </p>
               <p className="text-fg-2 mt-2.5 text-[15.5px]">
                 {choice.name}, {choice.cinema}
+                <span className="text-fg-3 ml-3">{copy.look}</span>
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2.5">

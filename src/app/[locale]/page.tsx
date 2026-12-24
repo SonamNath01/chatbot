@@ -68,6 +68,7 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
       const s = list.find((x) => x.filmId === f.id && !x.soldOut);
       if (s)
         out[f.slug] = {
+          at: new Date(s.startsAt).getTime(),
           time: time12(s.startsAt),
           cinema: cinemaName.get(s.cinemaId) ?? "",
           tomorrow: s.dateKey !== today,
@@ -84,11 +85,12 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
     <Page bleed>
       <h1 className="sr-only">Max Cinema</h1>
       <Hero
-        hall={main ? hallFromLayout(main.id, main.layout, 0.58) : null}
+        hall={main ? hallFromLayout(main.id, main.layout, 0.66) : null}
         locale={locale}
         t={t.home}
         trailerClose={t.film.trailerStop}
         next={next}
+        startsIn={copy.startsIn}
         films={featured.map((f) => ({
           slug: f.slug,
           title: f.title,
