@@ -127,7 +127,7 @@ export function FilmForm({
         disabled={!canWrite}
         className="[&:disabled_:is(input,textarea,select)]:bg-paper-2 [&:disabled_:is(input,textarea,select)]:text-ink-2 flex min-w-0 flex-col gap-12"
       >
-        <Section n="01" title="Title">
+        <Section title="Title">
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Title" htmlFor="ff-title" error={fields.title} className="sm:col-span-2">
               <Input
@@ -205,7 +205,7 @@ export function FilmForm({
           </div>
         </Section>
 
-        <Section n="02" title="Story">
+        <Section title="Story">
           <div className="flex flex-col gap-4">
             <div>
               <div
@@ -320,7 +320,7 @@ export function FilmForm({
           </div>
         </Section>
 
-        <Section n="03" title="Languages & formats" error={fields.languages ?? fields.formats}>
+        <Section title="Languages & formats" error={fields.languages ?? fields.formats}>
           <ul className="flex flex-col">
             {f.languages.map((l, i) => (
               <li
@@ -433,7 +433,7 @@ export function FilmForm({
           </div>
         </Section>
 
-        <Section n="04" title="Cast & crew">
+        <Section title="Cast & crew">
           <div className="grid gap-8">
             <People
               title="Cast"
@@ -460,7 +460,7 @@ export function FilmForm({
           </div>
         </Section>
 
-        <Section n="05" title="Media">
+        <Section title="Media">
           <div className="grid gap-4">
             <Field
               label="Trailer URL"
@@ -644,23 +644,20 @@ export function FilmForm({
 }
 
 function Section({
-  n,
   title,
   children,
   error,
 }: {
-  n: string;
   title: string;
   children: ReactNode;
   error?: string;
 }) {
   return (
     <section className="flex flex-col">
-      <header className="border-ink mb-5 flex items-baseline gap-4 border-b pb-2">
-        <span className="text-exit-ink font-mono text-[12px] tabular-nums">FR {n}</span>
+      <header className="mb-5 flex items-baseline gap-4">
         <h2 className="font-display text-[28px] leading-none">{title}</h2>
         {error && (
-          <p role="alert" className="text-exit-ink ml-auto text-[12px]">
+          <p role="alert" className="text-coral ml-auto text-[13px]">
             {error}
           </p>
         )}
@@ -758,9 +755,7 @@ function People({
             key={i}
             className="group border-rule grid grid-cols-[20px_minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2 border-b py-1.5"
           >
-            <span className="text-ink-3 font-mono text-[11px] tabular-nums">
-              {String(i + 1).padStart(2, "0")}
-            </span>
+            <span className="text-ink-3 font-mono text-[11px] tabular-nums">{i + 1}</span>
             <input
               aria-label={`${title} ${i + 1} name`}
               placeholder="Name"

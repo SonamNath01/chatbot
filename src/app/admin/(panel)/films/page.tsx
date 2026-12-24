@@ -112,9 +112,7 @@ async function FilmList() {
             <h2 id={`films-${g.status}`} className="font-display text-[28px] leading-none">
               {FILM_STATUS[g.status].label}
             </h2>
-            <span className="micro text-ink-3">
-              {String(g.films.length).padStart(2, "0")} titles
-            </span>
+            <span className="micro text-ink-3">{g.films.length} titles</span>
           </div>
           <ul>
             {g.films.map((f) => (
@@ -153,7 +151,7 @@ async function FilmList() {
                   </div>
                   <div className="col-start-2 flex items-baseline gap-2 md:col-start-auto md:flex-col md:items-end md:gap-1">
                     <span className="font-mono text-[24px] leading-none tabular-nums">
-                      {String(f.upcoming).padStart(2, "0")}
+                      {f.upcoming}
                     </span>
                     <span className="micro text-ink-3">Upcoming shows</span>
                   </div>

@@ -13,7 +13,7 @@ export default function NewCinemaPage() {
     <>
       <PageHeader
         eyebrow="Programme · Cinemas"
-        title={<em>Open a new house</em>}
+        title="New cinema"
         description="Details first. Screens and seat plans come right after."
       />
       <Suspense fallback={<Skeleton className="mt-8 h-[560px]" />}>

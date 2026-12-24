@@ -181,7 +181,7 @@ export function AdminShell({ nav, staff, children }: Props) {
       <div className="lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
         <aside className="no-scrollbar sticky top-0 hidden h-dvh flex-col justify-between overflow-y-auto bg-[#0e0e0c] px-3 py-6 lg:flex">
           <div className="flex flex-col gap-8">
-            <div className="px-3">
+            <div className="px-1">
               <Wordmark />
             </div>
             {navList}
@@ -204,7 +204,7 @@ function Wordmark() {
       className="flex items-center gap-2 whitespace-nowrap"
       aria-label="Max Cinema admin home"
     >
-      <Brand className="text-[15px] whitespace-nowrap" />
+      <Brand className="text-[14.5px] whitespace-nowrap" />
       <span className="text-ink-3 text-[12.5px] font-[560]">Admin</span>
     </Link>
   );

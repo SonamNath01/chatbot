@@ -123,9 +123,7 @@ export function FaqManager({ faqs: saved, canWrite }: { faqs: FaqRow[]; canWrite
                   !f.active && "text-ink-3",
                 )}
               >
-                <span className="text-ink-3 font-mono text-[12px] tabular-nums">
-                  {String(i + 1).padStart(2, "0")}
-                </span>
+                <span className="text-ink-3 font-mono text-[12px] tabular-nums">{i + 1}</span>
                 <div className="min-w-0">
                   <p className="micro text-ink-3">{f.topic.replace(/_/g, " ")}</p>
                   <p className="font-display mt-1 text-[22px] leading-tight">{f.question.en}</p>

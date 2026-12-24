@@ -365,7 +365,11 @@ export function LayoutEditor({
             role="toolbar"
             aria-label="Layout tools"
           >
-            <div role="radiogroup" aria-label="Paint" className="flex max-w-full overflow-x-auto">
+            <div
+              role="radiogroup"
+              aria-label="Paint"
+              className="bg-fg/8 no-scrollbar flex max-w-full overflow-x-auto rounded-full p-1"
+            >
               {TOOLS.map((t, i) => (
                 <button
                   key={t.id}
@@ -376,10 +380,8 @@ export function LayoutEditor({
                   onClick={() => setTool(t.id)}
                   title={`${t.label} (${i + 1})`}
                   className={cx(
-                    "-ml-px flex min-h-10 shrink-0 items-center gap-2 border px-3 text-[13px] transition-colors first:ml-0 disabled:opacity-50",
-                    tool === t.id
-                      ? "border-ink bg-ink text-paper relative z-10"
-                      : "border-rule-strong text-ink-2 hover:bg-paper-2 hover:text-ink",
+                    "flex min-h-9 shrink-0 items-center gap-2 rounded-full px-3 text-[13.5px] font-[560] transition-colors disabled:opacity-50",
+                    tool === t.id ? "bg-ink text-paper" : "text-ink-2 hover:text-ink",
                   )}
                 >
                   <ToolSwatch tool={t.id} />

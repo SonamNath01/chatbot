@@ -53,7 +53,7 @@ async function Content({
   return (
     <>
       <PageHeader
-        eyebrow={`${cinema.shortCode} · Screen ${String(screen.number).padStart(2, "0")} · Seat layout`}
+        eyebrow={`${cinema.shortCode} · Screen ${screen.number} · Seat layout`}
         title={screen.name}
         description={`${cinema.name}. The plan the site, the chat seat map and WhatsApp all sell from.`}
         actions={<BtnLink href={`/admin/cinemas/${cinema.id}`}>Back to {cinema.shortCode}</BtnLink>}

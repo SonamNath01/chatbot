@@ -63,9 +63,7 @@ export function CinemaScreens({
             </Link>
             <div className="flex flex-1 items-start justify-between gap-3 p-4">
               <div className="min-w-0">
-                <p className="text-ink-3 font-mono text-[11px] tabular-nums">
-                  SCREEN {String(s.number).padStart(2, "0")}
-                </p>
+                <p className="text-ink-3 font-mono text-[11px] tabular-nums">Screen {s.number}</p>
                 <p className="font-display text-[26px] leading-tight">{s.name}</p>
                 <p className="text-ink-2 mt-1 text-[13px]">
                   <span className="font-mono tabular-nums">{s.capacity}</span> seats ·{" "}

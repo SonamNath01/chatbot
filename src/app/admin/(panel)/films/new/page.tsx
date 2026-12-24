@@ -11,7 +11,7 @@ export default function NewFilmPage() {
     <>
       <PageHeader
         eyebrow="Programme · Films"
-        title={<em>A new title</em>}
+        title="New film"
         description="Set the palette and watch the poster compose itself. It goes on the site once you schedule shows."
       />
       <Suspense fallback={<Skeleton className="mt-8 h-[640px]" />}>

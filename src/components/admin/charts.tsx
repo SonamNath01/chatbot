@@ -604,7 +604,7 @@ export function RankList({
               i === 0 ? "text-exit" : "text-ink-3",
             )}
           >
-            {String(i + 1).padStart(2, "0")}
+            {i + 1}
           </span>
           <div className="min-w-0">
             <div className="truncate text-[14px]">{it.title}</div>

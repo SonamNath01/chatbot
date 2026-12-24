@@ -62,7 +62,7 @@ export function StaffManager({
           <li key={role} className="border-rule flex flex-col gap-2 border-r border-b p-4">
             <span className="micro text-ink-3">{ROLE_LABEL[role]}</span>
             <span className="font-mono text-[28px] leading-none tabular-nums">
-              {String(counts[role] ?? 0).padStart(2, "0")}
+              {counts[role] ?? 0}
             </span>
             <span className="text-ink-2 text-[13px]">{ROLE_NOTE[role]}</span>
           </li>
