@@ -5,7 +5,15 @@ import type { SiteMessages } from "@/messages/site";
 import { Icon } from "./icons";
 
 /** Baby-care room, kids' area, booster seats and pram parking, each marked yes or no. */
-export function FamilyList({ info, t }: { info: FamilyInfo; t: SiteMessages["more"]["cinemas"] }) {
+export function FamilyList({
+  info,
+  t,
+  wide,
+}: {
+  info: FamilyInfo;
+  t: SiteMessages["more"]["cinemas"];
+  wide?: boolean;
+}) {
   const rows = [
     { on: info.babyCare, label: t.familyItems.babyCare },
     { on: info.kidsArea, label: t.familyItems.kidsArea },
@@ -13,7 +21,7 @@ export function FamilyList({ info, t }: { info: FamilyInfo; t: SiteMessages["mor
     { on: info.prams, label: t.familyItems.prams },
   ];
   return (
-    <ul className="mt-3 grid gap-2.5 sm:grid-cols-2">
+    <ul className={cn("mt-3 grid gap-2.5 sm:grid-cols-2", wide && "mt-0 xl:grid-cols-4")}>
       {rows.map((r) => (
         <li
           key={r.label}

@@ -23,55 +23,66 @@ export default async function FamilyPage({ params }: PageProps<"/[locale]/family
   if (!isLocale(locale)) notFound();
   const [t, all, cins] = await Promise.all([getSiteMessages(locale), films(), cinemas()]);
   const m = t.more.family;
-  const kids = all.filter((f) => f.status === "now_showing" && kidFriendly(f.certificate));
+  const kids = all.filter(
+    (f) =>
+      f.status === "now_showing" && kidFriendly(f.certificate) && !f.genres.includes("Live event"),
+  );
   return (
     <Page>
       <Container>
         <PageHead title={m.title} lead={m.lead} />
-        <section aria-labelledby="kids" className="pt-[clamp(32px,4vw,56px)]">
-          <h2 id="kids" className="h2">
+        <section aria-labelledby="kids" className="pt-[clamp(40px,5vw,80px)]">
+          <h2 id="kids" className="font-display text-display-m">
             {m.kidFilms}
           </h2>
-          <p className="text-fg-2 mt-1.5 text-[15px]">{m.kidFilmsLead}</p>
-          {kids.length ? (
-            <ul className="mt-5 grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 md:gap-x-5 lg:grid-cols-5 2xl:grid-cols-6">
-              {kids.map((f) => (
-                <li key={f.id}>
-                  <FilmCard film={f} locale={locale} t={t} />
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-fg-3 mt-4">{m.noKidFilms}</p>
-          )}
-        </section>
-        <section aria-labelledby="per-cinema" className="pt-[clamp(40px,5vw,72px)]">
-          <h2 id="per-cinema" className="h2 mb-5">
-            {m.perCinema}
-          </h2>
-          <ul className="grid gap-3 md:grid-cols-2">
-            {cins.map((c) => (
-              <li key={c.id} className="bg-bg-1 rim rounded-[22px] p-5 md:p-6">
-                <Link
-                  href={`/${locale}/cinemas/${c.slug}`}
-                  className="hover:text-amber text-[18px] font-[680] [font-stretch:108%] transition-colors"
-                >
-                  {c.name.replace(/^Max Cinema /, "")}
-                </Link>
-                <p className="text-fg-3 text-[14px]">{c.city.name[locale]}</p>
-                <FamilyList info={FAMILY[c.slug] ?? NO_FAMILY} t={t.more.cinemas} />
+          <p className="text-fg-2 mt-2.5 text-[16px]">
+            {kids.length ? m.kidFilmsLead : m.noKidFilms}
+          </p>
+          <ul className="mt-7 grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 md:gap-x-5 lg:grid-cols-5 2xl:grid-cols-6">
+            {kids.map((f) => (
+              <li key={f.id}>
+                <FilmCard film={f} locale={locale} t={t} />
               </li>
             ))}
           </ul>
         </section>
-        <section aria-labelledby="tips" className="pt-[clamp(40px,5vw,72px)]">
-          <h2 id="tips" className="h2 mb-4">
+        <section aria-labelledby="per-cinema" className="pt-[clamp(72px,9vw,140px)]">
+          <h2 id="per-cinema" className="font-display text-display-m mb-6">
+            {m.perCinema}
+          </h2>
+          <ul>
+            {cins.map((c) => (
+              <li
+                key={c.id}
+                className="grid gap-x-10 gap-y-3 border-t border-[var(--color-line)] py-6 lg:grid-cols-[clamp(220px,20vw,400px)_1fr] lg:items-center"
+              >
+                <Link
+                  href={`/${locale}/cinemas/${c.slug}`}
+                  className="hover:text-amber w-fit transition-colors"
+                >
+                  <span className="block text-[clamp(22px,1.8vw,32px)] leading-tight font-[740] tracking-[-0.02em] [font-stretch:114%]">
+                    {c.name.replace(/^Max Cinema /, "")}
+                  </span>
+                  <span className="text-fg-2 mt-0.5 block text-[15px]">{c.city.name[locale]}</span>
+                </Link>
+                <FamilyList info={FAMILY[c.slug] ?? NO_FAMILY} t={t.more.cinemas} wide />
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section
+          aria-labelledby="tips"
+          className="grid gap-x-10 gap-y-6 pt-[clamp(72px,9vw,140px)] lg:grid-cols-[clamp(220px,20vw,400px)_1fr]"
+        >
+          <h2 id="tips" className="font-display text-display-m">
             {m.tips}
           </h2>
-          <ul className="grid max-w-3xl gap-3">
+          <ul>
             {m.tipList.map((tip) => (
-              <li key={tip} className="text-fg-2 flex gap-3 text-[16px] leading-relaxed">
-                <span aria-hidden className="bg-amber mt-2.5 size-1.5 shrink-0 rounded-full" />
+              <li
+                key={tip}
+                className="max-w-[70ch] border-[var(--color-line)] py-4 text-[clamp(17px,1.3vw,21px)] leading-relaxed not-first:border-t first:pt-1"
+              >
                 {tip}
               </li>
             ))}

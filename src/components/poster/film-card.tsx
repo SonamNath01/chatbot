@@ -26,7 +26,6 @@ export function FilmCard({
   t: SiteMessages;
   morph?: boolean;
   className?: string;
-  size?: "sm" | "md";
   tag?: React.ReactNode;
   extra?: React.ReactNode;
   priority?: boolean;
@@ -37,7 +36,7 @@ export function FilmCard({
     <Link
       prefetch
       href={`/${locale}/movies/${film.slug}`}
-      className={cn("group block rounded-[14px]", className)}
+      className={cn("group block rounded-[5px]", className)}
     >
       <Lift className="aspect-[2/3]">
         {tag}
@@ -52,7 +51,7 @@ export function FilmCard({
       <span className="mx-0.5 mt-3 block truncate text-[15.5px] leading-tight font-[600]">
         {local ?? film.title}
       </span>
-      <span className="text-fg-3 mx-0.5 mt-1 block truncate text-[13.5px]">
+      <span className="text-fg-2 mx-0.5 mt-1 block truncate text-[13.5px]">
         {film.certificate} · {tr(t.langs, film.languages[0] ?? film.originalLanguage)}
         {film.languages.length > 1 && ` +${film.languages.length - 1}`} ·{" "}
         {fmtRuntime(film.runtimeMin)}

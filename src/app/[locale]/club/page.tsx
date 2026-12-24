@@ -46,27 +46,40 @@ async function Content({ params }: PageProps<"/[locale]/club">) {
     [c.birthday, String(s.club.birthdayPoints), fmt(c.birthdayLine, { n: s.club.birthdayPoints })],
   ];
   return (
-    <>
-      <p className="bk-kicker">Max Cinema</p>
-      <h1 className="bk-display">{c.title}</h1>
-      <p className="bk-lede">{c.lede}</p>
-      <div className="mx-stats lg:grid-cols-3!">
-        {tiles.map(([k, v, line]) => (
-          <div key={k} className="mx-stat">
-            <span>{k}</span>
-            <b>{v}</b>
-            <small>{line}</small>
-          </div>
-        ))}
+    <div className="grid gap-x-[clamp(32px,6vw,110px)] gap-y-14 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+      <div>
+        <h1 className="unsqueeze text-[clamp(52px,7.4vw,136px)] leading-[0.88] font-[820] tracking-[-0.05em] [font-stretch:125%]">
+          {c.title}
+        </h1>
+        <p className="text-fg-2 mt-5 max-w-[42ch] text-[clamp(17px,1.25vw,20px)] leading-relaxed">
+          {c.lede}
+        </p>
+        <dl className="mt-[clamp(32px,4vw,60px)]">
+          {tiles.map(([k, v, line]) => (
+            <div
+              key={k}
+              className="grid grid-cols-[clamp(120px,17vw,250px)_1fr] items-center gap-6 border-t border-[var(--color-line)] py-5"
+            >
+              <dt className="sr-only">{k}</dt>
+              <dd
+                aria-hidden
+                className="text-[clamp(46px,5.2vw,92px)] leading-[0.9] font-[820] tracking-[-0.06em] [font-stretch:125%]"
+              >
+                {v}
+              </dd>
+              <dd className="text-[clamp(16px,1.25vw,20px)] leading-snug font-[560]">{line}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
-      <div className="mt-12 max-w-xl">
+      <div className="lg:sticky lg:top-28 lg:self-start">
         <Suspense
-          fallback={<span aria-busy="true" className="bk-bone block h-40! rounded-[22px]!" />}
+          fallback={<span aria-busy="true" className="bk-bone block h-40! rounded-[5px]!" />}
         >
           <Yours locale={locale} t={t} pointValuePaise={s.club.pointValuePaise} />
         </Suspense>
       </div>
-    </>
+    </div>
   );
 }
 
