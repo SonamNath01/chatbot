@@ -49,7 +49,7 @@
 
   /* Hero: the still waits for the hall, and shows itself only if the hall is late or cannot run. */
   .hero-fallback {
-    animation: fade 0.9s var(--ease-out) 2.4s both;
+    animation: fade 0.9s var(--ease-out) 1.2s both;
     transition: opacity 0.8s;
   }
   .hero-fallback[data-now] {

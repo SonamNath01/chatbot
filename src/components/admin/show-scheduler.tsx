@@ -659,7 +659,7 @@ function ShowForm({
         <p
           className={cx(
             "flex flex-wrap items-center gap-x-3 gap-y-1 border px-3 py-2 font-mono text-[12px] tabular-nums",
-            clash ? "border-exit/40 bg-exit-wash text-exit-ink" : "border-rule text-ink-2",
+            clash ? "border-coral/40 bg-coral/14 text-coral" : "border-rule text-ink-2",
           )}
           role="status"
         >
@@ -938,7 +938,7 @@ function BulkForm({ films, screens, date, onDone }: Props & { onDone: () => void
             );
           })}
         </div>
-        {fields.screenIds && <p className="text-exit-ink mt-1 text-[12px]">{fields.screenIds}</p>}
+        {fields.screenIds && <p className="text-coral mt-1 text-[12px]">{fields.screenIds}</p>}
       </fieldset>
 
       <div className="grid gap-4 md:grid-cols-[1fr_1fr_auto]">
