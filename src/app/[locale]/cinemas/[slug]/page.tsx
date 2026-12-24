@@ -7,7 +7,7 @@ import { cinema as getCinema, cinemas, directionsUrl, films } from "@/components
 import { FamilyList } from "@/components/site/family-list";
 import { mapsDirections, olaLink, uberLink } from "@/lib/catalog/geo";
 import { FAMILY, NO_FAMILY } from "@/lib/catalog/site-rules";
-import { ShowtimesMatrix } from "@/components/site/film/showtimes";
+import { ShowBoard } from "@/components/site/film/showtimes";
 import { HallPlan } from "@/components/site/hall-plan";
 import { Icon } from "@/components/site/icons";
 import { Container, Page } from "@/components/site/page";
@@ -245,7 +245,7 @@ async function Schedule({
     };
   });
   return (
-    <ShowtimesMatrix
+    <ShowBoard
       days={days}
       t={t}
       locale={locale}

@@ -1,0 +1,353 @@
+@layer components {
+  .board {
+    --row: 88px;
+    --label: 0px;
+    position: relative;
+  }
+  .board-ticks i {
+    position: absolute;
+    background: var(--color-line);
+    font-style: normal;
+  }
+  .board-ticks span {
+    position: absolute;
+    white-space: nowrap;
+    font-size: 13px;
+    font-weight: 560;
+    color: var(--color-fg-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .board-now {
+    position: absolute;
+    z-index: 3;
+    background: var(--color-amber);
+    pointer-events: none;
+    box-shadow: 0 0 18px rgb(243 182 91 / 0.5);
+  }
+  .board-now span {
+    position: absolute;
+    padding: 1px 9px 2px;
+    border-radius: 99px;
+    background: var(--color-amber);
+    color: var(--color-amber-ink);
+    font-size: 12.5px;
+    font-weight: 680;
+    white-space: nowrap;
+  }
+  .board-name {
+    font-size: 17px;
+    font-weight: 660;
+    line-height: 1.25;
+    font-stretch: 106%;
+  }
+  .board-name p {
+    margin-top: 3px;
+    font-size: 13.5px;
+    font-weight: 430;
+    font-stretch: 100%;
+    color: var(--color-fg-2);
+  }
+  .board-lane {
+    position: relative;
+  }
+  .board-show {
+    position: absolute;
+    container-type: inline-size;
+  }
+
+  /* One show: as long as the film runs, with its row of seats along the bottom. */
+  .show {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 10px 11px;
+    border-radius: 5px;
+    overflow: hidden;
+    background: color-mix(in oklab, var(--color-bg-2) 84%, transparent);
+    color: var(--color-fg);
+    transition:
+      background-color 0.3s var(--ease-out),
+      color 0.3s var(--ease-out);
+  }
+  .show-time {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    white-space: nowrap;
+    line-height: 1.15;
+  }
+  .show-time b {
+    font-size: 18px;
+    font-weight: 700;
+    font-stretch: 106%;
+    font-variant-numeric: tabular-nums;
+  }
+  .show-time small,
+  .show-meta,
+  .show-price {
+    font-size: 13px;
+    font-weight: 540;
+    opacity: 0.74;
+  }
+  .show-price {
+    display: none;
+    margin-inline-start: auto;
+    font-variant-numeric: tabular-nums;
+  }
+  .show-meta,
+  .show-film {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .show-film {
+    font-size: 14.5px;
+    font-weight: 640;
+  }
+  .show-meta em {
+    margin-inline-end: 6px;
+    font-style: normal;
+    font-weight: 640;
+    color: var(--color-amber);
+  }
+  .show-fast .show-meta {
+    opacity: 1;
+  }
+  .show-seats,
+  .seat-key {
+    --seat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2.4 1h4.2c.6 0 1 .4 1 1v3H1.400V2c0-.6.4-1 1-1ZM.5 4h.7v2h6.6V4h.7v3.300c0 .4-.3.700-.7.700H1.200c-.4 0-.7-.3-.7-.7Z'/%3E%3C/svg%3E");
+    display: block;
+    -webkit-mask: var(--seat) 0 0 / 10px 10px;
+    mask: var(--seat) 0 0 / 10px 10px;
+  }
+  .show-seats {
+    height: 20px;
+    margin-top: auto;
+    background: linear-gradient(
+      90deg,
+      currentColor calc(var(--taken) * 100%),
+      color-mix(in oklab, currentColor 24%, transparent) 0
+    );
+  }
+  .show-fast .show-seats {
+    color: var(--color-amber);
+  }
+  .seat-key {
+    width: 10px;
+    height: 10px;
+    background: currentColor;
+  }
+  .show-pic {
+    text-shadow: 0 1px 8px rgb(0 0 0 / 0.7);
+  }
+  .show-pic > :not(.show-still) {
+    position: relative;
+    z-index: 1;
+  }
+  .show-pic .show-seats {
+    height: 10px;
+  }
+  .show-still {
+    opacity: 0.42;
+    transition: opacity 0.4s var(--ease-out);
+  }
+  .show-out {
+    cursor: not-allowed;
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--color-line);
+    color: var(--color-fg-3);
+  }
+  .show-out b {
+    text-decoration: line-through;
+    text-decoration-thickness: 1px;
+  }
+  @media (hover: hover) {
+    a.show:not(.show-pic):hover {
+      background: var(--color-fg);
+      color: var(--color-bg);
+    }
+    a.show-fast:not(.show-pic):hover :is(.show-seats, em) {
+      color: #8a5200;
+    }
+    a.show-pic:hover .show-still {
+      opacity: 0.75;
+    }
+  }
+  html[data-contrast="high"] a.show {
+    box-shadow: inset 0 0 0 1px var(--color-line-2);
+  }
+  @container (min-width: 128px) {
+    .show-price {
+      display: block;
+    }
+  }
+  @container (max-width: 88px) {
+    .show {
+      padding-inline: 8px;
+    }
+    .show-time b {
+      font-size: 15px;
+    }
+    .show-time small {
+      font-size: 11.5px;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .board {
+      padding-top: 34px;
+    }
+    .board-ticks {
+      position: absolute;
+      inset: 0 0 0 var(--label);
+    }
+    .board-ticks i {
+      top: 0;
+      bottom: 0;
+      left: calc(var(--s) / var(--span) * 100%);
+      width: 1px;
+    }
+    .board-ticks span {
+      top: 0;
+      left: 7px;
+    }
+    .board-ticks i:last-child span {
+      display: none;
+    }
+    .board-now {
+      top: 4px;
+      bottom: 0;
+      left: calc(var(--label) + (100% - var(--label)) * var(--s) / var(--span));
+      width: 2px;
+    }
+    .board-now span {
+      top: 0;
+      left: -1px;
+    }
+    .board-place {
+      padding-block: 16px;
+    }
+    .board-place + .board-place {
+      border-top: 1px solid var(--color-line);
+    }
+    .board-name {
+      margin-bottom: 10px;
+      width: fit-content;
+      padding-inline-end: 12px;
+    }
+    .board-lane {
+      height: calc(var(--lanes) * (var(--row) + 6px) - 6px);
+    }
+    .board-show {
+      top: calc(var(--l) * (var(--row) + 6px));
+      left: calc(var(--s) / var(--span) * 100%);
+      width: calc(var(--d) / var(--span) * 100% - 4px);
+      height: var(--row);
+    }
+  }
+  @media (min-width: 1180px) {
+    .board {
+      --label: 210px;
+    }
+    .board-place {
+      display: grid;
+      grid-template-columns: var(--label) 1fr;
+    }
+    .board-name {
+      padding-inline-end: 24px;
+    }
+  }
+  @media (min-width: 1700px) {
+    .board {
+      --label: 270px;
+      --row: 96px;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .board {
+      --scale: 0.84px;
+      --head: 58px;
+      margin-inline: calc(var(--gutter) * -1);
+    }
+    .board-ticks {
+      position: absolute;
+      inset: var(--head) 0 0;
+    }
+    .board-ticks i {
+      top: calc(var(--s) * var(--scale));
+      left: 62px;
+      right: 0;
+      height: 1px;
+    }
+    .board-ticks span {
+      right: calc(100% + 8px);
+      top: -10px;
+    }
+    .board-now {
+      top: calc(var(--head) + var(--s) * var(--scale));
+      left: 62px;
+      right: 0;
+      height: 2px;
+    }
+    .board-now span {
+      right: calc(100% - 2px);
+      top: -10px;
+    }
+    .board-scroll {
+      margin-inline-start: 62px;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x proximity;
+    }
+    .board-places {
+      display: flex;
+      gap: 16px;
+      padding-inline-end: var(--gutter);
+      position: relative;
+    }
+    .board-place {
+      flex: 1 0 auto;
+      width: max(166px, calc(var(--lanes) * 130px));
+      scroll-snap-align: start;
+    }
+    .board-name {
+      height: var(--head);
+      overflow: hidden;
+      font-size: 15.5px;
+    }
+    .board-name p {
+      font-size: 13px;
+      white-space: nowrap;
+    }
+    .board-lane {
+      height: calc(var(--span) * var(--scale));
+    }
+    .board-show {
+      top: calc(var(--s) * var(--scale) + 1px);
+      height: calc(var(--d) * var(--scale) - 4px);
+      left: calc(var(--l) / var(--lanes) * 100%);
+      width: calc(100% / var(--lanes) - 5px);
+    }
+    .show-time {
+      flex-wrap: wrap;
+    }
+    .show-price {
+      display: block;
+      flex-basis: 100%;
+      margin: 0;
+    }
+    .show-seats {
+      height: 10px;
+    }
+    .show-film {
+      margin-top: 2px;
+      white-space: normal;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      line-height: 1.2;
+    }
+  }
+}
