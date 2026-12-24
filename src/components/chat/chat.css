@@ -1023,6 +1023,11 @@
 .c-msg.me:last-child::before {
   background: var(--c-paper);
 }
+.ivl-chat[dir="rtl"]
+  :is(.c-text, .c-text p, .c-msg.me, .c-time > *, .c-sub, small, .cap span, .hours span) {
+  unicode-bidi: plaintext;
+  text-align: right;
+}
 .c-msg.me .via {
   display: flex;
   align-items: center;
