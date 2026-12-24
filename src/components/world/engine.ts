@@ -112,7 +112,7 @@ export class Engine {
   private last = 0;
   private slow = 0;
   private frames = 0;
-  private dpr = 1;
+  private dpr = Math.min(MAX_DPR, devicePixelRatio || 1);
   private still = false;
   private size = { w: 1, h: 1 };
   private loader = new THREE.TextureLoader();
@@ -323,7 +323,7 @@ export class Engine {
         const s = h.seats.find((x) => x.id === shot.seatId);
         if (!s) return this.pose({ ...shot, view: "house" });
         const eye = v(s.px, s.py + EYE, s.pz - 0.06);
-        return { pos: eye, look: v(s.px * 0.12, cy - 0.35, 0), fov: aspect < 1 ? 74 : 58 };
+        return { pos: eye, look: v(s.px * 0.12, cy - 0.35, 0), fov: aspect < 0.8 ? 84 : 58 };
       }
       case "plan": {
         const midZ = (h.rows[0].z + lastRow.z) / 2;
@@ -420,11 +420,6 @@ export class Engine {
   resize(w: number, h: number) {
     if (!w || !h) return;
     this.size = { w, h };
-    this.dpr = Math.min(
-      this.dpr === 1 && this.frames === 0 ? MAX_DPR : this.dpr,
-      MAX_DPR,
-      devicePixelRatio || 1,
-    );
     this.gl.setPixelRatio(this.dpr);
     this.gl.setSize(w, h, false);
     this.u.uDpr.value = this.dpr;
