@@ -290,9 +290,10 @@ export default function ChatApp({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, chat.hydrated]);
 
-  const { conversationId, status, setStatus, setMessages, setStaffTyping } = chat;
+  const { conversationId, status, setStatus, setMessages, setStaffTyping, syncHistory } = chat;
+  const listening = open || status !== "bot";
   useEffect(() => {
-    if (!conversationId || (!open && status === "bot")) return;
+    if (!conversationId || !listening) return;
     const es = new EventSource(`/api/chat/${conversationId}/live`);
     let typingTimer: ReturnType<typeof setTimeout> | undefined;
     es.onmessage = (e) => {
@@ -315,7 +316,10 @@ export default function ChatApp({
       } catch {
         return;
       }
-      if (ev.type === "message" && ev.message) {
+      if (ev.type === "hello") {
+        if (ev.status) setStatus(ev.status as ConvStatus);
+        syncHistory(conversationId, true);
+      } else if (ev.type === "message" && ev.message) {
         const m = ev.message;
         if (m.role === "user") return;
         setStaffTyping(false);
@@ -347,7 +351,7 @@ export default function ChatApp({
       clearTimeout(typingTimer);
       es.close();
     };
-  }, [conversationId, open, status, setStatus, setMessages, setStaffTyping]);
+  }, [conversationId, listening, setStatus, setMessages, setStaffTyping, syncHistory]);
 
   useEffect(() => {
     if (!open) return;

@@ -94,8 +94,10 @@ export function useChat(opts: {
   const sendRef = useRef<((i: SendInput) => Promise<void>) | null>(null);
   const [queued, setQueued] = useState(0);
   const optsRef = useRef(opts);
+  const messagesRef = useRef(messages);
   useEffect(() => {
     optsRef.current = opts;
+    messagesRef.current = messages;
   });
 
   useEffect(() => {
@@ -116,8 +118,12 @@ export function useChat(opts: {
     } catch {}
   }, [hydrated, conversationId, status, language, messages, quickReplies]);
 
-  /** Pulls the authoritative transcript (e.g. after staff replied while the tab was closed). */
-  const syncHistory = useCallback(async (id: string) => {
+  /**
+   * Pulls the transcript. A fresh open takes it whole; a live connection, or a chat that moved on
+   * meanwhile, only gains the staff and system messages it missed.
+   */
+  const syncHistory = useCallback(async (id: string, missedOnly = false) => {
+    const before = messagesRef.current;
     try {
       const res = await fetch(`/api/chat/${id}`, { cache: "no-store" });
       if (res.status === 404) {
@@ -136,27 +142,34 @@ export function useChat(opts: {
       };
       const st = j.conversation?.status ?? j.status;
       if (st) setStatus(st);
-      if (j.conversation?.language) setLanguage(j.conversation.language);
+      if (!missedOnly && j.conversation?.language) setLanguage(j.conversation.language);
       if (j.messages) {
-        setMessages(
-          j.messages
-            .filter(
-              (m) =>
-                m.role !== "tool" &&
-                ((m.content ?? m.text ?? "").trim() || (m.cards?.length ?? 0) > 0),
-            )
-            .map((m) => ({
-              id: m.id,
-              role: m.role as UiMessage["role"],
-              text: m.content ?? m.text ?? "",
-              cards: m.cards ?? [],
-              language: m.language ?? undefined,
-              viaVoice: m.viaVoice,
-              staffName: m.staffName ?? undefined,
-              status: "done" as const,
-              createdAt: m.createdAt ?? new Date().toISOString(),
-            })),
-        );
+        const saved = j.messages
+          .filter(
+            (m) =>
+              m.role !== "tool" &&
+              ((m.content ?? m.text ?? "").trim() || (m.cards?.length ?? 0) > 0),
+          )
+          .map((m) => ({
+            id: m.id,
+            role: m.role as UiMessage["role"],
+            text: m.content ?? m.text ?? "",
+            cards: m.cards ?? [],
+            language: m.language ?? undefined,
+            viaVoice: m.viaVoice,
+            staffName: m.staffName ?? undefined,
+            status: "done" as const,
+            createdAt: m.createdAt ?? new Date().toISOString(),
+          }));
+        const pending = !!abortRef.current || queueRef.current.length > 0;
+        setMessages((ms) => {
+          if (!missedOnly && !pending && ms === before) return saved;
+          const missed = saved.filter(
+            (m) =>
+              (m.role === "staff" || m.role === "system") && !ms.some((have) => have.id === m.id),
+          );
+          return missed.length ? [...ms, ...missed] : ms;
+        });
       }
       if (j.quickReplies) setQuickReplies(j.quickReplies);
     } catch {}

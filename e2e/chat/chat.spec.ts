@@ -263,7 +263,33 @@ test("hand-off round trip: staff joins, replies live and hands back", async ({
   await expect(log.getByText(/Priya from Box Office joined/)).toHaveCount(1, WAIT);
   await expect(log.getByText("Priya here, how can I help?")).toBeVisible();
 
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  await page.route(/\/api\/chat\/[\w-]{36}\/live$/, async (route) => {
+    await wait(4000);
+    await route.continue().catch(() => {});
+  });
+  const history = () => page.waitForResponse(/\/api\/chat\/[\w-]{36}$/, WAIT);
+  let loaded = history();
+  await page.reload();
+  await (await loaded).finished();
+  expect((await post({ action: "reply", text: "Still with you." })).ok()).toBe(true);
+  await expect(log.getByText("Still with you.")).toHaveCount(1, WAIT);
+
   expect((await post({ action: "return" })).ok()).toBe(true);
   await expect(log.getByText(/back with Maxi/)).toBeVisible(WAIT);
+
+  await page.route(/\/api\/chat$/, async (route) => {
+    await wait(7000);
+    await route.continue().catch(() => {});
+  });
+  loaded = history();
+  await page.reload();
+  await (await loaded).finished();
+  loaded = history();
+  await say(panel, "any offers?");
+  await (await loaded).finished();
+  await expect(log.getByText("any offers?", { exact: true })).toHaveCount(1);
+  await expect(log.getByText("Offers running now:")).toHaveCount(1, WAIT);
+  await expect(log.getByText("any offers?", { exact: true })).toHaveCount(1);
   await staff.ctx.close();
 });
