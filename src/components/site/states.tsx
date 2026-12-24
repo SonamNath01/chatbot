@@ -37,7 +37,9 @@ function Words({
 }) {
   return (
     <>
-      <h1 className="font-display text-display-xl max-w-[13ch] text-balance">{title}</h1>
+      <h1 className="font-display text-display-xl max-w-[13ch] text-balance [&:lang(gu)]:leading-[1.16] [&:lang(hi)]:leading-[1.16]">
+        {title}
+      </h1>
       <p className="mt-5 max-w-[46ch] text-[clamp(16.5px,1.2vw,20px)] leading-relaxed">{body}</p>
       <div className="mt-8 flex flex-wrap gap-3">{children}</div>
     </>

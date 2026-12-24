@@ -17,7 +17,9 @@ export function Desk({
     <Page>
       <Container className="desk">
         <header>
-          <h1 className="font-display text-display-l text-balance">{title}</h1>
+          <h1 className="font-display text-display-l text-balance [&:lang(gu)]:leading-[1.16] [&:lang(hi)]:leading-[1.16]">
+            {title}
+          </h1>
           {lead && (
             <p className="text-fg-2 mt-5 max-w-[44ch] text-[clamp(16.5px,1.2vw,20px)] leading-relaxed">
               {lead}

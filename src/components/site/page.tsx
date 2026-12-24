@@ -41,7 +41,9 @@ export function PageHead({
   return (
     <div className="flex flex-col gap-4 pt-10 pb-2 md:flex-row md:items-end md:justify-between md:pt-16">
       <div>
-        <h1 className="font-display text-display-l animate-rise">{title}</h1>
+        <h1 className="font-display text-display-l animate-rise [&:lang(gu)]:leading-[1.16] [&:lang(hi)]:leading-[1.16]">
+          {title}
+        </h1>
         {lead && (
           <p className="text-fg-2 animate-rise mt-4 max-w-[52ch] text-[clamp(15.5px,1.1vw,18px)] [animation-delay:80ms]">
             {lead}
