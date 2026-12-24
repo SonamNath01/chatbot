@@ -4,7 +4,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { FilmCard } from "@/components/poster";
-import { CopyCode } from "@/components/site/copy-code";
+import { Coupons } from "@/components/site/coupons";
+import { festivalLeads } from "@/components/site/festival-card";
 import { films } from "@/components/site/data";
 import { festivalOffers } from "@/components/site/extras";
 import { Icon } from "@/components/site/icons";
@@ -31,7 +32,7 @@ export async function generateMetadata({
 export default function FestivalPage({ params }: PageProps<"/[locale]/festivals/[slug]">) {
   return (
     <Page bleed>
-      <Suspense fallback={<div className="bg-bg-1 h-[clamp(420px,62svh,720px)]" />}>
+      <Suspense fallback={<div className="bg-bg-1 h-[clamp(480px,78svh,980px)]" />}>
         <Body params={params} />
       </Suspense>
     </Page>
@@ -45,11 +46,11 @@ async function Body({ params }: { params: Promise<{ locale: string; slug: string
   const [t, all, offers] = await Promise.all([getSiteMessages(locale), films(), festivalOffers()]);
   const lineup = festivalLineup(f, all);
   const offer = offers.find((o) => o.code === f.offer);
-  const hero = lineup.find((x) => x.backdropUrl);
+  const hero = festivalLeads(all).get(f.slug);
   const m = t.more.festivals;
   return (
     <>
-      <section className="relative isolate flex min-h-[clamp(420px,62svh,720px)] items-end overflow-hidden pb-[clamp(32px,5vw,64px)]">
+      <section className="relative isolate flex min-h-[clamp(480px,78svh,980px)] items-end overflow-hidden pb-[clamp(32px,5vw,64px)]">
         {hero && (
           <Image
             src={heroUrl(hero)}
@@ -67,13 +68,15 @@ async function Body({ params }: { params: Promise<{ locale: string; slug: string
         <Container>
           <Link
             href={`/${locale}/festivals`}
-            className="text-fg-2 hover:text-fg mb-5 inline-flex items-center gap-1.5 text-[14.5px] font-[580] transition-colors"
+            className="text-fg-2 hover:text-fg mb-3 inline-flex h-11 items-center gap-1.5 text-[14.5px] font-[580] transition-colors"
           >
             <Icon name="left" className="size-4 rtl:rotate-180" />
             {m.all}
           </Link>
-          <h1 className="font-display text-display-xl animate-rise">{f.name[locale]}</h1>
-          <p className="text-amber animate-rise mt-3 text-[16px] font-[640] [animation-delay:60ms]">
+          <h1 className="unsqueeze text-[clamp(52px,9vw,184px)] leading-[0.88] font-[820] tracking-[-0.05em] [font-stretch:125%]">
+            {f.name[locale]}
+          </h1>
+          <p className="animate-rise mt-4 text-[clamp(17px,1.4vw,24px)] font-[640] [animation-delay:60ms]">
             {fmt(m.dates, { from: dayMonth(f.from, locale), to: dayMonth(f.to, locale) })}
           </p>
           <p className="text-fg-2 animate-rise mt-3 max-w-[56ch] text-[clamp(15.5px,1.1vw,18px)] [animation-delay:120ms]">
@@ -83,28 +86,25 @@ async function Body({ params }: { params: Promise<{ locale: string; slug: string
       </section>
       <Container>
         {offer && (
-          <section
-            aria-labelledby="offer"
-            className="bg-bg-1 rim grid gap-5 rounded-[22px] p-[clamp(20px,3vw,40px)] md:grid-cols-[auto_1fr_auto] md:items-center"
-          >
-            <span className="text-amber text-[clamp(52px,5vw,88px)] leading-[0.9] font-[800] tracking-[-0.05em] [font-stretch:125%]">
-              {offer.benefit.type === "percent" ? `${offer.benefit.percent}%` : "₹"}
-            </span>
-            <div>
-              <p className="text-fg-3 text-[13.5px] font-[600]">{m.offer}</p>
-              <h2 id="offer" className="mt-1 text-[20px] font-[680]">
-                {offer.title[locale]}
-              </h2>
-              <p className="text-fg-2 mt-1 text-[15px]">{offer.description[locale]}</p>
-              <p className="text-fg-3 mt-2 text-[13.5px]">
-                {fmt(m.validFrom, { date: dayMonth(offer.validFrom, locale) })}
-              </p>
-            </div>
-            <CopyCode code={offer.code} copy={t.offers.copy} copied={t.offers.copied} />
+          <section aria-labelledby="offer" className="max-w-[1500px]">
+            <h2 id="offer" className="h2 mb-5">
+              {m.offer}
+            </h2>
+            <Coupons
+              items={[
+                {
+                  ...offer,
+                  rules: [fmt(m.validFrom, { date: dayMonth(offer.validFrom, locale) })],
+                },
+              ]}
+              paper="#f3b65b"
+              locale={locale}
+              t={t.offers}
+            />
           </section>
         )}
-        <section aria-labelledby="lineup" className="pt-[clamp(40px,5vw,72px)]">
-          <h2 id="lineup" className="h2">
+        <section aria-labelledby="lineup" className="pt-[clamp(72px,9vw,140px)]">
+          <h2 id="lineup" className="font-display text-display-m">
             {m.lineup}
           </h2>
           <p className="text-fg-2 mt-1.5 text-[15px]">

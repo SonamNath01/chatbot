@@ -1,16 +1,29 @@
 import Image from "next/image";
 import Link from "next/link";
-import { cn } from "@/components/ui/cn";
+import type { Film } from "@/lib/catalog";
+import { FESTIVALS, festivalLineup } from "@/lib/catalog/site-rules";
+import "./festivals.css";
 
-/** A festival tile lit by the still of its lead film. */
-export function FestivalCard({
+/** Each festival's lead film: one already on our screens, and not the same one twice. */
+export function festivalLeads(all: Film[]) {
+  const leads = new Map<string, Film>();
+  const pool = all.filter((f) => f.backdropUrl && f.status === "now_showing");
+  for (const f of FESTIVALS) {
+    const line = festivalLineup(f, pool, pool.length);
+    const lead = line.find((x) => ![...leads.values()].includes(x)) ?? line[0];
+    if (lead) leads.set(f.slug, lead);
+  }
+  return leads;
+}
+
+/** One festival as a wide strip of screen, lit by the still of its lead film. */
+export function FestivalStrip({
   href,
   name,
   dates,
   state,
   blurb,
   image,
-  className,
 }: {
   href: string;
   name: string;
@@ -18,37 +31,22 @@ export function FestivalCard({
   state: string;
   blurb: string;
   image: string | null;
-  className?: string;
 }) {
   return (
-    <Link
-      href={href}
-      className={cn(
-        "group bg-bg-2 relative isolate flex min-h-[280px] flex-col justify-end overflow-hidden rounded-[22px] p-[clamp(20px,2vw,30px)] transition-transform duration-500 ease-[var(--ease-out)] active:scale-[0.985]",
-        className,
-      )}
-    >
-      {image && (
-        <Image
-          src={image}
-          alt=""
-          fill
-          sizes="(min-width: 768px) 50vw, 100vw"
-          className="-z-10 object-cover transition-transform duration-[1.2s] ease-[var(--ease-out)] group-hover:scale-[1.04]"
-        />
-      )}
-      <span
-        aria-hidden
-        className="absolute inset-0 -z-10 bg-[linear-gradient(0deg,rgb(8_8_7/0.94)_0%,rgb(8_8_7/0.55)_45%,rgb(8_8_7/0.15)_100%)]"
-      />
-      <span className="glass mb-auto self-start rounded-full px-3 py-1 text-[13px] font-[620]">
-        {state}
+    <Link href={href} className="fest">
+      {image && <Image src={image} alt="" fill sizes="100vw" className="fest-still" />}
+      <span className="gutter w-full py-6 md:py-3">
+        <h2 className="text-[clamp(34px,4.6vw,92px)] leading-[0.95] font-[800] tracking-[-0.04em] [font-stretch:122%]">
+          {name}
+        </h2>
+        <span className="mt-1.5 block text-[clamp(15px,1.1vw,19px)] font-[600]">
+          {dates}
+          <span className="text-fg-2 font-[500]"> · {state}</span>
+        </span>
+        <span className="fest-more block max-w-[46ch] pt-2 text-[16px] leading-relaxed">
+          {blurb}
+        </span>
       </span>
-      <h2 className="mt-10 text-[clamp(30px,3.4vw,52px)] leading-[0.95] font-[800] tracking-[-0.035em] [font-stretch:125%]">
-        {name}
-      </h2>
-      <p className="text-amber mt-2 text-[14.5px] font-[620]">{dates}</p>
-      <p className="text-fg-2 mt-2 max-w-[48ch] text-[15px]">{blurb}</p>
     </Link>
   );
 }
