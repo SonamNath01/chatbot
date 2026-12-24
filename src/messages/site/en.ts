@@ -25,7 +25,7 @@ const site = {
     tagline: "Four cinemas. One interval.",
   },
   footer: {
-    line: "An original cinema chain from Gujarat. Four halls, one long interval, and chai brewed every twenty minutes.",
+    line: "An original cinema chain from Gujarat. Four cinemas, one long interval, and chai brewed every twenty minutes.",
     visit: "Visit",
     explore: "Explore",
     support: "Support",
