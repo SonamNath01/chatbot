@@ -1841,7 +1841,7 @@ span.bk-ticket-stage {
     padding-bottom: 150px;
   }
 
-  :root:has(.bk-dock) {
+  :root:has(.bk-page:not([style*="display: none"]) .bk-dock) {
     scroll-padding-bottom: 110px;
     --ask-lift: 78px;
   }

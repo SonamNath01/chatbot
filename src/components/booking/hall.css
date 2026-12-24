@@ -1,3 +1,5 @@
+/* Next keeps the last page mounted but hidden, so page-wide :has() rules skip hidden pages. */
+
 /* Pages that sit inside the 3D hall. `wait`: the hall is loading. `on`: it is live. `off`: still layout. */
 
 .bk-page:has(.bk-hall:not([data-hall="off"])) {
@@ -246,7 +248,8 @@
     }
   }
 
-  html:has(.bk-pick:not([data-hall="off"])) :is(.ivl-ask, .ivl-greet) {
+  html:has(.bk-page:not([style*="display: none"]) .bk-pick:not([data-hall="off"]))
+    :is(.ivl-ask, .ivl-greet) {
     margin-right: clamp(420px, 35vw, 680px);
   }
 }
@@ -297,7 +300,7 @@
     padding-bottom: 240px;
   }
 
-  :root:has(.bk-pick .bk-detail) {
+  :root:has(.bk-page:not([style*="display: none"]) .bk-pick .bk-detail) {
     --ask-lift: 160px;
   }
 }
@@ -322,7 +325,8 @@
   }
 }
 
-html:has(.bk-hall[data-sitting]) :is([data-site-header], .ivl-ask) {
+html:has(.bk-page:not([style*="display: none"]) .bk-hall[data-sitting])
+  :is([data-site-header], .ivl-ask) {
   opacity: 0;
   visibility: hidden;
 }
