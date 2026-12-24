@@ -275,7 +275,7 @@ export function SeatPicker({
         pick={hall === "on" && !sat}
         frame={sat ? undefined : frame}
         phone={sat ? { y: 0.4 } : frame}
-        className="bk-hall"
+        className="bk-hall bk-pick"
         data-hall={hall}
         data-sitting={sat ? "" : undefined}
       >

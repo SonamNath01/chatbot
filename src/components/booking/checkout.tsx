@@ -1,5 +1,6 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -12,15 +13,19 @@ import { cn, EmptyState, Field, toast, useStillCut, type ButtonState } from "@/c
 import { RedeemPanel, type RedeemInput } from "@/components/account/redeem-panel";
 import { Counter } from "./counter";
 import { CountUp } from "./count-up";
-import { inr, showTime, type ShowInfo } from "./format";
+import { FOOD } from "./food";
+import { inr, showDate, showTime, type ShowInfo } from "./format";
 import { HoldTimer } from "./hold-timer";
 import { raiseHouseLights } from "./house-lights";
 import { PaymentSheet, type PendingPayment } from "./payment-sheet";
 import { ReviewSheet, type Method, type PayOptions } from "./review-sheet";
-import { BookBar, FilmMini, Spill } from "./seat-picker";
+import { BookBar, Spill } from "./seat-picker";
+import { SeatStage } from "./seat-stage";
+import "./checkout.css";
 
 export interface FnbItem {
   id: string;
+  slug: string;
   name: string;
   description: string;
   pricePaise: number;
@@ -91,6 +96,19 @@ const VegMark = ({ veg, t }: { veg: boolean; t: { veg: string; nonVeg: string } 
     <i />
   </span>
 );
+
+const Photos = ({ item, sizes }: { item: FnbItem; sizes: string }) => {
+  const photos = FOOD[item.slug];
+  return photos ? (
+    <div className="bk-food" aria-hidden>
+      {photos.map((src) => (
+        <span key={src.src}>
+          <Image src={src} alt="" fill sizes={sizes} placeholder="blur" />
+        </span>
+      ))}
+    </div>
+  ) : null;
+};
 
 const Dots = () => (
   <span className="bk-dots" aria-hidden>
@@ -419,6 +437,7 @@ export function Checkout({
       </Spill>
     );
 
+  const seatIds = b?.seats.map((s) => s.seatId) ?? [];
   const total = b?.totalPaise ?? 0;
   const payLabel = fmt(c.pay, { amount: inr(total) });
   const payButton = (
@@ -459,460 +478,471 @@ export function Checkout({
 
   return (
     <Spill color={show.film.spill}>
-      <BookBar show={show} locale={locale} t={t} step={3} backHref={seatsHref} />
+      <SeatStage show={show} seats={seatIds} className="bk-co">
+        <BookBar show={show} locale={locale} t={t} step={3} backHref={seatsHref} />
 
-      <main id="main" className="bk-shell">
-        <div className="min-w-0">
-          <h2 className="bk-title">{c.title}</h2>
-
-          <Section title={c.fnbTitle} body={c.fnbBody}>
-            <ul className="bk-combos">
-              {combos.map((item, i) => (
-                <motion.li
-                  key={item.id}
-                  initial={still ? false : { opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: stagger(i), duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-                  className="bk-combo"
-                  data-on={(qty[item.id] ?? 0) > 0 || undefined}
-                >
-                  <div className="flex items-center gap-2">
-                    <VegMark veg={item.veg} t={c} />
-                    <span className="bk-tag">{c.combo}</span>
-                  </div>
-                  <div className="flex-1">
-                    <h3>{item.name}</h3>
-                    <p>{item.description}</p>
-                  </div>
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="bk-num font-[650]">{inr(item.pricePaise)}</span>
-                    {qtyCounter(item)}
-                  </div>
-                </motion.li>
-              ))}
-            </ul>
-            <ul className="bk-snacks">
-              {singles.map((item) => (
-                <li key={item.id} data-on={(qty[item.id] ?? 0) > 0 || undefined}>
-                  <VegMark veg={item.veg} t={c} />
-                  <div className="min-w-0 flex-1">
-                    <p className="font-[600]">{item.name}</p>
-                    <p className="text-fg-3 truncate text-sm">{item.description}</p>
-                  </div>
-                  <span className="bk-num text-sm font-[600]">{inr(item.pricePaise)}</span>
-                  {qtyCounter(item)}
-                </li>
-              ))}
-            </ul>
-            <AnimatePresence initial={false}>
-              {fnbLines.length > 0 && (
-                <motion.fieldset key="pickup" {...grow} className="bk-pickup">
-                  <legend>{c.pickupTitle}</legend>
-                  <div className="bk-best-cats">
-                    {(["arrival", "interval"] as const).map((p) => (
-                      <button
-                        key={p}
-                        type="button"
-                        className="bk-pill"
-                        aria-pressed={pickup === p}
-                        onClick={() => setPickup(p)}
-                      >
-                        {p === "arrival"
-                          ? c.pickupArrival
-                          : fmt(c.pickupInterval, {
-                              time: showTime(
-                                intervalAt(
-                                  show.startsAt,
-                                  show.film.runtimeMin,
-                                  options.preShowMinutes,
-                                ).toISOString(),
-                              ),
-                            })}
-                      </button>
-                    ))}
-                  </div>
-                </motion.fieldset>
-              )}
-            </AnimatePresence>
-          </Section>
-
-          {(upgrades?.recliner || upgrades?.quieter) && (
-            <Section title={c.upgradeTitle}>
-              <ul className="bk-upgrades">
-                {upgrades.recliner && (
-                  <li>
-                    <div>
-                      <h3>{c.upgradeRecliner}</h3>
-                      <p>
-                        {fmt(c.upgradeReclinerBody, {
-                          count: upgrades.recliner.seatIds.length,
-                          extra: inr(upgrades.recliner.extraPaise),
-                        })}{" "}
-                        <span className="bk-num">{upgrades.recliner.labels.join(", ")}</span>
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      className="bk-pill"
-                      aria-busy={upgrading || undefined}
-                      disabled={upgrading}
-                      onClick={upgrade}
-                    >
-                      {upgrading ? <Dots /> : c.upgradeDo}
-                    </button>
-                  </li>
-                )}
-                {upgrades.quieter && (
-                  <li>
-                    <div>
-                      <h3>{fmt(c.quieterTitle, { time: showTime(upgrades.quieter.startsAt) })}</h3>
-                      <p>{fmt(c.quieterBody, { pct: upgrades.quieter.percent })}</p>
-                    </div>
-                    <Link href={`/${locale}/book/${upgrades.quieter.showId}`} className="bk-pill">
-                      {c.quieterGo}
-                    </Link>
-                  </li>
-                )}
-              </ul>
-            </Section>
-          )}
-
-          <Section title={c.offerTitle}>
-            {offers.length > 0 && (
-              <div className="mb-5">
-                <p className="text-fg-2 mb-3 text-[14px] font-[560]">{c.runningNow}</p>
-                <ul className="bk-offers">
-                  {offers.map((o) => (
-                    <li key={o.code}>
-                      <button
-                        type="button"
-                        aria-pressed={code === o.code}
-                        onClick={() => {
-                          setCodeInput(o.code);
-                          setCode(o.code);
-                        }}
-                      >
-                        <b>{o.code}</b>
-                        <span>{o.title}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+        <main id="main" className="bk-shell">
+          <div className="bk-form">
+            <h2 className="bk-title">{c.title}</h2>
+            {options.demo && (
+              <div className="bk-demo" role="note">
+                <b>{c.demoTitle}</b>
+                <p>{c.demoBody}</p>
               </div>
             )}
-            <form
-              className="flex max-w-xl items-end gap-2"
-              onSubmit={(e) => {
-                e.preventDefault();
-                setCode(codeInput.trim().toUpperCase() || null);
-              }}
-            >
-              <Field
-                className="flex-1"
-                label={c.offerTitle}
-                placeholder={c.offerPlaceholder}
-                value={codeInput}
-                autoCapitalize="characters"
-                spellCheck={false}
-                onChange={(e) =>
-                  setCodeInput(
-                    e.target.value
-                      .toUpperCase()
-                      .replace(/[^A-Z0-9]/g, "")
-                      .slice(0, 16),
-                  )
-                }
-                error={
-                  code && offerMessage && needs !== "card_required" && needs !== "id_required"
-                    ? offerMessage
-                    : null
-                }
-                style={{ letterSpacing: "0.06em", fontWeight: 600 }}
-                trailing={
-                  code && !quote?.offerError && b?.offer ? (
-                    <button
-                      type="button"
-                      className="bk-pill bk-sm"
-                      onClick={() => {
-                        setCode(null);
-                        setCodeInput("");
-                      }}
-                    >
-                      {c.remove}
-                    </button>
-                  ) : (
-                    <button type="submit" className="bk-pill bk-sm" disabled={!codeInput}>
-                      {c.apply}
-                    </button>
-                  )
-                }
-              />
-            </form>
 
-            <AnimatePresence initial={false}>
-              {code && b?.offer && !quote?.offerError && (
-                <motion.p key="ok" role="status" {...grow} className="bk-applied">
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.2"
-                    aria-hidden
+            <Section title={c.fnbTitle} body={c.fnbBody}>
+              <ul className="bk-combos">
+                {combos.map((item, i) => (
+                  <motion.li
+                    key={item.id}
+                    initial={still ? false : { opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: stagger(i), duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+                    className="bk-combo"
+                    data-on={(qty[item.id] ?? 0) > 0 || undefined}
                   >
-                    <path d="m5 12.5 4.5 4.5L19 7.5" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                  {fmt(c.applied, { code: b.offer.code, amount: inr(b.discountPaise) })}
-                </motion.p>
-              )}
-              {code && (needs === "card_required" || needs === "card_not_eligible" || bin) && (
-                <motion.div key="bin" {...grow} className="max-w-xs overflow-hidden pt-5">
-                  <Field
-                    label={c.cardBin}
-                    inputMode="numeric"
-                    autoComplete="off"
-                    value={cardBin}
-                    onChange={(e) => setCardBin(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                    hint={c.cardBinHint}
-                    error={
-                      needs === "card_not_eligible" ||
-                      (needs === "card_required" && cardBin.length === 6)
-                        ? offerMessage
-                        : null
-                    }
-                    style={{ letterSpacing: "0.14em" }}
-                  />
-                </motion.div>
-              )}
-              {code && idKind && (
-                <motion.label key="id" {...grow} className="bk-check">
-                  <input
-                    type="checkbox"
-                    checked={idDeclared}
-                    onChange={(e) => setIdDeclared(e.target.checked)}
-                  />
-                  <span>{idKind === "student" ? c.idStudent : c.idSenior}</span>
-                </motion.label>
-              )}
-            </AnimatePresence>
-            <RedeemPanel locale={locale} value={redeem} onChange={setRedeem} credits={b?.credits} />
-          </Section>
-
-          <Section title={c.contactTitle} body={c.contactBody}>
-            <div className="grid max-w-2xl gap-5 sm:grid-cols-2">
-              <Field
-                ref={phoneRef}
-                label={c.phone}
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel"
-                placeholder="98250 12345"
-                value={contact.phone}
-                onChange={(e) => {
-                  setContact((x) => ({
-                    ...x,
-                    phone: e.target.value.replace(/[^\d+\s-]/g, "").slice(0, 16),
-                  }));
-                  setOtp((o) => (o.phase === "idle" && !o.error ? o : { phase: "idle", code: "" }));
-                }}
-                onBlur={() => setTouched((x) => ({ ...x, phone: true }))}
-                hint={c.phoneHint}
-                error={phoneErr ?? missing}
-                className="bk-num"
-                trailing={
-                  options.otp && phoneOk ? (
-                    otp.phase === "verified" ? (
-                      <span className="bk-verified">
-                        <svg
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2.2"
-                          aria-hidden
+                    <Photos item={item} sizes="(max-width: 767px) 78vw, 40vw" />
+                    <div className="bk-combo-text">
+                      <h3>
+                        <VegMark veg={item.veg} t={c} /> {item.name}
+                      </h3>
+                      <p>{item.description}</p>
+                    </div>
+                    <b className="bk-num">{inr(item.pricePaise)}</b>
+                    {qtyCounter(item)}
+                  </motion.li>
+                ))}
+              </ul>
+              <ul className="bk-snacks">
+                {singles.map((item) => (
+                  <li key={item.id} data-on={(qty[item.id] ?? 0) > 0 || undefined}>
+                    <Photos item={item} sizes="120px" />
+                    <div>
+                      <h3>
+                        <VegMark veg={item.veg} t={c} /> {item.name}
+                      </h3>
+                      <p>{item.description}</p>
+                    </div>
+                    <b className="bk-num">{inr(item.pricePaise)}</b>
+                    {qtyCounter(item)}
+                  </li>
+                ))}
+              </ul>
+              <AnimatePresence initial={false}>
+                {fnbLines.length > 0 && (
+                  <motion.fieldset key="pickup" {...grow} className="bk-pickup">
+                    <legend>{c.pickupTitle}</legend>
+                    <div className="bk-best-cats">
+                      {(["arrival", "interval"] as const).map((p) => (
+                        <button
+                          key={p}
+                          type="button"
+                          className="bk-pill"
+                          aria-pressed={pickup === p}
+                          onClick={() => setPickup(p)}
                         >
-                          <path
-                            d="m5 12.5 4.5 4.5L19 7.5"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          />
-                        </svg>
-                        {c.verified}
-                      </span>
-                    ) : otp.phase === "idle" ? (
+                          {p === "arrival"
+                            ? c.pickupArrival
+                            : fmt(c.pickupInterval, {
+                                time: showTime(
+                                  intervalAt(
+                                    show.startsAt,
+                                    show.film.runtimeMin,
+                                    options.preShowMinutes,
+                                  ).toISOString(),
+                                ),
+                              })}
+                        </button>
+                      ))}
+                    </div>
+                  </motion.fieldset>
+                )}
+              </AnimatePresence>
+            </Section>
+
+            {(upgrades?.recliner || upgrades?.quieter) && (
+              <Section title={c.upgradeTitle}>
+                <ul className="bk-upgrades">
+                  {upgrades.recliner && (
+                    <li>
+                      <div>
+                        <h3>{c.upgradeRecliner}</h3>
+                        <p>
+                          {fmt(c.upgradeReclinerBody, {
+                            count: upgrades.recliner.seatIds.length,
+                            extra: inr(upgrades.recliner.extraPaise),
+                          })}{" "}
+                          <span className="bk-num">{upgrades.recliner.labels.join(", ")}</span>
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        className="bk-pill"
+                        aria-busy={upgrading || undefined}
+                        disabled={upgrading}
+                        onClick={upgrade}
+                      >
+                        {upgrading ? <Dots /> : c.upgradeDo}
+                      </button>
+                    </li>
+                  )}
+                  {upgrades.quieter && (
+                    <li>
+                      <div>
+                        <h3>
+                          {fmt(c.quieterTitle, { time: showTime(upgrades.quieter.startsAt) })}
+                        </h3>
+                        <p>{fmt(c.quieterBody, { pct: upgrades.quieter.percent })}</p>
+                      </div>
+                      <Link href={`/${locale}/book/${upgrades.quieter.showId}`} className="bk-pill">
+                        {c.quieterGo}
+                      </Link>
+                    </li>
+                  )}
+                </ul>
+              </Section>
+            )}
+
+            <Section title={c.offerTitle}>
+              {offers.length > 0 && (
+                <div className="mb-5">
+                  <p className="text-fg-2 mb-3 text-[14px] font-[560]">{c.runningNow}</p>
+                  <ul className="bk-offers">
+                    {offers.map((o) => (
+                      <li key={o.code}>
+                        <button
+                          type="button"
+                          aria-pressed={code === o.code}
+                          onClick={() => {
+                            setCodeInput(o.code);
+                            setCode(o.code);
+                          }}
+                        >
+                          <b>{o.code}</b>
+                          <span>{o.title}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              <form
+                className="flex max-w-xl items-end gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  setCode(codeInput.trim().toUpperCase() || null);
+                }}
+              >
+                <Field
+                  className="flex-1"
+                  label={c.offerTitle}
+                  placeholder={c.offerPlaceholder}
+                  value={codeInput}
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                  onChange={(e) =>
+                    setCodeInput(
+                      e.target.value
+                        .toUpperCase()
+                        .replace(/[^A-Z0-9]/g, "")
+                        .slice(0, 16),
+                    )
+                  }
+                  error={
+                    code && offerMessage && needs !== "card_required" && needs !== "id_required"
+                      ? offerMessage
+                      : null
+                  }
+                  style={{ letterSpacing: "0.06em", fontWeight: 600 }}
+                  trailing={
+                    code && !quote?.offerError && b?.offer ? (
                       <button
                         type="button"
                         className="bk-pill bk-sm"
-                        disabled={otp.busy}
-                        onClick={sendCode}
+                        onClick={() => {
+                          setCode(null);
+                          setCodeInput("");
+                        }}
                       >
-                        {otp.busy ? <Dots /> : c.verify}
+                        {c.remove}
                       </button>
-                    ) : null
-                  ) : null
-                }
-              />
-              <Field
-                ref={emailRef}
-                label={c.email}
-                type="email"
-                autoComplete="email"
-                placeholder="you@example.com"
-                value={contact.email}
-                onChange={(e) =>
-                  setContact((x) => ({ ...x, email: e.target.value.trim().slice(0, 200) }))
-                }
-                onBlur={() => setTouched((x) => ({ ...x, email: true }))}
-                hint={c.emailHint}
-                error={emailErr}
-              />
-              <Field
-                className="sm:col-span-2 sm:max-w-sm"
-                label={`${c.name} · ${c.optional}`}
-                autoComplete="name"
-                value={contact.name}
-                onChange={(e) => setContact((x) => ({ ...x, name: e.target.value.slice(0, 80) }))}
-              />
-            </div>
-            <AnimatePresence initial={false}>
-              {(otp.phase === "sent" || otp.error) && otp.phase !== "verified" && (
-                <motion.form
-                  key="otp"
-                  {...grow}
-                  className="bk-otp"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    verifyCode();
-                  }}
-                >
-                  <Field
-                    ref={otpRef}
-                    label={c.codeLabel}
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    value={otp.code}
-                    onChange={(e) =>
-                      setOtp((o) => ({
-                        ...o,
-                        code: e.target.value.replace(/\D/g, "").slice(0, 6),
-                        error: null,
-                      }))
-                    }
-                    hint={
-                      otp.devCode
-                        ? fmt(c.codeDev, { code: otp.devCode })
-                        : fmt(c.codeSent, {
-                            phone: `•••••${contact.phone.replace(/\D/g, "").slice(-5)}`,
-                          })
-                    }
-                    error={otp.error}
-                    className="bk-num"
-                    style={{ letterSpacing: "0.3em", fontWeight: 650 }}
-                    trailing={
-                      <button
-                        type="submit"
-                        className="bk-pill bk-sm"
-                        disabled={otp.busy || otp.code.length !== 6}
-                      >
-                        {otp.busy ? <Dots /> : c.verify}
+                    ) : (
+                      <button type="submit" className="bk-pill bk-sm" disabled={!codeInput}>
+                        {c.apply}
                       </button>
-                    }
-                  />
-                  <button
-                    type="button"
-                    className="bk-link mt-2"
-                    onClick={sendCode}
-                    disabled={otp.busy}
-                  >
-                    {c.resendCode}
-                  </button>
-                </motion.form>
-              )}
-            </AnimatePresence>
-            <label className="bk-check">
-              <input
-                type="checkbox"
-                checked={remember}
-                onChange={(e) => setRemember(e.target.checked)}
-              />
-              <span>
-                {c.remember}
-                <span className="text-fg-3 block text-[13px]">{c.rememberHint}</span>
-              </span>
-            </label>
-            <label className="bk-check">
-              <input
-                type="checkbox"
-                checked={biz.on}
-                onChange={(e) => setBiz((x) => ({ ...x, on: e.target.checked }))}
-              />
-              <span>{c.business}</span>
-            </label>
-            <AnimatePresence initial={false}>
-              {biz.on && (
-                <motion.div key="biz" {...grow} className="overflow-hidden">
-                  <div className="grid max-w-2xl gap-5 pt-4 sm:grid-cols-2">
+                    )
+                  }
+                />
+              </form>
+
+              <AnimatePresence initial={false}>
+                {code && b?.offer && !quote?.offerError && (
+                  <motion.p key="ok" role="status" {...grow} className="bk-applied">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                      aria-hidden
+                    >
+                      <path
+                        d="m5 12.5 4.5 4.5L19 7.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                    {fmt(c.applied, { code: b.offer.code, amount: inr(b.discountPaise) })}
+                  </motion.p>
+                )}
+                {code && (needs === "card_required" || needs === "card_not_eligible" || bin) && (
+                  <motion.div key="bin" {...grow} className="max-w-xs overflow-hidden pt-5">
                     <Field
-                      label={c.company}
-                      autoComplete="organization"
-                      value={biz.company}
-                      onChange={(e) =>
-                        setBiz((x) => ({ ...x, company: e.target.value.slice(0, 120) }))
-                      }
-                      error={touched.submit && biz.company.trim().length < 2 ? c.company : null}
-                    />
-                    <Field
-                      ref={gstinRef}
-                      label={c.gstin}
-                      autoCapitalize="characters"
-                      spellCheck={false}
-                      value={biz.gstin}
-                      placeholder="24ABCDE1234F1Z5"
-                      onChange={(e) =>
-                        setBiz((x) => ({
-                          ...x,
-                          gstin: e.target.value
-                            .toUpperCase()
-                            .replace(/[^0-9A-Z]/g, "")
-                            .slice(0, 15),
-                        }))
-                      }
+                      label={c.cardBin}
+                      inputMode="numeric"
+                      autoComplete="off"
+                      value={cardBin}
+                      onChange={(e) => setCardBin(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                      hint={c.cardBinHint}
                       error={
-                        (touched.submit || biz.gstin.length === 15) && !GSTIN.test(biz.gstin)
-                          ? c.gstinInvalid
+                        needs === "card_not_eligible" ||
+                        (needs === "card_required" && cardBin.length === 6)
+                          ? offerMessage
                           : null
                       }
-                      style={{ letterSpacing: "0.08em" }}
+                      style={{ letterSpacing: "0.14em" }}
                     />
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </Section>
+                  </motion.div>
+                )}
+                {code && idKind && (
+                  <motion.label key="id" {...grow} className="bk-check">
+                    <input
+                      type="checkbox"
+                      checked={idDeclared}
+                      onChange={(e) => setIdDeclared(e.target.checked)}
+                    />
+                    <span>{idKind === "student" ? c.idStudent : c.idSenior}</span>
+                  </motion.label>
+                )}
+              </AnimatePresence>
+              <RedeemPanel
+                locale={locale}
+                value={redeem}
+                onChange={setRedeem}
+                credits={b?.credits}
+              />
+            </Section>
 
-          <p className="bk-trust" role="note">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              aria-hidden
-            >
-              <path d="M12 3 4.5 6v5.5c0 4.4 3.2 8.3 7.5 9.5 4.3-1.2 7.5-5.1 7.5-9.5V6L12 3Z" />
-              <path d="m9 12 2 2 4-4" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            {c.neverAsk}
-          </p>
-        </div>
+            <Section title={c.contactTitle} body={c.contactBody}>
+              <div className="grid max-w-2xl gap-5 sm:grid-cols-2">
+                <Field
+                  ref={phoneRef}
+                  label={c.phone}
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  placeholder="98250 12345"
+                  value={contact.phone}
+                  onChange={(e) => {
+                    setContact((x) => ({
+                      ...x,
+                      phone: e.target.value.replace(/[^\d+\s-]/g, "").slice(0, 16),
+                    }));
+                    setOtp((o) =>
+                      o.phase === "idle" && !o.error ? o : { phase: "idle", code: "" },
+                    );
+                  }}
+                  onBlur={() => setTouched((x) => ({ ...x, phone: true }))}
+                  hint={c.phoneHint}
+                  error={phoneErr ?? missing}
+                  className="bk-num"
+                  trailing={
+                    options.otp && phoneOk ? (
+                      otp.phase === "verified" ? (
+                        <span className="bk-verified">
+                          <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.2"
+                            aria-hidden
+                          >
+                            <path
+                              d="m5 12.5 4.5 4.5L19 7.5"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                          </svg>
+                          {c.verified}
+                        </span>
+                      ) : otp.phase === "idle" ? (
+                        <button
+                          type="button"
+                          className="bk-pill bk-sm"
+                          disabled={otp.busy}
+                          onClick={sendCode}
+                        >
+                          {otp.busy ? <Dots /> : c.verify}
+                        </button>
+                      ) : null
+                    ) : null
+                  }
+                />
+                <Field
+                  ref={emailRef}
+                  label={c.email}
+                  type="email"
+                  autoComplete="email"
+                  placeholder="you@example.com"
+                  value={contact.email}
+                  onChange={(e) =>
+                    setContact((x) => ({ ...x, email: e.target.value.trim().slice(0, 200) }))
+                  }
+                  onBlur={() => setTouched((x) => ({ ...x, email: true }))}
+                  hint={c.emailHint}
+                  error={emailErr}
+                />
+                <Field
+                  className="sm:col-span-2 sm:max-w-sm"
+                  label={`${c.name} · ${c.optional}`}
+                  autoComplete="name"
+                  value={contact.name}
+                  onChange={(e) => setContact((x) => ({ ...x, name: e.target.value.slice(0, 80) }))}
+                />
+              </div>
+              <AnimatePresence initial={false}>
+                {(otp.phase === "sent" || otp.error) && otp.phase !== "verified" && (
+                  <motion.form
+                    key="otp"
+                    {...grow}
+                    className="bk-otp"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      verifyCode();
+                    }}
+                  >
+                    <Field
+                      ref={otpRef}
+                      label={c.codeLabel}
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      value={otp.code}
+                      onChange={(e) =>
+                        setOtp((o) => ({
+                          ...o,
+                          code: e.target.value.replace(/\D/g, "").slice(0, 6),
+                          error: null,
+                        }))
+                      }
+                      hint={
+                        otp.devCode
+                          ? fmt(c.codeDev, { code: otp.devCode })
+                          : fmt(c.codeSent, {
+                              phone: `•••••${contact.phone.replace(/\D/g, "").slice(-5)}`,
+                            })
+                      }
+                      error={otp.error}
+                      className="bk-num"
+                      style={{ letterSpacing: "0.3em", fontWeight: 650 }}
+                      trailing={
+                        <button
+                          type="submit"
+                          className="bk-pill bk-sm"
+                          disabled={otp.busy || otp.code.length !== 6}
+                        >
+                          {otp.busy ? <Dots /> : c.verify}
+                        </button>
+                      }
+                    />
+                    <button
+                      type="button"
+                      className="bk-link mt-2"
+                      onClick={sendCode}
+                      disabled={otp.busy}
+                    >
+                      {c.resendCode}
+                    </button>
+                  </motion.form>
+                )}
+              </AnimatePresence>
+              <label className="bk-check">
+                <input
+                  type="checkbox"
+                  checked={remember}
+                  onChange={(e) => setRemember(e.target.checked)}
+                />
+                <span>
+                  {c.remember}
+                  <span className="text-fg-3 block text-[13px]">{c.rememberHint}</span>
+                </span>
+              </label>
+              <label className="bk-check">
+                <input
+                  type="checkbox"
+                  checked={biz.on}
+                  onChange={(e) => setBiz((x) => ({ ...x, on: e.target.checked }))}
+                />
+                <span>{c.business}</span>
+              </label>
+              <AnimatePresence initial={false}>
+                {biz.on && (
+                  <motion.div key="biz" {...grow} className="overflow-hidden">
+                    <div className="grid max-w-2xl gap-5 pt-4 sm:grid-cols-2">
+                      <Field
+                        label={c.company}
+                        autoComplete="organization"
+                        value={biz.company}
+                        onChange={(e) =>
+                          setBiz((x) => ({ ...x, company: e.target.value.slice(0, 120) }))
+                        }
+                        error={touched.submit && biz.company.trim().length < 2 ? c.company : null}
+                      />
+                      <Field
+                        ref={gstinRef}
+                        label={c.gstin}
+                        autoCapitalize="characters"
+                        spellCheck={false}
+                        value={biz.gstin}
+                        placeholder="24ABCDE1234F1Z5"
+                        onChange={(e) =>
+                          setBiz((x) => ({
+                            ...x,
+                            gstin: e.target.value
+                              .toUpperCase()
+                              .replace(/[^0-9A-Z]/g, "")
+                              .slice(0, 15),
+                          }))
+                        }
+                        error={
+                          (touched.submit || biz.gstin.length === 15) && !GSTIN.test(biz.gstin)
+                            ? c.gstinInvalid
+                            : null
+                        }
+                        style={{ letterSpacing: "0.08em" }}
+                      />
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </Section>
 
-        <aside className="bk-summary bk-order" aria-label={c.orderTitle}>
-          {options.demo && (
-            <div className="bk-demo" role="note">
-              <b>{c.demoTitle}</b>
-              <p>{c.demoBody}</p>
-            </div>
-          )}
-          <FilmMini show={show} locale={locale} />
-          <div className="bk-picked">
-            <div className="bk-picked-head">
+            <p className="bk-trust" role="note">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                aria-hidden
+              >
+                <path d="M12 3 4.5 6v5.5c0 4.4 3.2 8.3 7.5 9.5 4.3-1.2 7.5-5.1 7.5-9.5V6L12 3Z" />
+                <path d="m9 12 2 2 4-4" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              {c.neverAsk}
+            </p>
+          </div>
+
+          <aside className="bk-order" aria-label={c.orderTitle}>
+            <div className="bk-slot">
               <h3>{c.orderTitle}</h3>
               <HoldTimer
                 expiresAt={quote?.holdExpiresAt ?? null}
@@ -921,131 +951,144 @@ export function Checkout({
                 label={c.heldFor}
               />
             </div>
-            {b ? (
-              <ul className="bk-chips">
-                {b.seats.map((s) => (
-                  <li key={s.seatId} className="bk-chip bk-num">
-                    {s.label}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <div className="bk-chips" aria-hidden>
-                <span className="bk-bone w-24" />
-              </div>
-            )}
-          </div>
-          {state === "error" ? (
-            <div role="alert" className="bk-alert">
-              <p>{c.loadError}</p>
-              <button
-                type="button"
-                className="bk-pill bk-sm"
-                onClick={() => setReload((n) => n + 1)}
-              >
-                {c.retry}
-              </button>
-            </div>
-          ) : b ? (
-            <dl className="bk-lines">
-              {line(`${c.tickets} × ${b.seats.length}`, b.ticketsPaise)}
-              <AnimatePresence initial={false}>
-                {b.fnb.map((f) => (
-                  <motion.div key={f.label} {...grow} className="overflow-hidden">
-                    {line(`${f.label} × ${f.qty}`, f.totalPaise)}
-                  </motion.div>
-                ))}
-                {b.discountPaise > 0 && (
-                  <motion.div key="offer" {...grow} className="overflow-hidden">
-                    {line(`${c.discount} · ${b.offer?.code ?? ""}`, -b.discountPaise, true)}
-                  </motion.div>
+            <div className="bk-print">
+              <div key={b ? "printed" : "blank"} className="bk-paper">
+                <div className="bk-paper-head">
+                  <div>
+                    <h2>{show.film.title}</h2>
+                    <p>
+                      {showDate(show.startsAt, locale)} · {showTime(show.startsAt)}
+                      <br />
+                      {show.cinema.name}, {show.screen}
+                    </p>
+                  </div>
+                  {b && (
+                    <ul>
+                      {b.seats.map((s) => (
+                        <li key={s.seatId} className="bk-num">
+                          {s.label}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+                {state === "error" ? (
+                  <div role="alert" className="bk-alert">
+                    <p>{c.loadError}</p>
+                    <button
+                      type="button"
+                      className="bk-pill bk-sm"
+                      onClick={() => setReload((n) => n + 1)}
+                    >
+                      {c.retry}
+                    </button>
+                  </div>
+                ) : b ? (
+                  <dl className="bk-lines">
+                    {line(`${c.tickets} × ${b.seats.length}`, b.ticketsPaise)}
+                    <AnimatePresence initial={false}>
+                      {b.fnb.map((f) => (
+                        <motion.div key={f.label} {...grow} className="overflow-hidden">
+                          {line(`${f.label} × ${f.qty}`, f.totalPaise)}
+                        </motion.div>
+                      ))}
+                      {b.discountPaise > 0 && (
+                        <motion.div key="offer" {...grow} className="overflow-hidden">
+                          {line(`${c.discount} · ${b.offer?.code ?? ""}`, -b.discountPaise, true)}
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                    {line(c.convenience, b.convenienceFeePaise)}
+                    {line(c.gstOnFee, b.convenienceGstPaise)}
+                    {b.credits?.map((cr) => (
+                      <div key={cr.kind}>{line(cr.label, -cr.paise, true)}</div>
+                    ))}
+                  </dl>
+                ) : (
+                  <div className="bk-lines" aria-hidden>
+                    {[0, 1, 2].map((i) => (
+                      <span key={i} className="bk-bone" />
+                    ))}
+                  </div>
                 )}
-              </AnimatePresence>
-              {line(c.convenience, b.convenienceFeePaise)}
-              {line(c.gstOnFee, b.convenienceGstPaise)}
-              {b.credits?.map((cr) => (
-                <div key={cr.kind}>{line(cr.label, -cr.paise, true)}</div>
-              ))}
-            </dl>
-          ) : (
-            <div className="bk-lines" aria-hidden>
-              {[0, 1, 2].map((i) => (
-                <span key={i} className="bk-bone" />
-              ))}
+                <div className="bk-total">
+                  <span>{c.total}</span>
+                  <b aria-live="polite">
+                    <CountUp paise={total} className="bk-num" />
+                  </b>
+                </div>
+                {b?.deal && (
+                  <p className="bk-note bk-save-note -mt-2 mb-3 text-right">
+                    {fmt(c.dealLine, { pct: b.deal.percent })} · −{inr(b.deal.savedPaise)}
+                  </p>
+                )}
+                {b && b.includedGstPaise > 0 && (
+                  <details className="bk-tax -mt-2 mb-4">
+                    <summary className="bk-note text-right">
+                      {fmt(c.includedGst, { amount: inr(b.includedGstPaise) })}
+                    </summary>
+                    <dl className="bk-lines">
+                      {!!b.ticketGstPaise && line(c.ticketGst, b.ticketGstPaise)}
+                      {!!b.fnbGstPaise && line(c.fnbGst, b.fnbGstPaise)}
+                    </dl>
+                  </details>
+                )}
+              </div>
             </div>
-          )}
-          <div className="bk-total">
-            <span>{c.total}</span>
-            <b aria-live="polite">
-              <CountUp paise={total} className="bk-num" />
-            </b>
-          </div>
-          {b?.deal && (
-            <p className="bk-note bk-save-note -mt-2 mb-3 text-right">
-              {fmt(c.dealLine, { pct: b.deal.percent })} · −{inr(b.deal.savedPaise)}
-            </p>
-          )}
-          {b && b.includedGstPaise > 0 && (
-            <details className="bk-tax -mt-2 mb-4">
-              <summary className="bk-note text-right">
-                {fmt(c.includedGst, { amount: inr(b.includedGstPaise) })}
-              </summary>
-              <dl className="bk-lines">
-                {!!b.ticketGstPaise && line(c.ticketGst, b.ticketGstPaise)}
-                {!!b.fnbGstPaise && line(c.fnbGst, b.fnbGstPaise)}
-              </dl>
-            </details>
-          )}
-          <label className="bk-check bk-terms">
-            <input
-              id="bk-terms"
-              type="checkbox"
-              checked={terms}
-              onChange={(e) => setTerms(e.target.checked)}
-              aria-invalid={(touched.submit && !terms) || undefined}
-            />
-            <span>
-              {c.terms}{" "}
-              <Link href={`/${locale}/help`} className="bk-link" target="_blank">
-                {c.termsLink}
-              </Link>
-            </span>
-          </label>
-          {touched.submit && !terms && (
-            <p id="bk-terms-err" className="bk-err" role="alert">
-              {c.termsNeeded}
-            </p>
-          )}
-          {payButton}
-          <p className="bk-note bk-secure">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              aria-hidden
-            >
-              <rect x="5" y="10.5" width="14" height="10" rx="2.5" />
-              <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" />
-            </svg>
-            {secure}
-          </p>
-        </aside>
-      </main>
+            <div className="bk-order-pay">
+              <label className="bk-check bk-terms">
+                <input
+                  id="bk-terms"
+                  type="checkbox"
+                  checked={terms}
+                  onChange={(e) => setTerms(e.target.checked)}
+                  aria-invalid={(touched.submit && !terms) || undefined}
+                />
+                <span>
+                  {c.terms}{" "}
+                  <Link href={`/${locale}/help`} className="bk-link" target="_blank">
+                    {c.termsLink}
+                  </Link>
+                </span>
+              </label>
+              {touched.submit && !terms && (
+                <p id="bk-terms-err" className="bk-err" role="alert">
+                  {c.termsNeeded}
+                </p>
+              )}
+              {payButton}
+              <p className="bk-note bk-secure">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  aria-hidden
+                >
+                  <rect x="5" y="10.5" width="14" height="10" rx="2.5" />
+                  <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" />
+                </svg>
+                {secure}
+              </p>
+            </div>
+          </aside>
+        </main>
 
-      <div className="bk-dock bk-material">
-        <div className="bk-info">
-          <div className="bk-seats-line">
-            {!b
-              ? c.orderTitle
-              : b.seats.length === 1
-                ? t.seats.countOne
-                : fmt(t.seats.count, { n: b.seats.length })}
+        <div className="bk-dock">
+          <div className="bk-info">
+            <div className="bk-seats-line">
+              <HoldTimer expiresAt={quote?.holdExpiresAt ?? null} aria={t.heldAria} />
+              {!b
+                ? c.orderTitle
+                : b.seats.length === 1
+                  ? t.seats.countOne
+                  : fmt(t.seats.count, { n: b.seats.length })}
+            </div>
+            <b className="bk-seats-sum">{b?.seats.map((s) => s.label).join(", ")}</b>
           </div>
-          <b className="bk-seats-sum">{b?.seats.map((s) => s.label).join(", ")}</b>
+          {payButton}
         </div>
-        {payButton}
-      </div>
+      </SeatStage>
 
       <PaymentSheet pending={pending} t={t} onPaid={leave} onFailed={failed} />
       <ReviewSheet

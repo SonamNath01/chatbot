@@ -26,6 +26,7 @@ async function snackMenu(locale: Locale) {
       .filter((i) => !i.isCombo)
       .map((i) => ({
         id: i.id,
+        slug: i.slug,
         name: i.name[locale] || i.name.en,
         description: i.description[locale] || i.description.en,
         pricePaise: i.pricePaise,

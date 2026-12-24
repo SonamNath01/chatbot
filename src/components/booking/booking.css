@@ -56,6 +56,11 @@
   overflow-wrap: anywhere;
 }
 
+:is(:lang(hi), :lang(gu)) .bk-bar h1 {
+  letter-spacing: 0;
+  line-height: 1.3;
+}
+
 .bk-bar p {
   margin: 4px 0 0;
   font-size: 14.5px;
@@ -1117,62 +1122,6 @@
   font-size: 15px;
 }
 
-.bk-combos {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.bk-combo {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  min-height: 196px;
-  padding: 18px;
-  border-radius: 16px;
-  background: var(--bg-1);
-  box-shadow: inset 0 0 0 1px var(--line);
-  transition:
-    box-shadow 0.35s var(--bk-ease),
-    background-color 0.35s var(--bk-ease),
-    transform 0.5s var(--bk-ease);
-}
-
-.bk-combo[data-on] {
-  background: color-mix(in oklab, var(--tungsten) 9%, var(--bg-1));
-  box-shadow: inset 0 0 0 1.5px var(--tungsten);
-}
-
-@media (hover: hover) {
-  .bk-combo:hover {
-    transform: translateY(-2px);
-  }
-}
-
-.bk-combo h3 {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 680;
-  font-stretch: 108%;
-  line-height: 1.2;
-}
-
-.bk-combo p {
-  margin: 4px 0 0;
-  font-size: 14px;
-  color: var(--fg-3);
-  line-height: 1.45;
-}
-
-.bk-tag {
-  font-size: 12.5px;
-  font-weight: 620;
-  color: var(--tungsten);
-}
-
 .bk-veg {
   display: inline-grid;
   place-items: center;
@@ -1196,82 +1145,6 @@
 
 .bk-veg[data-veg] i {
   background: var(--sage);
-}
-
-.bk-snacks {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
-  column-gap: 32px;
-  margin: 18px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.bk-snacks li {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 68px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--line);
-}
-
-.bk-snacks li[data-on] .bk-num {
-  color: var(--tungsten);
-}
-
-.bk-offers {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.bk-offers button {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  padding: 0 16px 0 14px;
-  border-radius: 999px;
-  text-align: left;
-  font-size: 14px;
-  background: rgba(244, 241, 234, 0.07);
-  box-shadow: inset 0 0 0 1px var(--line);
-  transition:
-    background-color 0.2s,
-    color 0.2s,
-    transform 0.3s var(--bk-ease);
-}
-
-.bk-offers button:hover {
-  background: rgba(244, 241, 234, 0.13);
-}
-
-.bk-offers button:active {
-  transform: scale(0.97);
-}
-
-.bk-offers b {
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--tungsten);
-}
-
-.bk-offers span {
-  color: var(--fg-2);
-}
-
-.bk-offers [aria-pressed="true"] {
-  background: var(--tungsten);
-  box-shadow: none;
-}
-
-.bk-offers [aria-pressed="true"] b,
-.bk-offers [aria-pressed="true"] span {
-  color: var(--tungsten-ink);
 }
 
 .bk-applied {
@@ -1884,15 +1757,12 @@
   }
 
   :root:has(.bk-dock) {
+    scroll-padding-block: 80px 110px;
     --ask-lift: 78px;
   }
 
-  .bk-shell > .bk-summary:not(.bk-order) {
+  .bk-shell > .bk-summary {
     display: none;
-  }
-
-  .bk-shell > .bk-order {
-    position: static;
   }
 
   .bk-dock {
@@ -1978,27 +1848,6 @@
 }
 
 @media (max-width: 767px) {
-  .bk-combos {
-    grid-template-columns: none;
-    grid-auto-flow: column;
-    grid-auto-columns: min(78%, 300px);
-    margin: 0 calc(-1 * var(--gutter));
-    padding: 2px var(--gutter) 6px;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    scroll-padding-inline: var(--gutter);
-    scrollbar-width: none;
-  }
-
-  .bk-combos::-webkit-scrollbar {
-    display: none;
-  }
-
-  .bk-combo {
-    min-height: 0;
-    scroll-snap-align: start;
-  }
-
   .bk-bar {
     min-height: 72px;
     gap: 8px;
@@ -2367,6 +2216,7 @@
 }
 
 .bk-verified {
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -2418,37 +2268,6 @@
   font-weight: 600;
 }
 
-.bk-upgrades {
-  display: grid;
-  gap: 10px;
-}
-
-.bk-upgrades li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 16px 18px;
-  border-radius: 16px;
-  background: rgba(244, 241, 234, 0.04);
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-
-.bk-upgrades h3 {
-  font-size: 15.5px;
-  font-weight: 650;
-}
-
-.bk-upgrades p {
-  margin-top: 2px;
-  color: var(--fg-3);
-  font-size: 14px;
-}
-
-.bk-upgrades .bk-pill {
-  flex: none;
-}
-
 .bk-tax summary {
   cursor: pointer;
   list-style: none;
@@ -2492,12 +2311,8 @@
 
 .bk-readback {
   display: grid;
-  gap: 2px;
-  margin-top: 18px;
-  padding: 6px 16px;
-  border-radius: 16px;
-  background: rgba(244, 241, 234, 0.04);
-  box-shadow: inset 0 0 0 1px var(--line);
+  margin-top: 16px;
+  border-block: 1px solid var(--line);
 }
 
 .bk-readback > div {
@@ -2532,7 +2347,6 @@
 
 .bk-methods {
   display: grid;
-  gap: 8px;
   margin-top: 20px;
 }
 
@@ -2545,28 +2359,21 @@
 .bk-method {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
-  padding: 12px 14px;
-  border-radius: 14px;
+  gap: 14px;
+  min-height: 60px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
   cursor: pointer;
-  box-shadow: inset 0 0 0 1px var(--line);
-  transition:
-    background-color 0.2s,
-    box-shadow 0.2s;
 }
 
-.bk-method:hover {
-  background: rgba(244, 241, 234, 0.04);
-}
-
-.bk-method[data-on] {
-  background: rgba(243, 182, 91, 0.08);
-  box-shadow: inset 0 0 0 1.5px var(--tungsten);
+.bk-method:hover b,
+.bk-method[data-on] b {
+  color: var(--tungsten);
 }
 
 .bk-method input {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   margin-top: 2px;
   accent-color: var(--tungsten);
 }
@@ -2577,7 +2384,7 @@
 }
 
 .bk-method b {
-  font-size: 14.5px;
+  font-size: 15.5px;
   font-weight: 620;
 }
 

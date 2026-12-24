@@ -19,6 +19,7 @@ async function menu(locale: Locale): Promise<{ fnb: FnbItem[]; offers: OfferChip
     fnb: items
       .map((i) => ({
         id: i.id,
+        slug: i.slug,
         name: i.name[locale] || i.name.en,
         description: i.description[locale] || i.description.en,
         pricePaise: i.pricePaise,

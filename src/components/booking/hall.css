@@ -71,7 +71,7 @@
 /* The seat panel beside the hall */
 
 @media (min-width: 1024px) {
-  .bk-hall:not([data-hall="off"]) {
+  .bk-pick:not([data-hall="off"]) {
     height: calc(100svh - 68px);
     min-height: 520px;
     overflow: hidden;
@@ -246,7 +246,7 @@
     }
   }
 
-  html:has(.bk-hall:not([data-hall="off"])) :is(.ivl-ask, .ivl-greet) {
+  html:has(.bk-pick:not([data-hall="off"])) :is(.ivl-ask, .ivl-greet) {
     margin-right: clamp(420px, 35vw, 680px);
   }
 }
@@ -260,7 +260,7 @@
 /* Phones: the hall is pinned at the top and the plan slides over it */
 
 @media (max-width: 1023px) {
-  .bk-hall:not([data-hall="off"]) {
+  .bk-pick:not([data-hall="off"]) {
     .bk-hall-pick {
       inset: 0 0 auto;
       height: 46svh;
@@ -284,7 +284,7 @@
     }
   }
 
-  .bk-hall .bk-detail {
+  .bk-pick .bk-detail {
     position: fixed;
     z-index: 39;
     right: 10px;
@@ -293,11 +293,11 @@
     margin: 0;
   }
 
-  .bk-hall > .bk-shell {
+  .bk-pick > .bk-shell {
     padding-bottom: 240px;
   }
 
-  :root:has(.bk-hall .bk-detail) {
+  :root:has(.bk-pick .bk-detail) {
     --ask-lift: 160px;
   }
 }
