@@ -1160,7 +1160,7 @@ export async function guided(s: TurnState, text: string): Promise<void> {
     }
     s.failed = true;
     s.intent = "unknown";
-    say(s, t.didntGet);
+    if (!s.text.length) say(s, t.didntGet);
     s.replies = menuReplies(t);
     return;
   }

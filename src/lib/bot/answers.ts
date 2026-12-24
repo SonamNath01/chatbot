@@ -2,6 +2,7 @@ import "server-only";
 import { prefsFromText, rankFilms } from "@/lib/ai/recommend";
 import { pricesForShow } from "@/lib/booking/holds";
 import {
+  getFilm,
   getShowtimes,
   listCinemas,
   listCities,
@@ -17,7 +18,7 @@ import { foldKey } from "@/lib/catalog/search";
 import { fmtIST, istDateKey } from "@/lib/time";
 import type { CardFilm, ChatCard, QuickReply, SeatCategory } from "@/lib/types";
 import { answerMessages } from "@/messages/bot/answers";
-import { card, menuReplies, say, type TurnState } from "./flow";
+import { advanceBooking, card, menuReplies, say, type TurnState } from "./flow";
 import { localeOf } from "./language";
 import {
   parseCategory,
@@ -42,6 +43,13 @@ const ROBOT =
   /\b(are you|r u|is this|am i (talking|speaking) to) (an? |the )?(real |actual )?(robot|bot|ai|human|person|machine)\b|who are you|what are you|what can you do|tum kaun|aap kaun|tame kon|तुम कौन|आप कौन|તમે કોણ|તું કોણ/;
 const POLICY =
   /\b(policy|policies|rules?|terms)\b|\b(can|could|do|does|will|would|how|if|when|what|kitna|kitne|kya|ketla|ketlu)\b.*\b(refund|cancel\w*)\b.*(\?|before|if|back|hours?|get|charge|fee|work|milega|male|possible)|\b(how much|kitna|ketlu)\b.*\brefund/;
+const OKAY =
+  /^(ok|okay|okk|k|cool|great|nice|fine|alright|hm+|theek hai|thik hai|barabar|saru|ठीक है|अच्छा|બરાબર|સારું)$/;
+const CHILD =
+  /\b(kids?|child|children|baby|babies|infants?|toddlers?|years? old|bachch?[aeo]n?|balako?)\b|बच्च|બાળક/;
+const CHILD_RULE =
+  /\b(tickets?|bring|allowed|free|lap|need|enter|entry|age|la sakt\w*|lavi)\b|टिकट|ला सकत|ટિકિટ|લાવી/;
+const REMIND = /\b(remind|notify|alert|let me know|yaad dila\w*|yaad karav\w*)\b|याद दिला|યાદ કરાવ/;
 const REFUND = /refund|cancel|रिफ|कैंसल|रद्द|રિફંડ|કેન્સલ|રદ/;
 const POLICY_INDIC = /पॉलिसी|नियम|कितना|कैसे|पॉलिसि|પોલિસી|પૉલિસી|નિયમ|કેટલું|કેવી રીતે/;
 const PRICE =
@@ -61,7 +69,7 @@ const GOOD =
 const ABOUT =
   /\b(about|story|plot|synopsis|what is|what's|tell me|kahani|varta)\b|कहानी|के बारे|વાર્તા|વિશે/;
 const TOP =
-  /\b(best|top|highest rated|top rated|sabse acch?i|sauthi saari|sauthi sari)\b|सबसे अच्छी|સૌથી સારી/;
+  /\b(best|top|highest rated|top rated|sabse ac+h+i|sauthi saari|sauthi sari)\b|सबसे अच्छी|સૌથી સારી/;
 const SHORT = /\b(shortest|sabse ch+oti|sauthi tunki)\b|सबसे छोटी|સૌથી ટૂંકી/;
 const LONG = /\b(longest|sabse lambi|sauthi lambi)\b|सबसे लंबी|સૌથી લાંબી/;
 const LATE =
@@ -328,6 +336,7 @@ async function browse(s: TurnState, text: string) {
   if (!fits) ranked = rank({ genres: [], family: want.family });
   if (!ranked.length) return false;
   s.intent = "showtimes";
+  if (!ctx.showId) delete ctx.filmId;
 
   const by = !FILM_WORD.test(text)
     ? null
@@ -435,6 +444,16 @@ export async function answer(s: TurnState, raw: string): Promise<boolean> {
     s.replies = menuReplies(s.t);
     return true;
   }
+  if (OKAY.test(plain)) {
+    if (ctx.filmId || ctx.cityId || ctx.showId) {
+      await advanceBooking(s);
+      return true;
+    }
+    s.intent = "greeting";
+    say(s, a.hello);
+    s.replies = menuReplies(s.t);
+    return true;
+  }
   if (LOST.test(text)) {
     s.intent = "faq";
     say(s, a.lost);
@@ -461,12 +480,30 @@ export async function answer(s: TurnState, raw: string): Promise<boolean> {
     return true;
   }
   const count = parseCount(text);
+  if (
+    CHILD.test(text) &&
+    CHILD_RULE.test(text) &&
+    !FILM_WORD.test(text) &&
+    !count &&
+    (await faq(s, "kids"))
+  )
+    return true;
   if (parseCategory(text) === "wheelchair" && !count && !ctx.showId && (await faq(s, "wheelchair")))
     return true;
   if (parseFormat(text) && WHAT_IS.test(text) && (await faq(s, "formats"))) return true;
 
   const films = await filmsInText(raw);
   const film = films.length === 1 ? films[0] : undefined;
+  if (REMIND.test(text)) {
+    const f = film ?? (ctx.filmId ? await getFilm(ctx.filmId) : null);
+    if (f && f.releaseDate > istDateKey()) {
+      s.intent = "faq";
+      say(s, fmt(a.remind, { film: f.title }));
+      link(s, f.title, `/movies/${f.slug}`);
+      s.replies = [];
+      return true;
+    }
+  }
   if (UPCOMING.test(text) && !film) {
     const today = istDateKey();
     const soon = (await listFilms())
@@ -544,6 +581,7 @@ export async function answer(s: TurnState, raw: string): Promise<boolean> {
   );
   if (inCast.length) {
     await remember(s, text);
+    if (!ctx.showId) delete ctx.filmId;
     s.intent = "showtimes";
     say(s, fmt(a.withPerson, { who: inCast[0].who }));
     card(s, {
@@ -571,13 +609,13 @@ export async function answer(s: TurnState, raw: string): Promise<boolean> {
     superlative ||
     tasted ||
     WATCH.test(text) ||
-    (FILM_WORD.test(text) && ASKS.test(text) && !count)
+    (FILM_WORD.test(text) && ((ASKS.test(text) && !count) || parseMoney(text)))
   ) {
     await remember(s, text);
     return browse(s, text);
   }
 
-  if (!booking && text.split(" ").length <= 6) {
+  if (!booking && foldKey(raw).length >= 3 && text.split(" ").length <= 6) {
     const hits = (await searchFilms(raw, { limit: 6 })).filter((h) => h.score >= 0.75);
     if (hits.length) {
       s.intent = "showtimes";

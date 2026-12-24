@@ -21,7 +21,7 @@ import {
   type Film,
   type Showtime,
 } from "@/lib/catalog";
-import { foldKey, matchScore } from "@/lib/catalog/search";
+import { foldKey, matchScore, levenshtein } from "@/lib/catalog/search";
 import { normalisePhone, quoteOrder } from "@/lib/booking/checkout";
 import { getSeatMap, getSessionHolds, holdSeats, releaseSeats } from "@/lib/booking/holds";
 import { findBookingByCodeAndContact, getBookingView } from "@/lib/booking/lookup";
@@ -117,11 +117,11 @@ export async function filmsInText(text: string): Promise<Film[]> {
     const words = t.trim().split(" ");
     return words.some((_, i) => {
       const span = words.slice(i, i + size).join(" ");
-      return Math.abs(span.length - first.length) <= 2 && matchScore(span, [first]) >= 0.68;
+      return levenshtein(span, first) <= (first.length >= 12 ? 2 : 1);
     });
   });
   if (near.length) return near;
-  if (text.trim().split(/\s+/).length <= 4)
+  if (t.trim().length >= 3 && text.trim().split(/\s+/).length <= 4)
     return (await searchFilms(text, { limit: 3 })).filter((r) => r.score >= 0.7).map((r) => r.film);
   return [];
 }

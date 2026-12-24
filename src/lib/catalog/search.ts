@@ -52,7 +52,7 @@ export function foldKey(s: string) {
     .trim();
 }
 
-function levenshtein(a: string, b: string) {
+export function levenshtein(a: string, b: string) {
   if (a === b) return 0;
   const dp = Array.from({ length: b.length + 1 }, (_, i) => i);
   for (let i = 1; i <= a.length; i++) {
