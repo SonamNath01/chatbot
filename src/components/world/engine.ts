@@ -465,7 +465,7 @@ export class Engine {
       if (shot.reel && this.passage.key !== shot.reel.join()) {
         this.passage.build(shot.reel, (url, done) =>
           this.loader.load(optimised(url, 1080), (t) =>
-            this.disposed ? t.dispose() : (done(t), this.wake()),
+            this.disposed ? t.dispose() : (done(t), this.gl.initTexture(t), this.wake()),
           ),
         );
         this.gl.compileAsync(this.passage.group, this.camera, this.scene).catch(() => {});
