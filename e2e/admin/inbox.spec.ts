@@ -13,6 +13,10 @@ test("box office accepts a hand-off, replies live and hands it back to the bot",
     db`select pg_notify('interval_rt', ${JSON.stringify({ channel, event })})`;
 
   const { page, ctx } = await asRole(browser, "priya", info);
+  await page.route(/\/api\/admin\/inbox\/[\w-]{36}\/stream/, async (route) => {
+    await new Promise((r) => setTimeout(r, 4000));
+    await route.continue().catch(() => {});
+  });
   await page.goto("/admin/inbox");
   await expect(page.getByRole("heading", { name: "Inbox" })).toBeVisible();
   await page.waitForTimeout(800);

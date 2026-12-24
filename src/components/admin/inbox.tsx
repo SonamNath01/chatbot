@@ -129,7 +129,7 @@ export function Inbox({
     const es = new EventSource("/api/admin/inbox/stream");
     let t: ReturnType<typeof setTimeout>;
     es.onmessage = (m) => {
-      if ((JSON.parse(m.data) as { type: string }).type !== "inbox") return;
+      if (!["hello", "inbox"].includes((JSON.parse(m.data) as { type: string }).type)) return;
       clearTimeout(t);
       t = setTimeout(() => load(), 250);
     };
@@ -461,7 +461,7 @@ function Thread({
             : prev,
         );
       }
-      if (e.type === "conversation") refresh();
+      if (e.type === "hello" || e.type === "conversation") refresh();
     };
     return () => {
       es.close();
