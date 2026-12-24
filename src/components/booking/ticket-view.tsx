@@ -465,7 +465,7 @@ export function TicketView({
           film={b.film.backdropUrl}
           seats={allSeats}
           house={live && torn ? 0.55 : voided ? 0.3 : 0.05}
-          frame={{ y: 0.49 }}
+          frame={{ y: 0.56, zoom: 0.84 }}
           phone={{ y: 0.43 }}
           className="bk-enjoy"
         >

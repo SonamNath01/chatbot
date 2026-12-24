@@ -68,6 +68,9 @@ a.mx-stat:hover b {
   padding-block: 28px 40px;
 }
 @media (max-width: 767px) {
+  .mx-next {
+    padding-bottom: 96px;
+  }
   .mx-next[data-hall="off"] {
     min-height: 0;
     gap: 248px;
