@@ -3,12 +3,11 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { films } from "@/components/site/data";
-import { festivalLeads, FestivalStrip } from "@/components/site/festival-card";
+import { FestivalPicture, FestivalStrip } from "@/components/site/festival-card";
 import { Container, Page, PageHead } from "@/components/site/page";
 import { Skeleton } from "@/components/ui/skeleton";
 import { dayMonth } from "@/lib/catalog/format";
 import { festivalsInOrder } from "@/lib/catalog/site-rules";
-import { heroUrl } from "@/lib/catalog/urls";
 import { fmt, isLocale, type Locale } from "@/lib/i18n";
 import { istDateKey } from "@/lib/time";
 import { getSiteMessages, type SiteMessages } from "@/messages/site";
@@ -48,11 +47,10 @@ const festivalState = (from: string, to: string, today: string, t: SiteMessages)
 async function List({ locale, t }: { locale: Locale; t: SiteMessages }) {
   await connection();
   const today = istDateKey();
-  const leads = festivalLeads(await films());
+  const all = await films();
   return (
     <ul className="fests mt-10">
       {festivalsInOrder(today).map((f) => {
-        const lead = leads.get(f.slug);
         return (
           <li key={f.slug}>
             <FestivalStrip
@@ -64,7 +62,7 @@ async function List({ locale, t }: { locale: Locale; t: SiteMessages }) {
               })}
               state={festivalState(f.from, f.to, today, t)}
               blurb={f.blurb[locale]}
-              image={lead ? heroUrl(lead) : null}
+              picture={<FestivalPicture slug={f.slug} films={all} />}
             />
           </li>
         );

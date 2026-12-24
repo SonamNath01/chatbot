@@ -1,18 +1,16 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { FilmCard } from "@/components/poster";
 import { Coupons } from "@/components/site/coupons";
-import { festivalLeads } from "@/components/site/festival-card";
+import { FestivalPicture } from "@/components/site/festival-card";
 import { films } from "@/components/site/data";
 import { festivalOffers } from "@/components/site/extras";
 import { Icon } from "@/components/site/icons";
 import { Container, Page } from "@/components/site/page";
 import { dayMonth } from "@/lib/catalog/format";
 import { FESTIVALS, festivalLineup } from "@/lib/catalog/site-rules";
-import { heroUrl } from "@/lib/catalog/urls";
 import { fmt, isLocale } from "@/lib/i18n";
 import { getSiteMessages } from "@/messages/site";
 
@@ -46,24 +44,14 @@ async function Body({ params }: { params: Promise<{ locale: string; slug: string
   const [t, all, offers] = await Promise.all([getSiteMessages(locale), films(), festivalOffers()]);
   const lineup = festivalLineup(f, all);
   const offer = offers.find((o) => o.code === f.offer);
-  const hero = festivalLeads(all).get(f.slug);
   const m = t.more.festivals;
   return (
     <>
       <section className="relative isolate flex min-h-[clamp(480px,78svh,980px)] items-end overflow-hidden pb-[clamp(32px,5vw,64px)]">
-        {hero && (
-          <Image
-            src={heroUrl(hero)}
-            alt=""
-            fill
-            priority
-            sizes="100vw"
-            className="settle -z-10 object-cover object-[50%_30%]"
-          />
-        )}
+        <FestivalPicture slug={f.slug} films={all} priority />
         <span
           aria-hidden
-          className="absolute inset-0 -z-10 bg-[linear-gradient(0deg,var(--color-bg)_0%,rgb(10_10_9/0.6)_40%,rgb(10_10_9/0.25)_100%),linear-gradient(90deg,rgb(10_10_9/0.7)_0%,transparent_60%)]"
+          className="absolute inset-0 -z-1 bg-[linear-gradient(0deg,var(--color-bg)_0%,rgb(10_10_9/0.6)_40%,rgb(10_10_9/0.25)_100%),linear-gradient(90deg,rgb(10_10_9/0.92)_0%,rgb(10_10_9/0.7)_30%,transparent_64%)]"
         />
         <Container>
           <Link

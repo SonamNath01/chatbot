@@ -15,6 +15,27 @@
     object-fit: cover;
     object-position: 50% 28%;
   }
+  .fest-off-logo {
+    transform: scale(1.72);
+    transform-origin: 100% 18%;
+  }
+  .fest-lamps {
+    position: absolute;
+    z-index: 0;
+    inset: 0 0 0 36%;
+    pointer-events: none;
+    background:
+      radial-gradient(
+          circle closest-side,
+          #fff1d6 0 4px,
+          rgb(243 182 91 / 0.85) 6px,
+          rgb(243 182 91 / 0.3) 34%,
+          rgb(243 182 91 / 0.08) 68%,
+          transparent
+        )
+        0 0 / calc(100% / 9) 100%,
+      radial-gradient(50% 190px at 50% 50%, rgb(243 182 91 / 0.2), transparent);
+  }
   .fest::after {
     content: "";
     position: absolute;
@@ -22,7 +43,13 @@
     z-index: -1;
     background:
       linear-gradient(0deg, rgb(8 8 7 / 0.9), rgb(8 8 7 / 0.5) 55%, rgb(8 8 7 / 0.1)),
-      linear-gradient(90deg, rgb(8 8 7 / 0.6), transparent 70%);
+      linear-gradient(90deg, rgb(8 8 7 / 0.94), rgb(8 8 7 / 0.72) 30%, transparent 64%);
+  }
+
+  @media (max-width: 767px) {
+    .fest-lamps {
+      inset: 0 0 52%;
+    }
   }
 
   @media (min-width: 768px) and (hover: hover) {
@@ -45,7 +72,7 @@
     .fests:not(:has(> li:is(:hover, :focus-within))) > li:first-child {
       flex-grow: 3.4;
     }
-    .fest-still {
+    .fests .fest-still {
       filter: brightness(0.42) saturate(0.55);
       transition: filter 0.7s var(--ease-out);
     }

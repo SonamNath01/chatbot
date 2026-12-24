@@ -1,19 +1,41 @@
 import Image from "next/image";
 import Link from "next/link";
+import { cn } from "@/components/ui/cn";
 import type { Film } from "@/lib/catalog";
-import { FESTIVALS, festivalLineup } from "@/lib/catalog/site-rules";
+import { heroUrl } from "@/lib/catalog/urls";
 import "./festivals.css";
 
-/** Each festival's lead film: one already on our screens, and not the same one twice. */
-export function festivalLeads(all: Film[]) {
-  const leads = new Map<string, Film>();
-  const pool = all.filter((f) => f.backdropUrl && f.status === "now_showing");
-  for (const f of FESTIVALS) {
-    const line = festivalLineup(f, pool, pool.length);
-    const lead = line.find((x) => ![...leads.values()].includes(x)) ?? line[0];
-    if (lead) leads.set(f.slug, lead);
-  }
-  return leads;
+const LEADS: Record<string, { film: string; className?: string }> = {
+  uttarayan: { film: "amba", className: "fest-off-logo" },
+  eid: { film: "yeh-prem-mol-liya", className: "object-[50%_8%]!" },
+  diwali: { film: "ramayana-rise-of-a-legend" },
+};
+
+/** A still from a film that belongs to the festival, or nine lamps when none is on our screens. */
+export function FestivalPicture({
+  slug,
+  films,
+  priority,
+}: {
+  slug: string;
+  films: Film[];
+  priority?: boolean;
+}) {
+  const lead = LEADS[slug];
+  const film = films.find(
+    (f) => f.slug === lead?.film && f.status === "now_showing" && f.backdropUrl,
+  );
+  if (!film) return <span aria-hidden className="fest-still fest-lamps" />;
+  return (
+    <Image
+      src={heroUrl(film)}
+      alt=""
+      fill
+      priority={priority}
+      sizes="100vw"
+      className={cn("fest-still", lead.className)}
+    />
+  );
 }
 
 /** One festival as a wide strip of screen, lit by the still of its lead film. */
@@ -23,19 +45,19 @@ export function FestivalStrip({
   dates,
   state,
   blurb,
-  image,
+  picture,
 }: {
   href: string;
   name: string;
   dates: string;
   state: string;
   blurb: string;
-  image: string | null;
+  picture: React.ReactNode;
 }) {
   return (
     <Link href={href} className="fest">
-      {image && <Image src={image} alt="" fill sizes="100vw" className="fest-still" />}
-      <span className="gutter w-full py-6 md:py-3">
+      {picture}
+      <span className="gutter relative z-[1] w-full py-6 md:py-3">
         <h2 className="text-[clamp(34px,4.6vw,92px)] leading-[0.95] font-[800] tracking-[-0.04em] [font-stretch:122%]">
           {name}
         </h2>
