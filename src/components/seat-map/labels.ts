@@ -46,6 +46,16 @@ export interface SeatMapLabels {
   viewTitle: string;
   viewNote: string;
   close: string;
+  sitHere: string;
+  standUp: string;
+  takeSeat: string;
+  leaveSeat: string;
+  sitIn: string;
+  sitLeft: string;
+  sitRight: string;
+  sitFront: string;
+  sitBehind: string;
+  yourSeat: string;
   keys: string;
 }
 
@@ -118,7 +128,17 @@ export const DEFAULT_LABELS: SeatMapLabels = {
   viewTitle: "The view from {seat}",
   viewNote: "A drawing of the screen from this seat, worked out from where it sits in the hall.",
   close: "Close",
-  keys: "Arrows move · Space picks · Enter continues",
+  sitHere: "Sit here",
+  standUp: "Back to the hall",
+  takeSeat: "Take this seat",
+  leaveSeat: "Remove this seat",
+  sitIn: "Sitting in {seat}",
+  sitLeft: "Next free seat to the left",
+  sitRight: "Next free seat to the right",
+  sitFront: "Next free row in front",
+  sitBehind: "Next free row behind",
+  yourSeat: "Your seat",
+  keys: "Arrows move · Space picks · V shows the view · Enter continues",
 };
 
 export const fill = (s: string, v: Record<string, string | number>) =>

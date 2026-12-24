@@ -7,6 +7,7 @@ import type { SeatCategory, SeatMapData, SeatMapSeat } from "@/lib/types";
 import { Counter } from "@/components/booking/counter";
 import { cn } from "@/components/ui/cn";
 import { toast } from "@/components/ui/toast";
+import { highlightSeat, world } from "@/components/world";
 import { DEFAULT_LABELS, fill, type SeatMapLabels } from "./labels";
 import { useSeatMap, type Ripple } from "./use-seat-map";
 import { ViewFromSeat } from "./view-from-seat";
@@ -17,7 +18,11 @@ export interface SeatMapProps {
   maxSeats?: number;
   onSelectionChange?: (
     seats: SeatMapSeat[],
-    info: { stranded: string[]; map: SeatMapData },
+    info: {
+      stranded: string[];
+      map: SeatMapData;
+      toggle: (seat: SeatMapSeat) => Promise<void>;
+    },
   ) => void;
   onHeld?: (expiresAt: string | null) => void;
   labels?: Partial<SeatMapLabels>;
@@ -28,6 +33,8 @@ export interface SeatMapProps {
   liveToasts?: boolean;
   /** Enter on the map with seats picked: continue to the next step. */
   onSubmit?: () => void;
+  /** The 3D hall is live: its seats hover and pick, and a seat can be sat in. */
+  onSit?: ((seat: SeatMapSeat) => void) | null;
 }
 
 const SEAT = 26;
@@ -176,6 +183,7 @@ export function SeatMap({
   showBestAvailable = true,
   liveToasts = true,
   onSubmit,
+  onSit,
 }: SeatMapProps) {
   const labels = useMemo(
     () => ({
@@ -201,6 +209,7 @@ export function SeatMap({
   const sizerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<HTMLDivElement>(null);
   const tipRef = useRef<HTMLDivElement>(null);
+  const pointer = useRef({ x: 0, y: 0 });
   const scale = useRef(1);
   const dims = useRef({ W: 0, H: 0 });
 
@@ -226,7 +235,7 @@ export function SeatMap({
   }, [ripples, byId]);
 
   useEffect(() => {
-    if (map) onSelectionChange?.(selectedSeats, { stranded, map });
+    if (map) onSelectionChange?.(selectedSeats, { stranded, map, toggle });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedSeats, stranded, map]);
   useEffect(() => {
@@ -388,12 +397,16 @@ export function SeatMap({
       zoomTo(1, e.clientX - vp.getBoundingClientRect().left, vp.clientWidth / 2);
       return;
     }
-    setFocusId(s.id);
     if (selectedSet.has(s.id)) {
       el.classList.remove("bk-out");
       void el.offsetWidth;
       el.classList.add("bk-out");
     } else el.classList.remove("bk-out");
+    pick(s);
+  };
+
+  const pick = (s: SeatMapSeat) => {
+    setFocusId(s.id);
     if (s.state === "available" && !selectedSet.has(s.id)) navigator.vibrate?.(8);
     else if (selectedSet.has(s.id)) navigator.vibrate?.(4);
     setDetailId(s.id);
@@ -440,21 +453,70 @@ export function SeatMap({
   };
 
   const onPointerOver = (e: React.PointerEvent) => {
-    const tip = tipRef.current;
-    if (!tip || !matchMedia("(hover: hover)").matches) return;
+    if (!matchMedia("(hover: hover)").matches) return;
     const el = (e.target as HTMLElement).closest<HTMLElement>("[data-seat-id]");
     const s = el && byId.get(el.dataset.seatId!);
+    if (onSit) highlightSeat(s?.id ?? null);
     if (!el || !s) return hideTip();
     const r = el.getBoundingClientRect();
+    showTip(s, r.left + r.width / 2, r.top);
+  };
+
+  const showTip = (s: SeatMapSeat, x: number, y: number) => {
+    const tip = tipRef.current;
+    if (!tip) return;
     const free = s.state === "available" || selectedSet.has(s.id);
     tip.firstElementChild!.textContent = s.label;
     tip.lastElementChild!.textContent = free
       ? ` · ${labels.categories[s.category]} · ${formatINR(s.pricePaise)}`
       : ` · ${labels.legendTaken}`;
-    tip.style.left = `${r.left + r.width / 2}px`;
-    tip.style.top = `${r.top}px`;
+    tip.style.left = `${x}px`;
+    tip.style.top = `${y}px`;
     tip.style.opacity = "1";
   };
+
+  const view = (s: SeatMapSeat) => (onSit ?? setViewSeat)(s);
+
+  useEffect(() => {
+    if (!onSit) return;
+    const mark = (id: string | null) => {
+      mapRef.current?.querySelector("[data-hover]")?.removeAttribute("data-hover");
+      if (id)
+        mapRef.current?.querySelector(`[data-seat-id="${id}"]`)?.setAttribute("data-hover", "");
+    };
+    const free = (s?: SeatMapSeat) => !!s && (s.state === "available" || selectedSet.has(s.id));
+    world.onHover = (id) => {
+      const s = id ? byId.get(id) : undefined;
+      mark(id);
+      document.documentElement.style.cursor = free(s) ? "pointer" : "";
+      if (s) showTip(s, pointer.current.x, pointer.current.y - 8);
+      else hideTip();
+    };
+    world.onPick = (id) => {
+      const s = byId.get(id);
+      if (!s) return;
+      if (!matchMedia("(pointer: coarse)").matches) pick(s);
+      else if (free(s)) onSit(s);
+    };
+    return () => {
+      world.onHover = world.onPick = null;
+    };
+  });
+  useEffect(() => {
+    if (!onSit) return;
+    const move = (e: PointerEvent) => {
+      pointer.current = { x: e.clientX, y: e.clientY };
+      const tip = tipRef.current;
+      if (!tip || !mapRef.current?.querySelector("[data-hover]")) return;
+      tip.style.left = `${e.clientX}px`;
+      tip.style.top = `${e.clientY - 8}px`;
+    };
+    addEventListener("pointermove", move, { passive: true });
+    return () => {
+      removeEventListener("pointermove", move);
+      document.documentElement.style.cursor = "";
+    };
+  }, [onSit]);
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && selected.length && onSubmit) {
@@ -465,6 +527,7 @@ export function SeatMap({
     if (e.key === "+" || e.key === "=") return zoomTo(scale.current + 0.25);
     if (e.key === "-") return zoomTo(scale.current - 0.25);
     const cur = byId.get(focusId);
+    if (e.key === "v" && cur) return view(cur);
     const d = (
       { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<
         string,
@@ -673,10 +736,15 @@ export function SeatMap({
               onKeyDown={onKeyDown}
               onFocus={(e) => {
                 const id = (e.target as HTMLElement).dataset.seatId;
-                if (id) setFocusId(id);
+                if (!id) return;
+                setFocusId(id);
+                if (onSit) highlightSeat(id);
               }}
               onPointerOver={onPointerOver}
-              onPointerLeave={hideTip}
+              onPointerLeave={() => {
+                hideTip();
+                if (onSit) highlightSeat(null);
+              }}
             >
               {plan.map((l) =>
                 l.kind === "zone" ? (
@@ -778,7 +846,7 @@ export function SeatMap({
       )}
 
       {detail && (
-        <div className="bk-detail" role="status" aria-label={labels.details}>
+        <div className="bk-detail" data-stage-ui role="status" aria-label={labels.details}>
           <div className="min-w-0">
             <p>
               <b className="bk-num">{detail.label}</b> · {labels.categories[detail.category]}
@@ -792,7 +860,12 @@ export function SeatMap({
                 .join(" · ")}
             </p>
           </div>
-          <button type="button" className="bk-pill bk-sm" onClick={() => setViewSeat(detail)}>
+          <button
+            type="button"
+            className="bk-sit"
+            data-lit={!!onSit || undefined}
+            onClick={() => view(detail)}
+          >
             <svg
               viewBox="0 0 24 24"
               fill="none"
@@ -803,7 +876,7 @@ export function SeatMap({
               <path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z" />
               <circle cx="12" cy="12" r="2.8" />
             </svg>
-            {labels.viewFromSeat}
+            {onSit ? labels.sitHere : labels.viewFromSeat}
           </button>
         </div>
       )}

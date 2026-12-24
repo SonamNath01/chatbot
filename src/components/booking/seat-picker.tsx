@@ -2,17 +2,21 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fmt, type Locale } from "@/lib/i18n";
 import { formatINR } from "@/lib/money";
-import type { SeatCategory, SeatMapSeat } from "@/lib/types";
+import type { SeatCategory, SeatMapData, SeatMapSeat } from "@/lib/types";
 import type { BookingMessages } from "@/messages/booking";
 import { SeatMap } from "@/components/seat-map";
 import { SeatShortcuts } from "@/components/account/seat-shortcuts";
-import { Button, Dialog, toast } from "@/components/ui";
+import { Aisle, Button, Dialog, toast } from "@/components/ui";
+import { hallFromMap, Stage } from "@/components/world";
 import { CountUp } from "./count-up";
 import { showDate, showTime, type OtherShow, type ShowInfo } from "./format";
 import { HoldTimer } from "./hold-timer";
+import { SitView } from "./sit-view";
+import { useHall, usePlanFrame } from "./use-hall";
+import "./hall.css";
 
 const tmdb = (src: string) => !src.startsWith("https://image.tmdb.org/");
 
@@ -36,17 +40,16 @@ export function BookBar({
   t,
   step,
   backHref,
-  aside,
 }: {
   show: ShowInfo;
   locale: Locale;
   t: BookingMessages;
   step: number;
   backHref: string;
-  aside?: React.ReactNode;
 }) {
+  const steps = t.steps.slice(1);
   return (
-    <header className="bk-bar bk-material">
+    <header className="bk-bar">
       <Link
         className="bk-icon-btn"
         href={backHref}
@@ -71,14 +74,17 @@ export function BookBar({
           {show.cinema.name}
         </p>
       </div>
-      <ol className="bk-steps" aria-label={t.stepsLabel}>
-        {t.steps.slice(1).map((s, i) => (
-          <li key={s} aria-current={i + 2 === step ? "step" : undefined}>
-            {s}
-          </li>
-        ))}
-      </ol>
-      {aside}
+      <div className="bk-steps">
+        <span aria-hidden>{steps[step - 2]}</span>
+        <Aisle total={steps.length} at={step - 1} label={t.stepsLabel} />
+        <ol className="sr-only" aria-label={t.stepsLabel}>
+          {steps.map((s, i) => (
+            <li key={s} aria-current={i + 2 === step ? "step" : undefined}>
+              {s}
+            </li>
+          ))}
+        </ol>
+      </div>
     </header>
   );
 }
@@ -127,6 +133,15 @@ export function SeatPicker({
   const [mapKey, setMapKey] = useState(0);
   const [warn, setWarn] = useState(false);
   const [going, setGoing] = useState(false);
+  const [live, setLive] = useState<{
+    map: SeatMapData;
+    toggle: (seat: SeatMapSeat) => Promise<void>;
+  } | null>(null);
+  const [sitting, setSitting] = useState<string | null>(null);
+  const hall = useHall();
+  const map = live?.map ?? null;
+  const spec = useMemo(() => map && hallFromMap(map), [map]);
+  const frame = usePlanFrame(map);
   const switchRef = useRef<HTMLElement>(null);
   const [change, setChange] = useState<{
     id: string;
@@ -173,13 +188,30 @@ export function SeatPicker({
   }, []);
 
   const onSelection = useCallback(
-    (sel: SeatMapSeat[], info: { stranded: string[] }) => {
+    (
+      sel: SeatMapSeat[],
+      info: {
+        stranded: string[];
+        map: SeatMapData;
+        toggle: (seat: SeatMapSeat) => Promise<void>;
+      },
+    ) => {
+      setLive({ map: info.map, toggle: info.toggle });
       setSeats([...sel].sort((a, b) => a.row.localeCompare(b.row) || a.number - b.number));
       setStranded(info.stranded);
       if (sel.length) router.prefetch(checkoutHref);
     },
     [router, checkoutHref],
   );
+
+  const onSit = useCallback((s: SeatMapSeat) => setSitting(s.id), []);
+  const stand = () => {
+    const id = sitting;
+    setSitting(null);
+    requestAnimationFrame(() =>
+      document.querySelector<HTMLElement>(`[data-seat-id="${id}"]`)?.focus({ preventScroll: true }),
+    );
+  };
 
   const onExpire = useCallback(() => {
     toast({ title: t.seats.holdExpired, tone: "warning" });
@@ -231,124 +263,162 @@ export function SeatPicker({
         a.startsAt.localeCompare(b.startsAt),
       );
 
+  const sat = hall === "on" ? sitting : null;
   return (
     <Spill color={show.film.spill}>
-      <BookBar
-        show={show}
-        locale={locale}
-        t={t}
-        step={2}
-        backHref={`/${locale}/movies/${show.film.slug}`}
-        aside={<HoldTimer expiresAt={expiresAt} aria={t.heldAria} />}
-      />
-
-      {change && (
-        <div className="bk-change-banner" role="status">
-          <p>{fmt(t.change.banner, { code: change.code, count: change.count })}</p>
-          <Link
-            href={`/${locale}/bookings/${change.id}${change.token ? `?t=${encodeURIComponent(change.token)}` : ""}`}
-            className="bk-pill bk-sm"
-          >
-            {t.change.cancel}
-          </Link>
-        </div>
-      )}
-
-      <main id="main" className="bk-shell">
-        <SeatMap
-          key={mapKey}
-          showId={show.id}
-          labels={t.map}
-          backdrop={show.film.backdrop}
-          onSelectionChange={onSelection}
-          onHeld={setExpiresAt}
-          onSubmit={() => go()}
-          lead={
-            list.length > 1 ? (
-              <nav ref={switchRef} className="bk-switch" aria-label={t.seats.otherTimes}>
-                {list.map((o) => (
-                  <Link
-                    key={o.id}
-                    href={`/${locale}/book/${o.id}${changeQuery}`}
-                    className="bk-pill"
-                    aria-current={o.id === show.id ? "page" : undefined}
-                    replace
-                  >
-                    <b className="bk-num" style={{ fontWeight: 620 }}>
-                      {showTime(o.startsAt)}
-                    </b>
-                    <span>{o.screen}</span>
-                  </Link>
-                ))}
-              </nav>
-            ) : null
-          }
-        />
-
-        <aside className="bk-summary" aria-label={t.seats.yourSeats}>
-          <FilmMini show={show} locale={locale} />
-          {!change && <SeatShortcuts showId={show.id} locale={locale} />}
-          <div className="bk-picked">
-            <div className="bk-picked-head">
-              <h3>{t.seats.yourSeats}</h3>
-              <HoldTimer
-                expiresAt={expiresAt}
-                onExpire={onExpire}
-                aria={t.heldAria}
-                label={t.checkout.heldFor}
-              />
-            </div>
-            {seats.length ? (
-              <ul className="bk-chips" aria-live="polite">
-                {seats.map((s) => (
-                  <li key={s.id} className="bk-chip bk-num">
-                    {s.label}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="bk-empty">{t.seats.empty}</p>
-            )}
+      <Stage
+        view={sat ? "seat" : "plan"}
+        seatId={sat}
+        film={show.film.backdrop}
+        hall={spec}
+        house={sat ? 0 : 0.5}
+        pick={hall === "on" && !sat}
+        frame={sat ? undefined : frame}
+        phone={sat ? { y: 0.4 } : frame}
+        className="bk-hall"
+        data-hall={hall}
+        data-sitting={sat ? "" : undefined}
+      >
+        {hall !== "off" && <div className="bk-hall-pick" data-stage-pick aria-hidden />}
+        {hall === "wait" && (
+          <div className="bk-hall-wait" aria-hidden>
+            <Image
+              src={show.film.backdrop}
+              alt=""
+              fill
+              sizes="50vw"
+              unoptimized={tmdb(show.film.backdrop)}
+            />
           </div>
-          {groups.length > 0 && (
-            <dl className="bk-lines">
-              {groups.map(([cat, g]) => (
-                <div key={cat} className="bk-line">
-                  <dt>
-                    {g.n} × {t.map.categories[cat]}
-                  </dt>
-                  <dd className="bk-num">{formatINR(g.paise)}</dd>
-                </div>
-              ))}
-            </dl>
+        )}
+        <div className="bk-hall-top" inert={!!sat}>
+          <BookBar
+            show={show}
+            locale={locale}
+            t={t}
+            step={2}
+            backHref={`/${locale}/movies/${show.film.slug}`}
+          />
+          {change && (
+            <div className="bk-change-banner" role="status">
+              <p>{fmt(t.change.banner, { code: change.code, count: change.count })}</p>
+              <Link
+                href={`/${locale}/bookings/${change.id}${change.token ? `?t=${encodeURIComponent(change.token)}` : ""}`}
+                className="bk-pill bk-sm"
+              >
+                {t.change.cancel}
+              </Link>
+            </div>
           )}
-          <div className="bk-total">
-            <span>{t.seats.total}</span>
-            <b aria-live="polite">
-              <CountUp paise={total} className="bk-num" />
-            </b>
+        </div>
+
+        <main id="main" className="bk-shell" data-stage-ui inert={!!sat}>
+          <SeatMap
+            key={mapKey}
+            showId={show.id}
+            labels={t.map}
+            backdrop={show.film.backdrop}
+            onSelectionChange={onSelection}
+            onHeld={setExpiresAt}
+            onSubmit={() => go()}
+            onSit={hall === "on" ? onSit : null}
+            lead={
+              list.length > 1 && (
+                <nav ref={switchRef} className="bk-switch" aria-label={t.seats.otherTimes}>
+                  {list.map((o) => (
+                    <Link
+                      key={o.id}
+                      href={`/${locale}/book/${o.id}${changeQuery}`}
+                      aria-current={o.id === show.id ? "page" : undefined}
+                      replace
+                    >
+                      <b className="bk-num">{showTime(o.startsAt)}</b>
+                      <span>{o.screen}</span>
+                    </Link>
+                  ))}
+                </nav>
+              )
+            }
+          />
+
+          <aside className="bk-summary" aria-label={t.seats.yourSeats}>
+            {hall === "off" && <FilmMini show={show} locale={locale} />}
+            {!change && <SeatShortcuts showId={show.id} locale={locale} />}
+            <div className="bk-picked">
+              <div className="bk-picked-head">
+                <h3>{t.seats.yourSeats}</h3>
+                <HoldTimer
+                  expiresAt={expiresAt}
+                  onExpire={onExpire}
+                  aria={t.heldAria}
+                  label={t.checkout.heldFor}
+                />
+              </div>
+              {seats.length ? (
+                <ul className="bk-chips" aria-live="polite">
+                  {seats.map((s) => (
+                    <li key={s.id} className="bk-chip bk-num">
+                      {s.label}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="bk-empty">{t.seats.empty}</p>
+              )}
+            </div>
+            {groups.length > 0 && (
+              <dl className="bk-lines">
+                {groups.map(([cat, g]) => (
+                  <div key={cat} className="bk-line">
+                    <dt>
+                      {g.n} × {t.map.categories[cat]}
+                    </dt>
+                    <dd className="bk-num">{formatINR(g.paise)}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+            <div className="bk-pay">
+              <div className="bk-total">
+                <span>{t.seats.total}</span>
+                <b aria-live="polite">
+                  <CountUp paise={total} className="bk-num" />
+                </b>
+              </div>
+              {cta}
+            </div>
+            <p className="bk-note">{t.seats.feesLater}</p>
+          </aside>
+        </main>
+
+        <div className="bk-dock" data-stage-ui inert={!!sat}>
+          <div className="bk-info">
+            <div className="bk-seats-line">
+              {seats.length ? (
+                <>
+                  <b className="bk-num">{seats.map((s) => s.label).join(", ")}</b>
+                  <HoldTimer expiresAt={expiresAt} aria={t.heldAria} />
+                </>
+              ) : (
+                t.seats.pick
+              )}
+            </div>
+            <CountUp paise={total} className="bk-sum bk-num" />
           </div>
           {cta}
-          <p className="bk-note">{t.seats.feesLater}</p>
-        </aside>
-      </main>
-
-      <div className="bk-dock bk-material">
-        <div className="bk-info">
-          <div className="bk-seats-line">
-            {seats.length ? (
-              <>
-                {seats.length === 1 ? t.seats.countOne : fmt(t.seats.count, { n: seats.length })} ·{" "}
-                <b className="bk-num">{seats.map((s) => s.label).join(", ")}</b>
-              </>
-            ) : (
-              t.seats.pick
-            )}
-          </div>
-          <CountUp paise={total} className="bk-sum bk-num" />
         </div>
-        {cta}
-      </div>
+
+        {sat && live && (
+          <SitView
+            map={live.map}
+            seatId={sat}
+            t={t.map}
+            onMove={setSitting}
+            onToggle={live.toggle}
+            onStand={stand}
+          />
+        )}
+      </Stage>
 
       <Dialog open={warn} onClose={() => setWarn(false)} title={t.seats.strandedTitle}>
         <p>{fmt(t.seats.strandedBody, { seats: stranded.join(", ") })}</p>

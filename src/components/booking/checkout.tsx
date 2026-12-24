@@ -459,14 +459,7 @@ export function Checkout({
 
   return (
     <Spill color={show.film.spill}>
-      <BookBar
-        show={show}
-        locale={locale}
-        t={t}
-        step={3}
-        backHref={seatsHref}
-        aside={<HoldTimer expiresAt={quote?.holdExpiresAt ?? null} aria={t.heldAria} />}
-      />
+      <BookBar show={show} locale={locale} t={t} step={3} backHref={seatsHref} />
 
       <main id="main" className="bk-shell">
         <div className="min-w-0">

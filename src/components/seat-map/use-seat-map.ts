@@ -267,6 +267,9 @@ export function useSeatMap(
             : m,
         );
         return true;
+      } catch {
+        toast({ title: labels.holdFailed, tone: "error" });
+        return false;
       } finally {
         setBusy(false);
       }
