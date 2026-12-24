@@ -80,7 +80,7 @@ export function FilmWall({
 
   return (
     <div
-      className="wall"
+      className="lobby"
       data-lit={src ? "" : undefined}
       style={{ "--c": light ?? "#8a8070" } as React.CSSProperties}
       onPointerLeave={() => setLit(null)}
@@ -89,7 +89,7 @@ export function FilmWall({
       {rows.map((row, y) => {
         const wide = row.length <= 4;
         return (
-          <ul key={y} className="wall-row" style={{ "--n": row.length } as React.CSSProperties}>
+          <ul key={y} className="lobby-row" style={{ "--n": row.length } as React.CSSProperties}>
             {row.map(({ film, price, tags, times }, i) => {
               const on = lit === film.id;
               const near = src

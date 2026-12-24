@@ -5,7 +5,7 @@
 }
 
 @layer components {
-  .wall {
+  .lobby {
     --lamp: hsl(from var(--c) h min(calc(s * 1.7), 74) 58);
     transition: --lamp 0.7s var(--ease-out);
   }
@@ -93,14 +93,14 @@
     }
   }
   @media (min-width: 700px) and (max-width: 1023px), (min-width: 1024px) and (hover: none) {
-    .wall-row {
+    .lobby-row {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 
   @media (min-width: 1024px) and (hover: hover) {
-    .wall {
+    .lobby {
       --open: 3.3;
       display: grid;
       gap: 4px;
@@ -110,12 +110,12 @@
         transparent
       );
     }
-    .wall-row {
+    .lobby-row {
       display: flex;
       gap: 4px;
       height: clamp(250px, calc(100vw / var(--n) * 1.46 + 38px), 500px);
     }
-    .wall-row:has(.tile-wide) {
+    .lobby-row:has(.tile-wide) {
       height: clamp(280px, calc(100vw / var(--n) * 0.8), 520px);
     }
     .tile {
