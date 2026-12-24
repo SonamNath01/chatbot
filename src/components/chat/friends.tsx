@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Button, ButtonLink, Field } from "@/components/ui";
 import { SeatGlyph } from "@/components/ui/seat-glyph";
 import type { Locale } from "@/lib/i18n/config";
@@ -31,6 +31,15 @@ export type PlanData = {
   joins: string[];
   joined: boolean;
 };
+
+const idle = () => () => {};
+/** False until the page can answer a tap; pressing earlier would reload it and lose the name. */
+const useReady = () =>
+  useSyncExternalStore(
+    idle,
+    () => true,
+    () => false,
+  );
 
 const post = async <T,>(url: string, body: object): Promise<T | null> => {
   const r = await fetch(url, {
@@ -78,6 +87,7 @@ export function PollView({
   const [name, setName] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState(false);
+  const ready = useReady();
   const f = t.friends;
   return (
     <div className="mx-auto grid max-w-[680px] gap-8 pt-10 pb-28">
@@ -133,6 +143,7 @@ export function PollView({
                       variant={mine ? "primary" : "outline"}
                       state={busy === o.show.id ? "loading" : "idle"}
                       aria-pressed={mine}
+                      disabled={!ready}
                       onClick={async () => {
                         setBusy(o.show.id);
                         setError(false);
@@ -186,9 +197,9 @@ export function PlanView({
   locale: Locale;
 }) {
   const [plan, setPlan] = useState(initial);
-  const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
+  const ready = useReady();
   const f = t.friends;
   return (
     <div className="mx-auto grid max-w-[680px] gap-10 pt-10 pb-28">
@@ -245,11 +256,12 @@ export function PlanView({
             className="flex flex-wrap items-end gap-3"
             onSubmit={async (e) => {
               e.preventDefault();
-              if (!name.trim()) return;
+              const name = String(new FormData(e.currentTarget).get("name")).trim();
+              if (!name) return;
               setBusy(true);
               setError(false);
               const next = await post<PlanData>(`/api/chat/plans/${plan.id}/join`, {
-                name: name.trim(),
+                name,
               });
               setBusy(false);
               if (next) setPlan(next);
@@ -258,14 +270,13 @@ export function PlanView({
           >
             <Field
               label={f.name}
-              value={name}
+              name="name"
               required
               maxLength={40}
               autoComplete="given-name"
               className="min-w-[200px] flex-1"
-              onChange={(e) => setName(e.target.value)}
             />
-            <Button type="submit" state={busy ? "loading" : "idle"}>
+            <Button type="submit" disabled={!ready} state={busy ? "loading" : "idle"}>
               {f.imIn}
             </Button>
           </form>
