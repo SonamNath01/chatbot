@@ -4,7 +4,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { SeatCategory } from "@/lib/types";
 import { buildHall, EYE, type Hall, type HallSpec, type PlacedSeat } from "./hall";
 import * as S from "./shaders";
-import { world, type Shot } from "./store";
+import { world, type Frame, type Shot } from "./store";
 
 const SEAT_COLOR: Record<SeatCategory, string> = {
   classic: "#b9b5ac",
@@ -106,6 +106,7 @@ export class Engine {
   private viewKey = "";
   private pointer = new THREE.Vector2();
   private sway = new THREE.Vector2();
+  private at = new THREE.Vector2(0.5, 0.5);
   private hover: string | null = null;
   private raf = 0;
   private last = 0;
@@ -126,6 +127,7 @@ export class Engine {
     });
     this.gl.outputColorSpace = THREE.LinearSRGBColorSpace;
     this.gl.autoClear = false;
+    this.gl.setClearColor(new THREE.Color().setRGB(10 / 255, 10 / 255, 9 / 255), 1);
     this.film = new THREE.WebGLRenderTarget(1280, 720, {
       type: THREE.HalfFloatType,
       generateMipmaps: true,
@@ -297,11 +299,15 @@ export class Engine {
     this.people!.geometry.attributes.aSit.needsUpdate = true;
   }
 
+  private frameOf(shot: Shot): Frame {
+    return (this.size.w / this.size.h < 0.8 && shot.phone) || shot.frame || {};
+  }
+
   private pose(shot: Shot): Pose {
     const h = this.hall!;
     const { w, h: sh, cy } = h.screen;
     const aspect = this.size.w / this.size.h;
-    const zoom = shot.frame?.zoom ?? 1;
+    const zoom = this.frameOf(shot).zoom ?? 1;
     const lastRow = h.rows[h.rows.length - 1];
     const fovFor = (dist: number, width: number, height: number) =>
       2 * THREE.MathUtils.radToDeg(Math.atan(Math.max(height / 2, width / 2 / aspect) / dist));
@@ -376,7 +382,7 @@ export class Engine {
     if (!this.hall) return;
     this.paintSeats();
     if (shot.film !== undefined && shot.film !== this.filmUrl) this.loadFilm(shot.film);
-    const key = `${this.hall.key}|${shot.view}|${shot.seatId ?? ""}|${JSON.stringify(shot.frame ?? {})}`;
+    const key = `${this.hall.key}|${shot.view}|${shot.seatId ?? ""}|${JSON.stringify(this.frameOf(shot))}`;
     if (key !== this.viewKey) {
       const first = this.viewKey === "" && this.frames < 2;
       this.viewKey = key;
@@ -531,7 +537,14 @@ export class Engine {
       shot.view === "plan" ? 0.12 : shot.view === "opening" ? 1.5 : 0.8,
       2.4,
     );
-    this.power = damp(this.power, this.filmUrl && world.status().ready ? 1 : 0, 1.5);
+    const on = this.filmUrl && world.status().ready && shot.lit !== false ? 1 : 0;
+    const t = u.uTime.value;
+    const cut = Math.sin(Math.floor(t * 1.7) * 91.7) * 0.5 + 0.5;
+    this.power = damp(
+      this.power,
+      shot.screening ? 0.35 + cut * 0.85 : on,
+      shot.screening ? 9 : 1.7,
+    );
     const fu = this.filmMat.uniforms;
     fu.uPower.value = this.power;
     this.filmAge[0] += dt;
@@ -580,7 +593,10 @@ export class Engine {
         new THREE.Vector3(this.sway.x * amp, this.sway.y * amp * 0.35 + breathe, 0),
       );
     this.camera.fov = this.cur.fov;
-    const { x = 0.5, y = 0.5 } = shot.frame ?? {};
+    const f = this.frameOf(shot);
+    this.at.x = damp(this.at.x, f.x ?? 0.5, 2.6);
+    this.at.y = damp(this.at.y, f.y ?? 0.5, 2.6);
+    const { x, y } = this.at;
     this.camera.setViewOffset(
       this.size.w,
       this.size.h,
@@ -593,7 +609,7 @@ export class Engine {
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
     this.measureScreen();
-    return this.flight < 1 || this.mixing || sitting || this.power < 0.995;
+    return this.flight < 1 || this.mixing || sitting;
   }
 
   private measureScreen() {

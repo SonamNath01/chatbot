@@ -14,6 +14,12 @@ import type { HallSpec } from "./hall";
  */
 export type View = "house" | "opening" | "plan" | "seat" | "screen" | "audience" | "side";
 
+export interface Frame {
+  x?: number;
+  y?: number;
+  zoom?: number;
+}
+
 export interface Shot {
   view: View;
   seatId?: string | null;
@@ -25,7 +31,13 @@ export interface Shot {
   /** Seats can be hovered and picked. */
   pick?: boolean;
   /** Screen centre as a fraction of the viewport, so the picture can sit clear of the UI. */
-  frame?: { x?: number; y?: number; zoom?: number };
+  frame?: Frame;
+  /** Replaces `frame` on tall, narrow screens. */
+  phone?: Frame;
+  /** False keeps the projector off, so the hall waits with its house lights. */
+  lit?: boolean;
+  /** A trailer is laid over the screen: the room flickers with it. */
+  screening?: boolean;
 }
 
 export interface WorldStatus {

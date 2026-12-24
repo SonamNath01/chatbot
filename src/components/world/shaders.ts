@@ -226,7 +226,7 @@ export const SEAT = {
       float occ = mix(0.16, 1.0, smoothstep(0.1, 0.95, vL.y));
       float seam = 1.0 - 0.35 * smoothstep(0.03, 0.0, abs(vL.y - 0.74)) * step(0.0, vL.z);
       vec3 leather = mix(vec3(0.085, 0.018, 0.02), vLook.rgb * 0.3, uPick);
-      vec3 c = leather * seam * (screenLight(vP, n) * 9.0 * occ + uWarm * uHouse * (0.5 + 1.3 * max(n.y, 0.0) + uPick));
+      vec3 c = leather * seam * (screenLight(vP, n) * 9.0 * occ + mix(uWarm, vec3(1.0, 0.93, 0.86), uPick) * uHouse * (0.5 + 1.3 * max(n.y, 0.0) + uPick * 1.1));
       float fres = pow(1.0 - max(dot(n, v), 0.0), 4.0);
       c += screenGloss(vP, n, v, 5.4) * (0.035 + 0.3 * fres) * occ;
       float state = vLook.a;
@@ -239,7 +239,7 @@ export const SEAT = {
       } else if (state > -0.5) {
         c += vLook.rgb * rim * 0.15 * uPick;
       } else {
-        c *= mix(1.0, 0.45, uPick);
+        c = mix(c, vec3(dot(c, vec3(0.3))) * vec3(1.0, 0.8, 0.75), uPick * 0.9);
       }
       gl_FragColor = vec4(encode(c), 1.0);
     }

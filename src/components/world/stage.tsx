@@ -14,44 +14,60 @@ export function Stage({
   hall,
   house = 0,
   pick = false,
+  lit = true,
   frame,
+  phone,
   className,
   children,
   ...rest
-}: Omit<Shot, "hall"> & { hall?: HallSpec | null } & Omit<
+}: Omit<Shot, "hall" | "screening"> & { hall?: HallSpec | null } & Omit<
     React.HTMLAttributes<HTMLElement>,
     "children"
-  > & {
-    children?: React.ReactNode;
-  }) {
+  > & { children?: React.ReactNode }) {
   const ref = useRef<HTMLElement>(null);
-  const key = JSON.stringify(frame ?? null);
+  const directing = useRef(false);
+  const shot = useRef<Partial<Shot>>({});
+  const key = JSON.stringify([frame, phone]);
   useEffect(() => {
-    world.set({
+    shot.current = {
       view,
       seatId,
       house,
       pick,
+      lit,
       frame,
+      phone,
       ...(film ? { film } : {}),
       ...(hall ? { hall } : {}),
-    });
+    };
+    if (directing.current) world.set(shot.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, seatId, film, hall, house, pick, key]);
+  }, [view, seatId, film, hall, house, pick, lit, key]);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     let hide: (() => void) | null = null;
-    const io = new IntersectionObserver(([e]) => {
+    const seen = new IntersectionObserver(([e]) => {
       if (e.isIntersecting) hide ??= world.show();
       else {
         hide?.();
         hide = null;
       }
     });
-    io.observe(el);
+    // Two stages can share a page: the one nearer the middle of the viewport directs the camera.
+    const centre = new IntersectionObserver(
+      ([e]) => {
+        directing.current = e.isIntersecting;
+        if (e.isIntersecting) world.set(shot.current);
+      },
+      { rootMargin: "-40% 0px -40% 0px" },
+    );
+    seen.observe(el);
+    centre.observe(el);
     return () => {
-      io.disconnect();
+      seen.disconnect();
+      centre.disconnect();
+      directing.current = false;
       hide?.();
     };
   }, []);
