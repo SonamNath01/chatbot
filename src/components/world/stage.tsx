@@ -72,7 +72,12 @@ export function Stage({
     };
   }, []);
   return (
-    <section ref={ref} className={className} {...rest}>
+    <section
+      ref={ref}
+      data-stage-look={view === "seat" || undefined}
+      className={className}
+      {...rest}
+    >
       {children}
     </section>
   );

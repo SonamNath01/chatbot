@@ -5,6 +5,7 @@ import type { SeatCategory } from "@/lib/types";
 import { buildHall, EYE, type Hall, type HallSpec, type PlacedSeat } from "./hall";
 import * as S from "./shaders";
 import { world, type Frame, type Shot } from "./store";
+import { walkAt, walkTo, type Walk } from "./walk";
 
 const SEAT_COLOR: Record<SeatCategory, string> = {
   classic: "#b9b5ac",
@@ -13,8 +14,14 @@ const SEAT_COLOR: Record<SeatCategory, string> = {
   wheelchair: "#a6d3a0",
   companion: "#a6d3a0",
 };
+const UP = new THREE.Vector3(0, 1, 0);
 const SHIRTS = ["#8a3b32", "#32526b", "#6d6a4a", "#8d8779", "#4b3a59", "#2f5a4c", "#a0703c"];
 const MAX_DPR = 1.75;
+const REST_AFTER = 30;
+/** The pause mark on the screen, for the interval. */
+const INTERVAL_SLIDE = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080"><rect width="1920" height="1080" fill="#3a2410"/><g fill="#ffd9a0"><rect x="850" y="400" width="74" height="280" rx="22"/><rect x="996" y="400" width="74" height="280" rx="22"/></g></svg>',
+)}`;
 
 const optimised = (url: string, w: number) =>
   url.startsWith("https://image.tmdb.org/")
@@ -90,8 +97,15 @@ export class Engine {
   private hall: Hall | null = null;
   private seatMesh: THREE.InstancedMesh | null = null;
   private people: THREE.InstancedMesh | null = null;
-  private sit = new Float32Array(0);
-  private sitTo = new Float32Array(0);
+  private walks: Walk[] = [];
+  private luck = new Float32Array(0);
+  private here = new Float32Array(0);
+  private goal = new Float32Array(0);
+  private wait = new Float32Array(0);
+  private shown = new Float32Array(0);
+  private quiet = 0;
+  private turn = new THREE.Vector2();
+  private turnTo = new THREE.Vector2();
   private seatGeo = seatGeometry();
   private personGeo = personGeometry();
   private filmUrl: string | null = null;
@@ -230,8 +244,11 @@ export class Engine {
     this.people = new THREE.InstancedMesh(this.personGeo.clone(), this.mat(S.PERSON), n);
     this.seatMesh.frustumCulled = this.people.frustumCulled = steps.frustumCulled = false;
     const tint = new Float32Array(n * 3);
-    this.sit = new Float32Array(n);
-    this.sitTo = new Float32Array(n);
+    this.walks = h.seats.map((s) => walkTo(h, s));
+    [this.luck, this.here, this.goal, this.wait, this.shown] = Array.from(
+      { length: 5 },
+      () => new Float32Array(n),
+    );
     const col = new THREE.Color();
     h.seats.forEach((s, i) => {
       const turn = Math.atan2(s.px, s.pz + 6) * 0.55;
@@ -241,10 +258,8 @@ export class Engine {
       this.tmp.updateMatrix();
       this.seatMesh!.setMatrixAt(i, this.tmp.matrix);
       const k = Math.abs(Math.sin(i * 78.233) * 43758.5453) % 1;
-      this.tmp.scale.set(0.94 + k * 0.12, 0.92 + ((k * 7) % 1) * 0.12, 1);
-      this.tmp.rotation.y = turn + (k - 0.5) * 0.3;
-      this.tmp.updateMatrix();
-      this.people!.setMatrixAt(i, this.tmp.matrix);
+      this.luck[i] = k;
+      this.placePerson(i, 1);
       col
         .set(SHIRTS[Math.floor(k * SHIRTS.length)])
 
@@ -255,7 +270,7 @@ export class Engine {
       new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4),
     );
     this.people.geometry.setAttribute("aTint", new THREE.InstancedBufferAttribute(tint, 3));
-    this.people.geometry.setAttribute("aSit", new THREE.InstancedBufferAttribute(this.sit, 1));
+    this.people.geometry.setAttribute("aSit", new THREE.InstancedBufferAttribute(this.shown, 1));
     this.group.add(this.seatMesh, this.people);
     this.paintSeats(true);
 
@@ -282,21 +297,62 @@ export class Engine {
     this.group.add(beamMesh, dustMesh);
   }
 
+  private placePerson(i: number, p: number) {
+    const s = this.hall!.seats[i];
+    const k = this.luck[i];
+    const at = walkAt(this.hall!, s, this.walks[i], p);
+    const seated = Math.atan2(s.px, s.pz + 6) * 0.55 + (k - 0.5) * 0.3;
+    this.tmp.position.set(at.x, at.y, at.z);
+    this.tmp.rotation.set(0, seated + at.turn, 0);
+    this.tmp.scale.set(0.94 + k * 0.12, 0.92 + ((k * 7) % 1) * 0.12, 1);
+    this.tmp.updateMatrix();
+    this.people!.setMatrixAt(i, this.tmp.matrix);
+  }
+
+  /** What is on now: the page's shot, or the interval once nobody has touched anything for a while. */
+  private shot(): Shot {
+    const s = world.shot();
+    return this.resting ? { ...s, house: 0.9, film: INTERVAL_SLIDE } : s;
+  }
+  private get resting() {
+    const s = world.shot();
+    return this.quiet > world.idleAfter && s.view === "house" && !s.screening && s.lit !== false;
+  }
+  /** Someone is here: ends the interval. */
+  touch() {
+    const was = this.resting;
+    this.quiet = 0;
+    if (was) this.sync();
+    this.wake();
+  }
+
+  /** Turns the guest's head while they sit in a seat, in fractions of the viewport. */
+  look(dx: number, dy: number) {
+    if (world.shot().view !== "seat") return;
+    this.turnTo.x = THREE.MathUtils.clamp(this.turnTo.x + dx * 2.2, -1.2, 1.2);
+    this.turnTo.y = THREE.MathUtils.clamp(this.turnTo.y + dy * 1.3, -0.55, 0.8);
+    this.wake();
+  }
+
   private paintSeats(instant = false) {
     const h = this.hall;
     if (!h || !this.seatMesh) return;
     const look = this.seatMesh.geometry.attributes.aLook as THREE.InstancedBufferAttribute;
     const col = new THREE.Color();
-    const at = world.shot().view === "seat" ? world.shot().seatId : null;
+    const rest = this.resting;
+    const moved: number[] = [];
     h.seats.forEach((s, i) => {
       col.set(SEAT_COLOR[s.category]);
       const state = s.state === "mine" ? 2 : s.id === this.hover ? 1 : s.state === "free" ? 0 : -1;
       look.setXYZW(i, col.r, col.g, col.b, state);
-      this.sitTo[i] = s.state === "taken" && s.id !== at ? 1 : 0;
-      if (instant) this.sit[i] = this.sitTo[i];
+      const goal = s.state === "taken" && !(rest && this.luck[i] < 0.4) ? 1 : 0;
+      if (goal !== this.goal[i]) moved.push(i);
+      this.goal[i] = goal;
     });
     look.needsUpdate = true;
-    this.people!.geometry.attributes.aSit.needsUpdate = true;
+    if (instant || this.still) this.here.set(this.goal);
+    const spread = Math.min(9, moved.length * 0.09);
+    for (const i of moved) this.wait[i] = ((this.luck[i] * 13) % 1) * spread;
   }
 
   private frameOf(shot: Shot): Frame {
@@ -369,7 +425,7 @@ export class Engine {
   /** Reads the store and moves to match it. */
   sync = () => {
     if (this.disposed) return;
-    const shot = world.shot();
+    const shot = this.shot();
     if (shot.hall) {
       if (this.hall?.key !== shot.hall.key || this.hall.seats.length !== shot.hall.seats.length) {
         this.build(shot.hall);
@@ -386,6 +442,7 @@ export class Engine {
     if (key !== this.viewKey) {
       const first = this.viewKey === "" && this.frames < 2;
       this.viewKey = key;
+      this.turnTo.set(0, 0);
       this.to = this.pose(shot);
       const dist = this.cur.pos.distanceTo(this.to.pos);
       this.flightTime = THREE.MathUtils.clamp(0.7 + dist * 0.11, 0.8, 2.2);
@@ -503,7 +560,8 @@ export class Engine {
     this.adapt(raw);
     const busy = this.update(dt);
     this.draw();
-    if (!this.still || busy) this.raf = requestAnimationFrame(this.tick);
+    const asleep = this.quiet > world.idleAfter + REST_AFTER && this.resting;
+    if ((!this.still && !asleep) || busy) this.raf = requestAnimationFrame(this.tick);
   };
 
   /** Drops resolution on machines that cannot keep up. */
@@ -520,7 +578,10 @@ export class Engine {
   }
 
   private update(dt: number) {
-    const shot = world.shot();
+    const waiting = this.resting;
+    this.quiet += dt;
+    if (this.resting !== waiting) this.sync();
+    const shot = this.shot();
     const u = this.u;
     const damp = (a: number, b: number, k: number) =>
       this.still ? b : a + (b - a) * (1 - Math.exp(-dt * k));
@@ -550,16 +611,7 @@ export class Engine {
       this.mixing = fu.uMix.value < 1;
     }
 
-    let sitting = false;
-    for (let i = 0; i < this.sit.length; i++) {
-      const d = this.sitTo[i] - this.sit[i];
-      if (Math.abs(d) < 0.002) this.sit[i] = this.sitTo[i];
-      else {
-        this.sit[i] = damp(this.sit[i], this.sitTo[i], 5);
-        sitting = true;
-      }
-    }
-    if (sitting) this.people!.geometry.attributes.aSit.needsUpdate = true;
+    const sitting = this.walkPeople(dt, shot.view === "seat" ? shot.seatId : null);
 
     if (this.flight < 1 && this.from) {
       this.flight = Math.min(1, this.flight + dt / this.flightTime);
@@ -601,10 +653,44 @@ export class Engine {
       this.size.h,
     );
     this.camera.lookAt(look);
+    this.turn.x = damp(this.turn.x, this.turnTo.x, 7);
+    this.turn.y = damp(this.turn.y, this.turnTo.y, 7);
+    this.camera.rotateOnWorldAxis(UP, this.turn.x);
+    this.camera.rotateX(this.turn.y);
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
     this.measureScreen();
     return this.flight < 1 || this.mixing || sitting;
+  }
+
+  private walkPeople(dt: number, own: string | null | undefined) {
+    const seats = this.hall!.seats;
+    let moving = false;
+    let walked = false;
+    for (let i = 0; i < seats.length; i++) {
+      if (this.here[i] !== this.goal[i]) {
+        moving = true;
+        if (this.wait[i] > 0) this.wait[i] -= dt;
+        else {
+          const step = dt / this.walks[i].seconds;
+          this.here[i] =
+            this.goal[i] > this.here[i]
+              ? Math.min(1, this.here[i] + step)
+              : Math.max(0, this.here[i] - step);
+          this.placePerson(i, this.here[i]);
+          walked = true;
+        }
+      }
+      const show = seats[i].id === own ? 0 : Math.min(1, this.here[i] * 9);
+      const d = show - this.shown[i];
+      if (!d) continue;
+      this.shown[i] =
+        this.still || Math.abs(d) < 0.01 ? show : this.shown[i] + d * Math.min(1, dt * 9);
+      moving = true;
+    }
+    if (walked) this.people!.instanceMatrix.needsUpdate = true;
+    if (moving) this.people!.geometry.attributes.aSit.needsUpdate = true;
+    return moving;
   }
 
   private measureScreen() {

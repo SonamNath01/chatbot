@@ -88,6 +88,14 @@ const hash = (n: number) => {
   return s - Math.floor(s);
 };
 
+/** The same hall with only a share of its audience in. */
+export const thinned = (hall: HallSpec, share: number): HallSpec => ({
+  ...hall,
+  seats: hall.seats.map((s, i) =>
+    s.state === "taken" && hash(i * 3.7 + 11) >= share ? { ...s, state: "free" } : s,
+  ),
+});
+
 /** A hall from its stored layout. `crowd` fills that share of seats so an ambient hall has an audience. */
 export function hallFromLayout(key: string, layout: ScreenLayout, crowd = 0): HallSpec {
   let y = 0;

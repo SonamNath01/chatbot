@@ -80,6 +80,8 @@ export const world = {
       emit();
     };
   },
+  /** Seconds without input before the hall takes its interval. */
+  idleAfter: 75,
   onHover: null as ((seatId: string | null) => void) | null,
   onPick: null as ((seatId: string) => void) | null,
   /** Screen rectangle in CSS pixels, set by the renderer each frame. */

@@ -229,6 +229,10 @@
 }
 
 /* The anamorphic lens: titles arrive squeezed, as on the print, and open to full width. */
+[data-stage-look] {
+  touch-action: pan-y;
+}
+
 @utility unsqueeze {
   animation: unsqueeze 1.1s var(--ease-out) both;
 }

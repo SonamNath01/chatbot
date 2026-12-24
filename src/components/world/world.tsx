@@ -55,6 +55,24 @@ export function World() {
           ev.pointerType === "mouse" && (ev.target as Element).closest?.("[data-stage-ui]")
             ? e.leave()
             : ev.pointerType === "mouse" && e.point(ev.clientX, ev.clientY);
+        let grab: { id: number; x: number; y: number } | null = null;
+        const down = (ev: PointerEvent) => {
+          e.touch();
+          const t = ev.target as Element;
+          if (world.shot().view !== "seat" || !t.closest?.("[data-stage-look]")) return;
+          if (t.closest("a, button, input, form, label, p, h1, h2, h3, li, dl, [data-stage-ui]"))
+            return;
+          grab = { id: ev.pointerId, x: ev.clientX, y: ev.clientY };
+        };
+        const drag = (ev: PointerEvent) => {
+          e.touch();
+          if (grab?.id !== ev.pointerId) return;
+          e.look((ev.clientX - grab.x) / innerWidth, (ev.clientY - grab.y) / innerHeight);
+          grab = { id: ev.pointerId, x: ev.clientX, y: ev.clientY };
+        };
+        const drop = () => (grab = null);
+        const hold = (ev: MouseEvent) => grab && ev.preventDefault();
+        const here = () => e.touch();
         const click = (ev: MouseEvent) => {
           if (world.shot().pick && (ev.target as Element).closest?.("[data-stage-pick]"))
             e.pickAt(ev.clientX, ev.clientY);
@@ -67,6 +85,13 @@ export function World() {
         };
         addEventListener("pointermove", move, { passive: true });
         addEventListener("click", click);
+        addEventListener("pointerdown", down, { passive: true });
+        addEventListener("pointermove", drag, { passive: true });
+        addEventListener("mousedown", hold);
+        addEventListener("pointerup", drop);
+        addEventListener("pointercancel", drop);
+        addEventListener("keydown", here);
+        addEventListener("scroll", here, { passive: true });
         document.addEventListener("visibilitychange", vis);
         canvas.addEventListener("webglcontextlost", lost);
         e.sync();
@@ -75,6 +100,13 @@ export function World() {
           stop();
           removeEventListener("pointermove", move);
           removeEventListener("click", click);
+          removeEventListener("pointerdown", down);
+          removeEventListener("pointermove", drag);
+          removeEventListener("mousedown", hold);
+          removeEventListener("pointerup", drop);
+          removeEventListener("pointercancel", drop);
+          removeEventListener("keydown", here);
+          removeEventListener("scroll", here);
           document.removeEventListener("visibilitychange", vis);
           canvas.removeEventListener("webglcontextlost", lost);
           e.dispose();
