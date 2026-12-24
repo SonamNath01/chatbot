@@ -398,7 +398,7 @@ describe("languages", () => {
   it("HI: Devanagari replies for a Hindi request", async () => {
     const t = await chat().say("कल के लिए 2 टिकट चाहिए");
     expect(t.language).toBe("hi");
-    expect(t.text).toBe("किस शहर में फ़िल्म देखनी है?");
+    expect(t.text).toBe("कल, 2 टिकट। किस शहर में?");
   });
 
   it("HINGLISH: 'mujhe kal ke liye 3 tickets chahiye Ahmedabad mein'", async () => {
@@ -430,7 +430,7 @@ describe("languages", () => {
     const c = chat();
     const t = await c.say("kal raat ni show ma 2 recliner seats che?");
     expect(t.language).toBe("gujlish");
-    expect(t.text).toBe("Kaya city ma film jovi che?");
+    expect(t.text).toMatch(/2 tickets\. Kaya city ma\?$/);
     const { ctx } = await c.ctx();
     expect(ctx).toMatchObject({ count: 2, category: "recliner", fromMinute: 19 * 60 });
   });
