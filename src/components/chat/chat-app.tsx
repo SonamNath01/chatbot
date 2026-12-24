@@ -537,10 +537,10 @@ export default function ChatApp({
             transition={{ duration: reduced ? 0.12 : 0.5, ease }}
           >
             <button type="button" onClick={openPanel} data-chat-launcher>
-              {prefs.lite ? null : <Maxi mood="wave" size={56} />}
-              <span>
+              {prefs.lite ? null : <Maxi mood="wave" size={48} />}
+              <span className="say">
                 <b>{t.ask}</b>
-                {hello ? t.mx.hello : greeting}
+                <span>{hello ? t.mx.hello : greeting}</span>
               </span>
             </button>
             <button
