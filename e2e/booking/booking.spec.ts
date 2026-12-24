@@ -10,7 +10,7 @@ test.afterAll(() => sql.end());
 async function freshShow(page: Page) {
   const rows = await sql<{ id: string }[]>`
     select s.id from shows s
-    where s.starts_at > now() + interval '6 hours' and s.starts_at < now() + interval '5 days'
+    where s.status = 'scheduled' and s.starts_at > now() + interval '6 hours' and s.starts_at < now() + interval '5 days'
       and (select count(*) from seats where screen_id = s.screen_id) >= 200
     order by random() limit 8`;
   for (const { id } of rows) {
