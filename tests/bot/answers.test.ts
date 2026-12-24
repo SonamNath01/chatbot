@@ -66,6 +66,15 @@ describe("answers before selling", () => {
     expect((await planFor("intersteller tomorrow for 2")).film?.title).toBe("Interstellar");
   });
 
+  it("doesn't mistake 'raat' and a city for a film title", async () => {
+    await db
+      .update(schema.films)
+      .set({ title: "Hasya Raat: Gujarati stand-up night" })
+      .where(eq(schema.films.id, fx.film.id));
+    expect((await planFor("आज रात सूरत में दो रिक्लाइनर")).film).toBeUndefined();
+    expect((await planFor("hasya rat tomorrow for 2")).film?.title).toMatch(/Hasya Raat/);
+  });
+
   it("answers prices, gift cards and lost property with their own cards", async () => {
     const c = chat();
     await c.say("how much do tickets cost?");
@@ -83,6 +92,25 @@ describe("answers before selling", () => {
     const t = await chat().say("is the hall air conditioned?");
     expect(t.text).toMatch(/don't have an answer/);
     expect(t.replies.map((r) => r.label)).toContain("Talk to a person");
+  });
+
+  it("treats 'ok' as an answer, not a film search", async () => {
+    expect((await chat().say("ok")).cards).toEqual([]);
+    const c = chat();
+    await c.say("Test Film in Ahmedabad tomorrow");
+    await c.say("ok");
+    expect(c.card("showtimes").groups.length).toBeGreaterThan(0);
+  });
+
+  it("points to the reminder for a film that isn't out", async () => {
+    await db
+      .update(schema.films)
+      .set({ status: "coming_soon", releaseDate: "2099-01-01" })
+      .where(eq(schema.films.id, fx.film.id));
+    const c = chat();
+    expect((await c.say("Test Film")).text).toMatch(/opens on 1 January 2099/);
+    await c.say("remind me when it opens");
+    expect(c.card("links").links[0].href).toBe("/en/movies/test-film");
   });
 
   it("keeps cancelling a booking apart from asking about the policy", async () => {
@@ -112,6 +140,11 @@ describe("the ticket", () => {
     expect(recount.showId).toBe(fx.night.id);
   });
 
+  it("drops a film the guest only asked about when they look for another", async () => {
+    expect((await planFor("who is in Test Film?")).film?.title).toBe("Test Film");
+    expect((await planFor("who is in Test Film?", "what else is showing?")).film).toBeUndefined();
+  });
+
   it("is empty until something is settled", async () => {
     expect(await planFor("hi")).toEqual({});
   });
@@ -139,6 +172,9 @@ describe("numbers", () => {
     expect(parseCount("how much do tickets cost?")).toBeNull();
     expect(parseCount("do ticket chahiye")).toBe(2);
     expect(parseCount("me and my wife")).toBe(2);
+    expect(parseCount("आज शाम सूरत में दो रिक्लाइनर")).toBe(2);
+    expect(parseCount("આજે રાત્રે સુરતમાં બે રિક્લાઇનર")).toBe(2);
+    expect(parseCount("2 kids and 2 adults")).toBe(4);
     expect(parseMoney("something funny")).toBeNull();
     expect(parseMoney("paanch sau rupaye")).toBe(50000);
   });
